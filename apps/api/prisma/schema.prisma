@@ -15,10 +15,23 @@ enum ContentStatus {
 }
 
 enum Visibility {
-  PUBLIC        // anyone, including guests
+  PUBLIC // anyone, including guests
   AUTHENTICATED // any logged-in user
-  ROLES         // only the roles listed for the category (added later)
-  DRAFT         // hidden everywhere except the admin console
+  ROLES // only the roles listed for the category (added later)
+  DRAFT // hidden everywhere except the admin console
+}
+
+/// Decides how a section and its entries are laid out on the page.
+enum EntryKind {
+  CONCEPT
+  QUESTION
+  EXAMPLE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
 }
 
 /// A main page, one per technology: JavaScript, React, Docker, ...
@@ -33,5 +46,72 @@ model Category {
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  sections Section[]
+
   @@index([status, order])
+}
+
+/// A tab inside a category: Concepts, Interview Questions, Real-world Examples, ...
+model Section {
+  id          String        @id @default(uuid())
+  categoryId  String
+  name        String
+  slug        String
+  description String?
+  kind        EntryKind // which layout this section uses
+  status      ContentStatus @default(DRAFT)
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Deleting a category deletes its sections.
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  entries  Entry[]
+
+  // A slug only needs to be unique inside its category.
+  @@unique([categoryId, slug])
+  @@index([categoryId, order])
+}
+
+/// One piece of content: a concept note, an interview question or a real-world example.
+model Entry {
+  id          String        @id @default(uuid())
+  sectionId   String
+  /// Copy of the section's kind, so "all questions across categories" needs no join.
+  /// The service layer keeps it equal to section.kind.
+  kind        EntryKind
+  title       String
+  slug        String
+  summary     String?
+  /// Markdown content (sanitized before it is rendered).
+  body        String        @db.Text
+  difficulty  Difficulty?
+  /// Kind-specific extra fields, validated by a Zod schema per kind.
+  meta        Json?
+  status      ContentStatus @default(DRAFT)
+  order       Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  tags      Tag[]
+  // Entries can point to related entries (a question links to its concept).
+  related   Entry[] @relation("EntryRelated")
+  relatedBy Entry[] @relation("EntryRelated")
+
+  @@unique([sectionId, slug])
+  @@index([sectionId, order])
+  @@index([kind, status])
+  @@index([status, publishedAt])
+}
+
+/// A cross-cutting label such as "event-loop" or "caching".
+model Tag {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  entries Entry[]
 }

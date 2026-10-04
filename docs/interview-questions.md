@@ -166,3 +166,33 @@ could cause restart loops during a database outage.
 **Q5. Why does only the repo layer import Prisma?**
 A. It keeps database access in one place, so services hold business rules and are easy to
 test with a fake repo, and swapping or changing the ORM only touches the repos.
+
+---
+
+## Step 1.2: Content model (relations)
+
+**Q1. Section has `categoryId`. What is that column called, and what does
+`onDelete: Cascade` do?**
+A. It is a foreign key pointing at the parent row's primary key. With `onDelete: Cascade`,
+deleting a category automatically deletes its sections (and their entries), so no orphan rows
+are left behind.
+
+**Q2. Why is the unique constraint on Section `[categoryId, slug]` and not on `slug` alone?**
+A. A slug only needs to be unique within its parent. A compound unique lets "javascript/
+interview-questions" and "react/interview-questions" coexist, while two sections in the same
+category cannot share a slug.
+
+**Q3. How does a database model a many-to-many relation like Entry and Tag?**
+A. With a join table holding pairs of foreign keys (one row per entry-tag link). Prisma can
+create it implicitly (`_EntryToTag`) or you can model it explicitly when the link needs its
+own columns, such as a created date or an order.
+
+**Q4. Entry stores a copy of the section's `kind`. Why, and what is the cost?**
+A. It is denormalisation: "all questions across categories" can filter on one indexed column
+without joining Section. The cost is that the copy must be kept equal to section.kind, which
+the service layer enforces.
+
+**Q5. Why add `@@index([kind, status])` and `@@index([sectionId, order])`?**
+A. Indexes are chosen from the queries you run: the first serves the cross-category question
+list filtered by kind and published status, the second serves "entries of a section in order".
+Indexes speed up reads but slow writes and use space, so we only add the ones with a query.
