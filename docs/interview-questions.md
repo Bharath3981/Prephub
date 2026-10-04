@@ -110,3 +110,30 @@ database. I reject unknown keys and only use fields I explicitly allow.
 A. A middleware removes repeated checks, gives one consistent error format, keeps handlers
 focused on the logic with already-validated typed input, and fits the pipeline of auth,
 permission, validation and controller (chain of responsibility).
+
+---
+
+## Step 0.4: Logging and security basics
+
+**Q1. Why log structured JSON with a request id instead of `console.log` text? What would
+you search for in a production incident?**
+A. Structured JSON logs can be filtered and aggregated by field, and a request id ties
+together every log line for one request, so I can trace a single user's failure end to end.
+In an incident I'd search by `requestId`, filter `level=error` or status 5xx, and check
+`responseTime` for slow endpoints.
+
+**Q2. Why do we redact the `authorization` and `cookie` headers in logs?**
+A. Those headers contain credentials. If they're logged, anyone with log access could
+replay a token and impersonate the user, so logs must never contain secrets.
+
+**Q3. What problem does CORS solve, and why an allowlist instead of `*`? Does CORS stop
+`curl` or another server from calling the API?**
+A. CORS lets a browser page read responses from another origin only when the API allows it.
+I allowlist my web app instead of using `*` (which also can't be combined with cookies),
+but it's browser-enforced only, so it doesn't replace authentication: curl and other
+servers can still call the API.
+
+**Q4. Name two things the security headers protect against, and why limit the JSON body size?**
+A. Helmet's headers protect against things like MIME sniffing (`nosniff`), clickjacking
+(`X-Frame-Options`) and XSS impact (`Content-Security-Policy`). The body limit stops huge
+payloads from exhausting memory or blocking the event loop, and returns 413.

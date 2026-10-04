@@ -1,5 +1,8 @@
-export interface HealthResponse {
-  status: "ok";
-  uptimeSeconds: number;
-  timestamp: string;
-}
+import { z } from "zod";
+
+export const HealthResponseSchema = z.object({
+  status: z.literal("ok"),
+  uptimeSeconds: z.number().int().describe("Seconds since the server started"),
+  timestamp: z.string().describe("Current server time (ISO 8601)"),
+});
+export type HealthResponse = z.infer<typeof HealthResponseSchema>;

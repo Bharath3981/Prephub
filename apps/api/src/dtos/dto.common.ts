@@ -1,4 +1,6 @@
+import { z } from "zod";
 import type { PaginationMeta } from "./dto.pagination.js";
+import { PaginationMetaSchema } from "./dto.pagination.js";
 
 /** Every successful response uses this envelope. */
 export interface ApiSuccess<T> {
@@ -7,18 +9,25 @@ export interface ApiSuccess<T> {
   meta?: PaginationMeta;
 }
 
-/** Machine-readable error body returned by the global error handler. */
-export interface ApiErrorBody {
-  code: string;
-  message: string;
-  details?: unknown;
-  requestId?: string;
-}
+/** Builds the Zod schema of the success envelope around a data schema (used for the docs). */
+export const successEnvelope = <T extends z.ZodTypeAny>(data: T) =>
+  z.object({
+    success: z.literal(true),
+    data,
+    meta: PaginationMetaSchema.optional(),
+  });
 
 /** Every failed response uses this envelope. */
-export interface ApiError {
-  success: false;
-  error: ApiErrorBody;
-}
+export const ApiErrorSchema = z.object({
+  success: z.literal(false),
+  error: z.object({
+    code: z.string().describe("Machine-readable error code, e.g. NOT_FOUND"),
+    message: z.string(),
+    details: z.unknown().optional().describe("Extra info, e.g. the list of validation problems"),
+    requestId: z.string().optional().describe("Same value as the X-Request-Id header"),
+  }),
+});
+export type ApiError = z.infer<typeof ApiErrorSchema>;
+export type ApiErrorBody = ApiError["error"];
 
 export type ApiResponse<T> = ApiSuccess<T> | ApiError;

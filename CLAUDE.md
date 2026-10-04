@@ -21,7 +21,8 @@ cleverness; apply a design pattern only where it solves a real problem. See the
   `controllers/controller.x.ts`, `services/service.x.ts`, `repos/repo.x.ts`,
   `dtos/dto.x.ts`, `mappers/mapper.x.ts`, `middlewares/middleware.x.ts`. Request/response
   types are Zod schemas with `z.infer` in `dtos/`. Never return Prisma entities from
-  controllers. See the `prephub-api-module` and `prephub-dto` skills.
+  controllers. Every endpoint is documented in Swagger (`/api-docs`, generated from the Zod
+  DTOs; groups Public, Auth, Admin). See the `prephub-api-module` and `prephub-dto` skills.
 - PostgreSQL via Prisma; Redis for cache/rate limits; JWT in httpOnly cookies.
 - No Docker until the Docker phase; run Postgres/Redis locally.
 

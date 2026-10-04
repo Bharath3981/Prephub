@@ -20,6 +20,7 @@ apps/api/src/
   errors/        error.<name>.ts        AppError and subclasses
   utils/         util.<name>.ts         small helpers (asyncHandler)
   types/         *.d.ts                 type augmentations
+  openapi/       openapi.<name>.ts      Swagger docs for the feature's endpoints
   config/        env.ts
   app.ts  server.ts
 ```
@@ -56,6 +57,9 @@ A feature `category` therefore touches `route.category.ts`, `controller.category
 - [ ] DTOs first (requests, responses)
 - [ ] Repo, service, mapper
 - [ ] Controller and route; register in `route.index.ts`
+- [ ] Swagger: `openapi/openapi.<name>.ts` registers each endpoint (tag Public, Auth or Admin;
+      security `cookieAuth` for protected ones; `commonErrors`, `authErrors`,
+      `validationErrors`), imported in `openapi/openapi.index.ts`
 - [ ] Permission names added to the permissions seed
 - [ ] Domain events emitted for writes
 - [ ] A test for the service (with a fake repo)

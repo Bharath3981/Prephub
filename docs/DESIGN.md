@@ -68,6 +68,7 @@ src/
   errors/        error.<name>.ts        AppError and its subclasses
   utils/         util.<name>.ts         small helpers (asyncHandler)
   types/         *.d.ts                 type augmentations (Express Request.id)
+  openapi/       openapi.<name>.ts      Swagger registration per feature
   config/        env.ts                 validated environment
   app.ts  server.ts
 ```
@@ -85,6 +86,9 @@ Type rules:
   `dto.category.management.ts` and `dto.category.delivery.ts`.
 - Mappers convert repository entities to response DTOs; controllers never return raw
   Prisma entities.
+- **Response DTOs are Zod schemas too** (with the type from `z.infer`), so Swagger can
+  describe them. The OpenAPI document is generated from the same schemas
+  (`@asteasolutions/zod-to-openapi`); see `src/openapi/` and `docs/API.md`.
 - Handlers are typed so `req.body` and `res.json` are checked by the compiler. No `any`.
 - Naming: `<Action><Entity>Request`, `<Entity>Response`, `<Entity>ListResponse`,
   `<Entity>Entity` (repo layer).

@@ -22,21 +22,25 @@ shared package with the web app; the web app keeps its own copies of the respons
 2. **Split requests** into `params`, `query` and `body`; validate each.
 3. **One file per entity**: `dto.category.ts`. When Management and Delivery differ, use
    `dto.category.management.ts` and `dto.category.delivery.ts`.
-4. **Type naming**: `<Action><Entity>Request`, `<Entity>Response`, `<Entity>ListResponse`;
+4. **Responses are Zod schemas as well** (`HealthResponseSchema` plus
+   `type HealthResponse = z.infer<...>`), because Swagger is generated from them. Wrap with
+   `successEnvelope(schema)` for the docs. Add `.describe("...")` to fields worth explaining.
+5. **Type naming**: `<Action><Entity>Request`, `<Entity>Response`, `<Entity>ListResponse`;
    `<Entity>Entity` for the repository layer.
-5. **Envelope** (from `dto.common.ts`): success `{ success: true, data, meta? }`, error
+6. **Envelope** (from `dto.common.ts`): success `{ success: true, data, meta? }`, error
    `{ success: false, error: { code, message, details?, requestId } }`. Pagination types
    and the query schema are in `dto.pagination.ts`.
-6. **Mappers**: `mappers/mapper.category.ts` exports `toCategoryResponse(entity)`.
+7. **Mappers**: `mappers/mapper.category.ts` exports `toCategoryResponse(entity)`.
    Controllers never return a Prisma entity or spread DB rows into a response (leaks
    password hashes, draft state, internal ids).
-7. **Validation** is done by `validate(schema)` middleware; handlers receive parsed, typed
+8. **Validation** is done by `validate(schema)` middleware; handlers receive parsed, typed
    input.
-8. **Never use `any`**. Use `unknown` and narrow, or a generic.
+9. **Never use `any`**. Use `unknown` and narrow, or a generic.
 
 ## Checklist when adding an endpoint
 
 - [ ] Request schema(s) + inferred type(s) in `dtos/dto.<entity>.ts`
 - [ ] Response type(s) (management and/or delivery variant)
 - [ ] Mapper in `mappers/`
+- [ ] Registered in Swagger (`openapi/openapi.<entity>.ts`)
 - [ ] Controller returns the envelope; route uses `validate(schema)`
