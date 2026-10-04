@@ -259,3 +259,172 @@ decision that should change at runtime without a deploy.
 A. Bcrypt is deliberately slow and salted, so a leaked hash is expensive to brute-force and
 identical passwords produce different hashes. The cost factor (12 here) can be raised as
 hardware gets faster.
+
+---
+
+## Step 2.1: Login with JWT and cookies
+
+**Q1. Why two tokens (access and refresh) instead of one long-lived token?**
+A. The access token is sent with every request, so it is exposed more often; keeping it
+short-lived (15 minutes) limits the damage if it leaks. The refresh token is long-lived but only
+sent to the auth endpoints and is stored hashed server side, so it can be revoked and rotated.
+
+**Q2. What is in a JWT, and why must you not put secrets in it?**
+A. Three base64url parts: header, payload and signature. The signature proves the server issued
+it and the payload was not changed, but the payload is only encoded, not encrypted, so anyone
+can read it. Only put ids and non-sensitive claims (user id, session id, role).
+
+**Q3. Why store tokens in httpOnly cookies instead of localStorage?**
+A. JavaScript cannot read an httpOnly cookie, so an XSS bug cannot steal the tokens. localStorage
+is readable by any script on the page. Cookies need CSRF care, handled with `SameSite` (and CSRF
+tokens where needed). `Secure` limits them to HTTPS in production.
+
+**Q4. Why return the same error for an unknown email and a wrong password, and compare against
+a dummy hash when the email does not exist?**
+A. Different messages or response times let an attacker discover which emails have accounts
+(user enumeration). A generic message plus doing the same bcrypt work in both cases makes the
+two cases indistinguishable.
+
+**Q5. How does the lockout work, and what is its downside?**
+A. Five wrong passwords lock the account for 15 minutes, which makes online guessing impractical.
+The downside is that an attacker can deliberately lock a real user out (denial of service), so
+the lock is short and should be paired with per-IP rate limiting.
+
+**Q6. Why is the refresh cookie restricted to `Path=/api/v1/auth`?**
+A. The browser only sends it to the auth endpoints, not on every API call, which reduces how
+often the long-lived credential is exposed.
+
+---
+
+## Step 2.2: protect, authorize and /auth/me
+
+**Q1. What is the difference between 401 and 403, and which middleware produces each?**
+A. 401 means "I don't know who you are" (missing, invalid or expired credentials); `protect`
+produces it. 403 means "I know who you are, but you may not do this"; `authorize` produces it.
+
+**Q2. A JWT is already signed, so why does `protect` also check the session in the database?**
+A. A JWT can't be revoked: it is valid until it expires. Checking the session means logout, a
+revoked session or a disabled user takes effect immediately instead of up to 15 minutes later.
+The cost is one query per request, which can be cached (for example in Redis) with a short TTL.
+
+**Q3. What is the "alg: none" attack and how do you prevent it?**
+A. An attacker edits the token header to say no signature is needed, hoping the library accepts
+it. Prevent it by pinning the allowed algorithms when verifying (`algorithms: ["HS256"]`) so any
+other algorithm is rejected.
+
+**Q4. Why does the API return a distinct `TOKEN_EXPIRED` code for an expired access token?**
+A. The client can tell "expired, call refresh and retry" apart from "invalid, send the user to
+login". Without it, every 401 looks the same.
+
+**Q5. Why does `authorize` take permission keys and not role names, and how do typos get caught?**
+A. Permissions are what the code enforces; roles are editable bundles. The keys are typed from
+the permission list, so `authorize("entry.eidt")` fails to compile.
+
+**Q6. Why audit a 403?**
+A. Repeated forbidden attempts can show a compromised or curious account probing for access, so
+they are security events worth recording with who, what and where.
+
+---
+
+## Step 2.3: Refresh rotation, logout and sessions
+
+**Q1. If the access token is stolen, why can't the attacker keep going after 15 minutes?**
+A. Renewing needs the refresh token, a different secret that is httpOnly, only sent to the
+auth endpoints and rotated. The attacker only has the access token, so after it expires they are
+locked out. The damage window is minutes instead of the session's lifetime.
+
+**Q2. How does the browser send the refresh token if JavaScript cannot read it?**
+A. The cookie is attached automatically by the browser to matching requests. The frontend just
+calls `POST /auth/refresh` with `credentials: "include"` (or `withCredentials`), and the cookie's
+`Path` makes the browser send it only to `/api/v1/auth/*`.
+
+**Q3. What is refresh-token reuse detection, and what does the server do when it fires?**
+A. Each refresh burns the old token. If a burned token is presented again, two parties hold the
+same token, so the server revokes the whole session (and logs an audit event), forcing a fresh
+login with the password.
+
+**Q4. Two tabs refresh at the same instant with the same token. How do we avoid a double
+rotation, and why the 10 second grace window?**
+A. Burning the token is an atomic compare-and-set (`UPDATE ... WHERE usedAt IS NULL`), so exactly
+one request wins. The loser is rejected, but if the token was used within a few seconds it is
+treated as a harmless race and the session is not revoked; later reuse is treated as theft.
+
+**Q5. Why must logout revoke the session on the server, not just delete the cookies?**
+A. Deleting cookies only affects that browser. A stolen copy of the tokens would keep working.
+Revoking the session makes every token for it invalid immediately.
+
+**Q6. Why can a user only revoke their own sessions, and what status do we return for someone
+else's session id?**
+A. Otherwise one user could log others out (broken access control / IDOR). The lookup includes
+the user id, and a miss returns 404, so ids of other users' sessions are not revealed.
+
+---
+
+## Step 2.4: Password reset, change password and the first queue
+
+**Q1. Why does "forgot password" return the same response for an email that exists and one that
+doesn't?**
+A. Different answers let an attacker discover which emails have accounts (enumeration). The
+endpoint always answers the same generic message, and the work happens in a background job so
+response time doesn't reveal anything either.
+
+**Q2. How should a password-reset token be designed?**
+A. Long random value, stored only as a hash, single-use, short-lived (30 minutes), and only one
+live token per user. Reuse, expiry and unknown tokens all give the same error.
+
+**Q3. What must happen to existing sessions after a password reset, and why?**
+A. They must all be revoked. If the account was compromised, the attacker's sessions would
+otherwise survive the reset. A change-password keeps only the current session.
+
+**Q4. Why send the email from a queue and worker instead of inside the request?**
+A. Sending is slow and can fail, so doing it in the request makes the response slow and
+timing-dependent (leaking whether the email exists), and a failure would break the request. A
+queue returns immediately and the worker retries with backoff, moving permanent failures to a
+dead-letter queue.
+
+**Q5. What are the limits of our in-memory queue, and what replaces it?**
+A. Jobs are lost if the process dies, there is no separate worker process, and it can't scale
+across instances. A durable queue such as SQS or BullMQ (Redis) fixes this; only the adapter
+changes because callers depend on the `JobQueue` interface.
+
+**Q6. Why cap passwords at 72 bytes, and why return 400 instead of 401 for a wrong current
+password?**
+A. bcrypt ignores everything after 72 bytes, so longer passwords would be silently truncated; we
+reject them. A 401 would make the web app think the access token is bad and try to refresh,
+while the session is fine.
+
+---
+
+## Step 3.1: Management API for categories (CRUD)
+
+**Q1. Why PATCH for editing and not PUT?**
+A. PUT replaces the whole resource, so the client must send every field and omitted fields are
+reset. PATCH changes only the fields sent. A category edit usually touches one or two fields, so
+PATCH is safer and smaller. (Both are idempotent when applied with the same body.)
+
+**Q2. A duplicate slug returns 409. Why 409 and not 400 or 422, and why not rely on a
+"check then insert" in code?**
+A. 409 Conflict means the request is valid but clashes with the current state. A check-then-insert
+races: two requests can pass the check and both insert. The unique constraint in the database is
+the real guard; the repo translates its error (P2002) into the 409.
+
+**Q3. Why does deleting a category with sections return 409 unless `?cascade=true`?**
+A. The schema cascades deletes to sections and entries, so one call could wipe a lot of content.
+Requiring an explicit flag turns an accident into a deliberate action, and the audit log records
+how many sections were removed.
+
+**Q4. Why validate rules like "published needs visibility != DRAFT" in the service, on the result
+of applying the patch?**
+A. It depends on several fields, and on a PATCH the other fields come from the database, not from
+the request. Checking only the incoming body would let a patch create an invalid combination.
+Zod handles the shape; the service handles business rules.
+
+**Q5. How do offset pagination and the `meta` block work, and what is a weakness of offset
+pagination?**
+A. `skip = (page - 1) * limit`, `take = limit`, plus a count for `totalPages`. Weakness: on big or
+changing tables it gets slow (the database still walks the skipped rows) and rows can shift between
+pages; cursor (keyset) pagination avoids both.
+
+**Q6. Why store only the changed fields as before/after in the audit log?**
+A. It shows exactly what changed, keeps rows small, and avoids copying sensitive or irrelevant
+fields. Full snapshots are only used for create and delete.

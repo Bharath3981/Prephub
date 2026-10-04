@@ -2,8 +2,10 @@ import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./utils/util.logger.js";
+import { registerJobs } from "./jobs/job.index.js";
 import { prisma } from "./repos/repo.client.js";
 
+registerJobs(); // connect background jobs to their handlers
 const app = createApp();
 
 const server: Server = app.listen(env.PORT, () => {

@@ -28,19 +28,20 @@ Groups: **Public** (Delivery API, `/api/v1/delivery`), **Auth** (`/api/v1/auth`)
 ## Auth
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/v1/auth/login` | Sets httpOnly access and refresh cookies |
-| POST | `/api/v1/auth/refresh` | Rotates the refresh token |
-| POST | `/api/v1/auth/logout` | Ends the session |
-| GET | `/api/v1/auth/me` | Current user and permissions |
-| POST | `/api/v1/auth/forgot-password` | Sends a reset email (queued) |
-| POST | `/api/v1/auth/reset-password` | Uses a single-use token |
-| GET | `/api/v1/auth/sessions` | Active sessions of the current user |
-| DELETE | `/api/v1/auth/sessions/{id}` | Revoke a session |
+| POST | `/api/v1/auth/login` | Built. Sets httpOnly access and refresh cookies |
+| POST | `/api/v1/auth/refresh` | Built. Rotates the refresh token |
+| POST | `/api/v1/auth/logout` | Built. Ends the session |
+| GET | `/api/v1/auth/me` | Built. Current user and permissions |
+| POST | `/api/v1/auth/forgot-password` | Built. Queues a reset email; same answer for any email |
+| POST | `/api/v1/auth/reset-password` | Built. Single-use token; ends all sessions |
+| POST | `/api/v1/auth/change-password` | Built. Needs the current password; ends other sessions |
+| GET | `/api/v1/auth/sessions` | Built. Active sessions of the current user |
+| DELETE | `/api/v1/auth/sessions/{id}` | Built. Revoke a session |
 
 ## Admin (Management): login + permission required
 | Area | Endpoints (all under `/api/v1/management`) | Permission |
 |---|---|---|
-| Categories | `GET/POST /categories`, `GET/PATCH/DELETE /categories/{id}`, `POST /categories/reorder` | `category.*` |
+| Categories (built) | `GET/POST /categories`, `GET/PATCH/DELETE /categories/{id}`, `POST /categories/reorder` | `admin.access`, `category.*` |
 | Sections | `GET/POST /sections`, `GET/PATCH/DELETE /sections/{id}` | `section.*` |
 | Entries | `GET/POST /entries`, `GET/PATCH/DELETE /entries/{id}`, `POST /entries/{id}/publish` | `entry.*` |
 | Tags | `GET/POST /tags`, `PATCH/DELETE /tags/{id}` | `entry.edit` |

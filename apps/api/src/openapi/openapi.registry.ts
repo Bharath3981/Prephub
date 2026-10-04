@@ -31,6 +31,13 @@ registry.registerComponent("securitySchemes", "cookieAuth", {
   description: "JWT access token, set as an httpOnly cookie by POST /api/v1/auth/login.",
 });
 
+registry.registerComponent("securitySchemes", "refreshCookie", {
+  type: "apiKey",
+  in: "cookie",
+  name: "refresh_token",
+  description: "Opaque refresh token cookie; the browser only sends it to /api/v1/auth/*.",
+});
+
 /** A JSON success response whose `data` has the given schema. */
 export const okResponse = <T extends z.ZodTypeAny>(description: string, data: T) => ({
   description,

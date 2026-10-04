@@ -1,3 +1,4 @@
+import cookieParser from "cookie-parser";
 import express from "express";
 import { routes } from "./routes/route.index.js";
 import { requestId } from "./middlewares/middleware.request-id.js";
@@ -23,6 +24,7 @@ export const createApp = () => {
   app.use(securityHeaders);
   app.use(corsPolicy);
   app.use(express.json({ limit: "100kb" })); // reject oversized bodies
+  app.use(cookieParser()); // makes req.cookies available
 
   app.use(routes);
 

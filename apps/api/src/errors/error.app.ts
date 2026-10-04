@@ -56,3 +56,16 @@ export class ServiceUnavailableError extends AppError {
     super(503, "SERVICE_UNAVAILABLE", message);
   }
 }
+
+export class TooManyRequestsError extends AppError {
+  constructor(message = "Too many requests, try again later") {
+    super(429, "TOO_MANY_REQUESTS", message);
+  }
+}
+
+/** Separate code so the web app knows to call /auth/refresh instead of sending the user to login. */
+export class TokenExpiredError extends AppError {
+  constructor() {
+    super(401, "TOKEN_EXPIRED", "Access token expired");
+  }
+}

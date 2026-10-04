@@ -4,6 +4,9 @@ import { registry, tags } from "./openapi.registry.js";
 
 // Importing a file registers its endpoints. Add one import per feature as it is built.
 import "./openapi.health.js";
+import "./openapi.auth.js";
+import "./openapi.password.js";
+import "./openapi.category.management.js";
 
 export const buildOpenApiDocument = () =>
   new OpenApiGeneratorV31(registry.definitions).generateDocument({

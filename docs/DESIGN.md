@@ -65,11 +65,13 @@ src/
   dtos/          dto.<name>.ts          Zod schemas + inferred request/response types
   mappers/       mapper.<name>.ts       entity -> response DTO
   middlewares/   middleware.<name>.ts   auth, validate, rate limit, errors
+  adapters/      adapter.<name>.ts      queue and email behind interfaces (Strategy/Adapter)
+  jobs/          job.<name>.ts          background job handlers (the worker side)
   errors/        error.<name>.ts        AppError and its subclasses
   utils/         util.<name>.ts         small helpers (asyncHandler)
   types/         *.d.ts                 type augmentations (Express Request.id)
   openapi/       openapi.<name>.ts      Swagger registration per feature
-  config/        env.ts                 validated environment
+  config/        env.ts, permissions.ts, reserved-slugs.ts                 validated environment
   app.ts  server.ts
 ```
 

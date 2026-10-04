@@ -17,11 +17,13 @@ apps/api/src/
   dtos/          dto.<name>.ts          (see the prephub-dto skill)
   mappers/       mapper.<name>.ts
   middlewares/   middleware.<name>.ts
+  adapters/      adapter.<name>.ts      queue and email behind interfaces (Strategy/Adapter)
+  jobs/          job.<name>.ts          background job handlers (the worker side)
   errors/        error.<name>.ts        AppError and subclasses
   utils/         util.<name>.ts         small helpers (asyncHandler)
   types/         *.d.ts                 type augmentations
   openapi/       openapi.<name>.ts      Swagger docs for the feature's endpoints
-  config/        env.ts
+  config/        env.ts, permissions.ts, reserved-slugs.ts
   app.ts  server.ts
 ```
 
