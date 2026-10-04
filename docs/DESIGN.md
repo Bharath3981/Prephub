@@ -103,7 +103,8 @@ Check **permissions**, never role names (`can('entry.edit')`, not `role === 'adm
 | Roles (bundles of permissions) | Database | Editor, Admin |
 | Category access | Field on each category | `public`, `authenticated`, `roles`, `draft` |
 
-Starting roles: **Guest** (no account, public read-only), **Editor** (create/edit content,
+Each user has exactly one role in v1 (`User.roleId`; a many-to-many `UserRole` can replace it
+later if needed). Starting roles: **Guest** (no account, public read-only), **Editor** (create/edit content,
 imports), **Admin** (everything an Editor can, plus users, roles, settings, audit, jobs).
 There are no learner accounts yet; staff accounts are created by an Admin.
 

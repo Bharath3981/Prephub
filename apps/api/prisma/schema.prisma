@@ -115,3 +115,112 @@ model Tag {
 
   entries Entry[]
 }
+
+// ---------------------------------------------------------------------------
+// Users, roles and sessions (RBAC). Permissions are defined in code and seeded
+// into the Permission table; roles are rows an admin can edit.
+// ---------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+/// A staff account (Editor or Admin). There are no public sign-ups.
+model User {
+  id               String     @id @default(uuid())
+  /// Always stored lowercase (the service normalizes it), so "A@x.com" and "a@x.com" are one user.
+  email            String     @unique
+  name             String
+  /// bcrypt hash. Never the password itself, never returned by the API.
+  passwordHash     String
+  status           UserStatus @default(ACTIVE)
+  roleId           String
+  /// Brute-force protection: count failures, lock the account for a while.
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // A role that still has users cannot be deleted.
+  role                Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([roleId])
+}
+
+/// A named bundle of permissions: EDITOR, ADMIN, or one an admin creates later.
+model Role {
+  id          String   @id @default(uuid())
+  /// Stable key used in code and seeds, e.g. "ADMIN".
+  name        String   @unique
+  description String?
+  /// Built-in roles cannot be deleted or stripped of permissions.
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions Permission[]
+}
+
+/// One thing the code can enforce, e.g. "entry.edit". Created by the seed from a list in code.
+model Permission {
+  id          String   @id @default(uuid())
+  /// "<area>.<action>", e.g. "category.create".
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles Role[]
+}
+
+/// One login on one device. Lets a user see and revoke their sessions.
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  /// Hard limit: the session ends here even if refreshed.
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+/// One refresh token in a session's chain. Each refresh creates a new row and marks the old
+/// one used. If a used token is presented again it was stolen, so the session is revoked.
+model RefreshToken {
+  id        String    @id @default(uuid())
+  sessionId String
+  /// SHA-256 of the token. The token itself is only ever in the user's cookie.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+/// Single-use, short-lived token emailed for "forgot password". Stored hashed.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

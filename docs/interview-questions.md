@@ -196,3 +196,32 @@ the service layer enforces.
 A. Indexes are chosen from the queries you run: the first serves the cross-category question
 list filtered by kind and published status, the second serves "entries of a section in order".
 Indexes speed up reads but slow writes and use space, so we only add the ones with a query.
+
+---
+
+## Step 1.3: Users, roles, permissions and sessions
+
+**Q1. Why check permissions in code instead of role names?**
+A. Roles change (an admin can create or rename them) while permissions are what the code
+actually enforces. `can('entry.edit')` keeps working when roles are reshuffled; hardcoding
+`role === 'admin'` breaks the moment a new role needs the same ability.
+
+**Q2. Why store refresh tokens (and reset tokens) as hashes?**
+A. If the database leaks, plain tokens would let attackers log in as users. Storing a SHA-256
+hash means the leaked rows are useless; the real token only lives in the user's cookie. A fast
+hash is fine because the tokens are long random values, unlike passwords.
+
+**Q3. Explain refresh-token rotation and reuse detection.**
+A. Every refresh issues a new refresh token and marks the old one used. If a used token is
+presented again, either the user or an attacker holds a stolen copy, so we revoke the whole
+session and force a new login.
+
+**Q4. `User.roleId` uses `onDelete: Restrict` but `Session.userId` uses `Cascade`. Why?**
+A. A role in use must not vanish and leave users without permissions, so deleting it is
+refused until users are moved. Sessions are meaningless without their user, so they are
+deleted with the user.
+
+**Q5. How do you protect against brute-force logins?**
+A. Count failed attempts per account (`failedLoginCount`), lock the account for a period
+(`lockedUntil`), rate limit the login endpoint by IP, and return a generic error so attackers
+can't tell whether the email exists.
