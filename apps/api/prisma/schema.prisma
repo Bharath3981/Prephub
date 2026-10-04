@@ -1,0 +1,37 @@
+// PrepHub database schema. Every change here becomes a migration (see prisma/migrations).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum Visibility {
+  PUBLIC        // anyone, including guests
+  AUTHENTICATED // any logged-in user
+  ROLES         // only the roles listed for the category (added later)
+  DRAFT         // hidden everywhere except the admin console
+}
+
+/// A main page, one per technology: JavaScript, React, Docker, ...
+model Category {
+  id          String        @id @default(uuid())
+  name        String
+  slug        String        @unique
+  description String?
+  status      ContentStatus @default(DRAFT)
+  visibility  Visibility    @default(DRAFT)
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, order])
+}

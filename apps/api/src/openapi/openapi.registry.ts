@@ -37,7 +37,7 @@ export const okResponse = <T extends z.ZodTypeAny>(description: string, data: T)
   content: { "application/json": { schema: successEnvelope(data) } },
 });
 
-const errorResponse = (description: string) => ({
+export const errorResponse = (description: string) => ({
   description,
   content: { "application/json": { schema: ApiErrorSchema } },
 });

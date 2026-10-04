@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { logger } from "./utils/util.logger.js";
+import { prisma } from "./repos/repo.client.js";
 
 const app = createApp();
 
@@ -12,7 +13,10 @@ const server: Server = app.listen(env.PORT, () => {
 // Stop accepting new connections, let in-flight requests finish, then exit.
 const shutdown = (reason: string, exitCode: number) => {
   logger.info(`Shutting down (${reason})...`);
-  server.close(() => process.exit(exitCode));
+  // Stop accepting requests, then release the database connections before exiting.
+  server.close(() => {
+    void prisma.$disconnect().finally(() => process.exit(exitCode));
+  });
   // Safety net: force-exit if connections refuse to close.
   setTimeout(() => process.exit(exitCode), 10_000).unref();
 };

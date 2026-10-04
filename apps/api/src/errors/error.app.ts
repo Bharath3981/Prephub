@@ -50,3 +50,9 @@ export class ValidationError extends AppError {
     super(422, "VALIDATION_ERROR", message, details);
   }
 }
+
+export class ServiceUnavailableError extends AppError {
+  constructor(message = "Service temporarily unavailable") {
+    super(503, "SERVICE_UNAVAILABLE", message);
+  }
+}

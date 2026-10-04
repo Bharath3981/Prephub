@@ -5,6 +5,7 @@ import { z } from "zod";
 const EnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(5001),
+  DATABASE_URL: z.string().url().startsWith("postgresql://"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
   // Serve Swagger UI at /api-docs. Turn off in production if the docs should be private.
   DOCS_ENABLED: z

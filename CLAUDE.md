@@ -39,8 +39,10 @@ cleverness; apply a design pattern only where it solves a real problem. See the
 
 ## Local environment
 
-- Postgres is the server on `localhost:5432` (shared with other projects); create a
-  dedicated database/user for PrepHub.
+- Postgres is the server on `localhost:5432` (shared with other projects, runs in Docker
+  container `tbn-postgres-1`). PrepHub has its own database `prephub` and user `prephub`
+  (`DATABASE_URL` in `apps/api/.env`). Prisma 6.19.3 (pinned); migrations in
+  `apps/api/prisma/migrations`; scripts: `yarn db:migrate`, `db:deploy`, `db:studio`.
 - Port 5000 is taken by macOS AirPlay; use 5001 for the API.
 - Node is 22.13.1; some packages want >=22.15 (Yarn errors on engine mismatch), so pin
   versions that work or add `--install.ignore-engines true` in a `.yarnrc`.

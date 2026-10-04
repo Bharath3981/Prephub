@@ -137,3 +137,32 @@ servers can still call the API.
 A. Helmet's headers protect against things like MIME sniffing (`nosniff`), clickjacking
 (`X-Frame-Options`) and XSS impact (`Content-Security-Policy`). The body limit stops huge
 payloads from exhausting memory or blocking the event loop, and returns 413.
+
+---
+
+## Step 1.1: Prisma and the database
+
+**Q1. What are the three parts of Prisma (schema, migrations, client), and what does each do?**
+A. The schema describes the tables and relations. Migrations are versioned SQL files
+generated from schema changes, so every environment reaches the same structure. The client
+is a generated, typed query library, so a misspelled field fails at compile time.
+
+**Q2. What is the difference between `prisma migrate dev` and `prisma migrate deploy`?**
+A. `migrate dev` is for development: it creates a new migration from schema changes, applies
+it, may reset the database on drift and regenerates the client. `migrate deploy` only applies
+existing migrations, never creates or resets anything, so it is safe in CI and production.
+
+**Q3. Why create the Prisma client once (a singleton) instead of per request?**
+A. Each client holds its own connection pool. Creating one per request would open new
+connections every time and quickly exhaust the database's connection limit.
+
+**Q4. What is the difference between a liveness check (`/health`) and a readiness check
+(`/health/ready`)?**
+A. Liveness says the process is running; if it fails the orchestrator restarts it. Readiness
+says the instance can actually serve traffic (the database is reachable); if it fails the load
+balancer stops sending requests but does not restart it. Checking the database in liveness
+could cause restart loops during a database outage.
+
+**Q5. Why does only the repo layer import Prisma?**
+A. It keeps database access in one place, so services hold business rules and are easy to
+test with a fake repo, and swapping or changing the ORM only touches the repos.
