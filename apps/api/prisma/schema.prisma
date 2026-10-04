@@ -100,10 +100,15 @@ model Entry {
   related   Entry[] @relation("EntryRelated")
   relatedBy Entry[] @relation("EntryRelated")
 
+  /// Full-text search vector. A GENERATED column (see the add_entry_search migration): Postgres
+  /// keeps it in sync with title (weight A), summary (B) and body (C); Prisma never writes it.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(body, ''::text)), 'C'::\"char\"))"))
+
   @@unique([sectionId, slug])
   @@index([sectionId, order])
   @@index([kind, status])
   @@index([status, publishedAt])
+  @@index([searchVector], type: Gin)
 }
 
 /// A cross-cutting label such as "event-loop" or "caching".
@@ -259,4 +264,18 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([entityType, entityId])
   @@index([action, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Site settings: small admin-editable values (site name, announcement banner, ...).
+// The list of valid keys, their types and defaults live in code (config/settings.ts); this
+// table only stores the values an admin changed. A missing row means "use the default".
+// ---------------------------------------------------------------------------
+
+model SiteSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  /// Plain column (no relation), like AuditLog.actorId: it must survive user deletion.
+  updatedById String?
 }

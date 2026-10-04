@@ -2,6 +2,7 @@
 
 Interview-prep knowledge hub, built step by step as a learning project. Headless-CMS
 style: all pages are data. Full design: [docs/DESIGN.md](docs/DESIGN.md).
+What is done and what is left: [docs/PROGRESS.md](docs/PROGRESS.md) (keep it updated).
 
 ## Working mode
 
@@ -23,6 +24,9 @@ cleverness; apply a design pattern only where it solves a real problem. See the
   types are Zod schemas with `z.infer` in `dtos/`. Never return Prisma entities from
   controllers. Every endpoint is documented in Swagger (`/api-docs`, generated from the Zod
   DTOs; groups Public, Auth, Admin). See the `prephub-api-module` and `prephub-dto` skills.
+- Web app (`apps/web`): Next.js 15 App Router. Public pages = Server Components with ISR; admin = client
+  components with TanStack Query; `/api/*` is proxied to the API (same origin). See the `prephub-web` skill.
+  Run: `yarn api:dev` then `yarn web:dev`; demo content: `yarn --cwd apps/api db:seed:demo`.
 - PostgreSQL via Prisma; Redis for cache/rate limits; JWT in httpOnly cookies.
 - No Docker until the Docker phase; run Postgres/Redis locally.
 
@@ -46,5 +50,13 @@ cleverness; apply a design pattern only where it solves a real problem. See the
 - Port 5000 is taken by macOS AirPlay; use 5001 for the API.
 - Node is 22.13.1; some packages want >=22.15 (Yarn errors on engine mismatch), so pin
   versions that work or add `--install.ignore-engines true` in a `.yarnrc`.
+- Search uses a Postgres GENERATED tsvector column (`Entry.searchVector`) with a GIN index. Its
+  expression is mirrored in `schema.prisma` via `@default(dbgenerated(...))` (copied from
+  `prisma db pull --print`), otherwise every `migrate dev` wants to drop the "default".
+  Never run `prisma migrate dev` twice in a row inside a script: it can wait for a migration name.
+- Admin safety rules (Phase 6): never hand out or edit permissions you do not hold; no acting on yourself or on
+  someone with more permissions; built-in roles only gain permissions; changes that could remove the last
+  user manager run under a Postgres advisory lock (`pg_advisory_xact_lock`). The seed only ADDS permissions
+  to built-in roles. Never `prisma migrate dev` without `--name` and `< /dev/null` in scripts.
 - Pin `typescript` and `@types/node` to exact versions; newer minors have broken builds
   in a past project.

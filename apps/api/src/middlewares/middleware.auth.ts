@@ -52,3 +52,29 @@ export const authorize =
     }
     next();
   });
+
+/**
+ * Like `authorize`, but passes when the user holds AT LEAST ONE of the permissions.
+ * Used where two kinds of staff need the same read-only view (for example the role list is needed
+ * both by people who manage users and by people who manage roles).
+ */
+export const authorizeAny =
+  <P = ParamsDictionary, ResBody = unknown, ReqBody = unknown, ReqQuery = ParsedQs>(
+    ...anyOf: PermissionKey[]
+  ): RequestHandler<P, ResBody, ReqBody, ReqQuery> =>
+  asyncHandler(async (req, _res, next) => {
+    const auth = req.auth;
+    if (!auth) throw new UnauthorizedError("Authentication required");
+
+    if (!anyOf.some((permission) => auth.permissions.includes(permission))) {
+      await auditService.record({
+        action: "auth.forbidden",
+        outcome: "FAILURE",
+        actor: { id: auth.userId, email: auth.email, role: auth.role },
+        after: { method: req.method, path: req.originalUrl, missingAnyOf: anyOf },
+        context: requestContext(req),
+      });
+      throw new ForbiddenError();
+    }
+    next();
+  });

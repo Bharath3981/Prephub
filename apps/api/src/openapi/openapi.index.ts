@@ -8,6 +8,10 @@ import "./openapi.auth.js";
 import "./openapi.password.js";
 import "./openapi.category.management.js";
 import "./openapi.section.management.js";
+import "./openapi.entry.management.js";
+import "./openapi.tag.management.js";
+import "./openapi.delivery.js";
+import "./openapi.admin-phase6.js";
 
 export const buildOpenApiDocument = () =>
   new OpenApiGeneratorV31(registry.definitions).generateDocument({

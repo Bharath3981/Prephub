@@ -1,0 +1,48 @@
+---
+name: prephub-web
+description: Conventions for the PrepHub Next.js web app (apps/web): server vs client components, API access, caching and revalidation, auth, forms, admin screens. Use whenever creating or changing anything in apps/web.
+---
+
+# PrepHub web conventions
+
+`apps/web` is an independent Next.js 15 (App Router) + TypeScript + Tailwind 4 app. It shares no code
+with the API; response types are copied into `src/lib/api/types.ts` and `src/lib/admin/types.ts`.
+
+## Where code runs
+- **Public pages are Server Components.** They call `serverFetch` / `serverFetchOrNull`
+  (`src/lib/api/server.ts`, marked `server-only`) with `tags: ["content"]` and a revalidate time.
+  Use `notFound()` for a missing thing; never put `loading.tsx` on public routes (streaming sends
+  status 200 before `notFound()` can make it 404).
+- **Admin pages are client components** (`"use client"`) using TanStack Query + `apiFetch`
+  (`src/lib/api/client.ts`). Never call the API with a hard-coded host; always use `/api/...`
+  (the proxy in `next.config.ts`).
+- Keep `"use client"` low in the tree; wrap the page in `RequirePermission` for admin screens.
+
+## Mutations and caches
+- Use `useAdminMutation` (`src/lib/admin/hooks.ts`): it invalidates the listed query keys, calls the
+  `revalidatePublicSite` Server Action when `revalidatePublic: true` (anything readers see), and toasts.
+- Query keys: `["categories"]`, `["sections", categoryId]`, `["entries", sectionId, ...]`,
+  `["entry", id]`, `["tags-admin", ...]`, `["users", ...]`, `["roles"]`, `["settings"]`, `["audit", ...]`.
+- Server Actions are public endpoints: always verify the caller inside them.
+
+## Auth
+- Cookies are httpOnly and set by the API; the browser never sees tokens. `middleware.ts` only checks the
+  access cookie exists. The login page renews the session silently (`SessionGate`).
+- `apiFetch` retries once after a refresh; the refresh is shared (single-flight) because the API treats a
+  reused refresh token as theft. Do not add another refresh call.
+- Validate `?next=` with `safeNext` before redirecting.
+
+## Forms and UI
+- react-hook-form + zod (`zodResolver`); map API 422s onto fields with `applyApiError`.
+- Reuse `components/ui` (Button, Input, Field, Modal/ConfirmDialog, Alert, Toast, Badge, Card) and the
+  design tokens in `globals.css` (bg-surface, text-muted, border-border, ...). No hard-coded colours.
+- Only `dangerouslySetInnerHTML` for API-sanitized HTML (`bodyHtml`, search `snippet`, Markdown preview).
+
+## Adding an admin screen
+1. Type the responses in `src/lib/admin/types.ts`. 2. Page component in `src/components/admin/...`,
+wrapped in `RequirePermission`. 3. `app/admin/<name>/page.tsx` that renders it. 4. Add it to `NAV` in
+`src/lib/admin/nav.ts` with its permission. 5. After adding a route folder, restart `next dev`
+(the route table can be stale).
+
+## Check before finishing
+`yarn typecheck && yarn lint && yarn build`, then look at the page in the browser.

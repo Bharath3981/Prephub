@@ -71,7 +71,7 @@ src/
   utils/         util.<name>.ts         small helpers (asyncHandler)
   types/         *.d.ts                 type augmentations (Express Request.id)
   openapi/       openapi.<name>.ts      Swagger registration per feature
-  config/        env.ts, permissions.ts, reserved-slugs.ts                 validated environment
+  config/        env.ts, permissions.ts, reserved-slugs.ts, entry-kinds.ts (kind registry)                 validated environment
   app.ts  server.ts
 ```
 
@@ -115,8 +115,8 @@ themselves a role; the last Admin cannot be deleted or disabled; built-in roles 
 deleted or stripped of permissions; Markdown is sanitized before rendering (XSS); reserved
 slugs are blocked; every change to users/roles/pages/settings is audited.
 
-Staged delivery: v1 seeds the tables and checks permissions in code, with the admin UI for
-content and users. v2 adds the role/permission editor UI and per-category access editing.
+Staged delivery: v1 seeds the tables and checks permissions in code. The role/permission editor API
+is built (Phase 6); per-category access editing (the `ROLES` visibility) is still to do.
 
 ## 5. Screens
 

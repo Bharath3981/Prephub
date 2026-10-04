@@ -14,3 +14,11 @@ export const PaginationMetaSchema = z.object({
   totalPages: z.number().int(),
 });
 export type PaginationMeta = z.infer<typeof PaginationMetaSchema>;
+
+/** Meta for cursor (keyset) pagination: no total, just where the next page starts. */
+export const CursorMetaSchema = z.object({
+  limit: z.number().int(),
+  hasMore: z.boolean(),
+  nextCursor: z.string().nullable().describe("Pass as ?cursor= to get the next page; null on the last page"),
+});
+export type CursorMeta = z.infer<typeof CursorMetaSchema>;

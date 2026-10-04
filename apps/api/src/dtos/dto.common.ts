@@ -1,12 +1,12 @@
 import { z } from "zod";
-import type { PaginationMeta } from "./dto.pagination.js";
-import { PaginationMetaSchema } from "./dto.pagination.js";
+import type { CursorMeta, PaginationMeta } from "./dto.pagination.js";
+import { CursorMetaSchema, PaginationMetaSchema } from "./dto.pagination.js";
 
 /** Every successful response uses this envelope. */
 export interface ApiSuccess<T> {
   success: true;
   data: T;
-  meta?: PaginationMeta;
+  meta?: PaginationMeta | CursorMeta;
 }
 
 /** Builds the Zod schema of the success envelope around a data schema (used for the docs). */
@@ -14,7 +14,7 @@ export const successEnvelope = <T extends z.ZodTypeAny>(data: T) =>
   z.object({
     success: z.literal(true),
     data,
-    meta: PaginationMetaSchema.optional(),
+    meta: z.union([PaginationMetaSchema, CursorMetaSchema]).optional(),
   });
 
 /** Every failed response uses this envelope. */

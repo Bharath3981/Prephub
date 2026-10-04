@@ -11,12 +11,14 @@ async function main() {
     await prisma.permission.upsert({ where: { key }, update: { description }, create: { key, description } });
   }
 
-  // 2. Built-in roles, with exactly the permissions listed in code.
+  // 2. Built-in roles. They start with the permissions listed in code. On later runs the seed only
+  //    ADDS missing ones (connect), never removes: an admin may have extended a built-in role in the
+  //    console, and system roles cannot lose permissions anyway.
   for (const [name, role] of Object.entries(SYSTEM_ROLES)) {
     const keys: readonly PermissionKey[] = role.permissions;
     await prisma.role.upsert({
       where: { name },
-      update: { description: role.description, isSystem: true, permissions: { set: keys.map((key) => ({ key })) } },
+      update: { isSystem: true, permissions: { connect: keys.map((key) => ({ key })) } },
       create: { name, description: role.description, isSystem: true, permissions: { connect: keys.map((key) => ({ key })) } },
     });
   }

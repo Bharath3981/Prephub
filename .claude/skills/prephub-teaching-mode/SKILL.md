@@ -43,5 +43,7 @@ step follows the same three parts.
 
 ## After each step
 
+- Update `docs/PROGRESS.md`: mark the step done (or deferred/removed), refresh the interview-topics
+  table and the known gaps.
 - Update the step status in `docs/DESIGN.md` build order only if the plan changed.
 - End by stating what was built, how to run it, and the next step.
