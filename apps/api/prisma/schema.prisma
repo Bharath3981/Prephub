@@ -224,3 +224,39 @@ model PasswordResetToken {
 
   @@index([userId])
 }
+
+// ---------------------------------------------------------------------------
+// Audit log: append-only. A database trigger (see the add_audit_log migration)
+// rejects UPDATE and DELETE. There is deliberately no foreign key to User, so
+// history survives user deletion; we keep a snapshot of who the actor was.
+// ---------------------------------------------------------------------------
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+model AuditLog {
+  id         String       @id @default(uuid())
+  createdAt  DateTime     @default(now())
+  /// Plain column, not a relation, so the row outlives the user.
+  actorId    String?
+  actorEmail String?
+  actorRole  String?
+  /// "<entity>.<verb>", e.g. "entry.updated", "auth.login_failed".
+  action     String
+  entityType String?
+  entityId   String?
+  /// Changed fields before and after (sensitive fields removed by the service).
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  outcome    AuditOutcome @default(SUCCESS)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+}

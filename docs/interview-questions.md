@@ -225,3 +225,37 @@ deleted with the user.
 A. Count failed attempts per account (`failedLoginCount`), lock the account for a period
 (`lockedUntil`), rate limit the login endpoint by IP, and return a generic error so attackers
 can't tell whether the email exists.
+
+---
+
+## Step 1.4: Audit log and seed
+
+**Q1. Why does `AuditLog.actorId` have no foreign key to User?**
+A. Audit history must outlive users. A foreign key would either block deleting a user or
+cascade away their history. A plain column plus a snapshot of email and role keeps the record
+intact and meaningful after the user is gone.
+
+**Q2. How do you make an audit log append-only, and why enforce it in the database?**
+A. A trigger (or revoked privileges) rejects UPDATE and DELETE. Enforcing it in the database
+means a bug, a careless script or a compromised admin account in the app cannot rewrite
+history; application-level rules alone can be bypassed.
+
+**Q3. What does it mean for a seed script to be idempotent, and how did we achieve it?**
+A. Running it many times gives the same result as running it once. We use upserts for
+permissions and roles, and create the admin only if the email does not exist yet.
+
+**Q4. Why does the seed read the admin password from an environment variable instead of
+hardcoding a default?**
+A. A default password in the repo is public and gets forgotten in production, which is a
+classic breach. Reading it from the environment keeps secrets out of version control, and the
+seed enforces a minimum length.
+
+**Q5. Why are permissions defined in code while roles live in the database?**
+A. Only code can enforce a permission, so the list of permissions must match what the code
+checks and changes with deploys. Which permissions a role bundles is an administrative
+decision that should change at runtime without a deploy.
+
+**Q6. Why bcrypt with a cost factor for passwords?**
+A. Bcrypt is deliberately slow and salted, so a leaked hash is expensive to brute-force and
+identical passwords produce different hashes. The cost factor (12 here) can be raised as
+hardware gets faster.
