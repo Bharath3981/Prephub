@@ -1,0 +1,10 @@
+{
+  "name": "prephub",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Data-driven interview-prep knowledge hub (apps are independent; no shared packages)",
+  "scripts": {
+    "api:dev": "yarn --cwd apps/api dev",
+    "web:dev": "yarn --cwd apps/web dev"
+  }
+}
