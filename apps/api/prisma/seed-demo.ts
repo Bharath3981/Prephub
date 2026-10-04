@@ -5,38 +5,15 @@
  *
  *   yarn db:seed:demo
  */
-import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
+import { backend } from "./seed-content/backend.js";
+import { frontend } from "./seed-content/frontend.js";
+import { infra } from "./seed-content/infra.js";
+import type { CategoryDef } from "./seed-content/types.js";
 
 const prisma = new PrismaClient();
 
-type Kind = "CONCEPT" | "QUESTION" | "EXAMPLE";
-type Difficulty = "EASY" | "MEDIUM" | "HARD";
-
-interface EntryDef {
-  slug: string;
-  title: string;
-  summary: string;
-  body: string;
-  difficulty?: Difficulty;
-  tags: string[];
-  related?: string[]; // slugs of other entries in this file
-  meta?: Prisma.InputJsonObject;
-}
-interface SectionDef {
-  slug: string;
-  name: string;
-  kind: Kind;
-  description: string;
-  entries: EntryDef[];
-}
-interface CategoryDef {
-  slug: string;
-  name: string;
-  description: string;
-  sections: SectionDef[];
-}
-
-const catalog: CategoryDef[] = [
+const baseCatalog: CategoryDef[] = [
   {
     slug: "javascript",
     name: "JavaScript",
@@ -410,6 +387,27 @@ Keep as much as possible on the server, and push \`"use client"\` down to the sm
     ],
   },
 ];
+
+/** Joins the base catalog with the extra topic files: same category/section slug = entries are appended. */
+function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
+  const categories = new Map<string, CategoryDef>();
+  for (const category of parts.flat()) {
+    const existing = categories.get(category.slug);
+    if (!existing) {
+      categories.set(category.slug, { ...category, sections: category.sections.map((sec) => ({ ...sec, entries: [...sec.entries] })) });
+      continue;
+    }
+    if (category.description && !existing.description) existing.description = category.description;
+    for (const section of category.sections) {
+      const target = existing.sections.find((x) => x.slug === section.slug);
+      if (target) target.entries.push(...section.entries);
+      else existing.sections.push({ ...section, entries: [...section.entries] });
+    }
+  }
+  return [...categories.values()];
+}
+
+const catalog = mergeCatalog([baseCatalog, frontend, backend, infra]);
 
 async function main() {
   const entryIds = new Map<string, string>();

@@ -112,6 +112,8 @@ Your original list, and where each one stands in the project.
 
 ## 3. What exists now
 
+- **Sample content:** `yarn --cwd apps/api db:seed:demo` loads 9 categories, 21 sections, ~97 entries (mostly interview questions) covering every topic on the interview list. The content lives in `apps/api/prisma/seed-content/` (`frontend.ts`, `backend.ts`, `infra.ts`) and is safe to re-run.
+
 - **API:** 67 endpoints in `apps/api` (and a web app with 22 routes in `apps/web`): system (2), auth (9), management (47: categories 6, sections 6, entries 8, Markdown preview 1, tags 7, users 7, roles/permissions 6, audit 3, jobs 1, settings 2), delivery (9), plus the Swagger UI and `/api-docs.json`. See [API.md](API.md) for the full plan and what is built.
 - **Database:** 6 migrations, 12 models plus 3 join tables; a generated search column with a GIN index.
 - **Roles:** `ADMIN` (all 18 permissions) and `EDITOR` (10) are built in; admins can create more from the console. Guests read the public API.
