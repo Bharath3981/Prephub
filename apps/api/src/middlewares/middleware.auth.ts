@@ -11,6 +11,11 @@ import { requestContext } from "../utils/util.request-context.js";
 
 /** Authentication: who are you? Sets req.auth, or fails with 401. */
 export const protect: RequestHandler = asyncHandler(async (req, _res, next) => {
+  // Already authenticated earlier in the chain (a router-level protect): do not look it up again.
+  if (req.auth) {
+    next();
+    return;
+  }
   const token: unknown = req.cookies?.[ACCESS_COOKIE];
   if (typeof token !== "string" || token === "") {
     throw new UnauthorizedError("Authentication required");

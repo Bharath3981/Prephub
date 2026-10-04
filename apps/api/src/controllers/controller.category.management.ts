@@ -1,5 +1,4 @@
 import type { Response } from "express";
-import { UnauthorizedError } from "../errors/error.app.js";
 import type { ApiSuccess } from "../dtos/dto.common.js";
 import type {
   CategoryListResponse,
@@ -14,16 +13,10 @@ import type {
 } from "../dtos/dto.category.management.js";
 import { toCategoryManagement } from "../mappers/mapper.category.js";
 import * as categoryService from "../services/service.category.js";
-import type { AuthContext } from "../types/type.auth.js";
 import type { ValidatedRequest } from "../types/type.request.js";
 import { asyncHandler } from "../utils/util.async-handler.js";
+import { authOf } from "../utils/util.request-auth.js";
 import { requestContext } from "../utils/util.request-context.js";
-
-/** Routes behind `protect` always have req.auth; this keeps the types honest. */
-const authOf = (req: { auth?: AuthContext }): AuthContext => {
-  if (!req.auth) throw new UnauthorizedError();
-  return req.auth;
-};
 
 export const list = asyncHandler(
   async (

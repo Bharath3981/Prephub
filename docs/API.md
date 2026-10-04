@@ -42,7 +42,7 @@ Groups: **Public** (Delivery API, `/api/v1/delivery`), **Auth** (`/api/v1/auth`)
 | Area | Endpoints (all under `/api/v1/management`) | Permission |
 |---|---|---|
 | Categories (built) | `GET/POST /categories`, `GET/PATCH/DELETE /categories/{id}`, `POST /categories/reorder` | `admin.access`, `category.*` |
-| Sections | `GET/POST /sections`, `GET/PATCH/DELETE /sections/{id}` | `section.*` |
+| Sections (built) | `GET/POST /categories/{categoryId}/sections`, `POST /categories/{categoryId}/sections/reorder`, `GET/PATCH/DELETE /sections/{id}` | `admin.access`, `section.*` |
 | Entries | `GET/POST /entries`, `GET/PATCH/DELETE /entries/{id}`, `POST /entries/{id}/publish` | `entry.*` |
 | Tags | `GET/POST /tags`, `PATCH/DELETE /tags/{id}` | `entry.edit` |
 | Imports | `POST /imports`, `GET /imports`, `GET /imports/{id}` | `import.run` |

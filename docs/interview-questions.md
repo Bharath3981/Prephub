@@ -428,3 +428,39 @@ pages; cursor (keyset) pagination avoids both.
 **Q6. Why store only the changed fields as before/after in the audit log?**
 A. It shows exactly what changed, keeps rows small, and avoids copying sensitive or irrelevant
 fields. Full snapshots are only used for create and delete.
+
+---
+
+## Step 3.2: Management API for sections (nested resources)
+
+**Q1. Why are sections listed and created under `/categories/{categoryId}/sections` but edited
+under `/sections/{id}`?**
+A. Listing and creating depend on the parent (the category), so the parent id belongs in the URL.
+Once a section exists, its own id identifies it uniquely, so `/sections/{id}` is shorter and
+avoids repeating a parent that could be wrong. The parent in a nested URL must be checked (404 if
+it does not exist).
+
+**Q2. Why is the section slug unique per category and not globally, and how is that enforced?**
+A. URLs are category plus section, so "javascript/concepts" and "react/concepts" must both be
+possible. A compound unique constraint on `(categoryId, slug)` enforces it in the database, and the
+repo turns the violation into a 409.
+
+**Q3. Why can't a section's `kind` change once it has entries?**
+A. Each entry keeps a denormalised copy of its section's kind. Changing the section's kind would
+leave the copies wrong. The service enforces the invariant the database cannot, and allows the
+change while the section is empty.
+
+**Q4. When reordering sections, why must the id list be exactly that category's sections?**
+A. Positions are the index in the list. A missing id would leave a gap or a duplicate position, and
+an id from another category would modify data outside the URL's scope (a broken access control
+risk). The service checks both and returns 422.
+
+**Q5. Why does `protect` skip the lookup if `req.auth` is already set?**
+A. Both routers mount `protect` on overlapping URL prefixes, so it can run twice for one request.
+Skipping when authentication already happened avoids a second database query and is safe because
+only our middleware ever sets `req.auth`.
+
+**Q6. The section list is not paginated while the category list is. Is that a good choice?**
+A. It is a deliberate trade-off: a category has a small, bounded number of sections that the
+admin UI shows together, and they are ordered. Unbounded collections (categories, entries) need
+pagination so one request cannot return an arbitrarily large response.

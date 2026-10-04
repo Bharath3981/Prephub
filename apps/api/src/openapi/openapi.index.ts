@@ -7,6 +7,7 @@ import "./openapi.health.js";
 import "./openapi.auth.js";
 import "./openapi.password.js";
 import "./openapi.category.management.js";
+import "./openapi.section.management.js";
 
 export const buildOpenApiDocument = () =>
   new OpenApiGeneratorV31(registry.definitions).generateDocument({
