@@ -1,6 +1,8 @@
 /**
  * Fills the database with the content saved by `yarn db:export` (prisma/data/*). Run it on a new
- * database after `yarn db:deploy` and `yarn db:seed`.
+ * database after `yarn db:deploy`. It also makes sure the essentials exist (permissions, the ADMIN and
+ * EDITOR roles, and the first admin from SEED_ADMIN_EMAIL / SEED_ADMIN_PASSWORD), so `yarn db:seed`
+ * is not needed first.
  *
  *   yarn db:import                 add or update everything in the files (never deletes)
  *   yarn db:import --prune         also delete categories, sections and entries that are not in the files
@@ -14,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { slugify } from "../src/utils/util.slugify.js";
+import { seedEssentials } from "./seed-essentials.js";
 
 const prisma = new PrismaClient();
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +67,9 @@ async function main() {
   } catch {
     throw new Error(`No export found in ${dir}. Run "yarn db:export" first (or check --dir).`);
   }
+
+  // 0. The essentials every database needs (permissions, built-in roles, first admin).
+  await seedEssentials(prisma);
 
   // 1. Tags first, so entries can attach to them.
   const tags = await readJson<{ name: string; slug: string }[]>("tags.json");
@@ -162,7 +168,11 @@ async function main() {
 
 main()
   .catch((err) => {
-    console.error("Import failed:", err);
+    if ((err as { code?: string }).code === "P2021") {
+      console.error("The tables do not exist yet. Run  yarn db:deploy  first, then yarn db:import.");
+    } else {
+      console.error("Import failed:", err);
+    }
     process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());

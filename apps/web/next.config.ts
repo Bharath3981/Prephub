@@ -2,6 +2,20 @@ import type { NextConfig } from "next";
 
 const API_URL = process.env.API_URL ?? "http://localhost:5001";
 
+/**
+ * Swagger UI (served by the API at /api-docs/) loads its files with RELATIVE urls ("./swagger-ui.css").
+ * Next.js removes trailing slashes, so the page is shown at /api-docs and "./swagger-ui.css" resolves to
+ * /swagger-ui.css on THIS site. Without a rewrite for those root-level files the docs page stays blank.
+ */
+const SWAGGER_FILES = [
+  "swagger-ui.css",
+  "swagger-ui-bundle.js",
+  "swagger-ui-standalone-preset.js",
+  "swagger-ui-init.js",
+  "favicon-16x16.png",
+  "favicon-32x32.png",
+];
+
 const nextConfig: NextConfig = {
   // Lets a second dev server (tests) use its own build folder instead of clobbering .next.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
@@ -14,6 +28,7 @@ const nextConfig: NextConfig = {
       // Handy while developing: the Swagger docs through the same address.
       { source: "/api-docs", destination: `${API_URL}/api-docs/` },
       { source: "/api-docs/:path*", destination: `${API_URL}/api-docs/:path*` },
+      ...SWAGGER_FILES.map((file) => ({ source: `/${file}`, destination: `${API_URL}/api-docs/${file}` })),
     ];
   },
 };

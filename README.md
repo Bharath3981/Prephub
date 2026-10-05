@@ -40,19 +40,21 @@ cd Prephub
 
 (The code is on the `main` branch.)
 
-### 3. Create the database
+### 3. Create the database user (the database itself is created for you)
 
-Use your own PostgreSQL server. Create a dedicated user and database (change the password):
+Use your own PostgreSQL server. Create a dedicated user that is allowed to create databases (change the password):
 
 ```bash
 psql -U postgres -h localhost
 ```
 
 ```sql
-CREATE USER prephub WITH PASSWORD 'choose-a-password';
-CREATE DATABASE prephub OWNER prephub;
+CREATE USER prephub WITH PASSWORD 'choose-a-password' CREATEDB;
 \q
 ```
+
+`yarn db:deploy` (step 5) creates the database named in `DATABASE_URL` if it does not exist. If you prefer to create it yourself
+(or the user cannot have `CREATEDB`), run `CREATE DATABASE prephub OWNER prephub;` here instead.
 
 No local PostgreSQL? Start one in Docker instead:
 
@@ -88,20 +90,20 @@ Still in `apps/api`:
 ```bash
 yarn install
 yarn db:generate      # generate the Prisma client
-yarn db:deploy        # create all tables (applies the migrations)
-yarn db:seed          # permissions, the ADMIN and EDITOR roles, and the first admin account
-yarn db:import        # ALL the content, from the saved snapshot in apps/api/prisma/data
+yarn db:deploy        # create the database if missing, then create all tables (migrations)
+yarn db:import        # load ALL the data from apps/api/prisma/data (plus roles and the first admin)
 ```
 
-`yarn db:import` loads the full content snapshot (9 topics, 20 sections, 623 entries, 156 tags, site settings). It is
-**safe to run again** (rows are matched by slug and updated, never duplicated) and never touches users, sessions or the audit log.
-You should see `{ categories: 9, sections: 20, entries: 623, tags: 156, settings: 0 }`.
+(`yarn db:setup` runs `db:deploy` and `db:import` together.)
 
-> **Two ways to load content: pick one.**
-> - `yarn db:import` (above) restores the **snapshot of the database**, including any edits made in the admin console
->   before the last `yarn db:export`. This is the one to use for "give me the same data".
-> - `yarn db:seed:demo` rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets the entries it
->   defines to their original text, so do not run it after you have edited content in the console.
+`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 20 sections, 623 entries, 156 tags, site
+settings) **and** the essentials a database needs before anyone can log in: the permissions, the ADMIN and EDITOR roles,
+and the first admin account from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. So **migrate + import is all you need**; there
+is no separate seed step. It is **safe to run again** (rows are matched by slug and updated, never duplicated) and never
+touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 20, entries: 623, tags: 156, settings: 0 }`.
+
+> `yarn db:seed:demo` is an alternative that rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets
+> the entries it defines to their original text, so do not run it after you have edited content in the console.
 
 If Yarn complains about the Node engine version, add `--ignore-engines` to the install command.
 
@@ -162,12 +164,13 @@ In `apps/api`:
 
 | Command | What it does |
 |---|---|
-| `yarn db:deploy` | Apply existing migrations (use this on a new machine or a server) |
+| `yarn db:setup` | New machine in one command: `db:deploy` then `db:import` |
+| `yarn db:deploy` | Create the database if missing, then apply the migrations (new machine or server) |
 | `yarn db:migrate -- --name <what-changed>` | Create and apply a new migration while developing |
-| `yarn db:seed` | Permissions, roles, first admin |
+| `yarn db:seed` | Only the essentials: permissions, roles, first admin (already included in `db:import`) |
 | `yarn db:seed:demo` | Starter content built from code (`prisma/seed-content`) |
 | `yarn db:export` | Save the database content to `prisma/data/*.json` (commit these files) |
-| `yarn db:import` | Load the saved content (`--prune` also deletes content that is not in the files) |
+| `yarn db:import` | Load the saved content plus the essentials (`--prune` also deletes content that is not in the files) |
 | `yarn db:studio` | Browse the database in the browser (Prisma Studio) |
 | `yarn db:status` | Show which migrations are applied |
 | `yarn typecheck` | TypeScript check |
@@ -181,7 +184,7 @@ This **deletes all data** in the `prephub` database:
 ```bash
 cd apps/api
 yarn prisma migrate reset --force --skip-seed
-yarn db:seed && yarn db:import
+yarn db:import
 ```
 
 ---
@@ -205,8 +208,11 @@ yarn db:seed && yarn db:import
 | `password authentication failed` / cannot connect | Check `DATABASE_URL` (user, password, port, database name) and that PostgreSQL is running |
 | `Invalid environment` on API start | A required variable in `apps/api/.env` is missing or too short (the message names it; `ACCESS_TOKEN_SECRET` needs 32+ characters, the seed password 12+) |
 | Website shows "Something went wrong" | The API is not running or not reachable at `API_URL`: start `yarn api:dev` and check http://localhost:5001/health |
-| Empty site, no topics | The demo content was not loaded: run `yarn db:seed:demo` in `apps/api` |
-| Cannot log in | Run `yarn db:seed` (creates the admin) and use the email and password from `apps/api/.env` |
+| Empty site, no topics | The content was not loaded: run `yarn db:import` in `apps/api` |
+| `Database ... does not exist` | `yarn db:deploy` creates it (the user needs `CREATEDB`); otherwise create it by hand. Names with capitals need quotes in psql/DBeaver: `"MyDb"` |
+| `The tables do not exist yet` on import | Run `yarn db:deploy` first |
+| API still shows old data after changing `DATABASE_URL` | Restart `yarn api:dev`: it does not reload when `.env` changes |
+| Cannot log in | Run `yarn db:import` (it creates the admin) and use the email and password from `apps/api/.env` |
 | Prisma client errors after pulling changes | Run `yarn db:generate` and `yarn db:deploy` in `apps/api` |
 | Stale pages or missing chunk 404s in dev | Stop the web server, delete `apps/web/.next`, start it again |
 

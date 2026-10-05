@@ -112,6 +112,10 @@
     "slug": "config"
   },
   {
+    "name": "Configuration",
+    "slug": "configuration"
+  },
+  {
     "name": "Context",
     "slug": "context"
   },
@@ -276,6 +280,10 @@
     "slug": "iam"
   },
   {
+    "name": "Images",
+    "slug": "images"
+  },
+  {
     "name": "Integration",
     "slug": "integration"
   },
@@ -362,6 +370,10 @@
   {
     "name": "Networking",
     "slug": "networking"
+  },
+  {
+    "name": "next.config",
+    "slug": "next-config"
   },
   {
     "name": "Next.js",
@@ -470,6 +482,10 @@
   {
     "name": "Redis",
     "slug": "redis"
+  },
+  {
+    "name": "Reference",
+    "slug": "reference"
   },
   {
     "name": "Refs",

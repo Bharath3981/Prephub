@@ -785,3 +785,87 @@ permissions. Hiding a link is only convenience; the API rejects every unauthoris
 **Q14. What does Next.js's request memoization do in the entry page?**
 A. `generateMetadata` and the page both call the same `fetch`; within one render Next.js deduplicates identical
 requests, so the API is called once, not twice.
+
+---
+
+## Next.js walkthrough, Step 1: Architecture
+
+**Q1. Why does the website proxy `/api/*` to the API with a rewrite instead of calling the API from the browser?**
+A. The browser then sees one origin: no CORS configuration, and the API's httpOnly cookies become first-party cookies of the
+website, so login works with default SameSite rules. The API's address is also hidden from the browser and lives in one
+environment variable (`API_URL`).
+
+**Q2. There are two helpers, `serverFetch` and `apiFetch`. When is each used, and why can't one replace the other?**
+A. `serverFetch` runs on the server (Server Components, server actions), calls `API_URL` directly and uses Next.js's data cache
+(tags, revalidate); it can read cookies from the incoming request. `apiFetch` runs in the browser, calls `/api/...` through the
+rewrite, carries the browser's cookies automatically, and performs the silent token refresh. Server code has no browser
+cookies or `window`, and browser code must not hold server-only configuration or rely on the server's cache.
+
+**Q3. In `next build` the route `/[category]/[section]` is dynamic (ƒ) while `/[category]` is SSG (●). Why, and does dynamic mean "not cached"?**
+A. The section page reads `searchParams` (filters and paging), which depends on the request, so it renders per request. The
+category page has no request data and exports `generateStaticParams`, so it is cached and refreshed (ISR). Dynamic does not
+mean uncached: `serverFetch` still serves the API data from the Data Cache, so rendering is cheap.
+
+**Q4. Walk through what happens when an admin saves an entry, until a reader sees the change.**
+A. The editor sends a PATCH with `apiFetch`; on success `useAdminMutation` invalidates the admin query keys and calls the Server
+Action `revalidatePublicSite()`, which verifies the caller's session and permission with the API, then runs
+`revalidateTag("content")`. The tagged cached API responses are stale, so the next visitor's request refetches them and the
+public page shows the change within seconds, instead of waiting for the 60 s revalidate window.
+
+---
+
+## Next.js walkthrough, Step 2a: next.config.ts
+
+**Q1. When is `next.config.ts` read, where does it run, and what happens if you edit it while `next dev` is running?**
+A. It is read once when the Next.js server starts, in Node.js (it is never sent to the browser). Edits are not picked up by
+the running server (Next detects the change and may ask for or perform a restart in some versions, but treat a manual restart
+as required), and the same applies to environment variables it reads, such as `API_URL`.
+
+**Q2. What is the difference between a redirect and a rewrite? Which does this project use for `/api/*`, and why?**
+A. A redirect makes the browser request a different URL (the address bar changes). A rewrite serves another destination under the
+same URL, so the browser cannot tell. PrepHub uses a rewrite so the browser sees one origin: no CORS and first-party cookies.
+
+**Q3. Why does the config have extra rewrite rules for Swagger, and what happens without them?**
+A. `/api/:path*` forwards all API calls. Swagger UI is served by the API at `/api-docs/` with relative asset URLs
+(`./swagger-ui.css`). Next.js strips trailing slashes, so the page is shown at `/api-docs` and the browser asks for
+`/swagger-ui.css` on the website, which 404s: the HTML loads (status 200) but the page stays blank. A rewrite per root-level
+Swagger file fixes it. It also shows why a proxied page must be tested in a browser, not only with `curl`.
+
+**Q4. Name two limits of proxying through a Next.js rewrite.**
+A. An extra hop for every call, and it only supports ordinary request/response HTTP with a proxy timeout (no WebSocket
+upgrades or very long streams). Also, the API sees the Next.js server as the caller, so the real client IP comes from
+`X-Forwarded-For` and must be trusted explicitly (`trust proxy`) for rate limiting.
+
+---
+
+## Next.js walkthrough, Step 2b: rewrites and redirects in depth
+
+**Q1. A permanent and a temporary redirect: which status codes does Next.js use, and why prefer temporary while testing?**
+A. `permanent: true` sends 308 and `permanent: false` sends 307 (both preserve the HTTP method, unlike the old 301/302 behaviour;
+`statusCode` lets you choose 301/302). Browsers and search engines cache permanent redirects aggressively, so a wrong one is hard
+to undo; use 307 until the rule is final.
+
+**Q2. In what order are headers, redirects, middleware, the three rewrite phases and the filesystem evaluated?**
+A. headers, then redirects, then middleware, then `beforeFiles` rewrites, then filesystem routes (public files, app/pages),
+then `afterFiles` rewrites, then dynamic routes, then `fallback` rewrites. So a redirect or a `beforeFiles` rewrite can override a
+real page, while an `afterFiles` rewrite loses to it, and a `fallback` rewrite runs only when nothing else matched.
+
+**Q3. How would you redirect `/old/:slug` to `/new/:slug` only for visitors who have a `beta` cookie?**
+A. A redirect rule with `source: "/old/:slug"`, `destination: "/new/:slug"`, `permanent: false` and
+`has: [{ type: "cookie", key: "beta" }]` (use `missing` for the opposite). The `:slug` parameter is copied into the destination.
+
+**Q4. When do you use `redirects()` in the config, middleware, `redirect()` and `router.replace()`?**
+A. Config for static, known URL moves (cheapest, evaluated first). Middleware for per-request decisions on cookies or headers
+before rendering (the admin guard). `redirect()`/`permanentRedirect()` inside Server Components or actions after looking up data
+or finishing a mutation. `router.replace()` in Client Components after a browser-side event such as a successful login.
+
+**Q5. What is the difference in SEO and behaviour between a rewrite and a permanent redirect?**
+A. A permanent redirect tells search engines the page moved, transfers ranking signals and changes the browser URL. A rewrite
+leaves the URL as it is and tells crawlers nothing: the visitor and the crawler both see the original URL with the other content.
+
+**Q6. If the `/api/*` rewrite were changed to a redirect to the API's address, what would break and why?**
+A. The browser would receive a 307 and call the API origin itself. That makes CORS mandatory, exposes the API address, adds a round
+trip to every call, and, most importantly, a default `fetch` (same-origin credentials) sends no cookies to the redirected
+cross-origin URL and does not store `Set-Cookie` from it, so login and the httpOnly session cookies stop working unless every
+call uses `credentials: "include"` with credentialed CORS. Server Components would keep working because they call the API
+server-side. A redirect is acceptable for a plain navigation such as the Swagger page.

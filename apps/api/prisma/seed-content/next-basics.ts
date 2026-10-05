@@ -6,9 +6,11 @@ const G3 = "3. Rendering";
 const G4 = "4. Data and caching";
 const G5 = "5. Mutations and APIs";
 const G6 = "6. Styling, assets and SEO";
-const G7 = "7. Security and configuration";
-const G8 = "8. Production";
-const G9 = "9. Next.js in PrepHub";
+const GC = "7. Configuring Next.js (next.config)";
+const GR = "8. Every next.config option, in simple words";
+const G7 = "9. Security and configuration";
+const G8 = "10. Production";
+const G9 = "11. Next.js in PrepHub";
 
 /** Next.js (App Router, version 15) from zero, in learning order. */
 export const nextBasics: CategoryDef[] = [
@@ -401,6 +403,567 @@ More SEO tools in the App Router:
 - **JSON-LD** structured data goes in a §<script type="application/ld+json">§ (escape §<§ in the JSON).
 - Server-rendered HTML is already readable by crawlers, which is the main SEO advantage over a client-only app.
 - Return a **real 404** for missing pages (§notFound()§).`, 4),
+
+          // ------------------------------------------------------------------ 7. Configuring Next.js (next.config)
+          lesson(GC, "config-the-file", "next.config: the file, its formats and when it runs", "ts, mjs, js, function and async forms, and the phase argument.", ["Configuration", "next.config"],
+`Next.js is configured in one file at the project root. It is **plain Node.js code**, not JSON, and it is used by the **server and build phases only**: it is never included in the browser bundle.
+
+**Formats** (any one of):
+- §next.config.ts§ (TypeScript, typed with §NextConfig§) — what PrepHub uses
+- §next.config.mjs§ (ES module) and §next.config.js§ (CommonJS, §module.exports§)
+- §.cjs§ and §.cts§ are **not** supported.
+
+§§§ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  /* options */
+};
+export default nextConfig;
+§§§
+
+**A function instead of an object**, optionally async, receiving the **phase** (so development and production can differ):
+
+§§§js
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+
+export default (phase, { defaultConfig }) => {
+  if (phase === PHASE_DEVELOPMENT_SERVER) return { /* dev only */ };
+  return { /* every other phase */ };
+};
+§§§
+
+Things to remember:
+- It is read **once when the server starts**, so a restart is needed after editing it (and after changing environment variables it reads).
+- It is **not parsed by webpack or Babel**: avoid syntax your Node version does not support.
+- None of the options are required; search the docs for the feature you need.
+- Next.js 15.1+ has an **experimental helper** (§unstable_getResponseFromNextConfig§ from §next/experimental/testing/server§) to unit test your §headers§, §redirects§ and §rewrites§.`, 4, ["config-the-option-map"]),
+          lesson(GC, "config-the-option-map", "The option map: what next.config can configure", "A one-screen overview of the important options, grouped by purpose.", ["Configuration", "next.config"],
+`The official reference lists around 70 options. Grouped by what they do (status as listed in the Next.js **16.3** docs; this project runs **15.5**, see the version lesson):
+
+| Group | Options |
+|---|---|
+| **Routing** | §redirects§, §rewrites§, §headers§, §basePath§, §trailingSlash§, §skipTrailingSlashRedirect§, §pageExtensions§ (Pages Router) |
+| **Build output** | §output§ (§standalone§ / §export§), §distDir§, §generateBuildId§, §deploymentId§, §assetPrefix§, §outputHashSalt§ |
+| **Assets** | §images§, §compress§, §crossOrigin§, §cssChunking§, §inlineCss§ |
+| **Bundling** | §turbopack§, §webpack§, §transpilePackages§, §serverExternalPackages§, §optimizePackageImports§ (experimental), §productionBrowserSourceMaps§ |
+| **React / language** | §reactStrictMode§, §reactCompiler§, §typedRoutes§, §typescript§ |
+| **Caching** | §staleTimes§ (experimental), §cacheHandler§, §cacheMaxMemorySize§, §expireTime§, §cacheComponents§ and §cacheLife§ (16) |
+| **Server Actions** | §serverActions§ (under §experimental§): §allowedOrigins§, §bodySizeLimit§ |
+| **Development** | §allowedDevOrigins§, §logging§, §devIndicators§, §onDemandEntries§, §serverComponentsHmrCache§ |
+| **Environment** | §env§ (legacy) |
+| **Misc** | §poweredByHeader§, §generateEtags§, §httpAgentOptions§, §htmlLimitedBots§, §webVitalsAttribution§, §taint§, §authInterrupts§, §urlImports§ |
+
+Three other places also configure the app: **environment files** (§.env.local§), **§middleware.ts§** (renamed §proxy§ in 16) with its §config.matcher§, and **route segment config** exported from a page or layout (§export const revalidate = 60§, §dynamic§, §dynamicParams§).
+
+You will use a handful of these in most projects: **rewrites/redirects/headers**, **images**, **output**, **typedRoutes**, and the caching and server-action options when you self-host.`, 4),
+          lesson(GC, "config-route-matching-syntax", "Matching syntax shared by redirects, rewrites and headers", "Path parameters, wildcards, regex, has and missing.", ["Configuration", "next.config", "Routing"],
+`All three route options use the same pattern language (based on **path-to-regexp**). Patterns are **anchored at the start**: §/blog/:slug§ does not match §/archive/blog/x§.
+
+| Pattern | Matches |
+|---|---|
+| §/blog/:slug§ | one segment (§/blog/a§, not §/blog/a/b§); reuse as §:slug§ in the destination or header value |
+| §/blog/:slug*§ | zero or more segments |
+| §/blog/:slug+§ | one or more segments |
+| §/blog/:slug?§ | zero or one segment |
+| §/post/:id([0-9]+)§ | a segment that matches a regex (digits only) |
+
+Characters used by the syntax — §( ) { } : * + ?§ — must be escaped with §\\§ when you mean them literally.
+
+**Conditions** with §has§ (must be present) and §missing§ (must be absent). Each item has a §type§ of §header§, §cookie§, §host§ or §query§, a §key§, and an optional §value§. **All** of §source§ and every §has§ must match, and no §missing§ may match.
+
+§§§ts
+{
+  source: "/specific/:path*",
+  has: [
+    { type: "query", key: "page", value: "home" },
+    { type: "cookie", key: "authorized", value: "true" },
+  ],
+  destination: "/another/:path*",
+  permanent: false,
+}
+§§§
+
+A §value§ can be a regex-like string with a **named capture group** (§first-(?<name>.*)§), usable as §:name§ in the destination. A rule can also set §basePath: false§ or §locale: false§ to opt out of those prefixes.`, 4, ["config-redirects", "config-rewrites", "config-headers"]),
+          lesson(GC, "config-redirects", "redirects(): send the browser somewhere else", "Status codes, query pass-through, and when they run.", ["Configuration", "next.config", "Routing"],
+`§redirects()§ returns an array (it can be async) of rules with §source§, §destination§ and §permanent§.
+
+§§§ts
+async redirects() {
+  return [
+    { source: "/about", destination: "/", permanent: true },
+    { source: "/old-blog/:slug", destination: "/news/:slug", permanent: false },
+  ];
+}
+§§§
+
+- §permanent: true§ sends **308**, §false§ sends **307**. Next.js avoids 301/302 because older browsers could turn a POST into a GET; 307/308 **preserve the method**. If you must use another code, give §statusCode§ **instead of** §permanent§ (not both).
+- A **permanent redirect is cached by browsers and search engines**: be sure before using it.
+- **Query strings pass through**: §/old-blog/post-1?hello=world§ goes to §/blog/post-1?hello=world§.
+- Redirects are checked **before the filesystem**, so they win over real pages and public files, and they run **after** §headers§ and **before** middleware (§proxy§).
+- Always write the **slash before a colon** in parameters (§/:slug§); otherwise the text is literal and you risk an infinite redirect.
+- Destinations can be **external** (§https://…§, with §basePath: false§ when a §basePath§ is configured).
+- With the App Router you may list locales as **hard-coded paths** only; dynamic per-request locale redirects belong in middleware.
+- In Route Handlers and Server Components use §redirect()§ from §next/navigation§ when the decision depends on data.`, 4, ["config-route-matching-syntax"]),
+          lesson(GC, "config-rewrites", "rewrites(): serve other content under the same URL", "Three phases, query handling, external proxying and incremental adoption.", ["Configuration", "next.config", "Routing"],
+`A rewrite maps a request path to a different destination **without changing the URL** (it acts like a proxy). Rewrites are applied to **client-side navigation** too: §<Link href="/about">§ can serve the content of §/§ while the URL stays §/about§.
+
+**Plain array** = applied **after** the filesystem and **before** dynamic routes. An **object of three arrays** gives control:
+
+§§§ts
+async rewrites() {
+  return {
+    beforeFiles: [ /* can override real pages and public files */ ],
+    afterFiles:  [ /* after pages/public files, before dynamic routes */ ],
+    fallback:    [ /* after everything, including dynamic routes: last chance before a 404 */ ],
+  };
+}
+§§§
+
+**Order Next.js checks:** headers → redirects → middleware (§proxy§) → §beforeFiles§ → public files, §_next/static§ and static pages → §afterFiles§ → dynamic routes → §fallback§.
+
+**Parameters:** if **none** of the matched parameters appears in the destination, they are appended to the **query string**; if **any** is used, none are appended (add them manually in the destination if you need them).
+
+**External destinations** make Next.js a reverse proxy: §{ source: "/blog/:slug", destination: "https://example.com/blog/:slug" }§. With §trailingSlash: true§ include the slash in both source and destination.
+
+**Incremental adoption**: a §fallback§ rewrite to your old site (§/:path*§ → §https://old-site.com/:path*§) lets you migrate page by page without changing the config each time.
+
+PrepHub uses a rewrite for §/api/*§ so the browser sees one origin (no CORS, first-party cookies).`, 5, ["config-redirects", "config-route-matching-syntax"]),
+          lesson(GC, "config-headers", "headers(): custom HTTP response headers", "Security headers, matching, precedence and the Cache-Control exception.", ["Configuration", "next.config", "Security"],
+`§headers()§ returns rules with a §source§ and a list of §{ key, value }§ headers, and optional §has§/§missing§, §basePath§ and §locale§. They are checked **before the filesystem**.
+
+§§§ts
+async headers() {
+  return [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "origin-when-cross-origin" },
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    },
+  ];
+}
+§§§
+
+**Precedence:** when two rules match the same path and set the **same key**, the **last one wins**. Matched parameters can be used in values and keys (§value: ":slug"§).
+
+**Common security headers:** §Strict-Transport-Security§ (HTTPS only), §X-Content-Type-Options: nosniff§, §Referrer-Policy§, §Permissions-Policy§, and a **Content-Security-Policy** (set per request with a nonce when scripts must be locked down). §X-Frame-Options§ is superseded by CSP §frame-ancestors§.
+
+**CORS for Route Handlers** can be added here (§Access-Control-Allow-Origin§, §-Methods§, §-Headers§): list your real origin instead of §*§ when credentials are involved.
+
+**Exception:** Next.js sets §Cache-Control: public, max-age=31536000, immutable§ on truly immutable, hashed assets and **you cannot override it**; you may set §Cache-Control§ for other responses.`, 4, ["config-route-matching-syntax", "security-headers-csp-nextjs"]),
+          lesson(GC, "config-output", "output: standalone and static export", "Shrink deployments, or produce plain HTML files.", ["Configuration", "next.config", "Docker", "Deployment"],
+`§output§ changes what §next build§ produces.
+
+**§output: "standalone"§** — Next.js traces which files each page needs (with §@vercel/nft§) and copies only those, plus the needed parts of §node_modules§, into **§.next/standalone§**. That folder runs **without installing dependencies** and contains a minimal §server.js§ (use it instead of §next start§). It is ideal for **Docker**.
+
+§§§bash
+node .next/standalone/server.js            # PORT=8080 HOSTNAME=0.0.0.0 to choose the address
+cp -r public .next/standalone/             # public/ and .next/static are NOT copied automatically:
+cp -r .next/static .next/standalone/.next/ # normally a CDN serves them; otherwise copy them
+§§§
+
+**Tracing options** (for monorepos or missed files): §outputFileTracingRoot§ (trace from a parent folder), §outputFileTracingIncludes§ and §outputFileTracingExcludes§ (route-glob keys, glob values resolved from the project root; they do not affect fully static pages or Edge routes).
+
+**§output: "export"§** — produces plain **static HTML/CSS/JS** you can host on any static server or S3. It cannot use server features: no Server Actions, middleware/proxy, ISR, or dynamic rendering without pre-known params. With §trailingSlash: true§ a page becomes §/about/index.html§.
+
+**Related:** §distDir§ (build folder, default §.next§), §generateBuildId§ and §deploymentId§ (see the build-ids lesson).`, 4, ["docker-standalone-output"]),
+          lesson(GC, "config-images", "images: configuring next/image", "Allowed sources, formats, sizes, caching and custom loaders.", ["Configuration", "next.config", "Performance", "Security"],
+`The §images§ object configures the **Image Optimization API** (§/_next/image§) used by §next/image§.
+
+**Allow lists (security).** Next.js only optimises images you explicitly allow:
+- **§remotePatterns§**: external sources, with §protocol§, §hostname§, §port§, §pathname§ and §search§. Wildcards: §*§ = one segment or subdomain, §**§ = any number (at the **end** of a path or the **start** of a hostname). **Omitted fields mean "match anything"**, which is risky: be specific.
+- **§localPatterns§**: allowed local paths (and exact query strings).
+- §domains§ is **deprecated** (since 14) because it cannot restrict protocol, port or path.
+
+§§§ts
+images: {
+  remotePatterns: [{ protocol: "https", hostname: "assets.example.com", pathname: "/account123/**", search: "" }],
+}
+§§§
+
+**Output tuning**
+- §formats§: default WebP; §["image/avif", "image/webp"]§ prefers AVIF (smaller but slower to encode, and each format is cached separately).
+- §deviceSizes§ (default 640…3840) and §imageSizes§ (32…384) drive the generated §srcset§ widths.
+- §qualities§: the allowed quality values (default §[75]§); **required** from Next.js 16 so users cannot request unbounded variants.
+- §minimumCacheTTL§: cache lifetime of optimised images (default 4 hours in the 16 docs; **60 seconds in 15**, so check your version). There is no invalidation: keep it modest or change the §src§.
+- §maximumRedirects§ (follow redirects when fetching remote images; 0 disables) and §maximumDiskCacheSize§.
+
+**Other**: §loader§/§loaderFile§ (a custom or CDN loader: Cloudinary, Imgix, CloudFront…), §path§ (change §/_next/image§), §disableStaticImages§, §customCacheHandler§ (store optimised images with your §cacheHandler§).
+
+If you self-host behind a proxy/CDN, it must **forward the §Accept§ header** so the right format is chosen.`, 5, ["nextjs-image-font-optimisation"]),
+          lesson(GC, "config-basepath-trailing-slash-asset-prefix", "basePath, trailingSlash and assetPrefix", "Serve under a sub-path, control slashes, and put assets on a CDN.", ["Configuration", "next.config", "Routing"],
+`**§basePath: "/docs"§** deploys the app under a **sub-path** of a domain. It is applied to links (§next/link§, the router) automatically, so §/about§ becomes §/docs/about§. It is **inlined at build time**: changing it needs a rebuild. For §next/image§ with a local file you must include the prefix in §src§ (§/docs/me.png§). Redirects, rewrites and headers are prefixed too unless a rule sets §basePath: false§ (allowed for external destinations only).
+
+**§trailingSlash§** — by default Next.js redirects §/about/§ to §/about§ (308). Set §trailingSlash: true§ for the opposite (§/about§ → §/about/§). Files with extensions and §/.well-known/*§ are exempt. With §output: "export"§ a page is written as §/about/index.html§. If you use it, add slashes to rewrite sources and destinations too. **§skipTrailingSlashRedirect: true§** turns the automatic redirect off so you can handle slashes yourself in middleware.
+
+**§assetPrefix§** serves the JavaScript and CSS under §/_next/static§ from a **CDN** (§https://cdn.example.com§). Upload the contents of §.next/static§ to the CDN as §_next/static§ and **never** the rest of §.next§. It does **not** affect files in §public/§; prefix those yourself. Prefer §basePath§ for sub-path hosting. It is often set only outside development, using the **phase** argument.
+
+In this project a trailing-slash detail mattered: Swagger UI at §/api-docs/§ needed extra rewrites because the website normalises the slash away (see the PrepHub config lesson).`, 4, ["config-the-file"]),
+          lesson(GC, "config-env-and-build-ids", "env, generateBuildId and deploymentId", "Inlined values, and a stable identity for multi-server builds.", ["Configuration", "next.config", "Deployment"],
+`**§env§** (legacy) — values listed in §env: { customKey: "my-value" }§ are **inlined into the JavaScript bundle at build time** (§process.env.customKey§ becomes a literal), whether or not their name starts with §NEXT_PUBLIC_§. You cannot destructure §process.env§ for these. The docs call it a legacy API: prefer **environment variables** (§.env§ files; §NEXT_PUBLIC_*§ only for values meant for the browser) and read secrets only on the server.
+
+**§generateBuildId§** — Next.js identifies each build with an id, and **the same build must be used by all containers** serving it. If you rebuild per environment, return a **stable id** (for example the git hash) so instances agree:
+
+§§§ts
+generateBuildId: async () => process.env.GIT_HASH ?? null,
+§§§
+
+**§deploymentId§** — a deployment identifier used for **version skew protection** and cache busting: when a visitor's open page was built by an older deployment than the server now running, Next.js can detect it (and refresh). When set, a constant build id is used and §generateBuildId§ has no effect.
+
+**§distDir§** — a custom build folder instead of §.next§ (PrepHub uses an environment variable so a test server never overwrites the real build output).
+
+**§outputHashSalt§** adds a salt to content-addressed output file names.`, 4, ["env-variables-next-public", "cfg-build-time-vs-runtime"]),
+          lesson(GC, "config-language-and-compiler", "reactStrictMode, reactCompiler, typedRoutes and typescript", "React and TypeScript behaviour.", ["Configuration", "next.config", "React", "TypeScript"],
+`**§reactStrictMode§** — React Strict Mode (development only: double renders and an extra mount/unmount of effects to expose impure code and missing cleanup). Since Next.js 13.5.1 it is **on by default with the App Router**; set §false§ only if you must (or wrap parts with §<React.StrictMode>§ instead).
+
+**§reactCompiler§** — enables the **React Compiler**, which adds memoisation automatically. Install §babel-plugin-react-compiler§, then §reactCompiler: true§ (a top-level option in the 16 docs; in Next.js 15 it was configured under §experimental§). Next.js only runs it on files that contain JSX or hooks, so builds stay fast. For **opt-in mode** use §reactCompiler: { compilationMode: "annotation" }§ and mark components with §"use memo"§ (§"use no memo"§ opts out).
+
+**§typedRoutes: true§** — statically typed links: TypeScript checks the §href§ of §<Link>§ against your real routes (stable top-level option).
+
+**§typescript§**
+- §ignoreBuildErrors§ (default §false§): when §true§, **type checking is skipped entirely** in §next build§. Dangerous: only do it if you type-check elsewhere in CI.
+- §tsconfigPath§ (default §tsconfig.json§): a different file for builds (for example §tsconfig.build.json§).
+
+**ESLint:** the 16 docs list no §eslint§ config option. Run the §eslint§ CLI yourself (as PrepHub does with §yarn lint§) rather than relying on the build.
+
+**Other output options:** §compress§ (gzip by default with §next start§; set §false§ when nginx/CDN compresses), §poweredByHeader: false§ (drop §X-Powered-By§), §productionBrowserSourceMaps§ (ship source maps for debugging production), §crossOrigin§ (adds the attribute to §next/script§ tags).`, 5, ["config-the-option-map"]),
+          lesson(GC, "config-bundling-and-packages", "Bundling: turbopack, webpack and package options", "Control how dependencies are compiled and bundled.", ["Configuration", "next.config", "Performance"],
+`**§serverExternalPackages§** — dependencies used by Server Components and Route Handlers are bundled automatically. List packages that rely on **native Node.js features** to load them with plain §require§ instead. Next.js already opts out a built-in list that includes §@prisma/client§, §prisma§, §pg§, §express§, §pino§, §sharp§, §bcrypt§, §mongoose§ and more. It was called §experimental.serverComponentsExternalPackages§ before 15.
+
+**§transpilePackages§** — compile a dependency that ships raw TypeScript/JSX (or modern syntax) from §node_modules§, or a workspace package in a monorepo. Package names only (no paths or globs). A package cannot be in both this list and §serverExternalPackages§.
+
+**§optimizePackageImports§** (under §experimental§) — for packages with huge barrel files (icon sets, UI kits): only the modules you actually import are loaded. Popular ones (§lucide-react§, §date-fns§, §@mui/material§, §react-icons§…) are optimised by default.
+
+**§turbopack§** (top-level since 15.3; §experimental.turbo§ before) — options for Next.js's Rust bundler: §root§ (project root; auto-detected from the lockfile), §rules§ (apply supported webpack loaders such as §@svgr/webpack§, with §as§, §condition§ and §type§), §resolveAlias§, §resolveExtensions§, §debugIds§. Turbopack needs no loaders for CSS or modern JavaScript.
+
+**§webpack§** — a function §(config, { buildId, dev, isServer, nextRuntime, defaultLoaders, webpack }) => config§ to customise webpack. It runs **three times** (client, server, edge). Changes are **not covered by semver**, so prefer built-in features and plugins (§@next/mdx§, §@next/bundle-analyzer§).
+
+**Measure:** use §@next/bundle-analyzer§ before and after changing any of these.`, 5, ["reduce-bundle-size"]),
+          lesson(GC, "config-caching-options", "Caching options: staleTimes, cacheHandler, cacheComponents", "Tune the browser cache, share the server cache, and the 16 caching model.", ["Configuration", "next.config", "Caching"],
+`**§experimental.staleTimes§** — overrides how long the **client (router) cache** keeps page segments: §dynamic§ (default **0 s** since 15) and §static§ (default **5 minutes**). Layouts are not refetched on every navigation, and back/forward still restores scroll position. It is **experimental**.
+
+**§cacheHandler§** (stable since 14.1) — a module that stores and revalidates Next.js's **server cache** (ISR pages, route handler responses, optimised images, fetch data) in durable or shared storage such as **Redis**. Needed when **several instances** must share one cache. It implements §get(key, ctx)§, §set(key, data, ctx)§, §revalidateTag(tag)§ and §resetRequestCache()§; keys are **opaque**, preserve them exactly. Pair it with **§cacheMaxMemorySize§** (set §0§ to disable the default in-memory cache). With §images.customCacheHandler: true§ it also stores optimised images.
+
+**§expireTime§** — the stale-while-revalidate **expire time** for ISR pages (seconds).
+
+**§cacheComponents§ (16)** — turns on the **§use cache§** model: data is dynamic by default and you opt in to caching with §"use cache"§, §cacheLife§ and §cacheTag§; it makes **Partial Prerendering the default** (a static shell with dynamic holes) and replaces §experimental.ppr§, §dynamicIO§ and §useCache§. It needs the **Node.js runtime** and uses React's §<Activity>§ to preserve state across navigation. Its handlers are configured with **§cacheHandlers§ (plural)**; the singular §cacheHandler§ does not apply to §use cache§.
+
+**§logging.fetches§** (development) can print full fetch URLs and cache hits, useful when debugging caching.
+
+PrepHub today uses defaults. If you self-host with several instances, a shared §cacheHandler§ is the option to add (see the caching lesson in the concepts above).`, 5, ["next-caching-explained", "self-hosting-caching-multiple-instances"]),
+          lesson(GC, "config-server-actions-options", "serverActions: allowedOrigins and bodySizeLimit", "CSRF origin checks behind proxies, and upload size.", ["Configuration", "next.config", "Server Actions", "Security"],
+`Server Actions are configured under **§experimental.serverActions§** (as documented for 15 and 16):
+
+§§§ts
+experimental: {
+  serverActions: {
+    allowedOrigins: ["my-proxy.com", "*.my-proxy.com"],
+    bodySizeLimit: "2mb",
+  },
+},
+§§§
+
+**§allowedOrigins§** — a Server Action is a public POST endpoint, so to prevent **CSRF** Next.js compares the **host in the §Origin§ header** with the app's own host (from §x-forwarded-host§ or §host§) and rejects the request if they differ. By default only the **same origin** is allowed. Add extra safe hosts here. Only the **host** is matched (hostname plus port if present): §my-proxy.com§ does **not** match §my-proxy.com:8443§. Wildcards: §*§ = exactly one label, §**§ = one or more (only at the start). A request with **no Origin header** is allowed through with a warning. The check runs in production too.
+
+**Behind a reverse proxy**: no entry is needed if the proxy forwards the **public host** in §x-forwarded-host§. If it forwards its own host, the browser's host and the server's host differ and you must list the public one.
+
+**§bodySizeLimit§** — the maximum request body for an action: **1 MB by default**; a number of bytes or a string like §"500kb"§ or §"3mb"§. It applies to the raw body including multipart overhead, so leave 10-20 KB of headroom for uploads. For big files prefer **presigned direct-to-storage uploads**.
+
+Security still depends on the action itself: **authenticate, authorise and validate inside every action**.`, 4, ["server-actions-security"]),
+          lesson(GC, "config-dev-options", "Development options: allowedDevOrigins, logging and friends", "Make local development safer and easier to debug.", ["Configuration", "next.config"],
+`**§allowedDevOrigins§** — Next.js **blocks cross-origin requests to dev-only assets and endpoints** by default. If you open the dev server through another hostname (a tunnel, a local domain like §local-origin.dev§), list it: §allowedDevOrigins: ["local-origin.dev", "*.local-origin.dev"]§. Only the **hostname** is matched (no scheme or port); §*§ is one label, §**§ one or more at the start. §localhost§ and the hostname the server started with are always allowed. Remote tunnels may need the same host in §serverActions.allowedOrigins§ too.
+
+**§logging§** (development only):
+- §fetches: { fullUrl: true, hmrRefreshes: true }§ — log full fetch URLs, and fetches restored from the HMR cache.
+- §incomingRequests: { ignore: [/\\/health/] }§ or §false§ — choose which requests are logged.
+- §serverFunctions: false§ — hide Server Function call logs.
+- §browserToTerminal§ (16.2+) — forward browser §console§ output (§"warn"§, §"error"§ or §true§) to the terminal.
+- §logging: false§ turns it all off.
+
+**§devIndicators§** configures the on-screen route indicator; **§onDemandEntries§** controls how long dev pages stay in memory; **§serverComponentsHmrCache§** keeps fetch responses across hot-reload refreshes so you do not hit your API on every edit.
+
+**Two reminders:** restart §next dev§ after editing §next.config§ or env files, and use a separate §distDir§ when running a second dev server from the same folder.`, 4, ["config-the-file"]),
+          lesson(GC, "config-version-differences", "Next.js 15 vs 16: what changes in the configuration", "This project runs 15.5; the docs describe 16.3.", ["Configuration", "next.config", "Migration"],
+`The official page you read online documents the **latest** version (16.3 at the time of writing); PrepHub pins **15.5.27**. Know the differences when copying examples:
+
+| Topic | 15.x (this project) | 16.x (latest docs) |
+|---|---|---|
+| Middleware file | §middleware.ts§ | renamed **§proxy§** (and §skipMiddlewareUrlNormalize§ became §skipProxyUrlNormalize§) |
+| Turbopack option | §experimental.turbo§ until 15.2, top-level §turbopack§ from **15.3** | top-level §turbopack§ with more options (§rules.*.condition§, §debugIds§…) |
+| React Compiler | under §experimental§ | top-level §reactCompiler§ |
+| Caching model | §fetch§ **not cached by default** (since 15), router cache §dynamic§ stale time **0** | adds **§cacheComponents§** (§"use cache"§, §cacheLife§, §cacheTag§); replaces §experimental.ppr§, §dynamicIO§, §useCache§ |
+| Images | §minimumCacheTTL§ default 60 s (check your version), §qualities§ optional | §minimumCacheTTL§ default 4 h, **§qualities§ required**, more limits (§maximumRedirects§, §maximumDiskCacheSize§) |
+| Server Actions options | §experimental.serverActions§ | still under §experimental§ in the docs |
+| §staleTimes§, §optimizePackageImports§ | experimental | still marked experimental |
+| §serverExternalPackages§ | stable since 15 (was §experimental.serverComponentsExternalPackages§) | stable |
+| §typedRoutes§ | stable top-level in recent 15.x | stable |
+| Dev logging | §logging.fetches§, §incomingRequests§ (15.2) | adds §serverFunctions§, §browserToTerminal§ (16.2) |
+
+How to stay safe: read the **Version History** table at the bottom of each option's page, check your installed version (§next -v§), and use the official codemods (§npx @next/codemod@latest§) when upgrading. Treat anything marked **experimental** as subject to change.`, 4, ["config-the-option-map"]),
+          lesson(GC, "config-next-config-in-prephub", "PrepHub's next.config, and what we could add", "What the file does today, the Swagger bug, and sensible next options.", ["Configuration", "next.config", "Architecture"],
+`**What the file does today** (§apps/web/next.config.ts§):
+
+1. **§distDir§** from §NEXT_DIST_DIR§ so a second dev server (tests) does not overwrite §.next§.
+2. **§poweredByHeader: false§**.
+3. **§rewrites()§**: §/api/:path*§ → the API (one origin, no CORS, first-party cookies); §/api-docs§ and §/api-docs/:path*§ → the API's Swagger UI; plus **six rewrites for Swagger's root-level files** (§/swagger-ui.css§, §swagger-ui-bundle.js§, §swagger-ui-standalone-preset.js§, §swagger-ui-init.js§, two favicons).
+
+**Why those six extra rules.** The API serves Swagger at §/api-docs/§ and its HTML references files **relatively** (§./swagger-ui.css§). Next.js strips trailing slashes, so the page is shown at §/api-docs§ and the browser asked for §/swagger-ui.css§ on the website: four 404s and a **blank page**, even though the HTML itself returned 200. Test proxied pages in a browser, not only with §curl§.
+
+**Why not redirects for the API.** A redirect would make the browser call the API origin itself: CORS becomes mandatory, the API address is exposed, and a default §fetch§ sends **no cookies** to the redirected cross-origin URL, so login and silent refresh break.
+
+**Options worth adding later**
+- **§headers()§** — HSTS, §nosniff§, §Referrer-Policy§, §Permissions-Policy§ (and a CSP).
+- **§output: "standalone"§** — for the Docker phase.
+- **§images§** — if remote images are ever used (§remotePatterns§ with specific hosts).
+- **§typedRoutes§** and **§reactCompiler§** — type-checked links and automatic memoisation (optional quality-of-life options).
+- **§cacheHandler§** (+ §cacheMaxMemorySize§) — when running several instances so §revalidateTag§ reaches all of them.
+- **§serverActions.allowedOrigins§** — if the site is served behind a proxy with a different host.
+- **§redirects()§** — old-slug redirects if entry slugs ever change (start with **307**, switch to 308 when sure).
+`, 5, ["config-redirects", "config-rewrites", "config-headers", "config-output"]),
+
+          // ------------------------------------------------------------------ 8. Reference: every option in simple words
+          lesson(GR, "ref-how-to-read", "How to read this reference", "Status labels, where options live, and the version warning.", ["Configuration", "next.config", "Reference"],
+`This stage explains **every option** from the official §next.config§ reference in plain words, grouped by purpose. The earlier "Configuring Next.js" stage goes deeper on the most important ones; here you get the whole map.
+
+**How each entry is written:** the option name, its status, then what it does **in simple words**, its **default**, and a tiny example.
+
+**Status labels**
+- **stable** — safe to use; lives at the top level of the config object.
+- **experimental** — still changing; usually lives inside §experimental: { … }§ (the docs say it is not recommended for production).
+- **legacy** — still works, but newer ways exist.
+- **16+** — introduced in Next.js 16 (or later). This project runs **15.5**, so check §next -v§ and the option's "Version History" before using it.
+
+**A reading tip:** an option name tells you where to put it. §basePath: "/docs"§ goes at the top level; §serverActions§ goes inside §experimental§ (as documented).
+
+**Your safety net:** none of these are required. Add an option only when you hit the problem it solves, restart the server after editing §next.config§, and run §next build§ to see the effect.`, 2, ["config-the-option-map"]),
+          lesson(GR, "ref-routing-and-urls", "Routing and URL options", "redirects, rewrites, headers, basePath, trailingSlash and friends.", ["Configuration", "next.config", "Routing", "Reference"],
+`**§redirects§** *(stable)* — "if someone asks for this URL, tell the browser to go to that one." The address bar changes. Uses status 307 (temporary) or 308 (permanent).
+
+**§rewrites§** *(stable)* — "if someone asks for this URL, quietly show that content instead." The address bar does **not** change. Can also forward requests to another server (a proxy).
+
+**§headers§** *(stable)* — "add these HTTP headers to responses for these URLs" (security headers, CORS for APIs, custom headers).
+
+**§basePath§** *(stable)* — run the whole app under a sub-folder URL, for example §basePath: "/docs"§ makes every page live under §/docs/…§. Set at build time; links update automatically.
+
+**§trailingSlash§** *(stable)* — decide whether URLs end with a slash. Default: §/about/§ redirects to §/about§. Set §true§ for the opposite.
+
+**§skipTrailingSlashRedirect§** *(stable, advanced)* — switch off those automatic slash redirects, so both §/about§ and §/about/§ work and you handle it yourself in middleware.
+
+**§skipProxyUrlNormalize§** *(stable, advanced; was §skipMiddlewareUrlNormalize§ before 16)* — normally Next.js cleans the URL before your middleware sees it (removes internal parts like §_rsc§). Turn this on if the middleware must see the **raw** request. Most apps never need it.
+
+**§pageExtensions§** *(stable)* — which file extensions count as pages. Default: §tsx, ts, jsx, js§. Add §md§/§mdx§ to use Markdown files as pages: §pageExtensions: ["tsx", "ts", "mdx"]§.
+
+**§exportPathMap§** *(legacy)* — an old way to list pages for a static export. Replaced by §generateStaticParams§ in the App Router.
+
+**§appDir§** *(legacy)* — used to switch on the App Router before it was stable. **Not needed since Next.js 13.4**; the §app/§ folder just works.
+
+Deeper lessons: *redirects()*, *rewrites()*, *headers()*, *basePath, trailingSlash and assetPrefix*.`, 4, ["config-redirects", "config-rewrites", "config-headers"]),
+          lesson(GR, "ref-build-and-deploy", "Build output and deployment options", "output, distDir, build ids, assetPrefix, source maps and ISR timing.", ["Configuration", "next.config", "Deployment", "Reference"],
+`**§output§** *(stable)* — what the build produces. §"standalone"§ makes a small folder you can run with §node server.js§ (great for Docker). §"export"§ makes plain static HTML files (no server features).
+
+**§outputFileTracingRoot / Includes / Excludes§** *(stable)* — with standalone output, Next.js figures out which files your pages need. These let you widen the search folder (monorepos) or force-include/exclude files it got wrong.
+
+**§distDir§** *(stable)* — the build folder name. Default §.next§. Must stay **inside** the project.
+
+**§generateBuildId§** *(stable)* — a function that returns the id of this build. Use a fixed value (like the git hash) when several servers must agree.
+
+**§deploymentId§** *(stable)* — an id for this deployment. The browser compares it with the server's; if they differ (you deployed a new version while someone had the page open) it reloads fully instead of mixing old and new files. Also set with the §NEXT_DEPLOYMENT_ID§ environment variable.
+
+**§assetPrefix§** *(stable)* — load the JS/CSS from another address, such as a CDN: §assetPrefix: "https://cdn.example.com"§. Does **not** apply to files in §public/§.
+
+**§outputHashSalt§** *(16.3)* — extra text mixed into every hashed file name. Change it to force all browsers and CDNs to fetch new files. (Also §NEXT_HASH_SALT§.)
+
+**§supportsImmutableAssets§** *(16.3, for platform/adapter authors)* — lets static files have a name that never changes in content, so browsers cache them forever. You normally do not touch it.
+
+**§adapterPath§** *(16.x)* — plug in a custom **adapter**: a module that lets a hosting platform hook into the build. Also via §NEXT_ADAPTER_PATH§. For platform builders.
+
+**§staticGeneration*§** *(experimental)* — tuning for building many static pages: §staticGenerationRetryCount§ (retries for a failed page), §staticGenerationMaxConcurrency§ (pages per worker), §staticGenerationMinPagesPerWorker§ (when to start another worker).
+
+**§productionBrowserSourceMaps§** *(stable)* — publish source maps with the production JavaScript so error tools can show your original code. Default **off** (it exposes your source and makes builds slower and bigger).
+
+**§expireTime§** *(stable)* — for ISR pages: how long (in seconds) a CDN may keep serving a stale page while a new one is made. Example: revalidate 15 min plus §expireTime: 3600§ sends §s-maxage=900, stale-while-revalidate=2700§.
+
+**§env§** *(legacy)* — fixed values baked into the browser bundle at build time. Prefer real environment variables.`, 5, ["config-output", "config-env-and-build-ids"]),
+          lesson(GR, "ref-images-and-assets", "Image and asset options", "Every images setting, plus compression, etags and cross-origin scripts.", ["Configuration", "next.config", "Images", "Reference"],
+`All image settings live inside **§images: { … }§** *(stable)* and control the built-in optimiser behind §next/image§.
+
+**Who may be optimised (safety)**
+- **§remotePatterns§** — the list of outside image addresses you allow (protocol, hostname, port, path). Be specific; leaving fields out means "anything".
+- **§localPatterns§** — the same idea for images in your own app (allowed paths and exact query strings).
+- **§domains§** — *deprecated* since 14; a hostname-only list. Use §remotePatterns§.
+
+**How images are produced**
+- **§formats§** — which formats to create. Default §["image/webp"]§; add §"image/avif"§ for smaller files (slower to encode, and each format is cached separately).
+- **§deviceSizes§** (default §640 … 3840§) — screen widths used to make responsive sizes.
+- **§imageSizes§** (default §32 … 384§) — widths for smaller images that don't fill the screen.
+- **§qualities§** — allowed quality numbers. Default §[75]§; **required from 16**.
+- **§minimumCacheTTL§** — minimum seconds to keep an optimised image (default 4 hours in the 16 docs; 60 seconds in 15; check your version).
+- **§disableStaticImages§** — turn off importing images like §import logo from "./logo.png"§.
+- **§unoptimized§**-style behaviour is per image; see the §Image§ component docs.
+
+**Where images are fetched / stored**
+- **§loader§ + §loaderFile§** — use an outside service (Cloudinary, Imgix, CloudFront…) instead of the built-in optimiser.
+- **§path§** — change the optimiser URL from §/_next/image§.
+- **§maximumRedirects§** — how many redirects to follow when fetching a remote image (default 3; §0§ = none).
+- **§maximumDiskCacheSize§** — cap the disk cache (bytes; §0§ disables it).
+- **§customCacheHandler§** — store optimised images with your own §cacheHandler§.
+
+**Other asset options**
+- **§compress§** *(stable)* — gzip the responses from §next start§. Default **on**; set §false§ if nginx or a CDN already compresses.
+- **§generateEtags§** *(stable)* — add an **ETag** (a fingerprint) to page responses so browsers can ask "has it changed?". Default **on**.
+- **§crossOrigin§** *(stable)* — adds the §crossorigin§ attribute (§"anonymous"§ or §"use-credentials"§) to scripts made by §next/script§.
+- **§poweredByHeader§** *(stable)* — the §X-Powered-By: Next.js§ header. Default **on**; only added to **HTML page** responses. Set §false§ to hide it.`, 5, ["config-images"]),
+          lesson(GR, "ref-css-and-styles", "CSS and styling options", "How CSS is split, inlined and compiled.", ["Configuration", "next.config", "Styling", "Reference"],
+`**§cssChunking§** *(experimental, under §experimental§)* — how Next.js splits your CSS into files.
+- §true§ (default): merge CSS files where it is safe, for fewer requests.
+- §false§ (webpack only): do not merge or reorder.
+- §"strict"§ (webpack only): keep the exact import order (more files). Use it if you see odd styling caused by CSS order.
+- §"graph"§ (Turbopack only): a smarter grouping that balances bytes against requests; tune with §requestCost§ (default 20000) and §weightDistribution§ (default 0.1).
+
+**§inlineCss§** *(experimental)* — put CSS **inside the HTML** (§<style>§) instead of separate §.css§ files. Faster first load for new visitors, but returning visitors cannot cache the CSS. Good with small CSS (Tailwind). Production only.
+
+**§sassOptions§** *(stable)* — settings passed to the Sass compiler, for example §additionalData§ (text added to every Sass file) or §implementation: "sass-embedded"§. Custom Sass §functions§ only work with webpack.
+
+**§useLightningcss§** *(experimental)* — on **webpack**, use the fast Rust-based **Lightning CSS** instead of PostCSS. **Turbopack always uses Lightning CSS**, so the flag does nothing there. §lightningCssFeatures§ (16.2) lets you force-include or exclude specific CSS features such as §nesting§ or §light-dark§.
+
+**§turbopackLocalPostcssConfig§** *(experimental, 16.3)* — when on, Turbopack looks for a PostCSS config next to each CSS file **first**, then at the project root (default is the reverse). Useful in monorepos with different PostCSS setups.
+
+**§mdxRs§** *(experimental)* — compile MDX files with the fast Rust compiler (used together with §@next/mdx§ and §pageExtensions§ that include §mdx§).
+
+PrepHub uses Tailwind CSS 4 through PostCSS, with design tokens in §globals.css§; none of these options are needed.`, 4, ["styling-in-nextjs"]),
+          lesson(GR, "ref-bundlers", "Bundler and package options", "Turbopack, webpack, and how dependencies are built.", ["Configuration", "next.config", "Performance", "Reference"],
+`**Packages**
+- **§transpilePackages§** *(stable)* — compile a dependency that ships raw TypeScript/JSX, or a workspace package. List package names only.
+- **§serverExternalPackages§** *(stable)* — dependencies the server should load with plain §require§ instead of bundling (native modules). Next.js already skips common ones (§@prisma/client§, §pg§, §express§, §sharp§…).
+- **§optimizePackageImports§** *(experimental)* — for libraries with giant "barrel" files (icons, UI kits): load only the parts you use. Popular libraries are covered automatically.
+- **§urlImports§** *(experimental)* — allow §import … from "https://…"§ from listed hosts; Next.js writes a §next.lock§ file you must **commit**. Only for hosts you trust.
+
+**Turbopack** (Next.js's Rust bundler) — the §turbopack§ object *(stable top-level since 15.3)*:
+- §root§ — the project root folder (auto-detected from your lockfile).
+- §rules§ — run supported **webpack loaders** on certain files (for example §@svgr/webpack§ for SVGs), with optional conditions.
+- §resolveAlias§ — "when code imports X, load Y instead."
+- §resolveExtensions§ — which file extensions to try when resolving imports.
+- §debugIds§ (16) — add debug ids to bundles and source maps.
+- §turbopack.ignoreIssue§ (16.2) — hide specific warnings or errors from the terminal and overlay (match by path, title, description).
+- §turbopackFileSystemCacheForDev§ / §…ForBuild§ *(on by default in 16)* — keep Turbopack's work on disk so restarts and rebuilds are faster. Turn the build one off if your CI never keeps §.next/cache§.
+- §turbopackMemoryEviction§ *(experimental, 16.3)* — free memory after saving to disk: §false§ (never), §"auto"§ (default), §"full"§.
+- §turbopackChunking§ *(experimental)* — how production JavaScript is split: §minChunkSize§, §maxChunkCountPerGroup§, §maxMergeChunkSize§, component chunks, and hints such as §priorityRoutes§ and §requestCost§.
+- §turbopackRustReactCompiler§ *(experimental, 16.3)* — run the React Compiler natively inside Turbopack (needs §reactCompiler§; no Babel plugin).
+
+**webpack** *(stable)* — a function §(config, options) => config§ to change webpack's own configuration. Runs three times (client, server, edge). Not covered by semver: prefer built-in options.
+
+Other build tuning: §typescript§, §productionBrowserSourceMaps§ and §compress§ are in their own entries.`, 5, ["config-bundling-and-packages"]),
+          lesson(GR, "ref-react-and-language", "React, TypeScript and language options", "Strict mode, the compiler, typed routes, and a few special switches.", ["Configuration", "next.config", "React", "TypeScript", "Reference"],
+`**§reactStrictMode§** *(stable)* — React's development-only double-checks (renders twice, mounts effects twice). **On by default** with the App Router.
+
+**§reactCompiler§** *(stable top-level in 16; under §experimental§ in 15)* — turn on the **React Compiler**, which adds memoisation for you (install §babel-plugin-react-compiler§). §{ compilationMode: "annotation" }§ makes it opt-in per component with §"use memo"§.
+
+**§reactMaxHeadersLength§** *(stable, App Router)* — the maximum size (default **6000** characters) of the preload headers React adds to a response. Lower it if a proxy truncates long headers.
+
+**§typedRoutes§** *(stable)* — TypeScript checks every §<Link href>§ against your real routes.
+
+**§typescript§** *(stable)* — §ignoreBuildErrors§ (skip type checking in builds: dangerous) and §tsconfigPath§ (use another tsconfig for builds).
+
+**§useTypeScriptCli§** *(experimental, 16.x)* — run your project's own §tsc§ during §next build§ (needed for TypeScript 7). Opt out with §false§.
+
+**§taint§** *(experimental)* — turns on React's "taint" tools so you can mark objects or values (a user record, an API key) as **not allowed to reach the browser**. Extra safety, not a replacement for good data design.
+
+**§authInterrupts§** *(experimental)* — enables §forbidden()§ and §unauthorized()§ plus their special files, so you can show 403/401 pages from code.
+
+**§htmlLimitedBots§** *(stable, 15.2)* — a pattern of crawler user-agents that should get metadata **in the first HTML** instead of streamed. Next.js already knows Googlebot, Bingbot, Twitterbot, Slackbot and others. §/.*/§ turns streaming metadata off for everyone.
+
+**§webVitalsAttribution§** *(experimental)* — add detail to Web Vitals reports for chosen metrics (§["CLS", "LCP"]§): which element shifted, which image was the largest paint.
+
+**§instrumentationClientInject§** *(16.3)* — a list of modules that run in the browser **before** your §instrumentation-client§ file. Meant for tool/plugin authors (analytics, error tracking).
+
+**§useOffline§** *(experimental, 16.x)* — detects when the browser goes offline and retries navigations and Server Actions when it returns; exposes a §useOffline§ hook.`, 5, ["config-language-and-compiler"]),
+          lesson(GR, "ref-caching-options", "Caching options", "Browser cache, server cache, and the newer use cache model.", ["Configuration", "next.config", "Caching", "Reference"],
+`**§staleTimes§** *(experimental)* — how long the **browser** keeps page data from earlier visits and prefetches: §dynamic§ (default 0 s) and §static§ (default 5 minutes).
+
+**§cacheHandler§** *(stable)* — one file that decides **where Next.js stores its server cache** (ISR pages, route responses, optimised images): Redis, disk, a database. Needed to share one cache between several servers. Methods: §get§, §set§, §revalidateTag§, §resetRequestCache§.
+
+**§cacheMaxMemorySize§** *(stable)* — size in bytes of the in-memory cache (default **50 MB**). Set §0§ when you use a custom §cacheHandler§ so reads go to your store.
+
+**§expireTime§** *(stable)* — see the build entry: the stale-while-revalidate window for ISR.
+
+**§serverComponentsHmrCache§** *(experimental, development)* — keep Server Component fetch results between hot reloads so you don't call your API on every edit. Default on; turn off to see fresh data.
+
+**The Next.js 16 "use cache" family**
+- **§cacheComponents§** *(16)* — switches on the **§"use cache"§** model: everything is dynamic unless you cache it, and pages can have a static shell with dynamic holes (Partial Prerendering).
+- **§cacheLife§** *(16)* — your own **cache profiles**: §stale§ (how long the browser may skip asking), §revalidate§ (how often the server refreshes) and §expire§ (the maximum staleness). Built-in profile names: §default§, §seconds§, §minutes§, §hours§, §days§, §weeks§, §max§.
+- **§cacheHandlers§** *(16, plural)* — custom storage for §"use cache"§: a §default§ handler and a §remote§ handler (in-memory LRU by default).
+- **§partialPrefetching§** *(16.3, needs §cacheComponents§)* — prefetch one reusable "app shell" per route instead of one per link.
+- **§prefetchInlining§** *(experimental)* — bundle small prefetch responses into one request (on by default in 16.3; limits §maxSize§ 2048 and §maxBundleSize§ 10240 bytes).
+
+PrepHub (Next.js 15) uses the defaults. See the caching lesson for when a shared §cacheHandler§ becomes necessary.`, 5, ["config-caching-options"]),
+          lesson(GR, "ref-server-and-runtime", "Server and runtime options", "Server Actions, request bodies, and keep-alive.", ["Configuration", "next.config", "Server Actions", "Reference"],
+`**§serverActions§** *(under §experimental§)* — two settings for Server Actions:
+- **§allowedOrigins§** — extra hosts allowed to call your actions. Next.js compares the browser's §Origin§ with your own host to stop cross-site attacks; list extra hosts only for proxies or tunnels.
+- **§bodySizeLimit§** — the biggest request body an action accepts (default **1 MB**; for example §"2mb"§).
+
+**§proxyClientMaxBodySize§** *(experimental)* — when you use the **proxy/middleware** file, Next.js keeps a copy of each request body in memory so it can be read twice. This caps that copy (default **10 MB**); a bigger body is cut off with a warning, and the request still continues.
+
+**§httpAgentOptions§** *(stable)* — settings for the HTTP agent used by server-side §fetch§. Mainly §keepAlive§ (reuse connections; on by default). Set §{ keepAlive: false }§ to turn it off.
+
+**§poweredByHeader§**, **§compress§**, **§generateEtags§** and **§crossOrigin§** are explained with the asset options.
+
+**What lives outside next.config** (so you don't look for it here): the **Node.js version**, **environment variables** (§.env§ files), the **runtime of a route** (set per route), and **middleware/proxy matching** (§config.matcher§ in the middleware file).`, 3, ["config-server-actions-options"]),
+          lesson(GR, "ref-development-options", "Development options", "Make §next dev§ friendlier and safer.", ["Configuration", "next.config", "Reference"],
+`These only affect **development** (§next dev§), not production.
+
+**§allowedDevOrigins§** *(stable)* — extra hostnames allowed to reach the dev server (a tunnel, a local domain). By default only §localhost§ and the hostname the server started with are allowed. Write hostnames only (no §https://§, no port); §*.example.dev§ matches one level of subdomain, §**.example.dev§ more.
+
+**§devIndicators§** *(stable)* — the small on-screen badge that tells you about the current route. §{ position: "bottom-right" }§ moves it; §false§ hides it (errors still show).
+
+**§logging§** *(stable)* — what the terminal prints in development:
+- §fetches: { fullUrl: true }§ — log the full URL of each server fetch; §hmrRefreshes§ shows fetches served from the hot-reload cache.
+- §incomingRequests: false§ or §{ ignore: [/health/] }§ — silence some or all request lines.
+- §serverFunctions: false§ — hide Server Function call logs.
+- §browserToTerminal§ (16.2) — print browser §console§ output in the terminal.
+- §logging: false§ — turn all of it off.
+
+**§onDemandEntries§** *(stable)* — how long (§maxInactiveAge§, in milliseconds) and how many (§pagesBufferLength§) compiled pages the dev server keeps in memory before dropping them.
+
+**§serverComponentsHmrCache§** *(experimental)* — see the caching entry.
+
+**Reminder:** edit §next.config§ or §.env§, then **restart** §next dev§ (Next.js often restarts itself after a config change). Give a second dev server its own §distDir§.`, 3, ["config-dev-options"]),
+          lesson(GR, "ref-which-option-for-which-problem", "Which option solves which problem?", "A quick lookup table.", ["Configuration", "next.config", "Reference"],
+`| I want to… | Use |
+|---|---|
+| Send an old URL to a new one | §redirects§ |
+| Show other content under the same URL, or proxy an API | §rewrites§ |
+| Add security or CORS headers | §headers§ |
+| Host the app under §/docs§ | §basePath§ |
+| Put JS/CSS on a CDN | §assetPrefix§ |
+| Get a small Docker image | §output: "standalone"§ |
+| Export plain static files | §output: "export"§ |
+| Run two dev servers from one folder | §distDir§ |
+| Use the same build id on all servers | §generateBuildId§ / §deploymentId§ |
+| Allow images from another site | §images.remotePatterns§ |
+| Serve smaller images | §images.formats§ (AVIF) |
+| Use Cloudinary / Imgix | §images.loader§ + §loaderFile§ |
+| Hide that I use Next.js | §poweredByHeader: false§ |
+| Turn off gzip because nginx does it | §compress: false§ |
+| Automatic memoisation | §reactCompiler§ |
+| Type-checked links | §typedRoutes§ |
+| Compile a package that ships TypeScript | §transpilePackages§ |
+| Stop bundling a native Node package | §serverExternalPackages§ |
+| Smaller bundles from icon libraries | §optimizePackageImports§ |
+| Use SVGs as components | §turbopack.rules§ with §@svgr/webpack§ |
+| Share one server cache across instances | §cacheHandler§ + §cacheMaxMemorySize: 0§ |
+| Change how long the browser keeps pages | §staleTimes§ |
+| Server Actions behind a proxy | §serverActions.allowedOrigins§ |
+| Accept bigger Server Action uploads | §serverActions.bodySizeLimit§ |
+| Reach the dev server from a tunnel | §allowedDevOrigins§ |
+| Quieter or noisier dev terminal | §logging§ |
+| Source maps in production | §productionBrowserSourceMaps§ |
+| Skip type errors in the build (avoid!) | §typescript.ignoreBuildErrors§ |
+
+If an option you need is not here, search the official §next.config.js§ page by name and read its **Version History** first.`, 3, ["ref-how-to-read"]),
 
           // ------------------------------------------------------------------ 7. Security and configuration
           lesson(G7, "environment-variables-next", "Environment variables", ".env files and the NEXT_PUBLIC_ rule.", ["Config", "Security"],
