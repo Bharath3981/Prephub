@@ -1,0 +1,165 @@
+# PrepHub progress
+
+The living checklist: what is **done**, what was built and then **removed to redo later**, and what is
+**still to do**. Update it at the end of every step (see the `prephub-teaching-mode` skill).
+
+Legend: ✅ done · ⏸ deferred (built or planned, to be done later) · ⬜ not started · ⚠️ known gap
+
+Last updated: after Phase 8 (web app) (Redis caching from Step 5.1 was removed on request).
+
+---
+
+## 1. Build steps
+
+### Phase 0: Foundation ✅
+| Step | What | Status |
+|---|---|---|
+| 0.1 | Express + strict TypeScript (ES modules), layered folders with prefixed file names, validated env config, `/health` | ✅ |
+| 0.2 | `AppError` classes, `asyncHandler`, request id, global error handler, graceful shutdown, `unhandledRejection` | ✅ |
+| 0.3 | Zod `validate` middleware (body/params/query), typed requests, `.strict()` | ✅ |
+| 0.4 | pino logging with redaction, helmet, CORS allowlist, body size limit | ✅ |
+| + | Swagger UI at `/api-docs`, generated from the Zod DTOs (groups Public, Auth, Admin, System) | ✅ |
+
+### Phase 1: Database ✅
+| Step | What | Status |
+|---|---|---|
+| 1.1 | Prisma 6, dedicated `prephub` database, migrations, `/health/ready` (liveness vs readiness) | ✅ |
+| 1.2 | Content model: Category → Section → Entry, Tag (many-to-many), related entries (self-relation) | ✅ |
+| 1.3 | User, Role, Permission, Session, RefreshToken (hashed), PasswordResetToken | ✅ |
+| 1.4 | Append-only `AuditLog` (DB trigger), seed: 18 permissions in code, ADMIN + EDITOR roles, first admin | ✅ |
+
+### Phase 2: Authentication ✅
+| Step | What | Status |
+|---|---|---|
+| 2.1 | Login: bcrypt, JWT access token + opaque refresh token in httpOnly cookies, lockout, audit | ✅ |
+| 2.2 | `protect`, `authorize(permission)`, `GET /auth/me`, session check on every request | ✅ |
+| 2.3 | Refresh with rotation and reuse detection, logout, list/revoke sessions | ✅ |
+| 2.4 | Forgot / reset / change password, in-process job queue + email adapter (logs the email) | ✅ |
+
+### Phase 3: Management API (admin, authenticated) ✅
+| Step | What | Status |
+|---|---|---|
+| 3.1 | Categories CRUD, reorder, reserved slugs, safe delete (`?cascade=true`) | ✅ |
+| 3.2 | Sections (nested resource), kind invariant, reorder | ✅ |
+| 3.3 | Entries: Markdown (sanitized), kind registry for `meta`, tags, related, publish/unpublish, reorder, Markdown preview | ✅ |
+| 3.4 | Tags: list/rename/delete/merge/prune, usage counts | ✅ |
+
+### Phase 4: Delivery API (public, read-only) ✅
+| Step | What | Status |
+|---|---|---|
+| 4.1 | Categories, sections, entries by slug; one visibility rule; 404 not 403; optional auth; HTTP cache headers + ETag | ✅ |
+| 4.2 | `/questions` across categories, public tags, full-text search (generated `tsvector`, GIN index, ranking, snippets) | ✅ |
+
+### Phase 5: Redis ⏸
+| Step | What | Status |
+|---|---|---|
+| 5.1 | Redis caching of the public API (versioned keys, single-flight, graceful degradation, event bus) | ⏸ built, tested, then **removed on request**; redo later |
+| 5.2 | Rate limiting (Redis-backed) for login, forgot-password, search, public API; `429` + `Retry-After` | ⬜ |
+| 5.3 | Cache the `protect` session lookup (it queries the database on every authenticated request) | ⬜ |
+
+### Phase 6: Admin features ✅
+| Step | What | Status |
+|---|---|---|
+| 6.1 | **Users**: create staff (invite email, no admin-chosen password), list/filter, change name/role, disable/enable (ends sessions), force logout; no privilege escalation, no self-lockout, race-safe "last manager" guard (advisory lock) | ✅ |
+| 6.2 | **Roles and permissions editor**: list permissions/roles, create/edit/delete custom roles; built-in roles only gain permissions; edits apply on the next request; seed no longer undoes edits | ✅ |
+| 6.3 | **Audit-log viewer** with cursor (keyset) pagination and filters; **jobs/queue health** (counters, retries, dead letters) | ✅ |
+| 6.4 | **Site settings**: typed registry in code, values in the database, `null` resets, public subset at `/delivery/settings` | ✅ |
+
+### Phase 8: Next.js web app ✅
+| Step | What | Status |
+|---|---|---|
+| 8.1 | Next.js 15 + TypeScript + Tailwind 4 setup; same-origin proxy to the API; server and browser API clients; design tokens (light/dark); demo content seed | ✅ |
+| 8.2 | **Public site**: home, category, section, entry (sanitized HTML, JSON-LD, SEO metadata), questions, tags, live search; ISR + on-demand purge; real 404s; sitemap and robots; responsive | ✅ |
+| 8.3 | **Auth**: login (validation, safe `?next=`), logout, forgot/reset password (also the invite link), silent token refresh, `middleware.ts` guard, account page (sessions, change password) | ✅ |
+| 8.4 | **Admin console**: permission-driven menu; categories, sections, entries (Markdown editor with live preview, tags input, kind-specific fields, publish); tags (rename/merge/prune); users; roles editor; settings; audit viewer (cursor "load more"); jobs (live) | ✅ |
+
+### Remaining phases
+| Phase | What | Status |
+|---|---|---|
+| 7 | **Background work**: durable queue (BullMQ, then SQS), separate worker process, cron jobs (purge expired sessions/tokens, audit retention, daily digest), real email (SMTP/SES), content **imports** (Markdown/JSON) | ⬜ |
+| 9 | **Automated tests** (unit for services, API integration, a few React tests) | ⬜ |
+| 10 | **Docker** (API, web, worker; compose with Postgres), environment configs per environment, CI | ⬜ |
+| 11 | **AWS**: SQS, S3, RDS/ElastiCache, Secrets Manager, deployment | ⬜ |
+| 12 | **Performance and interview polish**: event loop demos, streams, worker threads, profiling; architecture diagram; "tell me about this project" answer | ⬜ |
+
+---
+
+## 2. Interview topics: coverage
+
+Your original list, and where each one stands in the project.
+
+| Topic | Covered so far | Still to do |
+|---|---|---|
+| JavaScript | ES modules, async/await, closures in examples, promises in the queue and retries | Dedicated drills (this/prototypes/event loop output questions) |
+| React | components, hooks (state, effect with cleanup, memo-free design), custom hook (`useDebouncedValue`), context (auth, toasts), controlled vs uncontrolled forms (react-hook-form), error boundaries, TanStack Query (server state, invalidation, infinite query) | Component tests; Suspense/transition demos |
+| Next.js | App Router, Server vs Client Components, ISR with tags and on-demand revalidation, Server Actions (and their security), `middleware.ts`, rewrites (proxy), `generateMetadata`, request memoization, `notFound()` and status codes vs streaming, dynamic routes, sitemap/robots, `server-only` | Pre-rendering with real `generateStaticParams`, image optimisation, i18n |
+| Node.js | Express layering, middleware chain, streams not yet, graceful shutdown, process-level error handling | Phase 12 (streams, worker threads, clustering) |
+| REST APIs | CRUD, PATCH vs PUT, status codes (200/201/304/401/403/404/409/422/429-ready), pagination, filtering, idempotency, nested resources, Swagger | Versioning discussion, cursor pagination |
+| JWT | access + refresh tokens, cookies vs localStorage, rotation, reuse detection, `alg: none`, revocation via sessions | Key rotation, asymmetric signing (talking point) |
+| Error handling in Node | operational vs programmer errors, global handler, async handler, error envelope | |
+| Node performance | N+1 avoidance, indexes, GIN index, pagination | Phase 12 |
+| Event loop and async model | in-process queue with `setImmediate` and backoff | Phase 12 (microtasks vs macrotasks demos) |
+| AWS | nothing yet | Phase 11 |
+| Cron and workers with SQS | in-process job queue (Strategy/Adapter), password-reset job | Phase 7 |
+| Caching | HTTP caching (Cache-Control, Vary, ETag, 304) | Redis caching (built in 5.1, removed; redo) |
+| Redis | nothing kept in the code right now | Phase 5 |
+| Rate limits | not yet (login lockout exists) | Step 5.2 |
+| Docker | not yet | Phase 10 |
+| Environment configs | Zod-validated env (API), `.env.example` for both apps, `API_URL`/`SITE_URL` for the web app, secrets out of the repo | Per-environment configs, Secrets Manager |
+| Also covered | RBAC with permissions and an editable role model, privilege-escalation guards, advisory locks for race conditions, cursor pagination, typed settings registry, audit log, SQL injection and XSS defences, transactions, full-text search, design patterns (Repository, Strategy, Adapter, Factory-style wiring, Chain of Responsibility) | |
+
+---
+
+## 3. What exists now
+
+- **Content structure:** every topic has the same section kinds: Concepts, Interview Questions, Real-world Examples. Themed groups (Event Loop, Redis, Docker ...) are tags inside Interview Questions, not sections. Topics with only questions so far (React, Next.js, REST, JWT, Caching/Redis, AWS, Docker) show just that section until concepts and examples are added.
+- **Section side panel:** entry and section pages show a server-rendered side panel listing the section's entries under group headings (`meta.group`, set in the entry editor's "Side-panel group" field; the seed uses it for Node.js concepts and for themed question groups). Sections with fewer than two entries show no panel.
+- **Node.js learning path:** the Node.js Concepts section is an ordered course in 9 stages (Getting started → Modules and packages → Asynchronous Node → Core modules → Building web servers → Working with data → Production readiness → Structuring a real API → Authentication and security), 55 lessons in all (33 from the basics plus the 21 project concepts and the Streams lesson). Source: `apps/api/prisma/seed-content/node-basics.ts` (basics) and `node-concepts.ts` (project concepts, mapped to stages by `GROUPS`). Entry pages end with Previous/Next links in the same order.
+- **React learning path:** React Concepts is an ordered course in 8 stages (Getting started → Building the UI → State and events → Hooks → Data, forms and errors → Structuring an app → Quality and performance → React in PrepHub), 39 lessons. Source: `apps/api/prisma/seed-content/react-basics.ts`. Other topics (Next.js, JavaScript, REST ...) still have only questions.
+- **Next.js learning path:** Next.js Concepts is an ordered course in 9 stages (Getting started → Routing → Rendering → Data and caching → Mutations and APIs → Styling, assets and SEO → Security and configuration → Production → Next.js in PrepHub), 35 lessons for the App Router (Next.js 15). Source: `apps/api/prisma/seed-content/next-basics.ts`. JavaScript, REST and the other topics still have only questions.
+- **JavaScript learning path:** JavaScript Concepts is an ordered course in 9 stages (Getting started → Functions and scope → Working with data → Objects and classes → Asynchronous JavaScript → Modules and tooling → JavaScript in the browser → Writing better JavaScript → JavaScript in PrepHub), 41 lessons. Source: `apps/api/prisma/seed-content/js-basics.ts`. Courses now exist for JavaScript, Node.js, React, Next.js, REST APIs and JWT & Authentication, Caching, Redis & Rate Limits, and AWS, Queues & Cron Jobs; and Docker & Environment Configs. Every topic now has a course.
+- **REST APIs learning path:** REST APIs Concepts is an ordered course in 9 stages (Getting started → HTTP → Designing an API → Building a REST API → Security → Performance and reliability → Documenting and testing → Beyond REST → REST in PrepHub), 36 lessons. Source: `apps/api/prisma/seed-content/rest-basics.ts`.
+- **JWT & Authentication learning path:** an ordered course in 9 stages (Getting started → Passwords and login → Sessions and cookies → JSON Web Tokens → Access and refresh tokens → Authorization → OAuth and single sign-on → Attacks and defences → Authentication in PrepHub), 38 lessons. Source: `apps/api/prisma/seed-content/auth-basics.ts`.
+- **Caching, Redis & Rate Limits learning path:** an ordered course in 9 stages (Getting started → Caching on the web → Application caching patterns → Invalidation and cache problems → Redis fundamentals → Redis in practice → Rate limiting → Running it in production → Caching in PrepHub), 44 lessons. Source: `apps/api/prisma/seed-content/cache-basics.ts`. It also serves as the blueprint for the deferred Redis cache and Step 5.2 rate limiting.
+- **AWS, Queues & Cron Jobs learning path:** an ordered course in 9 stages (Getting started with AWS → Identity and secrets → Compute → Storage and databases → Networking → Queues and messaging → Workers and scheduled jobs → Operating on AWS → AWS in PrepHub), 49 lessons. Source: `apps/api/prisma/seed-content/aws-basics.ts`. It is the blueprint for Phase 7 (durable queue, worker, cron) and Phase 11 (AWS).
+- **Docker & Environment Configs learning path:** an ordered course in 9 stages (Getting started with containers → Images and Dockerfiles → Running containers → Docker Compose → Environment configuration → Secrets → Containers in production → Troubleshooting → Docker and config in PrepHub), 46 lessons. Source: `apps/api/prisma/seed-content/docker-basics.ts`. It is the checklist for Phase 10 (Docker).
+- **Next.js interview questions:** 62 questions in 9 stages (Fundamentals → Routing and layouts → Rendering and components → Data fetching and caching → Mutations, APIs and forms → Performance, SEO and assets → Security, auth and configuration → Production and deployment → Scenarios and trade-offs), 9 easy / 36 medium / 17 hard, many with follow-up questions. Source: `apps/api/prisma/seed-content/next-questions.ts` (replaces the earlier 7 Next.js questions, same addresses). 
+- **React interview questions:** 56 questions in 8 stages (Fundamentals → Components and rendering → Hooks → State and data → Performance → Advanced React → Quality, testing and TypeScript → Scenarios and coding), React 19 aware, many with follow-ups. Source: `apps/api/prisma/seed-content/react-questions.ts` (replaces the earlier 9 React questions, same addresses). JavaScript, REST and the other topics still have their original shorter question sets.
+- **Node.js interview questions:** 61 questions in 9 stages (Fundamentals → Async and the event loop → Core modules → Express and APIs → Errors and reliability → Performance and scaling → Data, security and configuration → Testing and deployment → Scenarios and coding), many with follow-ups. Source: `apps/api/prisma/seed-content/node-questions.ts` (replaces the earlier 17 Node.js questions, same addresses).
+- **Sample content:** `yarn --cwd apps/api db:seed:demo` loads 9 categories, 21 sections, ~97 entries (mostly interview questions) covering every topic on the interview list. The content lives in `apps/api/prisma/seed-content/` (`frontend.ts`, `backend.ts`, `infra.ts`) and is safe to re-run.
+
+- **API:** 67 endpoints in `apps/api` (and a web app with 22 routes in `apps/web`): system (2), auth (9), management (47: categories 6, sections 6, entries 8, Markdown preview 1, tags 7, users 7, roles/permissions 6, audit 3, jobs 1, settings 2), delivery (9), plus the Swagger UI and `/api-docs.json`. See [API.md](API.md) for the full plan and what is built.
+- **Database:** 6 migrations, 12 models plus 3 join tables; a generated search column with a GIN index.
+- **Roles:** `ADMIN` (all 18 permissions) and `EDITOR` (10) are built in; admins can create more from the console. Guests read the public API.
+- **Docs:** [DESIGN.md](DESIGN.md) (design), [API.md](API.md) (endpoint plan), [interview-questions.md](interview-questions.md) (one section per step, with model answers).
+- **Skills:** `prephub-teaching-mode`, `prephub-api-module`, `prephub-dto` in `.claude/skills/`.
+
+---
+
+## 4. Known gaps and decisions
+
+- ⚠️ **No automated tests in the repo.** Every step was verified with throwaway scripts and the browser pane; none are saved. Phase 9.
+- ⚠️ **Web gaps:** an entry's *related entries* can be shown but not edited in the admin UI (the API supports it; it needs an entry picker); entry reordering only works on a single, unfiltered page; public pages show the guest view even when logged in (they are cached and shared).
+- ⚠️ **Table sorting** (click a column header: ascending, descending, off) sorts the rows that are loaded, so on a paged table (tags, users, entries) it sorts the current page only; the move up/down icons are disabled while a sort is active.
+- ⚠️ **Entry page is rendered per request** (not cached as HTML) because it shows an edit icon to signed-in editors; the API data underneath is still cached. Category and section pages have no edit icon yet.
+- ⚠️ **Web build** warns about two lockfiles (`apps/api` and `apps/web` are independent by design); set `outputFileTracingRoot` if it bothers you.
+- ⚠️ **Category visibility `ROLES` is not supported** (it needs a list of allowed roles per category); it behaves as hidden. The role model now exists (Phase 6), so it can be built.
+- ⚠️ **In-process queue** loses jobs if the process dies, its job counters reset on restart, and the email adapter only logs. Phase 7.
+- ⚠️ **No rate limiting yet**: login lockout exists, but search and the public API are open.
+- ⚠️ **`protect` hits the database on every authenticated request** (that is what makes revocation immediate). Step 5.3.
+- ⚠️ **Reset links appear in the server log** in development (the log email provider); it is refused in production.
+- 🕓 **Idea:** users cannot be deleted (only disabled), so the audit history always points at a real account. Add an erase-personal-data flow only if needed.
+- 🕓 **Open question:** `AuditLog.actorId` has no foreign key (history survives user deletion). A foreign key with `Cascade` was suggested earlier and dropped; it would conflict with the append-only trigger.
+- 🕓 **Ideas not planned yet:** entry revision history, moving an entry between sections, old-slug redirects, soft delete, learner accounts (progress, bookmarks, notes, quizzes).
+- **Local setup:** Postgres runs in the `tbn-postgres-1` container (port 5432) and Redis in `ecom-redis` (6379, shared with an old project; use the `prephub:` prefix). The API runs on 5001 (5000 is taken by macOS AirPlay).
+- **Workflow:** commits are made by the owner (not by Claude) from step 2.1 on.
+
+---
+
+## 5. How to keep this file current
+
+At the end of each step:
+1. Move the step's row to ✅ (or ⏸ if removed or deferred), with a one-line description.
+2. Update the **Interview topics** table.
+3. Add new gaps or decisions to section 4, and remove ones that were fixed.
+4. Update `API.md` for new endpoints and `interview-questions.md` for the step's questions.

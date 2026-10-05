@@ -1,0 +1,281 @@
+// PrepHub database schema. Every change here becomes a migration (see prisma/migrations).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum Visibility {
+  PUBLIC // anyone, including guests
+  AUTHENTICATED // any logged-in user
+  ROLES // only the roles listed for the category (added later)
+  DRAFT // hidden everywhere except the admin console
+}
+
+/// Decides how a section and its entries are laid out on the page.
+enum EntryKind {
+  CONCEPT
+  QUESTION
+  EXAMPLE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+/// A main page, one per technology: JavaScript, React, Docker, ...
+model Category {
+  id          String        @id @default(uuid())
+  name        String
+  slug        String        @unique
+  description String?
+  status      ContentStatus @default(DRAFT)
+  visibility  Visibility    @default(DRAFT)
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  sections Section[]
+
+  @@index([status, order])
+}
+
+/// A tab inside a category: Concepts, Interview Questions, Real-world Examples, ...
+model Section {
+  id          String        @id @default(uuid())
+  categoryId  String
+  name        String
+  slug        String
+  description String?
+  kind        EntryKind // which layout this section uses
+  status      ContentStatus @default(DRAFT)
+  order       Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Deleting a category deletes its sections.
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  entries  Entry[]
+
+  // A slug only needs to be unique inside its category.
+  @@unique([categoryId, slug])
+  @@index([categoryId, order])
+}
+
+/// One piece of content: a concept note, an interview question or a real-world example.
+model Entry {
+  id          String        @id @default(uuid())
+  sectionId   String
+  /// Copy of the section's kind, so "all questions across categories" needs no join.
+  /// The service layer keeps it equal to section.kind.
+  kind        EntryKind
+  title       String
+  slug        String
+  summary     String?
+  /// Markdown content (sanitized before it is rendered).
+  body        String        @db.Text
+  difficulty  Difficulty?
+  /// Kind-specific extra fields, validated by a Zod schema per kind.
+  meta        Json?
+  status      ContentStatus @default(DRAFT)
+  order       Int           @default(0)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  section   Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  tags      Tag[]
+  // Entries can point to related entries (a question links to its concept).
+  related   Entry[] @relation("EntryRelated")
+  relatedBy Entry[] @relation("EntryRelated")
+
+  /// Full-text search vector. A GENERATED column (see the add_entry_search migration): Postgres
+  /// keeps it in sync with title (weight A), summary (B) and body (C); Prisma never writes it.
+  searchVector Unsupported("tsvector")? @default(dbgenerated("((setweight(to_tsvector('english'::regconfig, COALESCE(title, ''::text)), 'A'::\"char\") || setweight(to_tsvector('english'::regconfig, COALESCE(summary, ''::text)), 'B'::\"char\")) || setweight(to_tsvector('english'::regconfig, COALESCE(body, ''::text)), 'C'::\"char\"))"))
+
+  @@unique([sectionId, slug])
+  @@index([sectionId, order])
+  @@index([kind, status])
+  @@index([status, publishedAt])
+  @@index([searchVector], type: Gin)
+}
+
+/// A cross-cutting label such as "event-loop" or "caching".
+model Tag {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  entries Entry[]
+}
+
+// ---------------------------------------------------------------------------
+// Users, roles and sessions (RBAC). Permissions are defined in code and seeded
+// into the Permission table; roles are rows an admin can edit.
+// ---------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+/// A staff account (Editor or Admin). There are no public sign-ups.
+model User {
+  id               String     @id @default(uuid())
+  /// Always stored lowercase (the service normalizes it), so "A@x.com" and "a@x.com" are one user.
+  email            String     @unique
+  name             String
+  /// bcrypt hash. Never the password itself, never returned by the API.
+  passwordHash     String
+  status           UserStatus @default(ACTIVE)
+  roleId           String
+  /// Brute-force protection: count failures, lock the account for a while.
+  failedLoginCount Int        @default(0)
+  lockedUntil      DateTime?
+  lastLoginAt      DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // A role that still has users cannot be deleted.
+  role                Role                 @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  sessions            Session[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@index([roleId])
+}
+
+/// A named bundle of permissions: EDITOR, ADMIN, or one an admin creates later.
+model Role {
+  id          String   @id @default(uuid())
+  /// Stable key used in code and seeds, e.g. "ADMIN".
+  name        String   @unique
+  description String?
+  /// Built-in roles cannot be deleted or stripped of permissions.
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  permissions Permission[]
+}
+
+/// One thing the code can enforce, e.g. "entry.edit". Created by the seed from a list in code.
+model Permission {
+  id          String   @id @default(uuid())
+  /// "<area>.<action>", e.g. "category.create".
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+
+  roles Role[]
+}
+
+/// One login on one device. Lets a user see and revoke their sessions.
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  /// Hard limit: the session ends here even if refreshed.
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId, revokedAt])
+}
+
+/// One refresh token in a session's chain. Each refresh creates a new row and marks the old
+/// one used. If a used token is presented again it was stolen, so the session is revoked.
+model RefreshToken {
+  id        String    @id @default(uuid())
+  sessionId String
+  /// SHA-256 of the token. The token itself is only ever in the user's cookie.
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+/// Single-use, short-lived token emailed for "forgot password". Stored hashed.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Audit log: append-only. A database trigger (see the add_audit_log migration)
+// rejects UPDATE and DELETE. There is deliberately no foreign key to User, so
+// history survives user deletion; we keep a snapshot of who the actor was.
+// ---------------------------------------------------------------------------
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+}
+
+model AuditLog {
+  id         String       @id @default(uuid())
+  createdAt  DateTime     @default(now())
+  /// Plain column, not a relation, so the row outlives the user.
+  actorId    String?
+  actorEmail String?
+  actorRole  String?
+  /// "<entity>.<verb>", e.g. "entry.updated", "auth.login_failed".
+  action     String
+  entityType String?
+  entityId   String?
+  /// Changed fields before and after (sensitive fields removed by the service).
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  outcome    AuditOutcome @default(SUCCESS)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Site settings: small admin-editable values (site name, announcement banner, ...).
+// The list of valid keys, their types and defaults live in code (config/settings.ts); this
+// table only stores the values an admin changed. A missing row means "use the default".
+// ---------------------------------------------------------------------------
+
+model SiteSetting {
+  key         String   @id
+  value       Json
+  updatedAt   DateTime @updatedAt
+  /// Plain column (no relation), like AuditLog.actorId: it must survive user deletion.
+  updatedById String?
+}
