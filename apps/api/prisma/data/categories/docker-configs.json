@@ -1,0 +1,1166 @@
+{
+  "slug": "docker-configs",
+  "name": "Docker & Environment Configs",
+  "description": "Packaging apps in containers and configuring them per environment without leaking secrets.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 8,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn Docker, Docker Compose and environment configuration from the basics, in order, then see the plan for PrepHub.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "docker-what-are-containers",
+          "kind": "CONCEPT",
+          "title": "What are containers, and why use them?",
+          "summary": "Package an app with everything it needs so it runs the same everywhere.",
+          "body": "\"It works on my machine\" is the classic problem: different Node versions, missing libraries, different settings. A **container** packages your app **together with its runtime, libraries and files**, so it behaves the same on your laptop, in CI and in production.\n\nA container is an **isolated process** on a shared operating-system kernel. Linux features do the isolating: **namespaces** (its own view of processes, network and files) and **cgroups** (limits on CPU and memory).\n\nBenefits:\n- **Reproducible**: the same image everywhere.\n- **Portable**: runs on any machine with a container runtime.\n- **Lightweight and fast**: starts in about a second; many per machine.\n- **Isolated**: two apps with conflicting dependencies can coexist.\n- **Easy to deploy and scale**: start more copies of an image.\n\n**Docker** is the most popular tool for building and running containers. The standard (OCI) means other tools (Podman, containerd) can run the same images.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T03:05:12.511Z",
+          "tags": [
+            "Basics",
+            "Docker"
+          ],
+          "related": [
+            "docker-configs/interview-questions/container-vs-vm"
+          ]
+        },
+        {
+          "slug": "docker-containers-vs-vms",
+          "kind": "CONCEPT",
+          "title": "Containers versus virtual machines",
+          "summary": "Share the kernel, or bring a whole operating system.",
+          "body": "```text\nVirtual machines                   Containers\nApp A | App B                      App A | App B\nGuest OS | Guest OS                Libs  | Libs\nHypervisor                         Container runtime (Docker)\nHost OS + hardware                 Host OS (one kernel) + hardware\n```\n\n- A **VM** includes a **full guest operating system** on a hypervisor: strong isolation, but gigabytes in size and minutes to boot.\n- A **container** shares the **host's kernel** and isolates only the process: megabytes, starts in a second, much denser.\n\nTrade-offs: containers are lighter and faster but isolate **less strongly** than VMs (a kernel bug affects all). They also run the **host's kernel type**: Linux containers need a Linux kernel, so Docker Desktop on Mac/Windows quietly runs a small Linux VM underneath.\n\nIn practice they combine: containers run **inside** VMs (an ECS cluster on EC2, or Fargate's hidden micro-VMs), giving density plus isolation.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T03:05:12.517Z",
+          "tags": [
+            "Basics",
+            "Docker"
+          ],
+          "related": [
+            "docker-configs/interview-questions/container-vs-vm"
+          ]
+        },
+        {
+          "slug": "docker-install-first-container",
+          "kind": "CONCEPT",
+          "title": "Installing Docker and running your first container",
+          "summary": "Docker Desktop, hello-world and a web server.",
+          "body": "Install **Docker Desktop** (Mac, Windows) or **Docker Engine** (Linux), then check:\n\n```bash\ndocker version\ndocker run hello-world            # downloads a tiny image and runs it\n```\n\nRun something useful: a web server on your machine.\n\n```bash\ndocker run -d --name web -p 8080:80 nginx\n# -d  detached (background)    --name  a friendly name\n# -p 8080:80  host port 8080 → container port 80\ncurl http://localhost:8080        # the nginx welcome page\ndocker ps                         # running containers\ndocker logs web\ndocker stop web && docker rm web\n```\n\nWhat happened: Docker **pulled** the `nginx` image (if not already present), **created** a container from it, and **started** it with port 80 published on 8080. When the main process stops, the container stops.\n\nEverything you do with Docker is a variation of: **pull an image, run a container, look at it, stop and remove it**.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T03:05:12.525Z",
+          "tags": [
+            "Basics",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-images-and-containers",
+          "kind": "CONCEPT",
+          "title": "Images and containers",
+          "summary": "A read-only template versus a running instance.",
+          "body": "- An **image** is a **read-only package**: a filesystem (OS files, runtime, your code) plus metadata (default command, ports). It is built in **layers**. Images do not run.\n- A **container** is a **running (or stopped) instance** of an image, with a thin **writable layer** on top, its own processes, network and environment.\n\nAn analogy: an **image is a class**, a **container is an object** created from it. One image can start many containers.\n\nKey facts:\n- Changes made **inside** a container's filesystem are **lost** when the container is removed. Persist data with **volumes** (stage 3).\n- Containers should be **ephemeral**: you must be able to delete and recreate them at any time.\n- Images are identified by **name:tag** (`node:22-alpine`) and by an immutable **digest** (`sha256:…`).\n- One container should run **one main process** (a web server, a worker), not a whole mini-server.\n\nCheck with: `docker images` (images), `docker ps -a` (all containers).",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T03:05:12.531Z",
+          "tags": [
+            "Basics",
+            "Docker"
+          ],
+          "related": [
+            "docker-configs/interview-questions/image-vs-container"
+          ]
+        },
+        {
+          "slug": "docker-cli-essentials",
+          "kind": "CONCEPT",
+          "title": "Essential Docker commands",
+          "summary": "The ones you use every day.",
+          "body": "```bash\ndocker pull node:22-alpine           # download an image\ndocker images                        # list local images\ndocker run [options] IMAGE [cmd]     # create + start a container\ndocker ps  /  docker ps -a           # running  /  all containers\ndocker stop NAME  /  docker start NAME  /  docker restart NAME\ndocker rm NAME                       # remove a stopped container   (-f to force)\ndocker rmi IMAGE                     # remove an image\ndocker logs -f NAME                  # follow the output\ndocker exec -it NAME sh              # open a shell inside a running container\ndocker inspect NAME                  # full details as JSON (IPs, mounts, env)\ndocker stats                         # live CPU / memory use\ndocker build -t my-app:1.0 .         # build an image from the Dockerfile in this folder\ndocker system prune                  # clean up unused data (careful)\n```\n\nHandy run options: `-d` (background), `-it` (interactive terminal), `--rm` (delete when it exits: good for one-off commands), `-p host:container`, `-e KEY=value`, `-v volume:/path`, `--name`, `--network`.\n\nGet help anywhere with `docker <command> --help`.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T03:05:12.536Z",
+          "tags": [
+            "Docker",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-registries",
+          "kind": "CONCEPT",
+          "title": "Registries and Docker Hub",
+          "summary": "Where images are stored and shared.",
+          "body": "A **registry** stores images. **Docker Hub** is the default public one; clouds provide private ones: **Amazon ECR**, Google Artifact Registry, Azure Container Registry, GitHub Container Registry.\n\nAn image name has parts: `registry/namespace/name:tag`.\n\n```text\nnode:22-alpine                                      → Docker Hub, official image \"node\", tag 22-alpine\nghcr.io/acme/api:1.4.2                              → GitHub registry\n123456789012.dkr.ecr.eu-west-1.amazonaws.com/api:7f3a9c1    → a private ECR repository\n```\n\n```bash\ndocker login <registry>\ndocker tag my-app:1.0 myrepo/my-app:1.0     # give it a registry-qualified name\ndocker push myrepo/my-app:1.0\ndocker pull myrepo/my-app:1.0\n```\n\nTips: prefer **official** or **verified publisher** images, **pin versions**, scan images for vulnerabilities, and use **private registries** with access control for your own code. Docker Hub applies **pull rate limits** to anonymous users, so CI usually authenticates or mirrors images.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T03:05:12.544Z",
+          "tags": [
+            "Docker",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-dockerfile-basics",
+          "kind": "CONCEPT",
+          "title": "Writing a Dockerfile",
+          "summary": "The recipe that builds an image.",
+          "body": "A **Dockerfile** is a text file of instructions. Each one adds a layer.\n\n```dockerfile\nFROM node:22-alpine              # start from a base image\nWORKDIR /app                     # set the working folder (created if needed)\nCOPY package.json yarn.lock ./   # copy files from your machine into the image\nRUN yarn install --frozen-lockfile    # run a command while BUILDING\nCOPY . .\nENV NODE_ENV=production          # a default environment variable\nEXPOSE 5001                      # documentation: the app listens on 5001\nCMD [\"node\", \"dist/server.js\"]   # the command run when a container STARTS\n```\n\nMain instructions: **`FROM`** (base), **`WORKDIR`**, **`COPY`** / **`ADD`** (prefer COPY), **`RUN`** (build-time command), **`ENV`** (variable), **`ARG`** (build-time variable), **`EXPOSE`** (docs only: it does not publish the port), **`USER`**, **`CMD`** and **`ENTRYPOINT`** (start command), **`HEALTHCHECK`**.\n\nBuild and run:\n```bash\ndocker build -t my-api:1.0 .\ndocker run --rm -p 5001:5001 my-api:1.0\n```\n\n`RUN` happens at **build** time; `CMD` at **run** time: a common confusion.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T03:05:12.550Z",
+          "tags": [
+            "Docker",
+            "Dockerfile"
+          ],
+          "related": [
+            "docker-configs/interview-questions/dockerfile-best-practices"
+          ]
+        },
+        {
+          "slug": "docker-layers-and-cache",
+          "kind": "CONCEPT",
+          "title": "Layers and the build cache",
+          "summary": "Order instructions so builds are fast.",
+          "body": "Every instruction creates a **layer**. Docker **caches** layers: if an instruction and everything before it are unchanged, it reuses the cached layer. As soon as one layer changes, **all later layers rebuild**.\n\nSo put things that **change rarely first**, and things that change often **last**:\n\n```dockerfile\n# Slow: any code change invalidates the dependency install\nCOPY . .\nRUN yarn install\n\n# Fast: dependencies only reinstall when the lockfile changes\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\nCOPY . .\n```\n\nMore tips:\n- Combine related shell commands in one `RUN` (`apt-get update && apt-get install -y …`) and **clean up in the same layer** (deleted files in a later layer still take space in earlier ones).\n- Use **BuildKit cache mounts** (`RUN --mount=type=cache,target=/root/.npm npm ci`) to keep package caches between builds.\n- See what is big with `docker history IMAGE`.\n- In CI, use a **registry or GitHub Actions cache** so builds do not start cold.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T03:05:12.558Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-dockerignore",
+          "kind": "CONCEPT",
+          "title": "The .dockerignore file",
+          "summary": "Keep junk and secrets out of the build.",
+          "body": "When you run `docker build .` the whole folder (the **build context**) is sent to Docker. A `.dockerignore` file (like `.gitignore`) excludes things from it.\n\n```text\nnode_modules\ndist\n.next\n.git\n.env\n.env.*\n!.env.example\n*.log\nDockerfile\ndocker-compose*.yml\ncoverage\n```\n\nWhy it matters:\n- **Speed**: sending a huge `node_modules` or `.git` folder slows every build.\n- **Correctness**: you want the container to install **its own** dependencies for its own platform, not copy your Mac's compiled ones.\n- **Security**: keeps **`.env` files and keys** from ending up inside an image layer, where anyone who can pull the image could read them.\n- **Cache**: unrelated file changes (a README edit) no longer invalidate the `COPY . .` layer.\n\nAlways create one before the first build.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T03:05:12.564Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-node-image",
+          "kind": "CONCEPT",
+          "title": "A Dockerfile for a Node.js app",
+          "summary": "Dependencies, build, run: step by step.",
+          "body": "A simple, solid Dockerfile for an Express API written in TypeScript:\n\n```dockerfile\nFROM node:22-alpine\nWORKDIR /app\n\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile        # exact versions from the lockfile\n\nCOPY . .\nRUN yarn build                            # tsc → dist/\n\nENV NODE_ENV=production\nEXPOSE 5001\nCMD [\"node\", \"dist/server.js\"]\n```\n\nNotes:\n- Use **`yarn install --frozen-lockfile`** or **`npm ci`**: reproducible, fails if the lockfile is out of date.\n- Use the **exec form** of CMD (`[\"node\", \"x.js\"]`, a JSON array), **not** `CMD node x.js`. The exec form runs node directly as **PID 1**, so it receives **SIGTERM** and can shut down gracefully; the shell form wraps it in a shell that swallows signals.\n- Pin the Node version in the tag (`22-alpine`, even better `22.13-alpine`) to match what you develop with.\n- This image still contains dev dependencies and source: the next lessons (multi-stage builds) shrink it.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T03:05:12.570Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-multistage-builds",
+          "kind": "CONCEPT",
+          "title": "Multi-stage builds",
+          "summary": "Build with everything, ship only what runs.",
+          "body": "A build needs compilers and dev dependencies; running needs only the compiled output and production dependencies. A **multi-stage** Dockerfile uses several `FROM` stages and copies only the result into the last one.\n\n```dockerfile\n# ---- stage 1: build ----\nFROM node:22-alpine AS build\nWORKDIR /app\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\nCOPY . .\nRUN yarn build\n\n# ---- stage 2: production dependencies only ----\nFROM node:22-alpine AS deps\nWORKDIR /app\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile --production\n\n# ---- stage 3: the final, small image ----\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=deps  /app/node_modules ./node_modules\nCOPY --from=build /app/dist ./dist\nCOPY package.json ./\nUSER node\nCMD [\"node\", \"dist/server.js\"]\n```\n\nResults: a **smaller image** (often 3-5× smaller), a **smaller attack surface** (no compilers, no source, no dev tools), and faster pulls and deploys. Build a single stage with `docker build --target build .` when debugging.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T03:05:12.578Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Security"
+          ],
+          "related": [
+            "docker-configs/interview-questions/dockerfile-best-practices"
+          ]
+        },
+        {
+          "slug": "docker-base-images",
+          "kind": "CONCEPT",
+          "title": "Choosing a base image",
+          "summary": "slim, alpine, distroless: size versus convenience.",
+          "body": "The `FROM` line decides size, security and compatibility.\n\n- **`node:22`** (Debian): complete, about 1 GB. Easiest, most compatible.\n- **`node:22-slim`**: Debian with fewer packages (~200 MB). A good default.\n- **`node:22-alpine`**: tiny (~150 MB, small attack surface) but uses **musl** instead of glibc, which can break some native modules (`bcrypt`, `sharp`, Prisma engines need the right binaries/OpenSSL). Fine for most apps; test it.\n- **Distroless** (`gcr.io/distroless/nodejs22`): only your app and the runtime, **no shell, no package manager**: very small and secure, harder to debug.\n- **`scratch`**: empty; for static binaries (Go, Rust).\n\nGuidelines: start with **slim or alpine**, **pin an exact version** (never `latest`), rebuild regularly to receive security patches, **scan** images (Docker Scout, Trivy), and use the **same Node major version** as development and CI. Prefer official images over random ones.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T03:05:12.584Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-tags-and-versions",
+          "kind": "CONCEPT",
+          "title": "Tags, versions and digests",
+          "summary": "Know exactly which image you are running.",
+          "body": "A **tag** is a movable label on an image (`my-api:1.4.2`). The same tag can later point to a different image, which is why `latest` is dangerous: it is just a default name, not \"the newest\".\n\nGood tagging:\n- **Immutable, unique tags** for deployments: the **git commit SHA** (`my-api:7f3a9c1`) or a **semantic version** (`1.4.2`). You always know what code is running and can **roll back** by redeploying an older tag.\n- Optional **moving tags** for convenience (`1.4`, `stable`), never used in production deployments.\n- Pin **base images** (`node:22.13-alpine`), or even by **digest** (`node@sha256:…`) for fully reproducible builds.\n\n```bash\ndocker build -t my-api:$(git rev-parse --short HEAD) .\ndocker tag my-api:7f3a9c1 my-api:1.4.2\n```\n\nA **digest** (`sha256:…`) is the content hash and **cannot change**: use it when you must be certain. Clean up old tags with registry **lifecycle policies** so storage does not grow forever.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T03:05:12.592Z",
+          "tags": [
+            "Docker",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-cmd-vs-entrypoint",
+          "kind": "CONCEPT",
+          "title": "CMD, ENTRYPOINT and signals",
+          "summary": "How the container's main process starts and stops.",
+          "body": "- **`ENTRYPOINT`**: the **fixed executable** of the container. **`CMD`**: the **default arguments** (or default command), easily overridden at `docker run`.\n\n```dockerfile\nENTRYPOINT [\"node\", \"dist/server.js\"]\nCMD [\"--port\", \"5001\"]            # docker run my-api --port 8000  replaces CMD only\n```\n\nWith only `CMD`, anything after the image name replaces it entirely (`docker run my-api sh` opens a shell). A worker image can reuse the API image with a different command: `docker run my-api node dist/worker.js`.\n\n**Always use the exec (JSON array) form.** The main process becomes **PID 1** and receives **SIGTERM** when Docker stops the container (with a 10-second grace period before SIGKILL). A Node app should handle SIGTERM (close the server, finish requests, disconnect, exit).\n\nTwo PID 1 gotchas: it does not get default signal handling (you must handle SIGTERM yourself) and it must **reap zombie processes**. Use **`docker run --init`** (adds a tiny init, **tini**) or add `tini` as the entrypoint if your app spawns children.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T03:05:12.597Z",
+          "tags": [
+            "Docker",
+            "Dockerfile"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-nonroot-and-healthchecks",
+          "kind": "CONCEPT",
+          "title": "Running as non-root, and health checks",
+          "summary": "Two small lines that improve safety and operations.",
+          "body": "**Do not run as root.** By default the container's process is **root**; if an attacker escapes your app, root inside the container is far more dangerous. Most official Node images include a **`node`** user:\n\n```dockerfile\nCOPY --chown=node:node --from=build /app/dist ./dist\nUSER node\n```\n\nMake sure files the app must write (a cache folder) are writable by that user, and use ports **above 1024** (no root needed).\n\n**Health checks** tell Docker whether the app is actually working, not just running:\n\n```dockerfile\nHEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \\\n  CMD node -e \"fetch('http://localhost:5001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\"\n```\n\nStatus shows as **healthy / unhealthy** in `docker ps`; Compose can wait for it (`depends_on: condition: service_healthy`); orchestrators use similar probes (ECS health checks, Kubernetes liveness/readiness) to restart sick containers and withhold traffic from starting ones. Alpine images have no `curl`: use Node itself, or install `curl` deliberately.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Images and Dockerfiles",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T03:05:12.603Z",
+          "tags": [
+            "Docker",
+            "Dockerfile",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-ports-and-networks",
+          "kind": "CONCEPT",
+          "title": "Ports and networking",
+          "summary": "Reaching containers, and containers reaching each other.",
+          "body": "**Publishing ports**: a container's ports are private until you map them: `-p 8080:80` means host 8080 → container 80. `-p 127.0.0.1:5432:5432` publishes **only to your own machine** (safer for a database).\n\n**Container to container**: containers on the same **user-defined network** reach each other **by name**, using the **container port**:\n\n```bash\ndocker network create appnet\ndocker run -d --name db --network appnet -e POSTGRES_PASSWORD=dev postgres:16\ndocker run -d --name api --network appnet -e DATABASE_URL=postgres://postgres:dev@db:5432/app my-api\n```\n\nThe API connects to **`db:5432`**: the **service name**, not `localhost`. **Inside a container, `localhost` means the container itself.** To reach something on your **host machine** use `host.docker.internal` (Docker Desktop; on Linux add `--add-host=host.docker.internal:host-gateway`).\n\nNetwork drivers: **bridge** (default), **host** (shares the host's network: Linux), **none**. Compose creates a network for you automatically.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T03:05:12.611Z",
+          "tags": [
+            "Docker",
+            "Networking"
+          ],
+          "related": [
+            "docker-configs/interview-questions/docker-volumes-networks"
+          ]
+        },
+        {
+          "slug": "docker-volumes-and-mounts",
+          "kind": "CONCEPT",
+          "title": "Volumes and bind mounts",
+          "summary": "Keeping data after a container is gone.",
+          "body": "A container's own filesystem disappears with it. For data that must stay (a database), mount storage in:\n\n- **Named volume**: storage managed by Docker, independent of containers. **Use it for databases and persistent data.**\n- **Bind mount**: a folder from your host mapped into the container. **Use it in development** to share source code (edits appear instantly).\n- **tmpfs**: memory-only, for scratch or sensitive temporary data.\n\n```bash\ndocker volume create pgdata\ndocker run -d --name db -v pgdata:/var/lib/postgresql/data postgres:16      # named volume\ndocker run --rm -v \"$PWD\":/app -w /app node:22-alpine node script.js         # bind mount (dev)\n```\n\nRemove a container and its volume survives; `docker volume ls` lists them and `docker volume rm` deletes them (**data loss**, so double check). Back up volumes (for example run a throwaway container that tars the volume, or use `pg_dump` for databases).\n\nRemember: **do not store state inside containers**; keep it in volumes, databases or object storage so containers stay replaceable.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T03:05:12.618Z",
+          "tags": [
+            "Docker",
+            "Storage"
+          ],
+          "related": [
+            "docker-configs/interview-questions/docker-volumes-networks"
+          ]
+        },
+        {
+          "slug": "docker-env-in-containers",
+          "kind": "CONCEPT",
+          "title": "Passing environment variables into containers",
+          "summary": "-e, --env-file and image defaults.",
+          "body": "Configuration reaches a container as **environment variables**.\n\n```bash\ndocker run -e NODE_ENV=production -e PORT=5001 my-api               # one by one\ndocker run --env-file .env.production my-api                         # from a file (KEY=value lines)\ndocker run -e DATABASE_URL my-api                                    # forward the value from your shell\n```\n\nWhere values can come from, **lowest to highest priority**: the image's `ENV` defaults, the Compose/orchestrator settings, then values given at run time (`-e` / `--env-file`).\n\nRules:\n- Put **non-secret defaults** in the image (`ENV NODE_ENV=production`), everything environment-specific at **run time**. **One image, many environments.**\n- **Do not bake secrets into the image** with `ENV` or `ARG`: they are readable in the image history (`docker history`) and `docker inspect`.\n- An env file is **plain text**: keep it out of git and out of the build context (`.dockerignore`).\n- Variables are **strings**; your app must convert and **validate** them (next stage).\n- See what a container received with `docker exec NAME env` or `docker inspect`.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T03:05:12.625Z",
+          "tags": [
+            "Config",
+            "Docker"
+          ],
+          "related": [
+            "docker-configs/interview-questions/twelve-factor-config"
+          ]
+        },
+        {
+          "slug": "docker-logs-and-debugging",
+          "kind": "CONCEPT",
+          "title": "Logs, exec and inspecting containers",
+          "summary": "Finding out what is going on.",
+          "body": "```bash\ndocker logs -f --tail 100 api        # follow the last 100 lines\ndocker exec -it api sh               # a shell inside the running container\ndocker exec api env                  # its environment\ndocker inspect api                   # IPs, mounts, health, env, restart count\ndocker stats                         # CPU / memory live\ndocker top api                       # processes inside\ndocker cp api:/app/log.txt .         # copy a file out\ndocker run --rm -it my-api sh        # start a throwaway shell from the image (does the image contain what you think?)\n```\n\n**Logging**: write logs to **stdout and stderr** (not to files inside the container). Docker collects them; in production the platform ships them to **CloudWatch** or another log system. Configure log **rotation** (`--log-opt max-size=10m --log-opt max-file=3`) or the disk will fill.\n\nIf a container **exits immediately**, run `docker logs NAME` and `docker ps -a` (look at the exit code), then start it with a shell instead of the default command to explore. For minimal images with no shell, use `docker debug` (Docker Desktop) or an ephemeral debug container.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T03:05:12.632Z",
+          "tags": [
+            "Debugging",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-resource-limits-and-restart",
+          "kind": "CONCEPT",
+          "title": "Resource limits and restart policies",
+          "summary": "Keep one container from hurting the rest.",
+          "body": "**Limits** (cgroups):\n\n```bash\ndocker run --memory=512m --cpus=1.5 my-api\n```\n\n- A container that exceeds its **memory limit** is killed by the kernel (**OOM kill**, exit code **137**). Node respects the limit only if told: set `--max-old-space-size` (or `NODE_OPTIONS=--max-old-space-size=384`) below the container limit, otherwise V8 may try to grow past it.\n- CPU limits throttle rather than kill.\n\n**Restart policies** decide what happens after exit:\n- `no` (default), `on-failure[:N]`, `always`, `unless-stopped` (survives Docker restarts unless you stopped it).\n\n```bash\ndocker run -d --restart unless-stopped my-api\n```\n\nRestart policies cover **crashes**; they are not a replacement for health checks or an orchestrator. In production, set limits and requests on every container so one runaway process cannot starve its neighbours, and alert on **restart counts**.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T03:05:12.639Z",
+          "tags": [
+            "Docker",
+            "Operations"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-cleanup",
+          "kind": "CONCEPT",
+          "title": "Cleaning up disk space",
+          "summary": "Docker quietly accumulates data.",
+          "body": "Old images, stopped containers, unused networks and build cache pile up:\n\n```bash\ndocker system df                      # what is using space\ndocker container prune                # remove stopped containers\ndocker image prune                    # remove dangling (untagged) images\ndocker image prune -a                 # remove all unused images\ndocker volume prune                   # remove unused volumes  ⚠ deletes data\ndocker builder prune                  # remove build cache\ndocker system prune                   # containers + networks + dangling images (+ -a, --volumes for more)\n```\n\nWarnings: **volume prune deletes data** of volumes that no container uses right now (a stopped database container's volume counts as unused only if the container was removed). Never run prune commands on a shared server without checking what they will remove (they ask for confirmation: read it).\n\nUse `--rm` for throwaway containers so they delete themselves, and set up an **automated cleanup** on build servers.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Running containers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T03:05:12.645Z",
+          "tags": [
+            "Docker",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-compose-intro",
+          "kind": "CONCEPT",
+          "title": "What is Docker Compose?",
+          "summary": "Describe a multi-container app in one file.",
+          "body": "Real apps are several containers: API, web, database, cache. Starting each with a long `docker run` line is tedious and error-prone. **Docker Compose** describes them in one file, **`compose.yaml`** (or `docker-compose.yml`), and starts everything with one command.\n\n```yaml\nservices:\n  db:\n    image: postgres:16\n    environment:\n      POSTGRES_PASSWORD: dev\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    ports:\n      - \"127.0.0.1:5432:5432\"\n\n  api:\n    build: ./apps/api\n    environment:\n      DATABASE_URL: postgres://postgres:dev@db:5432/postgres\n    ports:\n      - \"5001:5001\"\n    depends_on:\n      - db\n\nvolumes:\n  pgdata:\n```\n\n```bash\ndocker compose up -d        # create networks, volumes, and start all services\ndocker compose ps\ndocker compose logs -f api\ndocker compose down         # stop and remove containers and the network (add -v to delete volumes too)\n```\n\nCompose creates a **network** so services reach each other by **service name** (`db`, `api`).",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Docker Compose",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T03:05:12.652Z",
+          "tags": [
+            "Compose",
+            "Docker"
+          ],
+          "related": [
+            "docker-configs/interview-questions/docker-compose"
+          ]
+        },
+        {
+          "slug": "docker-compose-fullstack",
+          "kind": "CONCEPT",
+          "title": "A full-stack Compose file",
+          "summary": "API, web, Postgres and Redis together.",
+          "body": "```yaml\nservices:\n  postgres:\n    image: postgres:16-alpine\n    environment:\n      POSTGRES_USER: prephub\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}          # read from your shell or a .env file next to this file\n      POSTGRES_DB: prephub\n    volumes: [pgdata:/var/lib/postgresql/data]\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U prephub\"]\n      interval: 5s\n      retries: 10\n\n  redis:\n    image: redis:7-alpine\n    command: [\"redis-server\", \"--maxmemory\", \"256mb\", \"--maxmemory-policy\", \"allkeys-lru\"]\n\n  api:\n    build: { context: ./apps/api }\n    env_file: ./apps/api/.env\n    environment:\n      DATABASE_URL: postgres://prephub:${POSTGRES_PASSWORD}@postgres:5432/prephub\n      REDIS_URL: redis://redis:6379\n    depends_on:\n      postgres: { condition: service_healthy }\n      redis: { condition: service_started }\n    ports: [\"5001:5001\"]\n\n  web:\n    build: { context: ./apps/web }\n    environment:\n      API_URL: http://api:5001\n    depends_on: [api]\n    ports: [\"3000:3000\"]\n\nvolumes:\n  pgdata:\n```\n\nNote the **service names** used as host names (`postgres`, `redis`, `api`), and `${VAR}` substitution from the shell or a `.env` file next to the Compose file.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Docker Compose",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T03:05:12.661Z",
+          "tags": [
+            "Compose",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-compose-depends-on",
+          "kind": "CONCEPT",
+          "title": "Start order, readiness and health checks",
+          "summary": "depends_on is not \"wait until ready\".",
+          "body": "`depends_on: [db]` only controls **start order**: it starts `db` first but **does not wait** for Postgres to be ready to accept connections. An API that connects immediately may crash on start.\n\nBetter options:\n\n1. **Health check + condition**:\n```yaml\ndb:\n  healthcheck: { test: [\"CMD-SHELL\", \"pg_isready -U prephub\"], interval: 5s, retries: 10 }\napi:\n  depends_on:\n    db: { condition: service_healthy }\n```\n2. **Make the app retry** its connection with backoff at start-up. This is the **most robust**: in production there is no Compose, and the database can restart at any time, so apps should tolerate it anyway.\n3. **Restart policy**: `restart: on-failure` so a failed first attempt simply retries.\n\nFor one-off tasks such as **migrations**, run them as a separate service or command: `docker compose run --rm api yarn db:deploy`, or a service with `depends_on` and `restart: \"no\"`.\n\nRule: never assume dependencies are ready; **connect with retries**.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Docker Compose",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T03:05:12.667Z",
+          "tags": [
+            "Compose",
+            "Docker",
+            "Reliability"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-compose-dev-workflow",
+          "kind": "CONCEPT",
+          "title": "Using Compose for development",
+          "summary": "Bind mounts, hot reload and overrides.",
+          "body": "In development you want **code changes to appear immediately** without rebuilding.\n\n```yaml\n# compose.override.yaml (merged automatically with compose.yaml by \"docker compose up\")\nservices:\n  api:\n    command: yarn dev                     # nodemon / tsx watch\n    volumes:\n      - ./apps/api:/app                   # bind mount: your edits appear inside the container\n      - /app/node_modules                 # keep the container's own node_modules, not your host's\n    environment:\n      NODE_ENV: development\n    ports:\n      - \"9229:9229\"                       # debugger\n```\n\nTips:\n- Files in **bind mounts** can be slow on Mac/Windows; a common compromise is to run **only the infrastructure in Docker** (Postgres, Redis) and run the Node apps **directly on your machine** (fast, simple debugging).\n- Use **`docker compose watch`** (sync/rebuild rules) for automatic updates.\n- Seed data with a one-off command; keep **dev data in a named volume** and reset it with `docker compose down -v`.\n- Compose **profiles** (`profiles: [\"tools\"]`) include optional services (pgAdmin, mail catcher) only when asked: `docker compose --profile tools up`.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Docker Compose",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T03:05:12.676Z",
+          "tags": [
+            "Compose",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-compose-vs-production",
+          "kind": "CONCEPT",
+          "title": "Compose in development vs production",
+          "summary": "What changes when it is real.",
+          "body": "Compose is wonderful for **local development, tests and CI**, and workable for a **single small server**. For production at scale you usually move to an **orchestrator** (ECS, Kubernetes) because you need: running across **several machines**, **rolling updates**, **auto scaling**, **self-healing**, load balancing and secrets management.\n\nDifferences to plan for:\n- **Images, not builds**: production pulls a **tagged image** from a registry (`image: …:7f3a9c1`), it does not build on the server.\n- **No bind mounts**, no dev tools, **no ports** exposed except through a load balancer.\n- **Real secrets** from a secrets manager, not an env file in the repo.\n- **Managed databases** (RDS) instead of a Postgres container with a volume.\n- **Resource limits, health checks, logging drivers** configured.\n- **Replicas** and update strategy.\n\nKeep a base `compose.yaml` plus **override files** (`compose.prod.yaml`) so the shared parts are not duplicated: `docker compose -f compose.yaml -f compose.prod.yaml up -d`.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Docker Compose",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T03:05:12.683Z",
+          "tags": [
+            "Compose",
+            "Docker",
+            "Operations"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-config-vs-code",
+          "kind": "CONCEPT",
+          "title": "Configuration versus code",
+          "summary": "Separate what changes between environments from what does not.",
+          "body": "**Configuration** is everything that **differs between deployments** while the code stays the same:\n- resource locations: database URL, Redis URL, queue URL, other services' addresses,\n- credentials and keys,\n- per-environment values: log level, allowed origins (CORS), site URL, feature switches, limits.\n\n**Code** is what is the same everywhere. The **twelve-factor app** rule: **strict separation of config from code**, so one **build** can be **promoted** from development to staging to production by changing only its environment. A quick test: could you open-source the repository **right now** without leaking a credential? If yes, config is properly separated.\n\nAnti-patterns:\n- `if (host === \"prod-server\")` branches in code.\n- **Separate code branches per environment.**\n- **Config files with secrets committed** to git.\n- **Rebuilding the image** just to change a setting.\n\nStore config in the **environment**, validate it at start-up, and document every variable in a `.env.example`.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T03:05:12.693Z",
+          "tags": [
+            "Basics",
+            "Config"
+          ],
+          "related": [
+            "docker-configs/interview-questions/twelve-factor-config"
+          ]
+        },
+        {
+          "slug": "cfg-env-vars-basics",
+          "kind": "CONCEPT",
+          "title": "Environment variables",
+          "summary": "The universal, language-independent configuration channel.",
+          "body": "An **environment variable** is a named string the operating system gives to a process when it starts.\n\n```bash\nexport PORT=5001\nPORT=5001 node server.js        # for this one command only\n```\n\n```js\nconst port = Number(process.env.PORT ?? 5001);        // always strings (or undefined): convert them\nconst isProd = process.env.NODE_ENV === \"production\";\n```\n\nWhy env vars won: every language and platform supports them, they are easy to change **per deployment**, they never get committed by accident (unlike config files), and containers and cloud services all accept them.\n\nGotchas:\n- Values are **strings**: `process.env.DEBUG = \"false\"` is a **truthy** string. Parse booleans and numbers explicitly.\n- A missing variable is `undefined`, which turns into the text \"undefined\" in string building: validate instead.\n- Child processes **inherit** them; they can leak through error reports, crash dumps and `ps` output.\n- They are **flat** (no nesting); name by prefix (`DB_HOST`, `DB_PORT`) or use one URL (`DATABASE_URL`).\n- Avoid printing all of `process.env`.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T03:05:12.700Z",
+          "tags": [
+            "Config",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-dotenv-files",
+          "kind": "CONCEPT",
+          "title": "Using .env files",
+          "summary": "Convenient locally, not a production mechanism.",
+          "body": "A **`.env` file** holds KEY=value lines that a tool loads into the environment, handy for local development.\n\n```text\n# .env   (never commit this)\nPORT=5001\nDATABASE_URL=postgres://prephub:secret@localhost:5432/prephub\nLOG_LEVEL=debug\n```\n\nLoading it: Node 20.6+ has **`node --env-file=.env server.js`**; many projects use the **`dotenv`** package; Next.js loads `.env*` files automatically; Docker Compose reads a `.env` for substitution and `env_file:` for containers.\n\nRules:\n- **Add `.env` to `.gitignore`**; commit **`.env.example`** with every variable name and a safe fake value, so a new teammate knows what to set.\n- Real environment variables **take precedence** over file values in most tools; know your tool's order.\n- Different files per environment (`.env.development`, `.env.test`) are fine locally. In production, set variables through the **platform** (ECS task definition, secrets manager), not by copying a file.\n- Never copy a production `.env` to a laptop.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T03:05:12.709Z",
+          "tags": [
+            "Config",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-validate-at-startup",
+          "kind": "CONCEPT",
+          "title": "Validating configuration at start-up",
+          "summary": "Fail fast with a clear message.",
+          "body": "Reading `process.env` all over the codebase leads to typos, missing values discovered in the middle of a request, and strings used as numbers. Instead, **parse and validate once** and export a typed object.\n\n```ts\nimport { z } from \"zod\";\n\nconst EnvSchema = z.object({\n  NODE_ENV: z.enum([\"development\", \"test\", \"production\"]).default(\"development\"),\n  PORT: z.coerce.number().int().min(1).max(65535).default(5001),\n  DATABASE_URL: z.string().url(),\n  JWT_SECRET: z.string().min(32, \"must be at least 32 characters\"),\n  CORS_ORIGINS: z.string().transform((s) => s.split(\",\").map((o) => o.trim())),\n  LOG_LEVEL: z.enum([\"debug\", \"info\", \"warn\", \"error\"]).default(\"info\"),\n});\n\nconst parsed = EnvSchema.safeParse(process.env);\nif (!parsed.success) {\n  console.error(\"Invalid environment:\", parsed.error.flatten().fieldErrors);   // names only, never values\n  process.exit(1);                                                               // refuse to start\n}\nexport const env = parsed.data;                                                  // typed and trusted\n```\n\nBenefits: **fail fast** at boot (the deployment fails visibly instead of the app half-working), **types** and defaults in one place, and living **documentation**. Production-only rules (for example \"JWT_SECRET must not be the example value\") belong here too. Never print secret values in the error.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T03:05:12.717Z",
+          "tags": [
+            "Config",
+            "Node.js",
+            "Zod"
+          ],
+          "related": [
+            "docker-configs/interview-questions/validate-env",
+            "node-js/concepts/environment-configuration"
+          ]
+        },
+        {
+          "slug": "cfg-per-environment",
+          "kind": "CONCEPT",
+          "title": "Dev, test, staging and production",
+          "summary": "Same code, different settings and safeguards.",
+          "body": "Typical environments:\n\n- **Development**: your machine. Local database, debug logging, relaxed CORS (localhost), emails **logged not sent**, seed data.\n- **Test / CI**: automated tests. A throwaway database per run, fixed clocks, all external services **mocked or faked**.\n- **Staging**: a **production lookalike** (same images, same infrastructure shape, smaller size) with fake or anonymised data, used to rehearse releases.\n- **Production**: real users and data. Strict CORS, secure cookies, real email, rate limits, minimal logging of sensitive data, monitoring and alerts.\n\nPrinciples:\n- **Same image, different env vars.** Never build a separate artifact per environment.\n- Keep the **differences small** and explicit: the fewer there are, the better staging predicts production.\n- Each environment has its **own** database, keys, queues and buckets. Never point staging at production data.\n- **Safeguards by environment**: refuse to start in production with example secrets; disable destructive dev tools (seed scripts, `FLUSHALL`).\n- Do **not** branch on the environment name in business logic; branch on **specific settings** (`EMAIL_PROVIDER=ses|log`).",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T03:05:12.725Z",
+          "tags": [
+            "Config",
+            "Operations"
+          ],
+          "related": [
+            "docker-configs/interview-questions/env-per-environment"
+          ]
+        },
+        {
+          "slug": "cfg-build-time-vs-runtime",
+          "kind": "CONCEPT",
+          "title": "Build-time versus run-time configuration",
+          "summary": "Which values are baked in, and which are read later?",
+          "body": "**Run-time** config is read when the process **starts** (`process.env.DATABASE_URL` in a server). Change it by restarting the container with new variables. This is what you want.\n\n**Build-time** config is **baked into the output** when you build (Docker `ARG`, frontend bundles). Changing it needs a **rebuild**. This breaks \"one image, many environments\".\n\nTraps:\n- **Browser bundles** (Vite `import.meta.env`, Next.js **`NEXT_PUBLIC_*`**) are replaced with literal values **at build time**, and are **visible to every visitor**. Never put secrets there. If one image must serve many environments, fetch a small **runtime config** from the server (an endpoint or a script injected at start), or use server components and server-side env vars.\n- **Docker `ARG`** values appear in the image history; `ENV` in the image persists at runtime. Do not use either for secrets.\n- **Next.js server code** reads `process.env` at run time (for dynamic routes), but values referenced in statically generated pages are used at **build** time.\n\nDecide per variable: *is it read by the server at start-up, or baked into a bundle?* Prefer the first.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T03:05:12.732Z",
+          "tags": [
+            "Config",
+            "Docker",
+            "Next.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-feature-flags",
+          "kind": "CONCEPT",
+          "title": "Feature flags and runtime settings",
+          "summary": "Change behaviour without redeploying.",
+          "body": "Some settings should change **while the app runs**, without a restart or a deployment: turn a feature on for 10% of users, show a maintenance banner, change a limit.\n\nOptions (simple to powerful):\n- **Environment variable flags** (`FEATURE_SEARCH=true`): simple, but need a restart.\n- **A settings table in the database** read at run time (cached for a short time): editable by admins in a console. (PrepHub's site settings work this way: a typed registry in code, values in the database.)\n- **Feature-flag services** (LaunchDarkly, Unleash, AWS AppConfig): targeting by user, gradual roll-outs, kill switches, audit logs.\n\nGood practice:\n- Give flags **clear names and owners**, and **remove them** when the feature is fully released (stale flags rot).\n- Define a **default** so the app works if the flag source is unavailable.\n- **Validate** values (a typed registry), and never store secrets in settings that are shown in an admin screen.\n- Log changes: who changed what and when.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Environment configuration",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T03:05:12.740Z",
+          "tags": [
+            "Config",
+            "Design"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-secrets-vs-config",
+          "kind": "CONCEPT",
+          "title": "Secrets versus ordinary configuration",
+          "summary": "What needs extra protection.",
+          "body": "Not all configuration is equally sensitive.\n\n- **Plain config**: log level, feature flags, a public site URL, port numbers. Fine in environment variables and files.\n- **Secrets**: anything that grants access or proves identity: database passwords, API keys, JWT signing keys, OAuth client secrets, encryption keys, webhook signing secrets, private certificates.\n\nRules for secrets:\n- **Never commit them** to git (history keeps them forever, even after deletion).\n- **Never bake them into images** (`ENV`, `ARG`, `COPY .env`).\n- **Never log them**, return them in errors, or put them in URLs.\n- Give each environment **different** secrets, and each service only the ones it needs (**least privilege**).\n- **Rotate** them regularly and immediately after exposure; design for rotation (support two valid keys during the switch).\n- Store them in a **secrets manager** and inject at run time.\n\nIf a secret has been committed or leaked: **revoke it first**, then clean up history. Assume it is compromised.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Secrets",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T03:05:12.747Z",
+          "tags": [
+            "Config",
+            "Security"
+          ],
+          "related": [
+            "docker-configs/interview-questions/secrets-management"
+          ]
+        },
+        {
+          "slug": "cfg-secrets-in-containers",
+          "kind": "CONCEPT",
+          "title": "Delivering secrets to containers",
+          "summary": "Environment, files and secrets managers.",
+          "body": "How does a secret get into a running container without living in the image?\n\n- **Environment variables** from the platform: simple and widespread (ECS can fill them from **Secrets Manager** or **SSM Parameter Store**; Kubernetes from a **Secret**). Downsides: visible to anything that can read the process environment or `docker inspect`.\n- **Files** mounted at run time: **Docker secrets** (Swarm/Compose: appear under `/run/secrets/NAME`), Kubernetes secret volumes. The app reads the file. Slightly safer (not in the environment, not inherited by child processes).\n- **Fetch at start-up** from a secrets manager using the container's **IAM role**: the app calls AWS Secrets Manager itself; no secret ever sits in configuration.\n\nFor **build-time** secrets (a private npm token) use **BuildKit secret mounts**, which are **not stored in any layer**:\n\n```dockerfile\nRUN --mount=type=secret,id=npmrc,target=/root/.npmrc yarn install --frozen-lockfile\n```\n```bash\ndocker build --secret id=npmrc,src=$HOME/.npmrc .\n```\n\nNever use `ARG` for that: it ends up in the image history.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Secrets",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T03:05:12.754Z",
+          "tags": [
+            "Config",
+            "Docker",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cfg-secret-hygiene",
+          "kind": "CONCEPT",
+          "title": "Keeping secrets out of git and logs",
+          "summary": "Habits and tools that prevent leaks.",
+          "body": "Most leaks are accidents. Build safeguards:\n\n- **`.gitignore`** the real env files; commit only `.env.example` with fake values.\n- **Pre-commit and CI scanners**: **gitleaks**, **trufflehog** or GitHub **secret scanning / push protection** block commits containing keys.\n- **Scan images** for embedded secrets and vulnerabilities (Trivy, Docker Scout).\n- **Redact in logs**: configure the logger to remove authorization headers, cookies, passwords and tokens (pino `redact`). Never log whole request bodies or `process.env`.\n- **Redact in errors and error trackers**, and in validation messages (show the variable **name**, never its value).\n- **Short-lived credentials** beat long-lived keys: IAM roles, OIDC from CI, database tokens.\n- **Least privilege** everywhere, and separate keys per environment and per service.\n- **Rotate** on a schedule and after staff changes; keep an **inventory** of where each secret is used.\n\nWhen (not if) something leaks: **revoke and rotate**, check access logs for misuse, then remove it from history.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Secrets",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T03:05:12.762Z",
+          "tags": [
+            "Config",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-image-security",
+          "kind": "CONCEPT",
+          "title": "Securing container images",
+          "summary": "Smaller, updated, unprivileged.",
+          "body": "A short checklist for safer images:\n\n- **Minimal base image** (slim, alpine, distroless) and **multi-stage builds**: fewer packages mean fewer vulnerabilities.\n- **Pin versions** and **rebuild regularly** to pick up patched base images.\n- **Scan** every build (Trivy, Docker Scout, ECR scanning) and **fail the pipeline** on critical findings.\n- **Run as non-root** (`USER node`); drop capabilities; use a **read-only root filesystem** (`--read-only` with a tmpfs for temp files) where possible.\n- **No secrets in images**, no SSH keys, no `.env`; use `.dockerignore`.\n- **Install only production dependencies**, and only what you need (no curl, git or compilers in the final image).\n- **Trust sources**: official images, signed images (**cosign**), a private registry with access control.\n- **Do not run the Docker socket inside containers** (`/var/run/docker.sock` mount grants root on the host).\n- Do not use **`--privileged`** or **host network** without a strong reason.\n- Keep the **host and runtime patched**.\n\nSecurity is layers: image hygiene, runtime restrictions, network rules and least-privilege IAM together.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Containers in production",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T03:05:12.769Z",
+          "tags": [
+            "Docker",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-production-checklist",
+          "kind": "CONCEPT",
+          "title": "A production-readiness checklist for containers",
+          "summary": "What to verify before shipping.",
+          "body": "**Image**\n- Multi-stage, small, pinned base, non-root user, only production dependencies.\n- Tagged with the **commit SHA**; never deploy `latest`.\n\n**Behaviour**\n- Reads **all config from environment**; validates it at start-up; **no secrets in the image**.\n- Logs to **stdout** in structured form.\n- Handles **SIGTERM** (graceful shutdown), uses the **exec form** of CMD (or an init).\n- Exposes **health endpoints** (liveness and readiness) and a Docker/orchestrator health check.\n- Connects to dependencies with **timeouts and retries**.\n\n**Runtime**\n- **Memory and CPU limits** set; Node heap limit below the container limit.\n- Restart policy or orchestrator self-healing; **at least two replicas** across zones for important services.\n- Persistent data in **volumes or managed services**, not in the container.\n\n**Delivery**\n- CI builds, scans and pushes the image; deployments are **rolling** with automatic **rollback**.\n- **Staging** runs the same image first. Alerts on restarts, health failures and errors.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Containers in production",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T03:05:12.777Z",
+          "tags": [
+            "Docker",
+            "Operations"
+          ],
+          "related": [
+            "docker-configs/interview-questions/dockerfile-best-practices"
+          ]
+        },
+        {
+          "slug": "docker-registry-ecr-ci",
+          "kind": "CONCEPT",
+          "title": "Registries and CI/CD for images",
+          "summary": "Build once, scan, push, deploy by tag.",
+          "body": "A typical image pipeline (GitHub Actions to Amazon ECR to ECS):\n\n1. **Trigger** on push or tag.\n2. **Test**: lint, type-check, unit and integration tests.\n3. **Build** the image with **BuildKit** and layer caching (`docker/build-push-action` with a cache backend).\n4. **Scan** it (Trivy); fail on critical vulnerabilities.\n5. **Tag** with the **commit SHA** and **push** to the registry (ECR). Authenticate with **OIDC** (assume an AWS role: no stored keys).\n6. **Deploy**: update the service/task definition to the new tag; wait for **health checks**; roll back automatically on failure.\n7. **Promote** the **same image** from staging to production (do not rebuild).\n\nRegistry hygiene: **lifecycle policies** (keep the last N images, delete untagged), **immutable tags** (ECR can forbid overwriting), image **signing**, and **pull-through caches** to avoid Docker Hub rate limits.\n\nBuild **multi-architecture** images (`linux/amd64` and `linux/arm64`) if you run on Graviton or Apple silicon: `docker buildx build --platform linux/amd64,linux/arm64`.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Containers in production",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 38,
+          "publishedAt": "2026-10-05T03:05:12.785Z",
+          "tags": [
+            "AWS",
+            "CI/CD",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-orchestration-overview",
+          "kind": "CONCEPT",
+          "title": "Orchestration: why Compose is not enough",
+          "summary": "Running containers across many machines.",
+          "body": "An **orchestrator** runs and manages containers across a **cluster** of machines. It handles: **scheduling** (where each container runs), **scaling**, **self-healing** (replace failed containers), **rolling updates and rollbacks**, **service discovery and load balancing**, **secrets and config**, and **health checking**.\n\nMain options:\n- **Amazon ECS** (with **Fargate** for serverless nodes): AWS-native, simpler, tightly integrated with ALB, IAM, CloudWatch. A great default on AWS.\n- **Kubernetes** (EKS, GKE, AKS): the industry standard; very flexible, large ecosystem, steeper learning curve and operating cost.\n- **Docker Swarm**: simple but little used now.\n- **Platform services**: AWS App Runner, Google Cloud Run, Azure Container Apps, Fly.io, Render: \"give us an image, we run it\".\n\nChoose the **simplest** that meets your needs. A small team with a few services rarely needs Kubernetes; managed container platforms remove most operations work.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Containers in production",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 39,
+          "publishedAt": "2026-10-05T03:05:12.796Z",
+          "tags": [
+            "Architecture",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-kubernetes-basics",
+          "kind": "CONCEPT",
+          "title": "Kubernetes in five minutes",
+          "summary": "The vocabulary you will hear.",
+          "body": "- **Pod**: the smallest unit: one or more containers sharing network and storage.\n- **Deployment**: declares \"keep N replicas of this pod template running\" and manages **rolling updates**.\n- **Service**: a stable address and load balancer in front of a set of pods.\n- **Ingress**: HTTP routing from outside the cluster to services (hosts, paths, TLS).\n- **ConfigMap**: non-secret configuration (as environment variables or files). **Secret**: sensitive values (base64-encoded, **not encrypted by default**: enable encryption at rest and use an external secrets manager).\n- **Namespace**: a virtual cluster for separating teams or environments.\n- **Probes**: **liveness** (restart if it fails), **readiness** (receive traffic only when ready), **startup**.\n- **HPA**: the horizontal pod autoscaler.\n- **kubectl**: the command line (`kubectl get pods`, `kubectl logs`, `kubectl apply -f`).\n\n```yaml\napiVersion: apps/v1\nkind: Deployment\nmetadata: { name: api }\nspec:\n  replicas: 3\n  selector: { matchLabels: { app: api } }\n  template:\n    metadata: { labels: { app: api } }\n    spec:\n      containers:\n        - name: api\n          image: myrepo/api:7f3a9c1\n          envFrom: [{ configMapRef: { name: api-config } }, { secretRef: { name: api-secrets } }]\n          readinessProbe: { httpGet: { path: /health/ready, port: 5001 } }\n```\n\nThe concepts (declarative desired state, probes, config/secret injection) mirror ECS; only the names change.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Containers in production",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 40,
+          "publishedAt": "2026-10-05T03:05:12.804Z",
+          "tags": [
+            "Docker",
+            "Kubernetes"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-troubleshooting-errors",
+          "kind": "CONCEPT",
+          "title": "Common Docker errors and fixes",
+          "summary": "Symptoms, causes and cures.",
+          "body": "- **\"port is already allocated\" / \"address already in use\"**: something else uses that host port. Change the left number in `-p`, or stop the other process (`lsof -i :5001`). (On macOS, port 5000 is taken by AirPlay.)\n- **App cannot reach the database at `localhost` from a container**: `localhost` is the container itself. Use the **service name** (Compose) or `host.docker.internal`.\n- **Works on my machine, fails in the container**: compare Node versions, missing OS libraries (alpine/musl issues), a missing `.env` (it is not in the image), or file paths and case sensitivity (Linux is case-sensitive).\n- **\"Cannot find module\"** after build: the file was excluded by `.dockerignore`, or dependencies were not installed for production (a dev-only package is needed at run time).\n- **Container exits immediately**: read `docker logs`; the main process crashed or finished. Exit code **0** = finished normally, **1** = app error, **137** = killed (**out of memory** or `docker kill`), **143** = stopped with SIGTERM.\n- **Ctrl+C does nothing / slow stop (10 s)**: the app ignores SIGTERM or CMD uses the shell form. Use the exec form and handle signals.\n- **\"permission denied\"** on a mounted folder or file: the container's user does not own it; check `USER` and `--chown`.\n- **Stale build**: the cache reused an old layer; build with `--no-cache` or fix the instruction order.\n- **Disk full**: run `docker system df` and prune.\n- **Changes not visible**: you edited the source but the image was not rebuilt (`docker compose up --build`), or there is no bind mount.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Troubleshooting",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 41,
+          "publishedAt": "2026-10-05T03:05:12.813Z",
+          "tags": [
+            "Debugging",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-debugging-workflow",
+          "kind": "CONCEPT",
+          "title": "A debugging workflow for containers",
+          "summary": "A calm, repeatable sequence.",
+          "body": "When something does not work, go step by step:\n\n1. **Is it running?** `docker ps -a`. If it exited, note the **exit code**.\n2. **What did it say?** `docker logs --tail 200 NAME` (or `docker compose logs`).\n3. **What configuration did it get?** `docker exec NAME env`, `docker inspect NAME` (ports, mounts, networks, health).\n4. **Can I get inside?** `docker exec -it NAME sh`: check files, permissions, and test connections (`wget -qO- http://api:5001/health`, `nc -zv db 5432`).\n5. **Is the network right?** Are both containers on the **same network**? Use the **service name** and **container port**. `docker network inspect`.\n6. **Reproduce simply**: `docker run --rm -it IMAGE sh` to see the image's real contents; run the start command by hand.\n7. **Resources**: `docker stats` for memory/CPU; look for an OOM kill (`docker inspect` → `OOMKilled`).\n8. **Rebuild cleanly**: `docker compose build --no-cache` if you suspect cache.\n\nChange **one thing at a time**, and write down what you learn; most container problems are configuration, networking or permissions, not Docker itself.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Troubleshooting",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 42,
+          "publishedAt": "2026-10-05T03:05:12.823Z",
+          "tags": [
+            "Debugging",
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-local-env-and-config",
+          "kind": "CONCEPT",
+          "title": "PrepHub: how configuration works today",
+          "summary": "Env files, validation and the local database.",
+          "body": "**Local setup (before the Docker phase):** PrepHub runs **without Docker** for its own apps. The API and web app are started with `yarn api:dev` and `yarn web:dev`. The only container involved is the **shared PostgreSQL** on port 5432 (in a container named `tbn-postgres-1`, used by other projects too), with a dedicated `prephub` database and user, and a shared Redis for later with a `prephub:` key prefix.\n\n**Configuration:**\n- The API reads **environment variables** (`apps/api/.env`), validated at start-up with **Zod** (typed, defaults, clear errors), with a committed `.env.example`.\n- The web app has `.env.local` (`API_URL` and `SITE_URL`) and a `.env.example`; only `NEXT_PUBLIC_*` values would reach the browser, and none are needed.\n- The first admin's credentials come from env variables used **only by the seed script**; production refuses unsafe defaults and the log email provider.\n- Ports: **5001** (API; macOS AirPlay owns 5000) and **3000** (web).\n- Runtime-changeable **site settings** (name, banner) live in the **database**, with a typed registry in code.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Docker and config in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 43,
+          "publishedAt": "2026-10-05T03:05:12.831Z",
+          "tags": [
+            "Config",
+            "Node.js"
+          ],
+          "related": [
+            "docker-configs/concepts/cfg-validate-at-startup",
+            "node-js/concepts/environment-configuration"
+          ]
+        },
+        {
+          "slug": "prephub-docker-plan",
+          "kind": "CONCEPT",
+          "title": "PrepHub: the Docker plan",
+          "summary": "What the Docker phase will add.",
+          "body": "The roadmap's Docker phase (Phase 10) will add, in this order:\n\n1. **`apps/api/Dockerfile`**: multi-stage, Node 22 slim/alpine, production dependencies only, non-root user, exec-form CMD, health check on `/health`. Prisma needs its **engine binary** for the right platform and OpenSSL, and `prisma migrate deploy` runs as a separate step before the API starts.\n2. **`apps/web/Dockerfile`**: Next.js with `output: \"standalone\"` for a small runtime image; server-side env vars read at run time (`API_URL`).\n3. **`.dockerignore`** files in each app.\n4. **`compose.yaml`** for local use: Postgres (volume + health check), Redis, API and web, plus a **worker** service (same API image, different command) once background jobs are durable.\n5. **Environment per environment**: `.env.example` for each, a documented variable list, validation that refuses unsafe production values.\n6. **CI**: build, scan and push images tagged with the commit SHA.\n\nThe two apps stay **independent**: each has its own Dockerfile and lockfile, and nothing is shared between them, matching how they will be deployed separately.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Docker and config in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 44,
+          "publishedAt": "2026-10-05T03:05:12.841Z",
+          "tags": [
+            "Compose",
+            "Docker",
+            "Dockerfile"
+          ],
+          "related": [
+            "docker-configs/concepts/docker-multistage-builds",
+            "docker-configs/concepts/docker-node-image"
+          ]
+        },
+        {
+          "slug": "prephub-secrets-and-environments-plan",
+          "kind": "CONCEPT",
+          "title": "PrepHub: secrets and environments in production",
+          "summary": "How values reach the running containers.",
+          "body": "Target for production (with the AWS phase):\n\n- **One image per app, many environments**: staging and production run the **same tagged image**; only the environment differs.\n- **Secrets** (database URL, JWT signing secret, email credentials) live in **AWS Secrets Manager**; the ECS task definition injects them as environment variables, and each service's **task role** can read only its own secrets.\n- **Non-secret settings** (site URL, log level, CORS origins, queue URLs) live in the task definition or SSM parameters.\n- **Validation at start-up** stops a container from running with missing or placeholder values; a failed start means the deployment rolls back.\n- **Rotation**: the signing secret supports two keys during a switch; database credentials rotate through Secrets Manager.\n- **Separate resources per environment**: databases, queues, buckets, keys.\n- **Local development** keeps using untracked `.env` files with fake values, and CI uses OIDC with no stored cloud keys.\n\nThe lessons in stages 5 and 6 are the checklist for this step.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Docker and config in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 45,
+          "publishedAt": "2026-10-05T03:05:12.850Z",
+          "tags": [
+            "AWS",
+            "Config",
+            "Security"
+          ],
+          "related": [
+            "aws-queues-cron/concepts/aws-secrets-and-config",
+            "docker-configs/concepts/cfg-secrets-in-containers"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Docker & Environment Configs questions with practical answers.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "image-vs-container",
+          "kind": "QUESTION",
+          "title": "Image vs container",
+          "summary": "A read-only template versus a running instance.",
+          "body": "An **image** is a layered, immutable package (OS files, runtime, your code). A **container** is a running (or stopped) instance of an image with its own writable layer, processes and network. One image can run many containers.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Docker"
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:13:27.159Z",
+          "tags": [
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "dockerfile-best-practices",
+          "kind": "QUESTION",
+          "title": "How do you write a good Dockerfile for a Node app?",
+          "summary": "Small, cached, non-root, reproducible.",
+          "body": "- Small base image (`node:22-alpine` or slim), pinned version.\n- Copy `package.json` and lockfile first, install, then copy source: dependency layer is **cached**.\n- **Multi-stage build**: compile in one stage, copy only `dist` and production dependencies into the final one.\n- Run as a **non-root** user, add a `.dockerignore`, set `NODE_ENV=production`.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Docker"
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:13:27.164Z",
+          "tags": [
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-volumes-networks",
+          "kind": "QUESTION",
+          "title": "Volumes and networks in Docker",
+          "summary": "Persist data and let containers talk by name.",
+          "body": "A container's filesystem disappears with it, so databases need a **volume** (or bind mount). Containers on the same user-defined **network** (e.g. from Compose) reach each other by **service name** (`postgres:5432`), not `localhost`.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Docker"
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:13:27.169Z",
+          "tags": [
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "docker-compose",
+          "kind": "QUESTION",
+          "title": "What is Docker Compose for?",
+          "summary": "Describe a multi-container app in one file.",
+          "body": "`docker-compose.yml` declares services (API, web, Postgres, Redis), their ports, environment, volumes and dependencies, and `docker compose up` starts everything together: ideal for local development and simple deployments.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Docker"
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:13:27.174Z",
+          "tags": [
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "container-vs-vm",
+          "kind": "QUESTION",
+          "title": "Containers vs virtual machines",
+          "summary": "Share the host kernel versus a full guest OS.",
+          "body": "A VM includes a whole guest operating system on a hypervisor: heavy, slow to start, strongly isolated. Containers share the host **kernel** and isolate processes with namespaces and cgroups: light, start in seconds, but weaker isolation.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Docker"
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:13:27.178Z",
+          "tags": [
+            "Docker"
+          ],
+          "related": []
+        },
+        {
+          "slug": "twelve-factor-config",
+          "kind": "QUESTION",
+          "title": "How should an app handle configuration?",
+          "summary": "Environment variables, not code.",
+          "body": "Following the **twelve-factor** idea: the same build runs everywhere, and **environment variables** supply what differs (database URL, API keys, ports). Never hard-code or commit secrets; commit a `.env.example` with placeholders, and keep real values in the environment or a secrets manager.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Environment Configs"
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:13:27.183Z",
+          "tags": [
+            "Environment Configs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "validate-env",
+          "kind": "QUESTION",
+          "title": "Why validate environment variables at startup?",
+          "summary": "Fail fast with a clear message.",
+          "body": "Parse `process.env` once with a schema (Zod): required values, types (numbers, URLs), defaults. A missing variable then stops the app **at boot** with a readable error, instead of causing a puzzling crash in the middle of a request.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Environment Configs"
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:13:27.187Z",
+          "tags": [
+            "Environment Configs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "secrets-management",
+          "kind": "QUESTION",
+          "title": "Where should production secrets live?",
+          "summary": "A secrets manager, injected at runtime.",
+          "body": "Use **AWS Secrets Manager** or SSM Parameter Store (or Vault), give the app's IAM role read access, and inject values at start-up. Rotate them regularly, never log them, and never bake them into images.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Environment Configs"
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:13:27.192Z",
+          "tags": [
+            "AWS",
+            "Environment Configs",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "env-per-environment",
+          "kind": "QUESTION",
+          "title": "How do dev, staging and production differ?",
+          "summary": "Same code, different config and safeguards.",
+          "body": "Each environment has its own database, keys and URLs. Development logs email instead of sending, relaxes CORS to localhost, and uses seed data; production uses real providers, secure cookies, strict CORS and no debug output. Keep them as similar as possible so staging predicts production.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Environment Configs"
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:13:27.198Z",
+          "tags": [
+            "Environment Configs"
+          ],
+          "related": []
+        }
+      ]
+    }
+  ]
+}

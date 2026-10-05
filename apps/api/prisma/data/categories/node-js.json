@@ -1,0 +1,2584 @@
+{
+  "slug": "node-js",
+  "name": "Node.js",
+  "description": "Server-side JavaScript: the runtime, streams, performance and building APIs.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 1,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn Node.js from the basics, in order, then see how a real API is built.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "what-is-nodejs",
+          "kind": "CONCEPT",
+          "title": "What is Node.js?",
+          "summary": "JavaScript outside the browser, built for servers and tools.",
+          "body": "**Node.js** is a runtime that lets you run JavaScript outside a browser. It is built on **V8** (the engine that runs JavaScript in Chrome) plus **libuv** (a C library that handles files, networking and timers without blocking).\n\nWhat you use it for: web servers and APIs, command-line tools, build tools, scripts, real-time apps.\n\nWhat makes it different:\n- **One thread runs your code**, but I/O is handed to the operating system, so a single process can serve thousands of connections.\n- The same language on the front end and the back end.\n- **npm**, the largest package ecosystem in the world.\n\nNode is not a language or a framework: it is the environment your JavaScript runs in. Browser-only things (`document`, `window`) do not exist in Node, and Node-only things (`fs`, `process`) do not exist in the browser.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:35:05.813Z",
+          "tags": [
+            "Basics",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "install-and-run-node",
+          "kind": "CONCEPT",
+          "title": "Installing Node and running your first program",
+          "summary": "Versions, the REPL, running a file, and watch mode.",
+          "body": "Install Node with a version manager such as **nvm** or **fnm** (so projects can use different versions) or from nodejs.org. Prefer an **LTS** (long-term support) release for real work. Check with `node -v` and `npm -v`.\n\n**Run a file**\n\n```js\n// hello.js\nconsole.log(\"Hello from Node\", process.version);\n```\n\n```bash\nnode hello.js\n```\n\n**The REPL**: type `node` with no file to get an interactive prompt for trying code quickly.\n\n**Watch mode**: `node --watch hello.js` re-runs the file when it changes (built into modern Node).\n\nIf a tool complains about the engine version, check `\"engines\"` in `package.json` and switch with `nvm use`.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:35:05.832Z",
+          "tags": [
+            "Basics",
+            "Node.js",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "how-node-runs-your-code",
+          "kind": "CONCEPT",
+          "title": "How Node runs your code: V8, libuv and the thread pool",
+          "summary": "The pieces behind a single-threaded program that does many things at once.",
+          "body": "When you run `node app.js`:\n\n1. **V8** compiles and runs your JavaScript on **one main thread**.\n2. When your code asks for something slow (read a file, call a database, wait for a network reply), Node hands it to **libuv**.\n3. libuv uses the operating system's asynchronous facilities for networking, and a small **thread pool** (4 threads by default) for file system work, DNS lookups, compression and some crypto.\n4. When the work finishes, a **callback** is queued, and the **event loop** runs it on the main thread when it is free.\n\nThat is why Node is great at **I/O-heavy** work (many waiting connections) and weak at **CPU-heavy** work (a long calculation blocks the single thread and everything waits).",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:35:05.851Z",
+          "tags": [
+            "Basics",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop",
+            "node-js/interview-questions/is-node-single-threaded"
+          ]
+        },
+        {
+          "slug": "global-objects-and-process",
+          "kind": "CONCEPT",
+          "title": "Globals and the process object",
+          "summary": "What is available everywhere, and how to read arguments and environment variables.",
+          "body": "Node gives every file some globals: `console`, timers (`setTimeout`…), `Buffer`, `URL`, `fetch`, and **`process`**, the object describing the running program.\n\n```js\nprocess.argv;        // [\"/path/to/node\", \"/path/to/app.js\", ...your arguments]\nprocess.env.PORT;    // environment variable (always a string, or undefined)\nprocess.cwd();       // the folder you started Node from\nprocess.exit(1);     // stop now with an error code (0 = success)\nprocess.on(\"SIGTERM\", () => { /* clean up, then exit */ });\n```\n\nIn **CommonJS** files `__dirname` and `__filename` give the file's location. In **ES modules** use `import.meta.url` (or `import.meta.dirname` in recent versions).\n\nRule: read configuration from `process.env`, never hard-code secrets.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:35:05.864Z",
+          "tags": [
+            "Basics",
+            "Config",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "commonjs-modules",
+          "kind": "CONCEPT",
+          "title": "Modules with CommonJS (require)",
+          "summary": "The original Node module system: require and module.exports.",
+          "body": "Split code into files and share it with **modules**. CommonJS is Node's original system:\n\n```js\n// math.js\nfunction add(a, b) { return a + b; }\nmodule.exports = { add };\n\n// app.js\nconst { add } = require(\"./math\");   // ./ means \"a file of mine\"\nconsole.log(add(2, 3));\n```\n\n- `require(\"fs\")` loads a **built-in** module, `require(\"express\")` a package from `node_modules`, `require(\"./x\")` your own file.\n- A module is **loaded once and cached**: every `require` of it returns the same object.\n- `require` is **synchronous**.\n\nYou will meet CommonJS in older code and many tutorials. New projects usually use ES modules (next lesson).",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Modules and packages",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:35:05.873Z",
+          "tags": [
+            "Modules",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "es-modules-in-node",
+          "kind": "CONCEPT",
+          "title": "Modules with ES modules (import)",
+          "summary": "The standard module syntax: import, export and how to switch it on.",
+          "body": "ES modules are the JavaScript standard (the same `import` you use in React).\n\n```js\n// math.mjs  (or math.js with \"type\": \"module\" in package.json)\nexport function add(a, b) { return a + b; }\nexport default function subtract(a, b) { return a - b; }\n\n// app.mjs\nimport subtract, { add } from \"./math.mjs\";\nimport { readFile } from \"node:fs/promises\";\n```\n\n**How Node knows a file is an ES module:** the extension is `.mjs`, or `package.json` has `\"type\": \"module\"`.\n\nDifferences from CommonJS: imports are **static** and hoisted, file extensions are **required** in relative imports (`./math.js`), there is no `__dirname` (use `import.meta.url`), and **top-level `await`** works. Load something conditionally with `await import(\"./x.js\")`.\n\nPrefix built-ins with `node:` (`node:fs`) to make it obvious they are not packages.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Modules and packages",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:35:05.882Z",
+          "tags": [
+            "Modules",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/es-modules-and-typescript"
+          ]
+        },
+        {
+          "slug": "npm-and-yarn-basics",
+          "kind": "CONCEPT",
+          "title": "npm and yarn: installing packages",
+          "summary": "Dependencies, lockfiles, scripts and npx.",
+          "body": "A **package manager** downloads libraries and keeps your project reproducible. Node ships with **npm**; **yarn** and **pnpm** are alternatives. Pick one per project.\n\n```bash\nnpm init -y               # create package.json\nnpm install express       # add a dependency      (yarn add express)\nnpm install -D typescript # a dev-only dependency (yarn add -D typescript)\nnpm run dev               # run a script          (yarn dev)\nnpx tsc --init            # run a package's command without installing it globally\n```\n\n- **dependencies** are needed at run time; **devDependencies** only while developing (tests, TypeScript, linters).\n- The **lockfile** (`package-lock.json` / `yarn.lock`) records exact versions so everyone gets the same tree. **Commit it.**\n- Packages live in `node_modules`: never commit that folder.\n- Never mix package managers in one project.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Modules and packages",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:35:05.889Z",
+          "tags": [
+            "Node.js",
+            "npm",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "package-json-and-semver",
+          "kind": "CONCEPT",
+          "title": "package.json and semantic versioning",
+          "summary": "Scripts, entry points, engines and what ^1.2.3 means.",
+          "body": "`package.json` describes your project.\n\n```json\n{\n  \"name\": \"my-app\",\n  \"version\": \"1.0.0\",\n  \"type\": \"module\",\n  \"scripts\": { \"dev\": \"node --watch src/index.js\", \"start\": \"node src/index.js\", \"test\": \"node --test\" },\n  \"dependencies\": { \"express\": \"4.21.2\" },\n  \"engines\": { \"node\": \">=20\" }\n}\n```\n\n**Scripts** are your project's commands (`npm run dev`; `start` and `test` also work without `run`).\n\n**Semantic versioning** is MAJOR.MINOR.PATCH: PATCH = bug fix, MINOR = new feature that stays compatible, MAJOR = breaking change. In `package.json`, `^1.2.3` accepts any 1.x.y at or above 1.2.3, `~1.2.3` only 1.2.x, and a bare `1.2.3` means exactly that. Teams that want fully repeatable builds **pin exact versions** and let the lockfile and reviewed upgrades decide.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Modules and packages",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:35:05.908Z",
+          "tags": [
+            "Node.js",
+            "npm",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "sync-vs-async",
+          "kind": "CONCEPT",
+          "title": "Synchronous vs asynchronous code",
+          "summary": "Why Node avoids waiting, and what blocking means.",
+          "body": "**Synchronous** code runs line by line; each line waits for the previous one. **Asynchronous** code starts a slow operation and continues, handling the result later.\n\n```js\nimport { readFileSync } from \"node:fs\";\nimport { readFile } from \"node:fs/promises\";\n\nconst a = readFileSync(\"big.txt\");        // blocks: nothing else can run meanwhile\nconst b = await readFile(\"big.txt\");      // does not block other work\n```\n\nBecause Node runs your code on one thread, a **blocking** call in a request handler stops **every** request until it finishes. Rules of thumb: use async APIs for I/O, never use the `…Sync` functions inside request handling (they are fine in start-up scripts), and move heavy computation off the main thread.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:35:05.915Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/blocking-the-event-loop"
+          ]
+        },
+        {
+          "slug": "callbacks-error-first",
+          "kind": "CONCEPT",
+          "title": "Callbacks and the error-first convention",
+          "summary": "The original way Node reports an async result.",
+          "body": "A **callback** is a function you pass to be called when the work is done.\n\n```js\nimport { readFile } from \"node:fs\";\n\nreadFile(\"data.json\", \"utf8\", (err, text) => {\n  if (err) return console.error(\"Could not read:\", err.message); // 1. check the error first\n  console.log(JSON.parse(text));                                  // 2. then use the result\n});\n```\n\nNode's convention is **error-first**: the first argument is the error (or `null`), the rest are results. Always check it.\n\nCallbacks work, but nesting them gets ugly (\"callback hell\") and errors are easy to lose. That is why **promises** and **async/await** exist.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:35:05.922Z",
+          "tags": [
+            "Async",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "promises-basics",
+          "kind": "CONCEPT",
+          "title": "Promises",
+          "summary": "An object that stands for a value that will arrive later.",
+          "body": "A **promise** is in one of three states: **pending**, **fulfilled** (with a value) or **rejected** (with an error).\n\n```js\nimport { readFile } from \"node:fs/promises\";\n\nreadFile(\"data.json\", \"utf8\")\n  .then((text) => JSON.parse(text))      // runs on success; returns a new promise\n  .then((data) => console.log(data))\n  .catch((err) => console.error(err))    // one place for any error above\n  .finally(() => console.log(\"done\"));\n```\n\nCombine several: `Promise.all([a, b])` (all must succeed), `Promise.allSettled` (report every outcome), `Promise.race` (first to finish), `Promise.any` (first success).\n\nOlder callback APIs convert with `util.promisify`; modern core modules already offer promise versions (`node:fs/promises`, `node:timers/promises`).",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:35:05.928Z",
+          "tags": [
+            "Async",
+            "Node.js",
+            "Promises"
+          ],
+          "related": [
+            "javascript/interview-questions/promise-combinators"
+          ]
+        },
+        {
+          "slug": "async-await-basics",
+          "kind": "CONCEPT",
+          "title": "async / await",
+          "summary": "Write asynchronous code that reads like synchronous code.",
+          "body": "`async` marks a function that returns a promise; `await` pauses **that function** until a promise settles, without blocking the thread.\n\n```js\nasync function loadUser(id) {\n  try {\n    const res = await fetch(`https://api.example.com/users/${id}`);\n    if (!res.ok) throw new Error(`HTTP ${res.status}`);\n    return await res.json();\n  } catch (err) {\n    console.error(\"Failed:\", err);\n    throw err;            // let the caller decide\n  }\n}\n```\n\nCommon mistakes:\n- **Forgetting `await`**: you get a promise, not the value, and a rejection escapes your `try/catch`.\n- **Awaiting in a loop** when the calls are independent: use `await Promise.all(items.map(fn))` so they run together.\n- **Fire-and-forget** promises with no `.catch` become unhandled rejections (which crash modern Node).",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:35:05.935Z",
+          "tags": [
+            "Async",
+            "Node.js",
+            "Promises"
+          ],
+          "related": []
+        },
+        {
+          "slug": "timers-and-microtasks",
+          "kind": "CONCEPT",
+          "title": "Timers, nextTick and the order things run",
+          "summary": "setTimeout, setImmediate, process.nextTick and promises.",
+          "body": "Node has several ways to say \"run this later\", and they run in a fixed order:\n\n```js\nsetTimeout(() => console.log(\"timeout\"), 0);\nsetImmediate(() => console.log(\"immediate\"));\nprocess.nextTick(() => console.log(\"nextTick\"));\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"sync\");\n// sync, nextTick, promise, timeout, immediate\n```\n\n1. **Synchronous code** finishes first.\n2. **`process.nextTick`** callbacks run next, before anything else.\n3. **Promise callbacks (microtasks)** follow.\n4. Then the loop moves on: **timers**, then **I/O**, then **`setImmediate`** (the \"check\" phase).\n\nThe order of `setTimeout(0)` versus `setImmediate` from the main script is not guaranteed; inside an I/O callback `setImmediate` always wins. Do not rely on either: use promises for sequencing.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:35:05.941Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "javascript/interview-questions/microtask-output-order",
+            "node-js/interview-questions/nexttick-vs-setimmediate"
+          ]
+        },
+        {
+          "slug": "event-loop-explained",
+          "kind": "CONCEPT",
+          "title": "The event loop, step by step",
+          "summary": "How Node decides what to run next.",
+          "body": "The **event loop** is the loop that lets one thread juggle many tasks. Simplified, each turn goes through phases:\n\n1. **Timers**: callbacks of expired `setTimeout` / `setInterval`.\n2. **Pending callbacks**: some system-level callbacks.\n3. **Poll**: wait for and run I/O callbacks (network, files). If nothing is waiting and nothing is scheduled, Node can idle here.\n4. **Check**: `setImmediate` callbacks.\n5. **Close callbacks**: for example a socket's `close` event.\n\nBetween callbacks, Node empties the **nextTick queue and the promise (microtask) queue**.\n\nThe key idea: the loop can only start the next callback when the current one **returns**. So keep callbacks short, never block them, and hand heavy work to workers or other processes.\n\nIf the loop is busy for 200 ms, every request waits 200 ms: that delay is called **event-loop lag**, and it is what you monitor in production.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:35:05.947Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/event-loop-phases",
+            "node-js/interview-questions/microtasks-vs-macrotasks"
+          ]
+        },
+        {
+          "slug": "eventemitter",
+          "kind": "CONCEPT",
+          "title": "Events and EventEmitter",
+          "summary": "The observer pattern at the heart of Node.",
+          "body": "Many Node objects (servers, streams, processes) **emit events**. Your code listens with a handler. You can build your own with `EventEmitter`.\n\n```js\nimport { EventEmitter } from \"node:events\";\n\nconst orders = new EventEmitter();\norders.on(\"paid\", (id) => console.log(\"send receipt for\", id));\norders.once(\"paid\", (id) => console.log(\"first order ever:\", id));\norders.emit(\"paid\", 42);\n```\n\nThings to know:\n- `on` keeps listening; `once` listens a single time; `off` removes a listener.\n- Emitting is **synchronous**: all listeners run, in order, before `emit` returns.\n- An emitted **`\"error\"` event with no listener throws** and can crash the process: always handle `\"error\"` on streams and emitters.\n- Too many listeners on one emitter prints a warning: a hint of a leak.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T02:35:05.953Z",
+          "tags": [
+            "Events",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "error-handling-basics",
+          "kind": "CONCEPT",
+          "title": "Handling errors in Node",
+          "summary": "try/catch, rejected promises, and what must never be ignored.",
+          "body": "Errors come in kinds, and each is handled differently:\n\n- **Synchronous** code: `try { … } catch (err) { … }`.\n- **Promises / async-await**: `.catch()` or `try/catch` around the `await`.\n- **Callbacks**: check the first (error) argument.\n- **Events**: listen for `\"error\"`.\n\nThrow `Error` objects (not strings) so you keep a **stack trace**, and add context with the `cause` option: `new Error(\"Could not load user\", { cause: err })`.\n\nSeparate **expected failures** (bad input, a missing file: handle and report them) from **bugs** (an unexpected `TypeError`: log it and let the process restart). As a safety net, log and exit on `process.on(\"uncaughtException\")` and `\"unhandledRejection\"`; do not carry on as if nothing happened.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Asynchronous Node",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:35:05.958Z",
+          "tags": [
+            "Errors",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/error-handling-strategy",
+            "node-js/interview-questions/operational-vs-programmer-errors"
+          ]
+        },
+        {
+          "slug": "path-module",
+          "kind": "CONCEPT",
+          "title": "The path module",
+          "summary": "Build file paths that work on every operating system.",
+          "body": "Windows uses `\\` and macOS/Linux use `/`. Never glue paths together with string concatenation; use **`path`**.\n\n```js\nimport path from \"node:path\";\n\npath.join(\"data\", \"users\", \"ada.json\");   // data/users/ada.json  (right separator for the OS)\npath.resolve(\"data\", \"ada.json\");          // absolute path, from the current folder\npath.basename(\"/a/b/photo.png\");           // photo.png\npath.extname(\"photo.png\");                 // .png\npath.dirname(\"/a/b/photo.png\");            // /a/b\n```\n\nRelative paths like `\"./data.json\"` in `fs` calls are relative to the **folder you started Node from** (`process.cwd()`), not to the file. To refer to a file next to your code, build the path from the file's own location (`import.meta.dirname` or `__dirname`).",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T02:35:05.964Z",
+          "tags": [
+            "Core modules",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "fs-module",
+          "kind": "CONCEPT",
+          "title": "Working with files: fs",
+          "summary": "Read, write, list and watch files, the non-blocking way.",
+          "body": "`node:fs/promises` is the modern, promise-based file API.\n\n```js\nimport { readFile, writeFile, appendFile, readdir, mkdir, rm, stat } from \"node:fs/promises\";\n\nawait mkdir(\"out\", { recursive: true });\nawait writeFile(\"out/hello.txt\", \"Hello\\n\");\nawait appendFile(\"out/hello.txt\", \"More\\n\");\nconst text = await readFile(\"out/hello.txt\", \"utf8\");   // pass an encoding to get a string\nconst names = await readdir(\"out\");\nconst info = await stat(\"out/hello.txt\");                // size, modified time, isDirectory()\nawait rm(\"out\", { recursive: true, force: true });\n```\n\nWithout an encoding, `readFile` returns a **Buffer** (raw bytes). For **large files**, do not read everything into memory: use **streams** (`createReadStream`). Always handle errors: a missing file throws an error with `code: \"ENOENT\"`.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T02:35:05.969Z",
+          "tags": [
+            "Core modules",
+            "Files",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/buffers-in-node",
+            "node-js/concepts/streams"
+          ]
+        },
+        {
+          "slug": "buffers-in-node",
+          "kind": "CONCEPT",
+          "title": "Buffers: working with binary data",
+          "summary": "Raw bytes, encodings and why strings are not enough.",
+          "body": "Text is not the only data: images, files and network packets are **bytes**. A **Buffer** is Node's fixed-size array of bytes.\n\n```js\nconst buf = Buffer.from(\"héllo\", \"utf8\");\nbuf.length;                    // 6  (the é takes 2 bytes)\nbuf.toString(\"hex\");           // \"68c3a96c6c6f\"\nbuf.toString(\"base64\");        // \"aMOpbGxv\"\nBuffer.concat([buf, Buffer.from(\"!\")]);\nBuffer.alloc(8);               // 8 zero-filled bytes\n```\n\nWhen you read a file or a network chunk **without an encoding**, you get a Buffer. Convert with `toString(encoding)` when you really need text (`utf8`, `hex`, `base64`). Remember: **characters are not bytes**, so length in bytes can differ from the number of letters.\n\nBuffers are also a `Uint8Array`, so they work with web APIs.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:35:05.975Z",
+          "tags": [
+            "Core modules",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "streams",
+          "kind": "CONCEPT",
+          "title": "Streams: process data piece by piece",
+          "summary": "Read, transform and write large data without loading it all into memory.",
+          "body": "A **stream** handles data in chunks. Reading a 2 GB file with `readFile` needs 2 GB of memory; with a stream you hold one chunk at a time.\n\nFour kinds: **Readable** (a file, an HTTP request), **Writable** (a file, an HTTP response), **Duplex** (a socket) and **Transform** (compress, encrypt, parse).\n\n```js\nimport { createReadStream, createWriteStream } from \"node:fs\";\nimport { createGzip } from \"node:zlib\";\nimport { pipeline } from \"node:stream/promises\";\n\nawait pipeline(\n  createReadStream(\"access.log\"),\n  createGzip(),\n  createWriteStream(\"access.log.gz\"),\n);\n```\n\nUse **`pipeline`** instead of chaining `.pipe()`: it forwards errors and cleans up properly. **Backpressure** is automatic: a slow writer tells the reader to pause, so memory stays flat.\n\nStreams are everywhere: HTTP bodies, uploads and downloads, compression, CSV parsing.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-04T14:53:36.855Z",
+          "tags": [
+            "Node.js",
+            "Performance",
+            "Streams"
+          ],
+          "related": [
+            "node-js/interview-questions/blocking-the-event-loop",
+            "node-js/interview-questions/streams-and-backpressure"
+          ]
+        },
+        {
+          "slug": "os-and-util-modules",
+          "kind": "CONCEPT",
+          "title": "The os and util modules",
+          "summary": "Facts about the machine, and small helpers.",
+          "body": "**`os`** describes the machine: `os.cpus().length` (how many cores: useful for sizing a worker pool), `os.totalmem()` / `os.freemem()`, `os.platform()`, `os.homedir()`, `os.EOL`.\n\n**`util`** has helpers:\n- `util.promisify(fn)` turns an error-first callback function into a promise-returning one.\n- `util.inspect(obj, { depth: null })` prints nested objects fully (`console.dir` uses it).\n- `util.format` and `util.parseArgs` (a built-in command-line argument parser).\n- `util.types` for reliable type checks.\n\n```js\nimport { promisify } from \"node:util\";\nimport { exec } from \"node:child_process\";\nconst run = promisify(exec);\nconst { stdout } = await run(\"node -v\");\n```",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T02:35:05.988Z",
+          "tags": [
+            "Core modules",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "url-and-urlsearchparams",
+          "kind": "CONCEPT",
+          "title": "URLs and query strings",
+          "summary": "Parse and build URLs safely.",
+          "body": "Use the built-in **`URL`** class instead of splitting strings by hand.\n\n```js\nconst url = new URL(\"https://example.com/search?q=node+js&page=2#top\");\nurl.hostname;                    // \"example.com\"\nurl.pathname;                    // \"/search\"\nurl.searchParams.get(\"q\");       // \"node js\"\nurl.searchParams.set(\"page\", \"3\");\nurl.toString();                  // \"https://example.com/search?q=node+js&page=3#top\"\n```\n\n`URLSearchParams` handles **encoding** for you (spaces, `&`, `=` and non-ASCII characters), which avoids bugs and some injection problems. Query-string values are **always strings**: convert and validate them (`Number(page)`) before use.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T02:35:05.993Z",
+          "tags": [
+            "Core modules",
+            "HTTP",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "crypto-basics",
+          "kind": "CONCEPT",
+          "title": "The crypto module: hashing and random values",
+          "summary": "Hashes, HMACs and secure random numbers (and what not to do).",
+          "body": "`node:crypto` gives you the building blocks of security.\n\n```js\nimport { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from \"node:crypto\";\n\ncreateHash(\"sha256\").update(\"hello\").digest(\"hex\");           // fingerprint of data\ncreateHmac(\"sha256\", secret).update(body).digest(\"hex\");      // signature that proves who made it\nrandomBytes(32).toString(\"hex\");                              // unguessable token\nrandomUUID();                                                 // random id\n```\n\n- Use **`randomBytes`**, never `Math.random()`, for tokens and secrets.\n- **Hashing is one-way**; it is for fingerprints and checksums. **Never store passwords with plain SHA-256**: use a slow password hash such as bcrypt, scrypt or argon2.\n- Compare secrets with **`timingSafeEqual`** so the comparison time does not leak information.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T02:35:05.999Z",
+          "tags": [
+            "Core modules",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/password-hashing"
+          ]
+        },
+        {
+          "slug": "child-processes-workers-cluster",
+          "kind": "CONCEPT",
+          "title": "Child processes, worker threads and cluster",
+          "summary": "Three ways to use more than one thread or core.",
+          "body": "Because your JavaScript runs on one thread, Node gives you ways to do more at once:\n\n- **`child_process`** starts another **program** (`exec`, `spawn`, `fork`): run a shell command, call ImageMagick or Python, or fork another Node script and talk to it over messages.\n- **`worker_threads`** run extra **JavaScript threads in the same process**, which can share memory. Best for **CPU-heavy** work (image processing, parsing, hashing many items) so the main thread stays responsive.\n- **`cluster`** starts several copies of your server (one per core) that share a port. It uses all the cores for **handling more requests**. In practice, containers or PM2 do this for you.\n\nRule of thumb: I/O waiting → async is enough. CPU crunching → worker threads. More request capacity → more processes.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Core modules",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T02:35:06.005Z",
+          "tags": [
+            "Core modules",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "node-js/interview-questions/cluster-vs-worker-threads"
+          ]
+        },
+        {
+          "slug": "http-basics-for-servers",
+          "kind": "CONCEPT",
+          "title": "HTTP in 5 minutes",
+          "summary": "Methods, status codes, headers and bodies: what a server must know.",
+          "body": "A **request** has a **method**, a **path**, **headers** and sometimes a **body**; a **response** has a **status code**, **headers** and a body.\n\n- **Methods**: GET (read), POST (create), PUT/PATCH (change), DELETE (remove).\n- **Status codes**: 2xx success (200 OK, 201 Created, 204 No Content), 3xx redirect, 4xx the client's mistake (400, 401 not signed in, 403 not allowed, 404, 422 invalid data), 5xx the server's fault.\n- **Headers** carry metadata: `Content-Type` (what the body is), `Authorization`, `Cache-Control`, `Set-Cookie`.\n- Bodies are usually **JSON**.\n\nHTTP is **stateless**: each request stands alone, which is why cookies and tokens exist to remember who you are.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T02:35:06.011Z",
+          "tags": [
+            "HTTP",
+            "Node.js",
+            "REST"
+          ],
+          "related": [
+            "rest-apis/interview-questions/http-status-codes",
+            "rest-apis/interview-questions/put-vs-patch"
+          ]
+        },
+        {
+          "slug": "http-module-server",
+          "kind": "CONCEPT",
+          "title": "Your first server with the http module",
+          "summary": "A web server in ten lines, with no framework.",
+          "body": "`node:http` is all you need to answer requests.\n\n```js\nimport { createServer } from \"node:http\";\n\nconst server = createServer((req, res) => {\n  if (req.method === \"GET\" && req.url === \"/health\") {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    return res.end(JSON.stringify({ status: \"ok\" }));\n  }\n  res.writeHead(404, { \"Content-Type\": \"application/json\" });\n  res.end(JSON.stringify({ error: \"Not found\" }));\n});\n\nserver.listen(5001, () => console.log(\"Listening on http://localhost:5001\"));\n```\n\nRun it and open the URL. This works, but you must parse URLs, read request bodies, route by hand and handle errors yourself, which is why most people add a framework such as **Express**.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T02:35:06.016Z",
+          "tags": [
+            "Basics",
+            "HTTP",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "express-getting-started",
+          "kind": "CONCEPT",
+          "title": "Getting started with Express",
+          "summary": "The most common Node web framework.",
+          "body": "**Express** is a small framework on top of `http` that gives you routing and middleware.\n\n```bash\nnpm install express\n```\n\n```js\nimport express from \"express\";\n\nconst app = express();\napp.use(express.json());                       // parse JSON request bodies into req.body\n\napp.get(\"/api/hello\", (req, res) => {\n  res.json({ message: \"Hello\" });\n});\n\napp.listen(5001, () => console.log(\"Server running\"));\n```\n\nAn Express app is a pile of **routes** (what to do for a method and path) and **middleware** (steps every request passes through). Install the types for TypeScript (`@types/express`). Avoid port 5000 on macOS (AirPlay uses it).",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T02:35:06.022Z",
+          "tags": [
+            "Express",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "express-routing",
+          "kind": "CONCEPT",
+          "title": "Routing, parameters and the response",
+          "summary": "Paths, route parameters, query strings and sending responses.",
+          "body": "```js\nconst router = express.Router();\n\nrouter.get(\"/users\", listUsers);                // GET /users?limit=10   -> req.query.limit\nrouter.get(\"/users/:id\", getUser);              // GET /users/42         -> req.params.id\nrouter.post(\"/users\", createUser);              // POST /users           -> req.body\n\napp.use(\"/api/v1\", router);                     // everything above is under /api/v1\n```\n\nWhat you read from the request: `req.params` (path), `req.query` (after the ?), `req.body` (needs the JSON middleware), `req.headers`, `req.cookies` (with cookie-parser).\n\nWhat you send back: `res.status(201).json({...})`, `res.sendStatus(204)`, `res.redirect(...)`, `res.set(\"Header\", \"value\")`. **Send exactly one response** per request.\n\nGroup routes in files by topic, and keep route files thin: they only connect a URL to a controller.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T02:35:06.027Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "REST"
+          ],
+          "related": []
+        },
+        {
+          "slug": "json-and-data-formats",
+          "kind": "CONCEPT",
+          "title": "JSON, parsing and validating data",
+          "summary": "Convert between text and objects, and never trust either.",
+          "body": "**JSON** is the text format APIs speak. `JSON.stringify(obj)` turns an object into text; `JSON.parse(text)` turns text into an object (and **throws** on invalid JSON, so wrap it in `try/catch`).\n\nWhat does **not** survive JSON: `undefined`, functions, `Date` objects (they become strings), `NaN`, and circular references.\n\nData from outside (a request, a file, an API) is **untrusted**. Parsing only proves it is valid JSON, not that it has the fields and types you expect. Check the shape with a schema validator such as **Zod** before using it.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T02:35:06.033Z",
+          "tags": [
+            "Data",
+            "Node.js",
+            "Validation"
+          ],
+          "related": [
+            "node-js/concepts/validation-with-zod"
+          ]
+        },
+        {
+          "slug": "databases-from-node",
+          "kind": "CONCEPT",
+          "title": "Databases from Node: SQL vs NoSQL",
+          "summary": "Choosing a database and talking to it safely.",
+          "body": "**SQL** databases (PostgreSQL, MySQL) store data in tables with a fixed schema and relations; they are strong at consistency, joins and transactions. **NoSQL** databases (MongoDB, Redis, DynamoDB) trade some of that for flexibility or speed. For most business apps, **PostgreSQL** is the safe default.\n\nFrom Node you connect through a **driver** (`pg`) or an **ORM/query builder** (Prisma, Drizzle, Knex) that gives you types and migrations.\n\nAlways:\n- use a **connection pool** (reuse connections),\n- pass values as **parameters**, never by string concatenation (that is how **SQL injection** happens),\n- keep credentials in environment variables,\n- **close** connections on shutdown.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:35:06.039Z",
+          "tags": [
+            "Database",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/prisma-and-migrations"
+          ]
+        },
+        {
+          "slug": "testing-node-apps",
+          "kind": "CONCEPT",
+          "title": "Testing Node applications",
+          "summary": "Unit tests, API tests and what to mock.",
+          "body": "Node has a built-in runner (**`node --test`**, with `node:test` and `node:assert`). **Vitest** and **Jest** are popular alternatives.\n\n```js\nimport test from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { add } from \"./math.js\";\n\ntest(\"adds numbers\", () => {\n  assert.equal(add(2, 3), 5);\n});\n```\n\nA healthy mix: many fast **unit tests** for logic (services, utilities), some **integration tests** that call the real API with a test database (**supertest** drives an Express app without opening a port), and a few end-to-end checks.\n\nMock **external things** (email, payment APIs, the clock), not your own logic. Each test should set up and clean its own data so tests can run in any order.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:35:06.044Z",
+          "tags": [
+            "Node.js",
+            "Testing"
+          ],
+          "related": []
+        },
+        {
+          "slug": "debugging-and-profiling",
+          "kind": "CONCEPT",
+          "title": "Debugging and profiling",
+          "summary": "Find the bug or the slow part with real tools.",
+          "body": "**Debugging**: run `node --inspect app.js` and attach Chrome DevTools or VS Code to set breakpoints and inspect variables. It beats scattering `console.log` calls.\n\n**Profiling** answers \"why is it slow or using memory?\":\n- `node --cpu-prof` and DevTools show a **flame graph** of where time goes.\n- **Heap snapshots** show what is holding memory (leaks).\n- `perf_hooks.monitorEventLoopDelay()` measures **event-loop lag**.\n\nMeasure first, change one thing, measure again. Typical culprits: a slow database query, a blocking loop, a huge JSON, or listeners and caches that grow forever.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:35:06.050Z",
+          "tags": [
+            "Debugging",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "node-js/interview-questions/starving-the-event-loop"
+          ]
+        },
+        {
+          "slug": "graceful-shutdown-and-signals",
+          "kind": "CONCEPT",
+          "title": "Graceful shutdown and process signals",
+          "summary": "Stop without dropping requests.",
+          "body": "Servers are stopped all the time (deploys, scaling). The platform sends **SIGTERM**, waits a few seconds, then kills the process. A graceful shutdown uses that window:\n\n1. Stop accepting new connections (`server.close()`).\n2. Let in-flight requests finish.\n3. Close database connections and flush logs and queues.\n4. Exit with code 0, with a **timeout** that forces exit if something hangs.\n\n```js\nprocess.on(\"SIGTERM\", () => {\n  server.close(async () => { await db.$disconnect(); process.exit(0); });\n  setTimeout(() => process.exit(1), 10_000).unref();\n});\n```\n\nAlso handle `SIGINT` (Ctrl+C), and treat `unhandledRejection` / `uncaughtException` as \"log and exit\" so a supervisor can restart the process.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:35:06.056Z",
+          "tags": [
+            "Node.js",
+            "Operations",
+            "Production"
+          ],
+          "related": []
+        },
+        {
+          "slug": "deploying-node",
+          "kind": "CONCEPT",
+          "title": "Running Node in production",
+          "summary": "Process managers, containers and the checklist.",
+          "body": "Do not run `node app.js` in a terminal and hope. In production:\n\n- Set **`NODE_ENV=production`** and read configuration from the **environment**.\n- Use a **supervisor** that restarts crashes: **PM2**, systemd, or (most commonly now) **containers** (Docker) on ECS or Kubernetes.\n- Put a **reverse proxy / load balancer** (nginx, ALB) in front for TLS, compression and several instances.\n- Expose **health endpoints** (`/health`, `/health/ready`) so the platform knows when to send traffic.\n- Send **structured logs** to stdout and collect them centrally.\n- Keep **secrets** in a secrets manager, run as a **non-root** user, and pin dependency versions.\n- Handle **SIGTERM** gracefully.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T02:35:06.062Z",
+          "tags": [
+            "Docker",
+            "Node.js",
+            "Production"
+          ],
+          "related": [
+            "docker-configs/interview-questions/dockerfile-best-practices",
+            "docker-configs/interview-questions/twelve-factor-config"
+          ]
+        },
+        {
+          "slug": "es-modules-and-typescript",
+          "kind": "CONCEPT",
+          "title": "ES modules and strict TypeScript",
+          "summary": "import/export, the .js extension in imports, and why strict mode matters.",
+          "body": "Modern Node uses **ES modules**: `import` / `export` instead of `require`. With TypeScript's `NodeNext` module setting, relative imports must name the **compiled** file, so you write `import { x } from \"./util.js\"` even though the source is `util.ts`. The compiler does not rewrite paths; Node resolves them at run time.\n\n**Strict mode** (`\"strict\": true`) turns on the checks that catch real bugs: no implicit `any`, null and undefined must be handled, and function parameters are checked.\n\nPin the exact versions of `typescript` and `@types/node`: minor upgrades have broken builds before.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Modules and packages",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T02:21:36.691Z",
+          "tags": [
+            "Modules",
+            "Node.js",
+            "TypeScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "layered-architecture",
+          "kind": "CONCEPT",
+          "title": "Layered architecture: route, controller, service, repo",
+          "summary": "Each layer has one job, so code stays testable and easy to find.",
+          "body": "A request travels through layers, each with one responsibility:\n\n- **Route**: maps a URL and method to a controller, and lists the middleware to run (validation, auth).\n- **Controller**: reads the validated request, calls a service, shapes the HTTP response. No business rules.\n- **Service**: the business rules (who may do what, what must be true). Knows nothing about HTTP.\n- **Repo**: the only place that talks to the database.\n- **DTO** and **mapper**: the request/response shapes, and the conversion from database rows to those shapes, so a database entity is never returned directly.\n\nFile names carry the layer (`route.tag.ts`, `service.tag.ts`), so a search finds the right file at once.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Structuring a real API",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T02:21:36.700Z",
+          "tags": [
+            "Architecture",
+            "Express",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/express-middleware-chain"
+          ]
+        },
+        {
+          "slug": "express-middleware-chain",
+          "kind": "CONCEPT",
+          "title": "The Express middleware chain",
+          "summary": "A request passes through functions in order; each calls next() or ends it.",
+          "body": "Express handles a request by running **middleware** in the order they are registered. Each function receives `(req, res, next)` and either **ends the response** or calls `next()` to pass control on. This is the *Chain of Responsibility* pattern.\n\nA typical order: request id → security headers → CORS → body parsing → logging → routes (each with validation and auth) → **404 handler** → **error handler**.\n\nOrder matters: body parsing must come before code that reads `req.body`, and the error handler must be **last**. A function with **four** parameters (`err, req, res, next`) is recognised as an error handler.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T02:21:36.706Z",
+          "tags": [
+            "Express",
+            "Middleware",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/express-error-middleware"
+          ]
+        },
+        {
+          "slug": "validation-with-zod",
+          "kind": "CONCEPT",
+          "title": "Validating input with Zod",
+          "summary": "One schema gives you run-time checks, TypeScript types and API docs.",
+          "body": "Never trust what a client sends. A **Zod schema** describes the allowed shape; a `validate` middleware parses `body`, `params` and `query` against it and rejects bad input with a **422** and per-field messages.\n\n```ts\nexport const CreateTagSchema = z.object({ name: z.string().trim().min(1).max(40) }).strict();\nexport type CreateTag = z.infer<typeof CreateTagSchema>; // the type comes for free\n```\n\n`.strict()` rejects unknown fields (no mass-assignment surprises). Because the type is **inferred** from the schema, the validator and the type can never drift apart, and the same schema generates the Swagger docs.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T02:21:36.713Z",
+          "tags": [
+            "Node.js",
+            "Security",
+            "Validation",
+            "Zod"
+          ],
+          "related": [
+            "node-js/concepts/openapi-from-zod"
+          ]
+        },
+        {
+          "slug": "error-handling-strategy",
+          "kind": "CONCEPT",
+          "title": "An error-handling strategy",
+          "summary": "Custom error classes, one global handler, and a request id on every failure.",
+          "body": "Throw errors that say what went wrong, and translate them in one place:\n\n- **AppError** subclasses (`NotFoundError`, `ConflictError`, `ValidationError`) carry a status code and a stable error code.\n- An **asyncHandler** wrapper passes rejected promises to `next(err)` (Express 4 does not do this itself).\n- The **global error handler** maps known errors to JSON like `{ success: false, error: { code, message, requestId } }`, and turns anything unexpected into a generic 500 while logging the real cause.\n\nA **request id** on each request and response lets you match a user's report to the exact log lines. Clients always get the same envelope, success or failure.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 38,
+          "publishedAt": "2026-10-05T02:21:36.719Z",
+          "tags": [
+            "Errors",
+            "Express",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/express-error-middleware",
+            "node-js/interview-questions/operational-vs-programmer-errors"
+          ]
+        },
+        {
+          "slug": "structured-logging-pino",
+          "kind": "CONCEPT",
+          "title": "Structured logging with pino",
+          "summary": "JSON log lines with a request id, and secrets removed.",
+          "body": "**pino** writes one JSON object per line: fast, and easy for tools to search. Each request gets a child logger carrying its **request id**, so every line from that request can be found together.\n\nConfigure **redaction** so secrets never reach the logs (`authorization` headers, cookies, passwords, tokens). Use levels properly: `error` for failures you must act on, `warn` for odd but handled cases, `info` for key events, `debug` off in production.\n\nIn development a pretty-printer makes it readable; in production keep raw JSON.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 39,
+          "publishedAt": "2026-10-05T02:21:36.725Z",
+          "tags": [
+            "Logging",
+            "Node.js",
+            "Observability"
+          ],
+          "related": []
+        },
+        {
+          "slug": "security-hardening-basics",
+          "kind": "CONCEPT",
+          "title": "Security basics: helmet, CORS, body limits",
+          "summary": "Small defaults that close common holes.",
+          "body": "- **helmet** sets protective response headers (no MIME sniffing, frame protection, a strict referrer policy and more).\n- **CORS** with an **allowlist** of origins: browsers can call the API only from sites you named, never `*` when cookies are involved.\n- A **body size limit** stops someone posting a huge payload to exhaust memory.\n- **Validation** on every input and **parameterised queries** (Prisma) against injection.\n- Never reveal internals: generic 500 messages, no stack traces to clients.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 40,
+          "publishedAt": "2026-10-05T02:21:36.732Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "environment-configuration",
+          "kind": "CONCEPT",
+          "title": "Environment configuration",
+          "summary": "Read process.env once, validate it, fail fast.",
+          "body": "Configuration differs per machine, so it lives in **environment variables**, not in code. A single `env` module parses `process.env` with a Zod schema at start-up: required values, numbers and URLs converted, sensible defaults. A missing or wrong value stops the server **at boot** with a clear message, instead of failing in the middle of a request.\n\nCommit a `.env.example` with placeholders, never the real `.env`. Locally, note that port 5000 is taken by macOS AirPlay, so the API uses 5001.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 41,
+          "publishedAt": "2026-10-05T02:21:36.738Z",
+          "tags": [
+            "Config",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "docker-configs/interview-questions/twelve-factor-config"
+          ]
+        },
+        {
+          "slug": "prisma-and-migrations",
+          "kind": "CONCEPT",
+          "title": "Prisma, schema and migrations",
+          "summary": "The schema is the source of truth; migrations record every change.",
+          "body": "**Prisma** reads `schema.prisma` (models, relations, indexes) and generates a type-safe client. A **migration** is a SQL file recording one schema change, kept in the repo so every environment reaches the same database.\n\n- `prisma migrate dev` creates and applies a migration while developing.\n- `prisma migrate deploy` only applies existing ones: used in CI and production.\n\nPrefer a **repo layer** that returns plain data over scattering Prisma calls through services, and never return a Prisma entity from a controller: map it to a DTO so internal fields cannot leak.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 42,
+          "publishedAt": "2026-10-05T02:21:36.743Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Prisma"
+          ],
+          "related": []
+        },
+        {
+          "slug": "transactions-and-locks",
+          "kind": "CONCEPT",
+          "title": "Transactions, race conditions and advisory locks",
+          "summary": "Make multi-step changes atomic, and serialise the dangerous ones.",
+          "body": "A **transaction** makes several writes succeed or fail together (merging two tags moves entries *and* deletes a tag: never half done).\n\nTransactions alone do not stop **race conditions**: two admins demoting each other at the same moment could both pass a \"is there another manager?\" check and leave none. The fix used here is a Postgres **advisory lock** (`pg_advisory_xact_lock`) taken inside the transaction, so those operations run one after another and the check is true when it matters.\n\nRule of thumb: check and write in the same transaction, and lock when the check depends on rows other requests may change.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 43,
+          "publishedAt": "2026-10-05T02:21:36.750Z",
+          "tags": [
+            "Concurrency",
+            "Database",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "jwt-cookie-authentication",
+          "kind": "CONCEPT",
+          "title": "Authentication with JWT cookies",
+          "summary": "A short-lived access token, a revocable refresh token, both in httpOnly cookies.",
+          "body": "On login the API sets two **httpOnly** cookies, so scripts in the page can never read them:\n\n- an **access token**: a JWT valid about 15 minutes, sent on every call,\n- a **refresh token**: an opaque random value, stored **hashed** in the database, sent only to the auth endpoints.\n\nWhen the access token expires, the browser calls `/auth/refresh`: the server issues a **new** pair and retires the old refresh token (**rotation**). If an old one is ever presented again, the whole session is revoked (**reuse detection**). A session row is checked on each request, which makes logging someone out immediate.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication and security",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 44,
+          "publishedAt": "2026-10-05T02:21:36.755Z",
+          "tags": [
+            "Authentication",
+            "JWT",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/refresh-token-rotation",
+            "node-js/interview-questions/access-and-refresh-tokens"
+          ]
+        },
+        {
+          "slug": "password-security",
+          "kind": "CONCEPT",
+          "title": "Password and reset-token security",
+          "summary": "Slow hashes, lockout, and tokens that are useless if the database leaks.",
+          "body": "- Passwords are stored as **bcrypt** hashes: slow on purpose and salted.\n- Repeated failed logins **lock** the account for a while, and every attempt is audited.\n- The login error never says whether the email exists (no **user enumeration**), and forgot-password always answers the same way.\n- Reset and invite links carry a random token; only its **hash** is stored, it expires, and it works once.\n- A staff member's password is chosen by them through the emailed link, never set by an admin.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication and security",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 45,
+          "publishedAt": "2026-10-05T02:21:36.762Z",
+          "tags": [
+            "Authentication",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/password-hashing"
+          ]
+        },
+        {
+          "slug": "rbac-permissions",
+          "kind": "CONCEPT",
+          "title": "Role-based access control by permissions",
+          "summary": "Code checks permissions; the database decides which role has which.",
+          "body": "Permissions such as `entry.publish` are defined **in code**; **roles** and the role-to-permission mapping live in the **database**, so admins can create roles without a deploy.\n\nRoutes guard themselves with `authorize(\"entry.publish\")`: the code never asks \"is this an admin?\", so roles can change freely. Safety rules protect against escalation: you cannot grant permissions you do not hold, act on someone with more permissions than you, or disable yourself.\n\nThe browser also hides what you cannot use, but that is only convenience: the API checks every call.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication and security",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 46,
+          "publishedAt": "2026-10-05T02:21:36.769Z",
+          "tags": [
+            "Authentication",
+            "Node.js",
+            "RBAC",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/authn-vs-authz"
+          ]
+        },
+        {
+          "slug": "audit-log",
+          "kind": "CONCEPT",
+          "title": "An append-only audit log",
+          "summary": "Who did what, when: written in the background and impossible to edit.",
+          "body": "Every important action (login, publish, role change) writes an **audit row**: actor, action, target, before/after values, IP and request id. A **database trigger** rejects any update or delete on that table, so history cannot be rewritten, even by buggy code.\n\nWriting audit rows should not slow requests down, so they go through a **queue** and are written asynchronously. The admin console reads them with cursor pagination, because the log grows forever.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication and security",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 47,
+          "publishedAt": "2026-10-05T02:21:36.776Z",
+          "tags": [
+            "Auditing",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "node-js/concepts/background-jobs-and-queues"
+          ]
+        },
+        {
+          "slug": "background-jobs-and-queues",
+          "kind": "CONCEPT",
+          "title": "Background jobs and queues",
+          "summary": "Move slow work out of the request, with retries and a dead-letter list.",
+          "body": "Sending an email or writing an audit row should not make a user wait. The API **enqueues** a job and returns; a worker runs it later. The queue sits behind an **adapter** interface (the *Strategy/Adapter* patterns), so the in-process version used now can be swapped for BullMQ or **SQS** without touching the code that enqueues.\n\nA job that fails is **retried with a growing delay** (backoff). After the last attempt it moves to a **dead-letter** list that admins can inspect (without personal data in it). The in-process queue loses jobs if the process dies, which is the reason a durable queue comes later.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Production readiness",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 48,
+          "publishedAt": "2026-10-05T02:21:36.782Z",
+          "tags": [
+            "Async",
+            "Node.js",
+            "Queues"
+          ],
+          "related": [
+            "aws-queues-cron/interview-questions/why-use-a-queue"
+          ]
+        },
+        {
+          "slug": "pagination-offset-and-cursor",
+          "kind": "CONCEPT",
+          "title": "Pagination: offset and cursor",
+          "summary": "Simple pages for small tables, keyset cursors for growing logs.",
+          "body": "**Offset** pagination (`page` and `limit`) is easy and lets users jump around; the admin tables use it. It slows down deep into big tables and can skip rows when data changes.\n\n**Cursor (keyset)** pagination asks for \"the next 20 after this row\" using an indexed sort key, so it stays fast and stable. The audit log uses it, with a \"load more\" button. Always **cap the page size** on the server.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 49,
+          "publishedAt": "2026-10-05T02:21:36.787Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Performance",
+            "REST"
+          ],
+          "related": [
+            "rest-apis/interview-questions/pagination-offset-vs-cursor"
+          ]
+        },
+        {
+          "slug": "postgres-full-text-search",
+          "kind": "CONCEPT",
+          "title": "Full-text search in PostgreSQL",
+          "summary": "A generated tsvector column, a GIN index, ranking and snippets.",
+          "body": "Searching with `LIKE '%word%'` scans every row. Postgres can do better: a **generated** `tsvector` column holds the searchable words of title, summary and body (weighted), a **GIN index** makes lookups fast, `ts_rank` orders by relevance and `ts_headline` builds the highlighted snippet.\n\nSnippets are cleaned of Markdown symbols and HTML-escaped before the `<mark>` tags are added, so highlighting can never inject markup.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Working with data",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 50,
+          "publishedAt": "2026-10-05T02:21:36.794Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Performance",
+            "Search"
+          ],
+          "related": []
+        },
+        {
+          "slug": "openapi-from-zod",
+          "kind": "CONCEPT",
+          "title": "API documentation generated from the schemas",
+          "summary": "Swagger that cannot drift, because it is built from the Zod DTOs.",
+          "body": "Writing docs by hand means they go out of date. Here the same **Zod schemas** that validate requests also generate the **OpenAPI** document (with `zod-to-openapi`), shown by Swagger UI at `/api-docs`. Add a field to a DTO and the docs and the validation both change.\n\nEndpoints are grouped (Public, Auth, Admin) and describe the cookie authentication and the error envelope.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 51,
+          "publishedAt": "2026-10-05T02:21:36.800Z",
+          "tags": [
+            "Node.js",
+            "REST",
+            "Swagger",
+            "Zod"
+          ],
+          "related": [
+            "node-js/concepts/validation-with-zod"
+          ]
+        },
+        {
+          "slug": "http-caching-headers",
+          "kind": "CONCEPT",
+          "title": "HTTP caching headers on the public API",
+          "summary": "Cache-Control and ETag let browsers and CDNs avoid repeat work.",
+          "body": "The public (delivery) API sends `Cache-Control` so shared caches may reuse responses for a short time, plus an **ETag**: a fingerprint of the response. A client that sends it back in `If-None-Match` gets **304 Not Modified** with no body. Responses that depend on the visitor carry `Vary` so they are never served to the wrong person, and anything private is `no-store`.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Building web servers",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 52,
+          "publishedAt": "2026-10-05T02:21:36.807Z",
+          "tags": [
+            "Caching",
+            "HTTP",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "caching-redis/interview-questions/http-caching"
+          ]
+        },
+        {
+          "slug": "markdown-and-xss",
+          "kind": "CONCEPT",
+          "title": "Rendering Markdown safely",
+          "summary": "Convert on the server, then sanitize with an allowlist.",
+          "body": "Content is written in **Markdown**, but browsers render HTML, and raw HTML from users is how **XSS** happens. The API converts Markdown and then **sanitizes** the result with an allowlist of tags and attributes (no scripts, no event handlers, no `javascript:` links). Readers receive only the safe HTML, so the website can inject it with confidence.\n\nSanitize on the server, in one place, every time.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication and security",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 53,
+          "publishedAt": "2026-10-05T02:21:36.814Z",
+          "tags": [
+            "Node.js",
+            "Security",
+            "XSS"
+          ],
+          "related": []
+        },
+        {
+          "slug": "design-patterns-in-the-api",
+          "kind": "CONCEPT",
+          "title": "Design patterns used in the API",
+          "summary": "Each one is there because it solved a real problem.",
+          "body": "- **Repository**: the repo layer hides the database behind functions.\n- **Chain of Responsibility**: the Express middleware pipeline.\n- **Strategy / Adapter**: the queue and the email provider can be swapped (in-memory, log, real).\n- **Factory-style wiring**: small functions that build configured objects (loggers, routers).\n- **DTO and Mapper**: separate what is stored from what is exposed.\n\nName a pattern only when it really fits; plain functions are often enough.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Structuring a real API",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 54,
+          "publishedAt": "2026-10-05T02:21:36.820Z",
+          "tags": [
+            "Architecture",
+            "Design Patterns",
+            "Node.js"
+          ],
+          "related": []
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Node.js interview questions from the basics to scenarios, with answers you can say out loud.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "node-what-is-nodejs-interview",
+          "kind": "QUESTION",
+          "title": "What is Node.js, and when would you use it?",
+          "summary": "A JavaScript runtime built on V8 and libuv, strong at I/O.",
+          "body": "**Node.js** is a **runtime** that runs JavaScript outside the browser. It is built on **V8** (Chrome's engine) and **libuv** (a C library providing the event loop, networking, file system and a thread pool).\n\nGood fits: **I/O-heavy** work: REST/GraphQL APIs, real-time apps (WebSockets), streaming, proxies and gateways, command-line tools, build tools, microservices. One language for front end and back end, and the **npm** ecosystem.\n\nPoor fits: **CPU-heavy** work on the main thread (video encoding, big number crunching, ML training) because a single thread running JavaScript would block everything; use **worker threads**, a separate service, or another language for that part.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Fundamentals",
+            "followUps": [
+              "Is Node a language or a framework?",
+              "What is libuv?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T03:23:01.875Z",
+          "tags": [
+            "Basics",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "is-node-single-threaded",
+          "kind": "QUESTION",
+          "title": "Is Node.js single-threaded?",
+          "summary": "Your JavaScript is; the runtime is not.",
+          "body": "Your JavaScript runs on **one main thread** (one call stack), but Node as a whole is not single-threaded:\n- **libuv's thread pool** (default 4 threads, size set by `UV_THREADPOOL_SIZE`) handles **file system, DNS lookup, crypto (pbkdf2, scrypt) and zlib**.\n- The **operating system** handles network I/O asynchronously (epoll/kqueue/IOCP) without a thread per connection.\n- V8 uses extra threads for **garbage collection and compilation**.\n\nFor CPU-bound JavaScript use **worker threads**; to use all cores for request handling use the **cluster** module, PM2 or several containers behind a load balancer.\n\nThat is why Node handles thousands of idle connections well but a **long synchronous loop** freezes every request.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Fundamentals",
+            "followUps": [
+              "What runs in the thread pool?",
+              "How do you use multiple cores?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:13:26.767Z",
+          "tags": [
+            "Event Loop",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-vs-browser-javascript",
+          "kind": "QUESTION",
+          "title": "How does Node.js differ from JavaScript in the browser?",
+          "summary": "Same language, different environment and APIs.",
+          "body": "The **language** is the same; the **environment** differs.\n\n- **Browser**: has `window`, `document` (DOM), `localStorage`, `fetch`, UI events; sandboxed; runs ES modules via script tags.\n- **Node**: has `process`, `Buffer`, `fs`, `http`, `path`, `os`, `child_process`, native modules; **no DOM**; full access to the machine (so security matters); supports **CommonJS and ES modules**; global object is `globalThis` (not `window`).\n\nShared now: `fetch`, `URL`, `AbortController`, `structuredClone`, Web Streams, `TextEncoder`. Code that touches the DOM does not run in Node, and code using `fs` does not run in the browser (isomorphic code must avoid both).",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Fundamentals"
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T03:23:01.888Z",
+          "tags": [
+            "Basics",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-commonjs-vs-esm",
+          "kind": "QUESTION",
+          "title": "CommonJS vs ES modules in Node.js",
+          "summary": "require/module.exports versus import/export.",
+          "body": "**CommonJS** (the original): `const x = require(\"./x\")`, `module.exports = …`. **Synchronous**, dynamic (you can require conditionally), has `__dirname`/`__filename`, cached after first load.\n\n**ES modules**: `import x from \"./x.js\"`, `export …`. **Static** (analysable, tree-shakable), **asynchronous** loading, **live bindings**, **top-level await**, **file extensions required** in relative imports, no `__dirname` (use `import.meta.url` / `import.meta.dirname`). Enabled by `.mjs` or `\"type\": \"module\"` in `package.json`.\n\nInterop: ESM can import CJS (default export = `module.exports`); CJS cannot `require()` ESM synchronously (use dynamic `import()`; newer Node versions add limited support). New projects should use **ESM**. With TypeScript `NodeNext`, import paths still end in **`.js`** because the compiler does not rewrite them.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Fundamentals",
+            "followUps": [
+              "Why are file extensions required in ESM?",
+              "How do you get __dirname in ESM?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T03:23:01.894Z",
+          "tags": [
+            "Modules",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/es-modules-and-typescript"
+          ]
+        },
+        {
+          "slug": "node-npm-package-json-semver",
+          "kind": "QUESTION",
+          "title": "package.json, npm and semantic versioning",
+          "summary": "Dependencies, lockfiles, scripts and version ranges.",
+          "body": "`package.json` describes the project: **dependencies** (needed at run time), **devDependencies** (build/test only), **scripts**, `\"type\"`, `\"engines\"`, `\"main\"`/`\"exports\"`.\n\nThe **lockfile** (`package-lock.json` / `yarn.lock`) pins the **exact** version of every package in the tree, so installs are reproducible: **commit it**, and use `npm ci` (or `yarn --frozen-lockfile`) in CI.\n\n**Semver** MAJOR.MINOR.PATCH: patch = bug fix, minor = backwards-compatible feature, major = breaking change. `^1.2.3` allows 1.x.y ≥ 1.2.3; `~1.2.3` allows 1.2.x; a bare `1.2.3` pins. Teams that want strict control **pin exact versions** and upgrade deliberately. Run `npm audit` for vulnerabilities, and avoid mixing package managers in one project.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Fundamentals"
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T03:23:01.899Z",
+          "tags": [
+            "Node.js",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-process-object-globals",
+          "kind": "QUESTION",
+          "title": "What is the process object, and what are other Node globals?",
+          "summary": "Information and control of the running program.",
+          "body": "`process` represents the running Node process:\n- `process.argv` (command-line arguments), `process.env` (environment variables, always strings), `process.cwd()`, `process.pid`, `process.platform`.\n- `process.exit(code)` (end now), `process.exitCode` (set the code but let work finish).\n- **Events**: `process.on(\"SIGTERM\")`, `\"SIGINT\"`, `\"uncaughtException\"`, `\"unhandledRejection\"`, `\"exit\"`.\n- `process.memoryUsage()`, `process.hrtime.bigint()` (precise timing), `process.nextTick`, `process.stdout/stderr`.\n\nOther globals: `console`, timers, `Buffer`, `URL`, `fetch`, `globalThis`, `queueMicrotask`, `structuredClone`. In CommonJS also `require`, `module`, `exports`, `__dirname`, `__filename`.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Fundamentals"
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T03:23:01.904Z",
+          "tags": [
+            "Basics",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-explain-event-loop",
+          "kind": "QUESTION",
+          "title": "Explain the Node.js event loop",
+          "summary": "How one thread handles many tasks.",
+          "body": "Your code runs on one thread. The **event loop** is the mechanism that lets that thread stay busy while waiting is done elsewhere:\n1. Run the current script (call stack) until empty.\n2. When something async finishes (a timer, a file read, a network response), its **callback is queued**.\n3. The loop picks queued callbacks **one at a time**, in **phases**, and runs each to completion. Between callbacks, **microtasks** (nextTick queue, then promise callbacks) are drained.\n\nBecause a callback runs to completion, a **long synchronous task blocks everything**: no timers, no I/O, no other requests. Rules: keep callbacks short, use async APIs, move CPU work to **workers** or other processes, and **monitor event-loop lag**.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Async and the event loop",
+            "followUps": [
+              "What are the phases?",
+              "What blocks the loop?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T03:23:01.910Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/event-loop-phases",
+            "node-js/interview-questions/microtasks-vs-macrotasks"
+          ]
+        },
+        {
+          "slug": "event-loop-phases",
+          "kind": "QUESTION",
+          "title": "What are the phases of the Node event loop?",
+          "summary": "Timers, pending callbacks, poll, check, close.",
+          "body": "Each loop iteration visits phases in order:\n1. **Timers**: callbacks of expired `setTimeout`/`setInterval`.\n2. **Pending callbacks**: some deferred system callbacks (e.g. certain TCP errors).\n3. **Idle/prepare**: internal.\n4. **Poll**: retrieve and run **I/O callbacks**; if nothing is queued it may **wait** for I/O (unless timers or `setImmediate` are due).\n5. **Check**: **`setImmediate`** callbacks.\n6. **Close callbacks**: e.g. socket `close` events.\n\nBetween **every callback**, Node drains the **`process.nextTick` queue first, then promise microtasks**. That is why `Promise.resolve().then()` runs before `setTimeout(0)`.\n\nFun fact: from the **main module**, the order of `setTimeout(0)` vs `setImmediate` is **not guaranteed**; inside an **I/O callback**, `setImmediate` always runs first.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Async and the event loop",
+            "followUps": [
+              "Why can setTimeout(0) and setImmediate vary?",
+              "Where does nextTick run?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:13:26.754Z",
+          "tags": [
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop",
+            "node-js/interview-questions/nexttick-vs-setimmediate"
+          ]
+        },
+        {
+          "slug": "nexttick-vs-setimmediate",
+          "kind": "QUESTION",
+          "title": "process.nextTick vs setImmediate",
+          "summary": "Two ways to run something soon, at different moments.",
+          "body": "- **`process.nextTick(fn)`** runs **right after the current operation completes**, before the event loop continues and **before promise callbacks**.\n- **`setImmediate(fn)`** runs in the **check phase** of the **current/next loop iteration**, after I/O callbacks.\n- **`queueMicrotask`** / promise callbacks: microtasks, run after nextTick.\n\nOrder from a script: **sync code → nextTick → promises → timers/immediates**.\n\nOverusing `nextTick` (especially recursively) **starves I/O**, because the loop never gets to continue. Prefer `setImmediate` or `queueMicrotask` unless you specifically need \"before anything else\" (for example to emit an event after the caller attached its listener).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Async and the event loop"
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-04T14:53:36.868Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/timers-and-microtasks"
+          ]
+        },
+        {
+          "slug": "microtasks-vs-macrotasks",
+          "kind": "QUESTION",
+          "title": "Microtasks vs macrotasks",
+          "summary": "Promise callbacks jump the queue ahead of timers and I/O.",
+          "body": "**Macrotasks** (tasks): timers, I/O callbacks, `setImmediate`, UI events in browsers. One runs per loop step.\n**Microtasks**: promise callbacks, `queueMicrotask`, (Node adds **nextTick**). **All** microtasks run after the current task, **before the next macrotask**.\n\n```js\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"sync\");     // sync, promise, timeout\n```\n\nDanger: a microtask that **schedules another microtask forever** starves timers, I/O and (in browsers) rendering.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Async and the event loop"
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:13:26.761Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "blocking-the-event-loop",
+          "kind": "QUESTION",
+          "title": "What does it mean to block the event loop, and how do you avoid it?",
+          "summary": "One slow synchronous task freezes every request.",
+          "body": "Node runs your JavaScript on **one thread**. If a handler does heavy **synchronous** work (a huge `JSON.parse`, a CPU loop, `readFileSync`, catastrophic regex, `bcrypt` sync variants), **no other request is served** until it finishes.\n\nAvoid it by:\n- using **async APIs** for I/O (never `…Sync` in request handling);\n- **streaming** large payloads instead of buffering;\n- moving CPU work to **worker threads**, a **job queue**, or another service;\n- **chunking** long loops (yield with `setImmediate`);\n- guarding against **ReDoS** (regexes with exponential backtracking) and large JSON bodies (size limits);\n- measuring **event-loop lag** (`perf_hooks.monitorEventLoopDelay()`) and profiling.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Async and the event loop",
+            "followUps": [
+              "How do you spot it in production?",
+              "Worker threads or a queue?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-04T14:53:36.863Z",
+          "tags": [
+            "Event Loop",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "node-js/interview-questions/starving-the-event-loop"
+          ]
+        },
+        {
+          "slug": "starving-the-event-loop",
+          "kind": "QUESTION",
+          "title": "How would you detect that the event loop is blocked?",
+          "summary": "Measure the delay between when a timer should fire and when it does.",
+          "body": "Symptoms: **every** endpoint becomes slow at once, one CPU core at 100%, timeouts, health checks failing.\n\nMeasure **event-loop lag**: `monitorEventLoopDelay()` from `perf_hooks` (percentiles), or a timer that compares expected and actual firing time; export it as a **metric** and alert on high p99.\n\nFind the cause with a **CPU profile**: `node --cpu-prof`, `--inspect` with Chrome DevTools, **clinic.js flame graphs**, or an APM. Look for long synchronous functions, large JSON handling, regex, sync crypto/fs, or many promises resolving in a tight loop.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Async and the event loop"
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:13:26.772Z",
+          "tags": [
+            "Event Loop",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "node-js/interview-questions/blocking-the-event-loop"
+          ]
+        },
+        {
+          "slug": "node-callbacks-promises-async-await",
+          "kind": "QUESTION",
+          "title": "Callbacks vs promises vs async/await",
+          "summary": "Three generations of asynchronous code.",
+          "body": "- **Callbacks** (error-first: `(err, data)`): the original; nesting becomes **callback hell**, and error handling is manual.\n- **Promises**: an object for a future value; chainable (`.then/.catch/.finally`), composable (`Promise.all/allSettled/race/any`), one place for errors.\n- **async/await**: syntax over promises that reads like synchronous code, with ordinary **try/catch**.\n\nTips: modern core modules offer promise versions (`node:fs/promises`, `timers/promises`); convert old callback APIs with **`util.promisify`**; run independent calls with **`Promise.all`** (not sequential awaits in a loop); always handle rejections; an `async` function always **returns a promise**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Async and the event loop",
+            "followUps": [
+              "How do you convert a callback API?",
+              "Why not await in a loop?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T03:23:01.947Z",
+          "tags": [
+            "Async",
+            "Node.js",
+            "Promises"
+          ],
+          "related": [
+            "javascript/interview-questions/promise-combinators"
+          ]
+        },
+        {
+          "slug": "node-eventemitter",
+          "kind": "QUESTION",
+          "title": "What is EventEmitter and how is it used?",
+          "summary": "Node's observer pattern.",
+          "body": "**`EventEmitter`** (`node:events`) lets objects **emit named events** that registered **listeners** handle. Servers, streams and processes are emitters.\n\n```js\nconst bus = new EventEmitter();\nbus.on(\"paid\", (id) => sendReceipt(id));\nbus.once(\"paid\", firstOrderBonus);\nbus.emit(\"paid\", 42);\n```\n\nKey points: emitting is **synchronous** (listeners run in order before `emit` returns); an **`\"error\"` event with no listener throws** and can crash the process; remove listeners (`off`) to avoid **leaks** (a warning appears after more than 10); `events.once()` returns a promise; use **AsyncLocalStorage** for request-scoped context rather than emitters.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Async and the event loop"
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T03:23:01.953Z",
+          "tags": [
+            "Events",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-fs-sync-vs-async",
+          "kind": "QUESTION",
+          "title": "fs: sync, callback and promise APIs",
+          "summary": "Why you avoid the Sync functions in servers.",
+          "body": "`fs` has three flavours: **`readFileSync`** (blocks the thread), **callback** (`fs.readFile(path, cb)`) and **promises** (`node:fs/promises`: `await readFile(path, \"utf8\")`).\n\nUse **promises** in application code. The **Sync** versions are acceptable only at **start-up** (reading config) or in CLI scripts, never inside request handling, because they block the event loop.\n\nFor **large files**, do not read everything into memory: use **streams** (`createReadStream`) with `pipeline`. Always handle errors (`ENOENT` missing file, `EACCES` permissions), use `path.join` for paths, and be careful with **user-supplied paths** (path traversal).",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. Core modules"
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T03:23:01.959Z",
+          "tags": [
+            "Core modules",
+            "Files",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/streams-and-backpressure"
+          ]
+        },
+        {
+          "slug": "streams-and-backpressure",
+          "kind": "QUESTION",
+          "title": "Why use streams, and what is backpressure?",
+          "summary": "Process data piece by piece without loading all of it.",
+          "body": "Reading a 2 GB file with `readFile` needs **2 GB of memory**; a **stream** handles it in **small chunks**, so memory stays flat and processing can start immediately.\n\nTypes: **Readable**, **Writable**, **Duplex**, **Transform**. **Backpressure** is the signal that the **consumer is slower than the producer**: `writable.write()` returns `false`, the producer should **pause** until `\"drain\"`. Ignoring it makes buffers grow until memory runs out.\n\nUse **`stream.pipeline()`** (or `pipeline` from `node:stream/promises`): it **handles backpressure and errors and cleans up** all streams, unlike manual `.pipe()` chains. Streams power HTTP bodies, file uploads/downloads, compression, CSV parsing; **async iterators** (`for await (const chunk of stream)`) make them easy to consume.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "3. Core modules",
+            "followUps": [
+              "What does pipe() miss compared to pipeline()?",
+              "How do you stream an HTTP response?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:13:26.826Z",
+          "tags": [
+            "Node.js",
+            "Performance",
+            "Streams"
+          ],
+          "related": [
+            "node-js/concepts/streams"
+          ]
+        },
+        {
+          "slug": "node-buffers",
+          "kind": "QUESTION",
+          "title": "What is a Buffer?",
+          "summary": "A fixed-size chunk of raw bytes.",
+          "body": "A **Buffer** is Node's fixed-length array of **bytes** (a subclass of `Uint8Array`), used for binary data: files, network packets, images, crypto.\n\n```js\nconst buf = Buffer.from(\"héllo\", \"utf8\");   // 6 bytes (é = 2)\nbuf.toString(\"hex\");  buf.toString(\"base64\");\nBuffer.concat([a, b]);  Buffer.alloc(8);        // zero-filled (safe)\n```\n\nNotes: **characters are not bytes** (length in bytes ≠ number of letters); reading a file without an encoding returns a Buffer; `Buffer.allocUnsafe` is faster but **uninitialised** (may contain old memory: never expose it); large buffers live **outside the V8 heap**, so watch **external memory**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Core modules"
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T03:23:01.972Z",
+          "tags": [
+            "Core modules",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-http-module-server",
+          "kind": "QUESTION",
+          "title": "How does a basic Node HTTP server work?",
+          "summary": "createServer with a request/response callback.",
+          "body": "```js\nimport { createServer } from \"node:http\";\nconst server = createServer((req, res) => {\n  if (req.method === \"GET\" && req.url === \"/health\") {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    return res.end(JSON.stringify({ status: \"ok\" }));\n  }\n  res.writeHead(404).end();\n});\nserver.listen(5001);\n```\n\nThe callback gets an **IncomingMessage** (a readable stream: method, url, headers, body chunks) and a **ServerResponse** (a writable stream). You parse the URL, read and parse the body, route, set headers and status, and handle errors yourself, which is why people use **Express/Fastify**. Set **timeouts** (`server.requestTimeout`, `headersTimeout`, `keepAliveTimeout`) and handle `SIGTERM` with `server.close()`.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. Core modules"
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T03:23:01.979Z",
+          "tags": [
+            "Core modules",
+            "HTTP",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cluster-vs-worker-threads",
+          "kind": "QUESTION",
+          "title": "Cluster vs worker threads vs child processes",
+          "summary": "Three ways to use more than one thread or core.",
+          "body": "- **`cluster`** forks **several Node processes** that **share a server port**, so a multi-core machine handles more requests. Each worker has its **own memory** (no shared state). PM2 and containers do this for you.\n- **`worker_threads`** run extra **JavaScript threads inside one process**, which can **share memory** (`SharedArrayBuffer`) and pass messages. Best for **CPU-heavy** tasks (hashing, image/PDF processing, parsing) without blocking the main thread.\n- **`child_process`** (`spawn`, `exec`, `fork`) starts **another program** or Node script as a separate process: run shell commands, Python, FFmpeg.\n\nRule of thumb: waiting on I/O → async is enough; CPU crunching → **worker threads**; more request capacity → **more processes/containers**; calling other programs → **child_process**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Core modules",
+            "followUps": [
+              "Do workers share memory?",
+              "When is a queue better than a worker thread?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:13:26.820Z",
+          "tags": [
+            "Core modules",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-crypto-module",
+          "kind": "QUESTION",
+          "title": "What is the crypto module used for, and what mistakes do people make?",
+          "summary": "Hashing, HMAC, randomness and encryption.",
+          "body": "`node:crypto`: **hashes** (`createHash(\"sha256\")`), **HMAC** signatures, **random** values (`randomBytes`, `randomUUID`), key derivation (**scrypt**, **pbkdf2**), symmetric encryption (AES-GCM), asymmetric keys and signatures.\n\nCommon mistakes:\n- Using **`Math.random()`** for tokens (use `randomBytes`).\n- Storing passwords with **plain SHA-256** (use **bcrypt, scrypt or argon2** with a salt).\n- Comparing secrets with `===` (use **`timingSafeEqual`** to avoid timing leaks).\n- Rolling your own encryption schemes, reusing **IVs/nonces**, or using unauthenticated modes (ECB, CBC without MAC).\n- Putting secrets in code.\n\nNote: `scrypt`/`pbkdf2` run on the **thread pool** (async versions) and can saturate it under load.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Core modules"
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T03:23:01.991Z",
+          "tags": [
+            "Core modules",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/password-hashing"
+          ]
+        },
+        {
+          "slug": "node-express-middleware",
+          "kind": "QUESTION",
+          "title": "What is middleware in Express?",
+          "summary": "Functions that process a request in order.",
+          "body": "**Middleware** are functions `(req, res, next)` that Express runs **in the order registered**. Each can **read/modify** `req` and `res`, **end the response**, or call **`next()`** to pass control on (the **Chain of Responsibility** pattern).\n\nTypical order: request id → security headers (helmet) → CORS → body parsing (`express.json()`) → logging → routes (with validation/auth) → **404 handler** → **error handler**.\n\nTypes: application-level (`app.use`), router-level, **error-handling** (four arguments `(err, req, res, next)`), built-in, third-party. Order matters (body parser before routes that read `req.body`; error handler last).",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T03:23:01.996Z",
+          "tags": [
+            "Express",
+            "Middleware",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/express-middleware-chain"
+          ]
+        },
+        {
+          "slug": "express-error-middleware",
+          "kind": "QUESTION",
+          "title": "How do you handle errors in Express?",
+          "summary": "One error-handling middleware at the end, fed by next(err).",
+          "body": "An error middleware has **four parameters** (`err, req, res, next`) and is registered **last**. Routes pass errors to it with `next(err)`; synchronous throws are caught automatically; in **Express 4**, **rejected promises in async handlers are not**, so wrap handlers (an `asyncHandler`) or use **Express 5**, which forwards them.\n\nThe handler maps **known error classes** (`NotFoundError`, `ValidationError`) to status codes and returns a **consistent JSON body** with a **request id**; **unknown errors** become a generic 500 and are logged with detail.\n\nAlso add a **404 handler** before it, never leak stack traces to clients, and ensure the handler itself cannot throw.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs",
+            "followUps": [
+              "Why do async handlers need a wrapper in Express 4?",
+              "What does a 4-argument function mean?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T02:13:26.784Z",
+          "tags": [
+            "Errors",
+            "Express",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-express-routing-structure",
+          "kind": "QUESTION",
+          "title": "How do you structure an Express application?",
+          "summary": "Routes, controllers, services and repositories.",
+          "body": "A layered structure keeps code testable:\n- **Route**: URL + method → controller; lists middleware (validation, auth).\n- **Controller**: reads the validated request, calls a service, builds the HTTP response/status.\n- **Service**: business rules; no HTTP knowledge.\n- **Repository**: all database access.\n- **DTOs/mappers**: request/response shapes; never return database entities directly.\n- **Middleware**, **config** (validated env), **errors**, **utils**.\n\nBenefits: swap the database, unit-test services without HTTP, find code by name (`route.tag.ts`, `service.tag.ts`). Avoid putting business logic in route handlers, and avoid circular imports between layers.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T03:23:02.009Z",
+          "tags": [
+            "Architecture",
+            "Express",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/layered-architecture"
+          ]
+        },
+        {
+          "slug": "node-validation-zod-express",
+          "kind": "QUESTION",
+          "title": "How do you validate request data in Node?",
+          "summary": "Schema validation at the edge.",
+          "body": "**Never trust input** (body, params, query, headers). Validate with a **schema library** (**Zod**, Joi, Yup, AJV) in a **middleware** before the controller:\n\n```ts\nconst CreateTag = z.object({ name: z.string().trim().min(1).max(40) }).strict();\nrouter.post(\"/tags\", validate({ body: CreateTag }), createTag);\n```\n\nReturn **422/400** with field-level messages; **coerce** query strings (they are all strings); use **`.strict()`** to reject unknown fields (prevents **mass assignment**); enforce **limits** (string length, array size, body size); validate **business rules** in the service (uniqueness, state transitions). A bonus of Zod: `z.infer` gives you the TypeScript type and the same schema can generate **OpenAPI** docs.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T03:23:02.015Z",
+          "tags": [
+            "Node.js",
+            "Security",
+            "Validation"
+          ],
+          "related": [
+            "node-js/concepts/validation-with-zod"
+          ]
+        },
+        {
+          "slug": "node-auth-in-express",
+          "kind": "QUESTION",
+          "title": "How do you implement authentication in an Express API?",
+          "summary": "Cookies or tokens, and middleware that checks them.",
+          "body": "Flow: **login** verifies the password (bcrypt), then issues a **session cookie** or **JWT access token (short-lived) + rotating refresh token**, in **httpOnly, Secure, SameSite** cookies.\n\nMiddleware:\n- **`protect`**: reads the cookie/header, **verifies** signature, expiry, issuer/audience and **algorithm**, loads the user/session, sets `req.user`, or throws **401**.\n- **`authorize(permission)`**: checks the permission and throws **403**.\n\nAlso: **hash passwords** with bcrypt/argon2, **rate limit and lock out** login attempts, generic error messages, **CSRF** protection for cookies, short-lived tokens with **rotation and reuse detection**, logout that revokes server-side state, and **audit** auth events. Check **object-level ownership** in services, not only roles.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T03:23:02.020Z",
+          "tags": [
+            "Authentication",
+            "Express",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "node-js/concepts/jwt-cookie-authentication"
+          ]
+        },
+        {
+          "slug": "node-cors-helmet-security-middleware",
+          "kind": "QUESTION",
+          "title": "What are CORS and helmet, and how do you set them up?",
+          "summary": "Browser cross-origin rules and secure default headers.",
+          "body": "**CORS**: a **browser** rule; a page from origin A may call your API on origin B only if the response carries `Access-Control-Allow-Origin` (and for complex requests the browser sends a **preflight `OPTIONS`**). Configure an **allowlist of origins**, never `*` when cookies/credentials are used, and minimal methods/headers. It does **not** protect from non-browser clients.\n\n**helmet** sets protective **HTTP headers**: no MIME sniffing, frame protection, strict transport security, a referrer policy, CSP (configurable), and hides `X-Powered-By`.\n\nAlso: **body size limits**, **rate limiting**, **HTTPS** (usually terminated at a proxy; set `trust proxy`), cookie flags, and never reveal internals in errors. A same-origin **proxy** (the website forwards `/api`) removes the need for CORS entirely.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T03:23:02.027Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "node-js/concepts/security-hardening-basics"
+          ]
+        },
+        {
+          "slug": "node-file-uploads-multer",
+          "kind": "QUESTION",
+          "title": "How do you handle file uploads in Node?",
+          "summary": "multipart parsing, limits, and storage.",
+          "body": "Uploads arrive as **multipart/form-data**. Use **multer** (Express), **busboy** or **formidable** to parse them.\n\nPractices:\n- Set **limits**: max file size, count, field size.\n- **Validate** the MIME type **and** content (magic bytes), file extension allowlist; never trust the client's file name or Content-Type.\n- **Stream** to storage; do not buffer large files in memory (`multer.memoryStorage` is only for small files).\n- Store in **S3** (not the app disk), with **generated keys**; for big files let the browser upload **directly with a presigned URL**.\n- **Scan/process asynchronously** (virus scan, image resize) via a queue.\n- Serve through a CDN with safe headers (`Content-Disposition`, correct types), and watch for **path traversal** and **zip bombs**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T03:23:02.032Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-rate-limiting-express",
+          "kind": "QUESTION",
+          "title": "How do you rate limit an Express API?",
+          "summary": "Per-key counters in a shared store, answered with 429.",
+          "body": "Use **express-rate-limit** or **rate-limiter-flexible**. Count requests per **key** (IP, user id, API key) in a **window**; over the limit respond **`429 Too Many Requests`** with **`Retry-After`**.\n\nDesign: use a **shared store (Redis)** so limits hold across several servers; **stricter limits** on login, password reset and search; set `trust proxy` correctly so the real client IP is used (a spoofed `X-Forwarded-For` would bypass limits); combine an **IP limit** with an **account limit** on login; choose an algorithm (**fixed window, sliding window, token bucket**); decide **fail open vs closed** if Redis is down; log and alert on spikes.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T03:23:02.038Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-redis"
+          ]
+        },
+        {
+          "slug": "node-rest-api-design-node",
+          "kind": "QUESTION",
+          "title": "How do you design a RESTful API in Node?",
+          "summary": "Resources, methods, status codes, validation and docs.",
+          "body": "- **Resources as nouns** (`/users/42/orders`), **HTTP methods** for actions, **plural** names, versioned base path (`/api/v1`).\n- Correct **status codes** (201 with `Location`, 204, 400/422, 401 vs 403, 404, 409, 429).\n- **Consistent JSON envelope** and **error format** with a request id.\n- **Validation** on every input; **DTOs** so entities are not leaked.\n- **Pagination** (offset or cursor), **filtering/sorting** with allowlists, **idempotency** for retried POSTs.\n- **Authentication/authorisation**, rate limits, CORS, HTTPS.\n- **Caching headers/ETags** where reads dominate.\n- **Docs** (OpenAPI/Swagger generated from the schemas) and tests.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Express and APIs"
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T03:23:02.044Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "REST"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-first-express-api"
+          ]
+        },
+        {
+          "slug": "operational-vs-programmer-errors",
+          "kind": "QUESTION",
+          "title": "Operational vs programmer errors",
+          "summary": "Expected failures are handled; bugs should crash.",
+          "body": "**Operational errors** occur in a **correct** program: invalid input, network down, file missing, timeout, a full disk. **Handle** them: return a 4xx/5xx, retry with backoff, fall back, tell the user.\n\n**Programmer errors** are **bugs**: reading a property of `undefined`, wrong argument types, forgetting `await`. You cannot recover safely because **state may be corrupt**: **log, finish or drop in-flight work, exit**, and let a supervisor (PM2, Docker, Kubernetes) restart the process.\n\nThis distinction drives design: custom error classes carry an **`isOperational`** flag; the global handler returns clean responses for operational errors and treats the rest as 500s that are logged (and may crash).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:13:26.778Z",
+          "tags": [
+            "Errors",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "unhandled-rejections",
+          "kind": "QUESTION",
+          "title": "What happens on an unhandled promise rejection or uncaught exception?",
+          "summary": "Modern Node crashes on both, and that is deliberate.",
+          "body": "Since **Node 15**, an **unhandled promise rejection terminates the process** (error code 1), like an **uncaught exception**. After either, application state may be inconsistent, so the safe pattern is: **log it, stop accepting work, finish or abandon in-flight requests (with a timeout), exit non-zero**, and let a supervisor restart.\n\n```js\nprocess.on(\"unhandledRejection\", (reason) => { logger.fatal({ reason }); shutdown(1); });\nprocess.on(\"uncaughtException\", (err) => { logger.fatal({ err }); shutdown(1); });\n```\n\nDo **not** swallow them and carry on. Prevent them by handling rejections (`await` in try/catch, `.catch`), never leaving **fire-and-forget** promises without a catch, and using lint rules (`no-floating-promises`).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:13:26.790Z",
+          "tags": [
+            "Errors",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "custom-error-classes",
+          "kind": "QUESTION",
+          "title": "Why create custom error classes?",
+          "summary": "So the handler can decide status and message from the type.",
+          "body": "A base **`AppError`** (status code, stable error **code**, `isOperational`) plus subclasses (`NotFoundError`, `ValidationError`, `ConflictError`, `UnauthorizedError`) let services **throw meaningful errors** without knowing HTTP, and let the **global handler** translate **any** thrown error into the right response with no chain of `if`s in every route.\n\n```js\nclass AppError extends Error {\n  constructor(public status: number, public code: string, message: string) { super(message); this.name = new.target.name; }\n}\nclass NotFoundError extends AppError { constructor(what: string) { super(404, \"NOT_FOUND\", what + \" not found\"); } }\n```\n\nPreserve the **stack trace** (`Error.captureStackTrace` / `cause` option), use stable **codes** for clients, and keep messages free of secrets.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:13:26.796Z",
+          "tags": [
+            "Errors",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "async-error-handling",
+          "kind": "QUESTION",
+          "title": "try/catch with async/await vs .catch()",
+          "summary": "Both work; the pitfall is the one you forget.",
+          "body": "`await` inside **`try/catch`** catches a rejection like a synchronous throw. **`.catch()`** handles it on the promise chain. Both are fine; be consistent.\n\nPitfalls:\n- **Forgetting `await`**: the rejection escapes the try block and becomes unhandled.\n- **Fire-and-forget** promises with no `.catch`.\n- **try/catch around callback-based code** does not catch errors thrown later inside callbacks.\n- **Swallowing** errors with an empty catch.\n- **`Promise.all`** rejects on the **first** failure (the others keep running): use `allSettled` when you need every outcome.\n- In **Express 4** an async handler's rejection is not forwarded to the error middleware unless wrapped.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:13:26.803Z",
+          "tags": [
+            "Async",
+            "Errors",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-graceful-shutdown",
+          "kind": "QUESTION",
+          "title": "How do you implement graceful shutdown?",
+          "summary": "Finish in-flight work before exiting on SIGTERM.",
+          "body": "Platforms stop services with **SIGTERM**, wait a grace period, then **SIGKILL**. Use that window:\n\n```js\nfunction shutdown(signal) {\n  logger.info({ signal }, \"shutting down\");\n  server.close(async () => {            // 1. stop accepting NEW connections; wait for in-flight requests\n    await db.$disconnect();             // 2. close DB/Redis, flush logs, finish queue jobs\n    process.exit(0);\n  });\n  setTimeout(() => process.exit(1), 10_000).unref();    // 3. hard deadline\n}\nprocess.on(\"SIGTERM\", () => shutdown(\"SIGTERM\"));\nprocess.on(\"SIGINT\", () => shutdown(\"SIGINT\"));\n```\n\nDetails: fail the **readiness probe** first so the load balancer stops sending traffic; keep-alive connections may delay `server.close()` (close idle ones); stop **queue consumers** before closing DB connections; in Docker use the **exec form** of CMD so Node receives the signal; make the grace period longer than your slowest request.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T03:23:02.073Z",
+          "tags": [
+            "Node.js",
+            "Operations",
+            "Production"
+          ],
+          "related": [
+            "node-js/concepts/graceful-shutdown-and-signals"
+          ]
+        },
+        {
+          "slug": "node-logging-best-practices",
+          "kind": "QUESTION",
+          "title": "How should logging be done in a Node service?",
+          "summary": "Structured, leveled, with a request id and no secrets.",
+          "body": "- Use a fast **structured logger** (**pino**, winston): **JSON lines** to stdout; the platform collects them.\n- **Levels** used meaningfully (error, warn, info, debug), configurable per environment.\n- A **request id** (and user id) on every line, propagated with **AsyncLocalStorage** or child loggers; return it in error responses so a report maps to logs.\n- **Redact secrets** (authorization headers, cookies, passwords, tokens) and avoid logging full bodies or `process.env`.\n- Log **events and outcomes** (method, path, status, duration), not noise.\n- Never log inside tight loops; logging is I/O.\n- Pair logs with **metrics and tracing** (OpenTelemetry) and **alerts**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T03:23:02.079Z",
+          "tags": [
+            "Logging",
+            "Node.js",
+            "Operations"
+          ],
+          "related": [
+            "node-js/concepts/structured-logging-pino"
+          ]
+        },
+        {
+          "slug": "node-timeouts-retries-resilience",
+          "kind": "QUESTION",
+          "title": "How do you make a Node service resilient to failing dependencies?",
+          "summary": "Timeouts, retries, breakers and idempotency.",
+          "body": "Failures of databases, caches and other services are normal. Defences:\n- **Timeouts** on every outbound call (`AbortSignal.timeout()`); never wait forever.\n- **Retries with exponential backoff and jitter**, only for **idempotent** operations and **transient** errors, with a maximum.\n- **Circuit breaker** (opossum): after repeated failures stop calling for a while, fail fast, then probe.\n- **Bulkheads/concurrency limits** so one slow dependency cannot use all connections.\n- **Fallbacks** (cached data, degraded response) where acceptable.\n- **Idempotency keys** for retried writes.\n- **Health checks**: liveness vs readiness, and **graceful shutdown**.\n- **Queues** to absorb spikes and **dead-letter** failures.\n\nTest it: kill the dependency in staging and watch behaviour.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "5. Errors and reliability"
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T03:23:02.085Z",
+          "tags": [
+            "Node.js",
+            "Reliability"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-performance-checklist",
+          "kind": "QUESTION",
+          "title": "How would you speed up a slow Node API?",
+          "summary": "Measure first, then remove the biggest cost.",
+          "body": "1. **Measure**: percentiles (p95/p99), tracing, a CPU profiler, slow-query logs. Do not guess.\n2. **Database**: add **indexes**, kill **N+1** queries, select only needed columns, **paginate**, use a connection pool.\n3. **Cache** repeated reads (HTTP cache headers, ETag, **Redis**).\n4. **Do less per request**: stream big responses, **compress**, avoid blocking work, cut payload sizes.\n5. **Concurrency**: parallelise independent I/O (`Promise.all`), avoid waterfalls.\n6. **Scale out**: several processes/containers behind a load balancer; keep servers **stateless**; use **queues** for slow work.\n7. **Runtime**: keep Node updated, set heap limits sensibly, avoid memory leaks.\n\nRe-measure after each change.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T02:13:26.809Z",
+          "tags": [
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "node-js/interview-questions/blocking-the-event-loop"
+          ]
+        },
+        {
+          "slug": "n-plus-one-query",
+          "kind": "QUESTION",
+          "title": "What is the N+1 query problem?",
+          "summary": "One query for a list, then one more for each item.",
+          "body": "Loading 50 posts and then fetching each post's author in a loop makes **51 queries** (1 + N), each with a network round trip: latency grows with the list size.\n\nFix by loading related rows **in bulk**: a SQL **join**, Prisma `include`/`select` with relations, a **batched** `WHERE id IN (…)` query, or **DataLoader** (batches and caches within a tick, popular in GraphQL).\n\nSpot it by **logging queries** or counting them per request in tests; ORMs make it easy to introduce accidentally by lazy-loading relations in a loop.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T02:13:26.815Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "compression-and-keepalive",
+          "kind": "QUESTION",
+          "title": "Cheap wins for API performance",
+          "summary": "Compression, keep-alive and pagination.",
+          "body": "- **Compress** responses (gzip/brotli via `compression` middleware or, better, the reverse proxy).\n- **HTTP keep-alive** / HTTP/2 to avoid re-establishing connections; reuse **agents** for outbound calls.\n- **Paginate** and cap page size; return only the **fields** clients need.\n- **ETag / Cache-Control** so repeats cost a **304**.\n- **Connection pooling** for the database; **Redis** for hot reads.\n- **Avoid sync work** and large JSON bodies.\n- Serve **static assets from a CDN**, not from Node.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 38,
+          "publishedAt": "2026-10-05T02:13:26.832Z",
+          "tags": [
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-memory-leaks",
+          "kind": "QUESTION",
+          "title": "How do you find and fix a memory leak in Node?",
+          "summary": "Heap snapshots and the usual suspects.",
+          "body": "**Symptoms**: memory (RSS/heap) grows steadily, GC pauses increase, eventually an **out-of-memory crash** or container OOM kill (exit 137).\n\n**Usual causes**: **unbounded caches or arrays/Maps**, **event listeners** never removed, **timers/intervals** never cleared, **closures** retaining large objects, global variables, unclosed **streams/connections**, request-scoped data stored globally.\n\n**Diagnose**: monitor `process.memoryUsage()`; run with **`--inspect`** and take **heap snapshots** in Chrome DevTools (compare two snapshots: look at objects that keep growing and their **retainers**); use **allocation timelines**, **clinic heapprofiler**, or `--heapsnapshot-signal` in production.\n\n**Fix**: bound caches (LRU, TTL), remove listeners, clear timers, use **WeakMap/WeakRef** where suitable, stream instead of buffering; set `--max-old-space-size` **below** the container limit; restart policies are a safety net, not a cure.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 39,
+          "publishedAt": "2026-10-05T03:23:02.109Z",
+          "tags": [
+            "Debugging",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-garbage-collection-v8",
+          "kind": "QUESTION",
+          "title": "How does garbage collection work in Node?",
+          "summary": "V8's generational, mostly concurrent collector.",
+          "body": "V8 manages memory automatically. It splits the heap into a **young generation** (new objects, collected often and cheaply by the **scavenger**) and an **old generation** (survivors, collected by **mark-sweep-compact**, mostly **concurrently and incrementally**). Objects are **reachable** if referenced from roots (globals, the stack); unreachable ones are freed.\n\nImplications: allocating many **short-lived objects** is cheap, but **large or long-lived retained data** increases old-generation work and pause times; a **leak** is \"still referenced but unused\". Tune with `--max-old-space-size` (default depends on system memory and version), watch GC with `--trace-gc` or `perf_hooks`, and use **Buffers/streams** for big binary data (stored outside the heap).",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 40,
+          "publishedAt": "2026-10-05T03:23:02.115Z",
+          "tags": [
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-scaling-horizontally-stateless",
+          "kind": "QUESTION",
+          "title": "How do you scale a Node application horizontally?",
+          "summary": "Stateless processes behind a load balancer.",
+          "body": "Run **many identical instances** (processes/containers) behind a **load balancer**. Requirements:\n- **Stateless servers**: no in-memory sessions or uploads; use **Redis/JWT** for sessions, **S3** for files, the **database** for state.\n- **Shared caches** (Redis) instead of per-process memory caches (or accept per-instance copies for small data).\n- **Idempotent, queue-based background work** so any worker can process any job.\n- **Health checks** and **graceful shutdown** so instances can be added/removed safely.\n- **Sticky sessions** only for things like WebSockets without a shared adapter (Socket.IO Redis adapter fixes this).\n- **Autoscaling** on CPU, requests, or queue depth.\n- A database that can take the load: **pooling**, **read replicas**, caching.\n\nScale the bottleneck, which is often the **database**, not Node.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 41,
+          "publishedAt": "2026-10-05T03:23:02.120Z",
+          "tags": [
+            "Architecture",
+            "Node.js",
+            "Scaling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-connection-pooling",
+          "kind": "QUESTION",
+          "title": "Why use connection pooling for databases?",
+          "summary": "Reuse connections instead of creating one per request.",
+          "body": "Opening a database connection (TCP + TLS + auth) is **slow and limited** (Postgres allows a few hundred). A **pool** keeps a set of open connections that requests **borrow and return**.\n\nPoints: set **pool size** sensibly (too large overwhelms the database across many instances: total = instances × pool), set **timeouts** for acquiring a connection, release connections in `finally`, and **close the pool on shutdown**. ORMs (Prisma, pg Pool, Knex) pool by default. In **serverless**, many short-lived instances can exhaust connections: use a **pooler** (PgBouncer, RDS Proxy, Prisma Accelerate).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "6. Performance and scaling"
+          },
+          "status": "PUBLISHED",
+          "order": 42,
+          "publishedAt": "2026-10-05T03:23:02.125Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-orm-prisma-vs-raw-sql",
+          "kind": "QUESTION",
+          "title": "ORM vs query builder vs raw SQL in Node",
+          "summary": "Productivity versus control.",
+          "body": "- **ORM** (Prisma, TypeORM, Sequelize): models, relations, migrations, type safety; fast to build; risk of **inefficient queries** (N+1) and leaky abstractions.\n- **Query builder** (Knex, Kysely, Drizzle): composable, close to SQL, strong typing in some; you control the query shape.\n- **Raw SQL** (`pg`, `postgres`): maximum control and performance, but more boilerplate and you must **parameterise** everything.\n\nPractical stance: use an ORM for **CRUD and migrations**, drop to **raw/parameterised SQL** for complex reports or hot paths, and always check the **generated queries** and **indexes**. Keep database access in a **repository layer**.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "7. Data, security and configuration"
+          },
+          "status": "PUBLISHED",
+          "order": 43,
+          "publishedAt": "2026-10-05T03:23:02.131Z",
+          "tags": [
+            "Database",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-sql-injection-prevention",
+          "kind": "QUESTION",
+          "title": "How do you prevent SQL injection?",
+          "summary": "Parameterised queries, never string concatenation.",
+          "body": "Injection happens when **user input becomes part of the SQL text**. Prevent it by passing values as **parameters**, so the driver sends them separately from the query:\n\n```js\nawait pool.query(\"SELECT * FROM users WHERE email = $1\", [email]);       // safe\nawait pool.query(\"SELECT * FROM users WHERE email = '\" + email + \"'\");   // injectable!\n```\n\nORMs parameterise by default (but beware **raw query helpers** with interpolation, e.g. Prisma `$queryRawUnsafe` vs the tagged `$queryRaw`). **Identifiers** (table/column names, ORDER BY) cannot be parameters: validate against an **allowlist**. Add **input validation**, **least-privilege database users**, and the same care for **NoSQL injection** (operator objects in Mongo queries).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "7. Data, security and configuration"
+          },
+          "status": "PUBLISHED",
+          "order": 44,
+          "publishedAt": "2026-10-05T03:23:02.136Z",
+          "tags": [
+            "Database",
+            "Node.js",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-transactions-and-race-conditions",
+          "kind": "QUESTION",
+          "title": "How do transactions and race conditions work in a Node API?",
+          "summary": "Atomic multi-step changes and locking.",
+          "body": "A **transaction** makes several writes **succeed or fail together** (move money, merge tags: never half done). Use the ORM's `$transaction` or `BEGIN/COMMIT` with a **single connection**; keep them **short**.\n\n**Race conditions** appear when two requests read, decide and write: both pass a check (\"is there another manager?\") and break the rule. Fixes: do the **check and write in the same transaction**, use **atomic updates** (`UPDATE … SET stock = stock - 1 WHERE stock > 0`), **unique constraints**, **optimistic locking** (version column, retry on conflict), **row locks** (`SELECT … FOR UPDATE`) or **advisory locks** (`pg_advisory_xact_lock`) for rules spanning rows.\n\nNever rely on in-memory locks when running **several instances**.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "7. Data, security and configuration"
+          },
+          "status": "PUBLISHED",
+          "order": 45,
+          "publishedAt": "2026-10-05T03:23:02.142Z",
+          "tags": [
+            "Concurrency",
+            "Database",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/transactions-and-locks"
+          ]
+        },
+        {
+          "slug": "node-environment-configuration-interview",
+          "kind": "QUESTION",
+          "title": "How do you manage configuration in a Node app?",
+          "summary": "Environment variables, validated once.",
+          "body": "Follow the **twelve-factor** rule: **config in the environment**, not in code. Read `process.env` **once** in a config module and **validate it with a schema** (Zod) at start-up: required values, number/URL coercion, defaults, and **fail fast** with a clear message (never print secret values).\n\nUse **`.env` files locally** (git-ignored) with a committed **`.env.example`**; in production inject variables from the **platform/secrets manager** (ECS, Kubernetes, Secrets Manager). Keep **secrets separate** from plain config, use **different values per environment**, and prefer **one build, many environments**. Do not branch on environment names in business logic; use specific settings.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "7. Data, security and configuration"
+          },
+          "status": "PUBLISHED",
+          "order": 46,
+          "publishedAt": "2026-10-05T03:23:02.147Z",
+          "tags": [
+            "Config",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/concepts/environment-configuration"
+          ]
+        },
+        {
+          "slug": "node-common-vulnerabilities",
+          "kind": "QUESTION",
+          "title": "What are common Node.js security vulnerabilities?",
+          "summary": "Injection, prototype pollution, ReDoS, SSRF, dependency risks.",
+          "body": "- **Injection** (SQL/NoSQL/command): parameterise, avoid `child_process.exec` with user input (use `execFile`/`spawn` with arguments).\n- **XSS** when rendering HTML: escape/sanitise.\n- **Prototype pollution**: merging user JSON into objects (`__proto__`, `constructor`) → freeze prototypes, validate with schemas, use `Map` or `Object.create(null)`.\n- **ReDoS**: regexes with catastrophic backtracking freeze the event loop.\n- **Path traversal**: sanitising file paths from users (`path.resolve` + prefix check).\n- **SSRF**: fetching user-supplied URLs (block internal IPs and metadata endpoints).\n- **Insecure deserialisation** and **eval**.\n- **Broken auth/authorisation** (IDOR), **weak secrets**, missing rate limits.\n- **Dependencies**: malicious or vulnerable packages (typosquatting): `npm audit`, lockfile, pinned versions, minimal deps, **install scripts** review.\n- **Information leaks**: stack traces, `.env` in images, verbose errors.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "7. Data, security and configuration"
+          },
+          "status": "PUBLISHED",
+          "order": 47,
+          "publishedAt": "2026-10-05T03:23:02.152Z",
+          "tags": [
+            "Node.js",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "access-and-refresh-tokens",
+          "kind": "QUESTION",
+          "title": "Why use both an access token and a refresh token?",
+          "summary": "A short-lived credential everywhere, a long-lived one almost nowhere.",
+          "body": "The **access token** (a JWT, ~15 minutes) is sent on **every request**, so it is exposed often; keeping it **short-lived** limits the damage if it leaks. The **refresh token** is **long-lived** but sent **only to the auth endpoints** and stored **hashed** on the server, so it can be **revoked** and **rotated** (every refresh issues a new one; reuse of an old one signals theft).\n\nStore both in **httpOnly, Secure, SameSite cookies**, not `localStorage`, so scripts cannot read them. Result: users stay signed in for weeks, yet a stolen access token works for minutes and a stolen refresh token can be detected and cut off.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "7. Data, security and configuration",
+            "followUps": [
+              "Where do you store them?",
+              "What is refresh-token rotation?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 48,
+          "publishedAt": "2026-10-04T14:53:36.873Z",
+          "tags": [
+            "JWT",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/concepts/auth-access-and-refresh-tokens"
+          ]
+        },
+        {
+          "slug": "node-testing-strategy",
+          "kind": "QUESTION",
+          "title": "How do you test a Node.js API?",
+          "summary": "Unit, integration and end-to-end layers.",
+          "body": "- **Unit tests** (node:test, Vitest or Jest) for services, validators, utilities: fast, no I/O (mock the repo layer).\n- **Integration tests**: drive the real Express app with **supertest** (no open port) against a **test database** (container or schema per run); check status codes, bodies, headers, auth and error paths.\n- **Contract/OpenAPI tests** to keep docs honest.\n- **End-to-end** for critical journeys; **load tests** (k6, autocannon) for limits.\n\nMock **external things** (email, payments, clock), not your own logic. Each test **sets up and cleans its own data**; run in CI against the production build. Cover **unhappy paths**: invalid input (422), missing auth (401), wrong role (403), unknown id (404), duplicates (409), idempotency.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "8. Testing and deployment"
+          },
+          "status": "PUBLISHED",
+          "order": 49,
+          "publishedAt": "2026-10-05T03:23:02.164Z",
+          "tags": [
+            "Node.js",
+            "Testing"
+          ],
+          "related": [
+            "node-js/concepts/testing-node-apps"
+          ]
+        },
+        {
+          "slug": "node-debugging-tools",
+          "kind": "QUESTION",
+          "title": "How do you debug a Node application?",
+          "summary": "Inspector, breakpoints and production diagnostics.",
+          "body": "- **Local**: `node --inspect` (or `--inspect-brk`) and attach **Chrome DevTools** or the **VS Code debugger**: breakpoints, watch expressions, step through async code; **source maps** for TypeScript.\n- **Logs** with request ids; **structured logging** beats scattered `console.log`.\n- **Profiling**: `--cpu-prof`, flame graphs, **heap snapshots**; `perf_hooks` for timing.\n- **Production**: **APM/tracing** (OpenTelemetry), **core dumps/diagnostic reports** (`--report-on-fatalerror`), metrics for event-loop lag and memory, feature-flagged verbose logging.\n- Reproduce with a **minimal test**, bisect with git, and use `NODE_DEBUG=…` for core module internals (e.g. `NODE_DEBUG=http`).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "8. Testing and deployment"
+          },
+          "status": "PUBLISHED",
+          "order": 50,
+          "publishedAt": "2026-10-05T03:23:02.169Z",
+          "tags": [
+            "Debugging",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-docker-containerise",
+          "kind": "QUESTION",
+          "title": "How do you run a Node app in Docker?",
+          "summary": "Multi-stage image, non-root, exec-form CMD.",
+          "body": "```dockerfile\nFROM node:22-alpine AS build\nWORKDIR /app\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\nCOPY . .\nRUN yarn build\n\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile --production && yarn cache clean\nCOPY --from=build /app/dist ./dist\nUSER node\nCMD [\"node\", \"dist/server.js\"]\n```\n\nPoints: **multi-stage** (small image, no dev tools), **dependency layer cached** (copy manifests first), **non-root** user, **exec-form CMD** so Node receives SIGTERM, `.dockerignore`, **pinned Node version**, health check, set the heap limit below the container's memory limit, read config from **env** at run time.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "8. Testing and deployment"
+          },
+          "status": "PUBLISHED",
+          "order": 51,
+          "publishedAt": "2026-10-05T03:23:02.174Z",
+          "tags": [
+            "Deployment",
+            "Docker",
+            "Node.js"
+          ],
+          "related": [
+            "docker-configs/concepts/docker-node-image"
+          ]
+        },
+        {
+          "slug": "node-pm2-vs-containers",
+          "kind": "QUESTION",
+          "title": "PM2 vs containers for running Node in production",
+          "summary": "Process manager or orchestrator?",
+          "body": "**PM2** is a Node **process manager**: keeps the app running (restart on crash), **cluster mode** (one process per core), log management, zero-downtime reload, startup scripts. Great on a **single VM or small server**.\n\n**Containers + an orchestrator** (ECS, Kubernetes) provide the same (restarts, health checks, rolling updates) **plus** scheduling across machines, autoscaling, service discovery, secrets and config, consistent environments. In a container, **run one Node process** (the orchestrator scales by replicas) rather than PM2 cluster mode, and let the platform restart it.\n\nChoose PM2 for a simple VM deployment; choose containers when you need scale, repeatable deployments and cloud-native tooling.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "8. Testing and deployment"
+          },
+          "status": "PUBLISHED",
+          "order": 52,
+          "publishedAt": "2026-10-05T03:23:02.180Z",
+          "tags": [
+            "Deployment",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-nodeenv-production",
+          "kind": "QUESTION",
+          "title": "What does NODE_ENV=production do?",
+          "summary": "A convention that libraries use to optimise.",
+          "body": "`NODE_ENV` is a **convention**: Node itself does not change behaviour, but **libraries and frameworks check it**. With `NODE_ENV=production`: Express caches view templates and emits less verbose errors; React uses the optimised build; many libraries disable debug output; `npm install` skips **devDependencies** (with `--omit=dev`).\n\nSet it in the **runtime environment** (container/process), not just in a file. Do not invent other values for behaviour switching: use **explicit settings** (`LOG_LEVEL`, `EMAIL_PROVIDER`). Never run production without it set.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "8. Testing and deployment"
+          },
+          "status": "PUBLISHED",
+          "order": 53,
+          "publishedAt": "2026-10-05T03:23:02.185Z",
+          "tags": [
+            "Config",
+            "Deployment",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-scenario-api-slow-under-load",
+          "kind": "QUESTION",
+          "title": "Your API is fast locally but slow under load. How do you investigate?",
+          "summary": "Find the bottleneck: CPU, I/O, database, or blocking.",
+          "body": "1. **Reproduce** with a load test (k6/autocannon) and watch **latency percentiles, error rate, CPU, memory, event-loop lag**.\n2. **CPU high, one core pegged?** Profile (`--cpu-prof`): a **blocking** function (sync crypto, JSON, regex). Fix, or move to workers.\n3. **Event-loop lag high but CPU moderate?** Thread-pool saturation (crypto/fs/DNS) → raise `UV_THREADPOOL_SIZE` or reduce use.\n4. **Database**: slow queries, missing **indexes**, **N+1**, exhausted **connection pool**; check slow-query logs and pool wait times.\n5. **Downstream calls**: no **timeouts**, sequential awaits, no **keep-alive**, missing cache.\n6. **Memory/GC** growth; **too many open connections/sockets**.\n7. **Infrastructure**: a single instance, no load balancer, container CPU limits (throttling), the load generator being the bottleneck.\n\nFix the largest cost, re-run the test, and add **alerts and a load test in CI** so it does not regress.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 54,
+          "publishedAt": "2026-10-05T03:23:02.190Z",
+          "tags": [
+            "Debugging",
+            "Node.js",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-scenario-cpu-heavy-task",
+          "kind": "QUESTION",
+          "title": "An endpoint generates a big PDF and freezes the API. What do you do?",
+          "summary": "Get CPU work off the request path.",
+          "body": "The synchronous generation **blocks the event loop**, so every other request waits.\n\nOptions, from simplest:\n1. **Worker thread** (a pool such as **piscina**): offload the CPU work, return the result to the request. Good for **short** jobs.\n2. **Background job queue**: the endpoint **enqueues** a job and returns **202 Accepted** with a status URL; a **separate worker process** (same image, different command) generates the PDF and stores it in **S3**; the client polls or gets a webhook/notification. Best for **long** or heavy tasks and spikes.\n3. A **dedicated service** or **serverless function** (Lambda/Fargate task) for rendering.\n\nAlso: **limit concurrency**, add **timeouts**, **cache** results by input hash, stream the output, and monitor queue depth. The queue approach also gives retries and isolates failures.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 55,
+          "publishedAt": "2026-10-05T03:23:02.196Z",
+          "tags": [
+            "Architecture",
+            "Node.js",
+            "Performance"
+          ],
+          "related": [
+            "aws-queues-cron/concepts/queue-worker-architecture"
+          ]
+        },
+        {
+          "slug": "node-scenario-handle-many-connections",
+          "kind": "QUESTION",
+          "title": "How can Node handle 10,000 concurrent connections?",
+          "summary": "Non-blocking I/O, tuning and scale-out.",
+          "body": "Most connections are **idle most of the time**. Node uses **non-blocking I/O** with the OS's event notification, so it needs **no thread per connection**: an idle socket costs a little memory, not a thread.\n\nWhat you must still ensure:\n- **Do not block the loop**: keep per-request CPU small; offload heavy work.\n- **OS limits**: raise **file descriptor** limits (`ulimit -n`), tune backlog and ephemeral ports.\n- **Timeouts and limits** on slow clients (slowloris): `headersTimeout`, `requestTimeout`, body limits.\n- **Memory per connection** and backpressure on streams/WebSockets.\n- **Scale out**: multiple processes/instances behind a load balancer; **WebSockets** need sticky routing or a shared adapter (Redis).\n- **Downstream capacity**: connection pools and rate limits so 10k clients do not mean 10k database connections.\n- **Monitoring**: connections, lag, memory.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 56,
+          "publishedAt": "2026-10-05T03:23:02.202Z",
+          "tags": [
+            "Event Loop",
+            "Node.js",
+            "Scaling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-scenario-callbacks-to-async",
+          "kind": "QUESTION",
+          "title": "Refactor nested callbacks into async/await",
+          "summary": "Promisify, flatten, centralise error handling.",
+          "body": "Before:\n\n```js\ngetUser(id, (err, user) => {\n  if (err) return cb(err);\n  getOrders(user.id, (err, orders) => {\n    if (err) return cb(err);\n    cb(null, { user, orders });\n  });\n});\n```\n\nAfter (promisify once, flat flow, one error path, parallel where independent):\n\n```js\nconst getUserP = promisify(getUser);\nconst getOrdersP = promisify(getOrders);\n\nasync function loadProfile(id) {\n  const user = await getUserP(id);\n  const orders = await getOrdersP(user.id);        // depends on user, so sequential\n  return { user, orders };\n}\n// independent calls: const [a, b] = await Promise.all([getA(), getB()]);\n```\n\nCallers use `try/catch` (or `.catch`) instead of the error-first convention. Check that **errors** still propagate, that **resource cleanup** uses `finally`, and avoid mixing styles in one function.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 57,
+          "publishedAt": "2026-10-05T03:23:02.208Z",
+          "tags": [
+            "Async",
+            "Coding",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "node-scenario-design-job-queue",
+          "kind": "QUESTION",
+          "title": "Design a background job system for sending emails",
+          "summary": "Queue, worker, retries and idempotency.",
+          "body": "**Flow:** the API **enqueues** a small message (`{ type: \"send-email\", userId, template }`) and returns immediately. A **worker** consumes it, looks up current data, sends via **SES/SMTP**, records the result.\n\nDesign points:\n- **Durable queue**: **SQS** or **BullMQ (Redis with persistence)**, not an in-memory array (lost on restart).\n- **Idempotency**: a job id / \"already sent\" marker, since delivery is **at-least-once**.\n- **Retries with exponential backoff and jitter**, a **max attempts**, and a **dead-letter queue** with alarms.\n- **Rate limits** to the email provider; **concurrency control**.\n- **Validate** payloads; **never put secrets or whole records** in messages.\n- **Graceful shutdown** of the worker (finish in-flight jobs).\n- **Observability**: queue depth, age of oldest job, failures; an admin view of dead letters.\n- **Scale workers** by queue depth; keep API and worker deployable separately.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 58,
+          "publishedAt": "2026-10-05T03:23:02.214Z",
+          "tags": [
+            "Architecture",
+            "Node.js",
+            "Queues"
+          ],
+          "related": [
+            "node-js/concepts/background-jobs-and-queues"
+          ]
+        },
+        {
+          "slug": "node-scenario-implement-rate-limiter",
+          "kind": "QUESTION",
+          "title": "Implement a simple in-memory rate limiter (and say why it is not enough)",
+          "summary": "Fixed window counter in a Map, then the production caveats.",
+          "body": "```js\nconst hits = new Map();                         // key -> { count, resetAt }\nfunction rateLimit({ windowMs, limit }) {\n  return (req, res, next) => {\n    const key = req.ip, now = Date.now();\n    let entry = hits.get(key);\n    if (!entry || entry.resetAt <= now) { entry = { count: 0, resetAt: now + windowMs }; hits.set(key, entry); }\n    entry.count++;\n    if (entry.count > limit) {\n      res.set(\"Retry-After\", String(Math.ceil((entry.resetAt - now) / 1000)));\n      return res.status(429).json({ error: { code: \"RATE_LIMITED\" } });\n    }\n    next();\n  };\n}\n```\n\nWhy it is **not enough for production**: the Map is **per process** (several instances each allow the full limit), is **lost on restart**, **grows without bound** unless entries are purged, fixed windows allow **double bursts** at the boundary, and `req.ip` is wrong behind a proxy without `trust proxy`. Use **Redis** (atomic `INCR` + `EXPIRE` or a Lua script) with a library like **rate-limiter-flexible**, and consider token bucket.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "9. Scenarios and coding"
+          },
+          "status": "PUBLISHED",
+          "order": 59,
+          "publishedAt": "2026-10-05T03:23:02.220Z",
+          "tags": [
+            "Coding",
+            "Node.js",
+            "Security"
+          ],
+          "related": [
+            "caching-redis/concepts/rl-redis-implementation"
+          ]
+        },
+        {
+          "slug": "node-tell-me-about-your-project",
+          "kind": "QUESTION",
+          "title": "Tell me about a Node.js project you built",
+          "summary": "A structured answer using the PrepHub API.",
+          "body": "**A model answer (PrepHub API):** \"A **TypeScript Express** API (ES modules, strict mode) for an interview-prep content site, with PostgreSQL via **Prisma**.\n\n- **Layered code**: routes, controllers, services, repos, DTOs and mappers; **Zod schemas** validate input and generate the **Swagger** docs.\n- **Two APIs**: a public read-only **Delivery** API (cache headers, ETags, full-text search with a generated tsvector and GIN index) and an authenticated **Management** API.\n- **Auth**: bcrypt, a short-lived JWT in an httpOnly cookie plus a **rotating refresh token with reuse detection**, session check on each request, **RBAC by permissions** with escalation guards, advisory locks for races.\n- **Reliability**: global error handler with typed errors and request ids, **pino** structured logging with redaction, graceful shutdown, an **append-only audit log** (DB trigger) written through an **in-process job queue** with retries and a dead-letter list.\n- **Config**: Zod-validated environment.\n\nTrade-offs I would raise: the in-process queue loses jobs on crash (plan: SQS/BullMQ), and caching/rate limiting are planned with Redis.\"",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "9. Scenarios and coding",
+            "followUps": [
+              "What would you change at larger scale?",
+              "How do you test it?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 60,
+          "publishedAt": "2026-10-05T03:23:02.225Z",
+          "tags": [
+            "Architecture",
+            "Node.js"
+          ],
+          "related": []
+        }
+      ]
+    },
+    {
+      "slug": "real-world-examples",
+      "name": "Real-world Examples",
+      "description": "Patterns used in production Node services.",
+      "kind": "EXAMPLE",
+      "status": "PUBLISHED",
+      "order": 2,
+      "entries": [
+        {
+          "slug": "graceful-shutdown",
+          "kind": "EXAMPLE",
+          "title": "Graceful shutdown",
+          "summary": "Finish in-flight requests before the process exits.",
+          "body": "When a deploy sends `SIGTERM`, stop accepting new connections, let running requests finish, close the database, then exit.\n\n```ts\nprocess.on(\"SIGTERM\", () => {\n  server.close(async () => {\n    await db.disconnect();\n    process.exit(0);\n  });\n});\n```",
+          "difficulty": null,
+          "meta": {
+            "language": "typescript",
+            "scenario": "Deploying a new version without dropping requests"
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-04T14:53:36.881Z",
+          "tags": [
+            "Node.js",
+            "Operations",
+            "Performance"
+          ],
+          "related": []
+        }
+      ]
+    }
+  ]
+}

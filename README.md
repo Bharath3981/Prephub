@@ -90,11 +90,18 @@ yarn install
 yarn db:generate      # generate the Prisma client
 yarn db:deploy        # create all tables (applies the migrations)
 yarn db:seed          # permissions, the ADMIN and EDITOR roles, and the first admin account
-yarn db:seed:demo     # the demo content: topics, courses, interview questions, tags
+yarn db:import        # ALL the content, from the saved snapshot in apps/api/prisma/data
 ```
 
-Both seed scripts are **safe to run again** (they update rows instead of duplicating them). You should see something like
-`Demo content ready: { categories: 9, sections: 20, entries: 623, tags: 155 }`.
+`yarn db:import` loads the full content snapshot (9 topics, 20 sections, 623 entries, 156 tags, site settings). It is
+**safe to run again** (rows are matched by slug and updated, never duplicated) and never touches users, sessions or the audit log.
+You should see `{ categories: 9, sections: 20, entries: 623, tags: 156, settings: 0 }`.
+
+> **Two ways to load content: pick one.**
+> - `yarn db:import` (above) restores the **snapshot of the database**, including any edits made in the admin console
+>   before the last `yarn db:export`. This is the one to use for "give me the same data".
+> - `yarn db:seed:demo` rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets the entries it
+>   defines to their original text, so do not run it after you have edited content in the console.
 
 If Yarn complains about the Node engine version, add `--ignore-engines` to the install command.
 
@@ -158,7 +165,9 @@ In `apps/api`:
 | `yarn db:deploy` | Apply existing migrations (use this on a new machine or a server) |
 | `yarn db:migrate -- --name <what-changed>` | Create and apply a new migration while developing |
 | `yarn db:seed` | Permissions, roles, first admin |
-| `yarn db:seed:demo` | Demo content (re-run it any time to refresh the content) |
+| `yarn db:seed:demo` | Starter content built from code (`prisma/seed-content`) |
+| `yarn db:export` | Save the database content to `prisma/data/*.json` (commit these files) |
+| `yarn db:import` | Load the saved content (`--prune` also deletes content that is not in the files) |
 | `yarn db:studio` | Browse the database in the browser (Prisma Studio) |
 | `yarn db:status` | Show which migrations are applied |
 | `yarn typecheck` | TypeScript check |
@@ -172,7 +181,7 @@ This **deletes all data** in the `prephub` database:
 ```bash
 cd apps/api
 yarn prisma migrate reset --force --skip-seed
-yarn db:seed && yarn db:seed:demo
+yarn db:seed && yarn db:import
 ```
 
 ---
@@ -210,8 +219,21 @@ apps/
 docs/     DESIGN.md (architecture), API.md (endpoints), PROGRESS.md (what is done and what is next), interview-questions.md
 ```
 
-The demo content lives in `apps/api/prisma/seed-content/` (one file per topic). Edit those files and run
-`yarn db:seed:demo` to change what the seed loads.
+The saved content snapshot is in `apps/api/prisma/data/` (one JSON file per topic, plus tags and settings). The starter
+content code is in `apps/api/prisma/seed-content/` (one file per topic).
+
+### Keeping the data in git
+
+After you add or change content in the admin console, save it to files and commit them:
+
+```bash
+cd apps/api
+yarn db:export        # rewrites prisma/data/*.json (identical files if nothing changed)
+git add prisma/data && git commit -m "Update content snapshot"
+```
+
+What is saved: categories, sections, entries (with tags and related links), tags and site settings. What is **not**
+saved on purpose: users and password hashes, sessions and tokens, and the audit log (runtime data and secrets).
 
 ## More documentation
 

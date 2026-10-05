@@ -1,0 +1,987 @@
+{
+  "slug": "jwt-authentication",
+  "name": "JWT & Authentication",
+  "description": "Sessions, tokens, cookies and the security questions that go with them.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 5,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn authentication and authorization from the basics: passwords, sessions, JWTs, refresh tokens, roles and OAuth.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "auth-authentication-vs-authorization",
+          "kind": "CONCEPT",
+          "title": "Authentication vs authorization",
+          "summary": "Who are you, and what may you do?",
+          "body": "Two questions every secure app answers, in this order:\n\n- **Authentication (authn)**: *Who are you?* The user proves their identity, usually with a password, a code or a passkey. Result: the system knows which account is calling.\n- **Authorization (authz)**: *What are you allowed to do?* Given who you are, may you read this page, edit that record, delete users? Result: allow or deny.\n\nExample: logging into a bank is authentication. Being able to see **your** account but not someone else's, and being unable to approve loans because you are not a manager, is authorization.\n\nMixing them up causes real bugs. A user who is **authenticated** is not automatically **authorized**: HTTP has separate codes for them. **401 Unauthorized** really means \"not authenticated\"; **403 Forbidden** means \"authenticated, but not allowed\".",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:53:44.181Z",
+          "tags": [
+            "Authentication",
+            "Basics",
+            "JWT"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/authn-vs-authz"
+          ]
+        },
+        {
+          "slug": "auth-factors-and-credentials",
+          "kind": "CONCEPT",
+          "title": "Credentials and authentication factors",
+          "summary": "Something you know, have, or are.",
+          "body": "A **credential** is what a user presents to prove who they are. Factors fall into three groups:\n\n- **Knowledge** (something you know): a password, a PIN.\n- **Possession** (something you have): a phone with an authenticator app, a hardware key, a code sent by SMS or email.\n- **Inherence** (something you are): a fingerprint or face.\n\n**Multi-factor authentication (MFA / 2FA)** combines **two or more different groups**: a password plus a code from an app. It blocks most account takeovers, because a stolen password alone is no longer enough.\n\nStrength order for the second factor: hardware key / passkey > authenticator app (TOTP) > push approval > SMS (can be intercepted or SIM-swapped) . Always offer a safe **recovery** path (backup codes), and treat recovery as part of the security design, since attackers use it.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:53:44.187Z",
+          "tags": [
+            "Authentication",
+            "Basics",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-stateless-http-and-identity",
+          "kind": "CONCEPT",
+          "title": "How a website remembers you",
+          "summary": "HTTP forgets everything, so something must carry your identity.",
+          "body": "HTTP is **stateless**: each request stands alone, and the server does not remember the previous one. Yet after you log in, every page knows who you are. How?\n\nAfter a successful login the server gives the browser a **proof of identity** to send with **every later request**:\n\n1. A **session id** (a random string) in a cookie. The server looks it up in its **session store** to find the user. *(stateful: the server remembers)*\n2. A **token** (such as a **JWT**) that contains the user's identity, signed so it cannot be forged. The server only **verifies** it. *(stateless: the token carries the data)*\n\nBoth usually travel in a **cookie** or in an **`Authorization: Bearer` header**. The next lessons cover each in detail. Whatever you choose, the proof must be **hard to guess, hard to steal, expirable and revocable**.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:53:44.193Z",
+          "tags": [
+            "Basics",
+            "HTTP",
+            "JWT"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/session-vs-jwt"
+          ]
+        },
+        {
+          "slug": "auth-storing-passwords",
+          "kind": "CONCEPT",
+          "title": "Storing passwords safely",
+          "summary": "Never store them: store a slow, salted hash.",
+          "body": "If your database leaks, passwords must still be safe. So you never store the password; you store a **hash**.\n\n- A **hash function** turns input into a fixed-length fingerprint, and **cannot be reversed**.\n- A **salt** is a random value added **per password** before hashing, so identical passwords produce different hashes and **rainbow tables** (precomputed hashes) are useless.\n- A **slow** algorithm makes guessing expensive. General-purpose hashes (MD5, SHA-1, SHA-256) are **far too fast**; use a **password hash**: **bcrypt**, **scrypt** or **argon2id**. They have a tunable **cost** you raise as hardware improves.\n\n```js\nimport bcrypt from \"bcryptjs\";\n\nconst hash = await bcrypt.hash(password, 12);        // salt is generated and stored inside the hash\nconst ok = await bcrypt.compare(attempt, hash);      // constant-time comparison\n```\n\nNever log passwords, never email them, never put a maximum length so low that passphrases fail (72 bytes is bcrypt's own limit), and re-hash on login when the cost is outdated.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Passwords and login",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:53:44.198Z",
+          "tags": [
+            "JWT",
+            "Passwords",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/password-hashing",
+            "node-js/concepts/password-security"
+          ]
+        },
+        {
+          "slug": "auth-login-flow",
+          "kind": "CONCEPT",
+          "title": "The login flow, step by step",
+          "summary": "From the form to a session.",
+          "body": "1. The user submits **email and password** over **HTTPS**.\n2. The server **validates** the input and finds the user by email.\n3. It **compares** the password with the stored hash (always run a comparison even if the user does not exist, so timing does not reveal accounts).\n4. It checks the account is **active** and not **locked**.\n5. On success it **creates a session or tokens** and sends them in **httpOnly cookies**; it records the login (time, IP, device).\n6. On failure it returns a **generic** message (\"Email or password is incorrect\"), counts the failure, and may **lock or slow** the account.\n\n```text\nPOST /auth/login  { email, password }\n200  Set-Cookie: access_token=…; HttpOnly; Secure; SameSite=Lax\n     { user: { id, name, role, permissions } }\n```\n\nDo **not** tell the visitor whether the email exists, and write an **audit event** for success and failure.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Passwords and login",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:53:44.204Z",
+          "tags": [
+            "Authentication",
+            "JWT",
+            "Passwords"
+          ],
+          "related": [
+            "jwt-authentication/concepts/auth-account-lockout"
+          ]
+        },
+        {
+          "slug": "auth-account-lockout",
+          "kind": "CONCEPT",
+          "title": "Brute force, lockout and rate limiting",
+          "summary": "Slow down people who guess.",
+          "body": "Attackers try millions of passwords (**brute force**) or one common password against many accounts (**password spraying**) and reuse leaked pairs from other sites (**credential stuffing**).\n\nLayered defences:\n- **Rate limit** login by IP **and** by account.\n- **Account lockout**: after N failures, lock for a few minutes (growing each time) rather than forever, otherwise attackers can lock real users out.\n- **Generic errors** and consistent response time.\n- **Check passwords against breached lists** (Have I Been Pwned's k-anonymity API) when users choose one.\n- **MFA** makes stolen passwords useless.\n- **Alerts**: notify users of new-device logins and repeated failures.\n- **CAPTCHA** or proof-of-work after suspicious activity, as a last resort.\n\nRecord every attempt in the **audit log**; patterns show up there first.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Passwords and login",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:53:44.210Z",
+          "tags": [
+            "JWT",
+            "Passwords",
+            "Security"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-vs-lockout"
+          ]
+        },
+        {
+          "slug": "auth-password-reset",
+          "kind": "CONCEPT",
+          "title": "Password reset and invitations",
+          "summary": "Emailed one-time links, done safely.",
+          "body": "A reset (or an **invite** for a new staff account) emails a link. That link is a **password** in disguise, so treat it like one:\n\n1. Generate a **long random token** (at least 32 bytes from a cryptographic generator).\n2. Store only its **hash**, with an **expiry** (30-60 minutes for resets, longer for invites) and the user id. If the database leaks, the tokens are useless.\n3. Email the link containing the raw token. Never show whether the email exists: always answer \"If that account exists, we sent an email\".\n4. When used: check the hash and expiry, set the new password, **mark the token used** (single use), and **end all existing sessions** for that user.\n5. Send a \"your password was changed\" email.\n\nLet the user **choose their own password** through the link; an admin should never set or know it. Rate limit the request endpoint to prevent email bombing.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Passwords and login",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:53:44.216Z",
+          "tags": [
+            "JWT",
+            "Passwords",
+            "Security"
+          ],
+          "related": [
+            "node-js/concepts/password-security"
+          ]
+        },
+        {
+          "slug": "auth-mfa-and-passkeys",
+          "kind": "CONCEPT",
+          "title": "MFA, TOTP and passkeys",
+          "summary": "Stronger proof than a password alone.",
+          "body": "**TOTP** (time-based one-time password): the server and an authenticator app share a **secret** (set up with a QR code). Both compute a 6-digit code from the secret and the current 30-second time window, so the server can verify the code without any network call to the phone. Store the secret **encrypted**, accept a small time drift, and give the user **backup codes**.\n\n**SMS/email codes** are easy but weaker (SIM swap, intercepted mail).\n\n**Passkeys (WebAuthn / FIDO2)** replace the password with a **public-key pair**: the private key stays on the device (protected by a fingerprint or PIN), the server stores the **public key**. Logging in means the device **signs a challenge** from the server. Passkeys are **phishing-resistant** (bound to your site's domain) and nothing secret is stored on the server.\n\nPlan for the future: design your user model so a user can have **several credentials** (password, passkey, TOTP) rather than one password column.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Passwords and login",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:53:44.222Z",
+          "tags": [
+            "JWT",
+            "Passwords",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-cookies-in-depth",
+          "kind": "CONCEPT",
+          "title": "Cookies and their security flags",
+          "summary": "HttpOnly, Secure, SameSite, Path and expiry.",
+          "body": "A **cookie** is a small piece of data the server asks the browser to store (`Set-Cookie`) and then send back with matching requests (`Cookie`).\n\n```http\nSet-Cookie: access_token=abc123; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=900\n```\n\nThe flags that matter:\n- **`HttpOnly`**: JavaScript on the page **cannot read** the cookie, so an XSS bug cannot steal it. Always set it for session and token cookies.\n- **`Secure`**: only sent over **HTTPS**.\n- **`SameSite`**: **Strict** (never sent on cross-site requests), **Lax** (sent on top-level navigation like clicking a link, not on cross-site POST or embedded requests: the sensible default), **None** (always sent; requires Secure).\n- **`Path`** and **`Domain`**: limit where the cookie is sent. A refresh-token cookie can be restricted to `Path=/api/v1/auth` so it travels only to the auth endpoints.\n- **`Max-Age` / `Expires`**: lifetime; without it the cookie dies with the browser session.\n\nPrefix names with `__Host-` for extra protection (forces Secure, Path=/, no Domain).",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Sessions and cookies",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:53:44.227Z",
+          "tags": [
+            "Cookies",
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-server-side-sessions",
+          "kind": "CONCEPT",
+          "title": "Server-side sessions",
+          "summary": "A random id in a cookie, the data on the server.",
+          "body": "With **sessions** the cookie holds only a **random session id**; the real data (user id, role, login time) lives on the server in a **session store**.\n\n```text\nBrowser                          Server\n  │  POST /login ─────────────▶  verify password\n  │  ◀── Set-Cookie: sid=9fA…    store { sid → userId, expires } in the session store\n  │  GET /profile (Cookie: sid) ▶ look up sid → userId → respond\n```\n\nStrengths: **instant revocation** (delete the session and the user is out), nothing sensitive in the browser, tiny cookie.\nCosts: a **lookup on every request**, and the store must be shared and fast when you run several servers: use **Redis** (or the database) rather than memory.\n\nGood practice: generate ids with a cryptographic random generator (at least 128 bits), **regenerate the id on login** (prevents **session fixation**), set an **idle timeout** and an **absolute maximum** lifetime, and delete sessions on logout and password change.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Sessions and cookies",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:53:44.233Z",
+          "tags": [
+            "JWT",
+            "Sessions"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/session-vs-jwt"
+          ]
+        },
+        {
+          "slug": "auth-logout-and-revocation",
+          "kind": "CONCEPT",
+          "title": "Logging out and revoking access",
+          "summary": "Making \"signed out\" really mean it.",
+          "body": "Logging out must do more than hide a button.\n\n- **Server sessions**: delete the session row; the id is dead immediately.\n- **Token systems**: clear the cookies **and** invalidate the refresh token on the server; short-lived access tokens then expire by themselves. (Pure stateless JWTs cannot be revoked before expiry: see the JWT lessons.)\n- **Log out everywhere**: revoke every session of the user (after a password change, a suspected theft, or an admin action).\n- **List devices**: show active sessions (browser, IP, last used) and let users end any of them.\n- **Disabled accounts** must lose access at once: that is why many systems check the session record on each request, accepting one cheap lookup in exchange for instant revocation.\n- Expire **idle** sessions, and cap the **total** lifetime so a stolen session cannot live forever.\n\nAlways return success from logout even if the session was already gone.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Sessions and cookies",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:53:44.239Z",
+          "tags": [
+            "JWT",
+            "Security",
+            "Sessions"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/jwt-revocation"
+          ]
+        },
+        {
+          "slug": "auth-remember-me",
+          "kind": "CONCEPT",
+          "title": "\"Remember me\" and long-lived logins",
+          "summary": "Stay signed in without staying vulnerable.",
+          "body": "Users do not want to log in every 15 minutes. The pattern is **a short-lived credential plus a long-lived, revocable one**:\n\n- A **session cookie or access token** that lasts minutes to hours.\n- A **long-lived refresh / remember-me token** (days to weeks) stored **hashed** in the database, bound to a device, **rotated on use** and revocable.\n\nWhen the short credential expires the app silently trades the long one for a new pair. If the long token is stolen, **rotation and reuse detection** reveal it (the next lesson set explains how).\n\nRules: make \"remember me\" **opt-in**, put the long-lived token in an **httpOnly, Secure, narrow-Path** cookie, ask for the **password again** before sensitive actions (change email, delete account), and let users see and end remembered devices.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Sessions and cookies",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:53:44.244Z",
+          "tags": [
+            "JWT",
+            "Sessions"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-what-is-a-jwt",
+          "kind": "CONCEPT",
+          "title": "What is a JWT?",
+          "summary": "A signed, self-contained token: header.payload.signature.",
+          "body": "A **JSON Web Token (JWT, pronounced \"jot\")** is a compact string with three parts separated by dots:\n\n```text\neyJhbGciOiJIUzI1NiJ9 . eyJzdWIiOiI0MiIsImV4cCI6MTc2MDAwMDAwMH0 . 8Kx3…\n      header                         payload                       signature\n```\n\n- **Header**: the algorithm (`{ \"alg\": \"HS256\", \"typ\": \"JWT\" }`).\n- **Payload**: **claims**, statements about the user and the token (`sub`, `exp`, a role).\n- **Signature**: computed over header and payload with a **secret or private key**.\n\nEach of the first two parts is just **base64url-encoded JSON**: anyone can **decode and read** them. The signature proves the token was **issued by someone with the key** and **not modified**.\n\nSo: a JWT is **signed, not encrypted**. Never put secrets or sensitive personal data in it. The server **verifies** the signature and the expiry; it does not need to look anything up, which is why JWTs suit **stateless** APIs and **service-to-service** calls.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:53:44.249Z",
+          "tags": [
+            "JWT"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/what-is-a-jwt"
+          ]
+        },
+        {
+          "slug": "auth-jwt-claims",
+          "kind": "CONCEPT",
+          "title": "JWT claims",
+          "summary": "sub, iss, aud, exp, iat and your own fields.",
+          "body": "The payload is a set of **claims**. Standard (registered) ones:\n\n- **`sub`** (subject): who the token is about, usually the user id.\n- **`iss`** (issuer): who created it. **`aud`** (audience): who it is meant for. Verify both.\n- **`exp`** (expiration time): after this moment the token is invalid. **Always set it.**\n- **`iat`** (issued at), **`nbf`** (not before).\n- **`jti`** (JWT id): a unique id, handy for a revocation list.\n\n```json\n{ \"sub\": \"usr_42\", \"iss\": \"https://api.example.com\", \"aud\": \"web-app\",\n  \"iat\": 1760000000, \"exp\": 1760000900, \"role\": \"EDITOR\" }\n```\n\nAdd **custom claims** sparingly (role, tenant id): each one makes the token bigger (it travels on every request) and can go **stale** until the token expires (a role removed at noon is still in the token until it expires). Keep tokens small and put volatile data in the database.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:53:44.254Z",
+          "tags": [
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-jwt-signing",
+          "kind": "CONCEPT",
+          "title": "Signing: HS256 vs RS256",
+          "summary": "Shared secret or public/private key pair.",
+          "body": "The signature algorithm decides **who can create** and **who can verify** tokens.\n\n- **HS256** (HMAC + SHA-256, **symmetric**): one **shared secret** both signs and verifies. Simple and fast. Every service that can verify can also **forge** tokens, so use it when one service both issues and checks (a single API).\n- **RS256 / ES256** (**asymmetric**): the issuer signs with a **private key**; everyone verifies with the **public key** (often published as a **JWKS** endpoint). Services can verify without being able to forge. Choose this for several services, third-party verification, and identity providers.\n\nPractical rules:\n- Use a **long, random** secret (at least 32 bytes), kept in a secrets manager, never in the repo.\n- **Rotate keys**: put a key id (`kid`) in the header so old and new keys work during the switch.\n- Pin the **expected algorithm** when verifying (next lesson explains why).\n\n```js\nimport jwt from \"jsonwebtoken\";\nconst token = jwt.sign({ sub: user.id }, secret, { algorithm: \"HS256\", expiresIn: \"15m\", issuer: \"api\", audience: \"web\" });\nconst claims = jwt.verify(token, secret, { algorithms: [\"HS256\"], issuer: \"api\", audience: \"web\" });\n```",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T02:53:44.259Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-verifying-jwts-correctly",
+          "kind": "CONCEPT",
+          "title": "Verifying JWTs correctly",
+          "summary": "The mistakes behind famous JWT vulnerabilities.",
+          "body": "A JWT is only as safe as the code that checks it. Always:\n\n1. **Verify the signature** with a trusted key (decoding is not verifying!).\n2. **Pin the algorithm** (`algorithms: [\"HS256\"]`). Never trust the token's own `alg` header:\n   - **`alg: none` attack**: the attacker sets the algorithm to \"none\", removes the signature, and a naive library accepts it.\n   - **Key confusion**: the attacker switches RS256 to HS256 and signs with the **public key** as if it were a secret.\n3. **Check `exp`** (and `nbf`), **`iss`** and **`aud`**.\n4. **Reject** tokens of the wrong **type** (an access token must not be accepted where a refresh token is expected).\n5. Read claims **only after** verification; **do not** use the data in an unverified token.\n6. Keep your JWT library **updated**.\n\nIf a token is invalid, expired or malformed, return the same **401** without detail about why.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:53:44.264Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/what-is-a-jwt"
+          ]
+        },
+        {
+          "slug": "auth-where-to-store-tokens",
+          "kind": "CONCEPT",
+          "title": "Where to store tokens in the browser",
+          "summary": "httpOnly cookies versus localStorage, with the trade-offs.",
+          "body": "**localStorage / sessionStorage**\n- Easy to use from JavaScript and to send as a header.\n- **Any script on the page can read it**, so one **XSS** bug (or one malicious dependency) leaks the token. A stolen token works from anywhere until it expires.\n\n**httpOnly, Secure, SameSite cookie**\n- **JavaScript cannot read it**, so XSS cannot exfiltrate it (an attacker can still make requests from the victim's browser while the page is open, but cannot take the token away).\n- The browser attaches it automatically, which brings **CSRF** risk: defend with **SameSite=Lax/Strict**, CSRF tokens for risky actions, and Origin checks.\n\n**In memory** (a JavaScript variable): safest from storage theft, but lost on reload (you refresh from a cookie).\n\nA solid default for a website with its own API: **httpOnly cookies** for both tokens, the refresh cookie restricted by **Path**, and a **same-origin proxy** so cookies are first-party. For mobile apps use the platform's secure storage (Keychain / Keystore).",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T02:53:44.269Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/jwt-storage"
+          ]
+        },
+        {
+          "slug": "auth-jwt-pitfalls",
+          "kind": "CONCEPT",
+          "title": "JWT pitfalls and when not to use them",
+          "summary": "Revocation, size, staleness and over-use.",
+          "body": "JWTs are popular, and often over-used. Know the costs:\n\n- **Cannot be revoked early** (it is valid until `exp` on its own). Fixes: short lifetimes, a **denylist** of `jti`, or checking a **server-side session** (which brings back the lookup).\n- **Stale claims**: a role or permission baked into the token stays until it expires.\n- **Size**: sent on **every request**; big payloads waste bandwidth and can exceed cookie limits (about 4 KB).\n- **Readable by anyone**: do not include secrets or private data.\n- **Easy to implement wrongly** (algorithm, expiry and audience checks).\n- **Not a session**: for a single web app with its own database, plain **server-side sessions** are simpler and safer.\n\nGood fits: **short-lived access tokens**, **service-to-service** calls, **identity tokens** from a provider, and **password-reset or email-verification links** that carry their own expiry. For everything else ask first: \"do I need statelessness?\".",
+          "difficulty": null,
+          "meta": {
+            "group": "4. JSON Web Tokens",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T02:53:44.274Z",
+          "tags": [
+            "JWT"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/jwt-revocation",
+            "jwt-authentication/interview-questions/session-vs-jwt"
+          ]
+        },
+        {
+          "slug": "auth-access-and-refresh-tokens",
+          "kind": "CONCEPT",
+          "title": "Access tokens and refresh tokens",
+          "summary": "A short credential everywhere, a long one almost nowhere.",
+          "body": "Two tokens, two jobs:\n\n- **Access token**: sent on **every API request**. Short-lived (5-15 minutes), usually a JWT. Because it is exposed so often, its short life limits the damage if it leaks.\n- **Refresh token**: long-lived (days or weeks), sent **only** to the token endpoint to get a **new** access token. Stored **hashed** in the database, so it can be **revoked** and **rotated**.\n\n```text\nLogin            → access (15 min) + refresh (30 days)\nAPI call         → access\naccess expired   → POST /auth/refresh (with refresh) → new access + new refresh\nLogout           → delete the refresh record\n```\n\nThe user stays signed in for weeks, yet a stolen **access** token works for minutes, and a stolen **refresh** token can be detected and cut off. This is the core of modern token-based sign-in.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Access and refresh tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:53:44.279Z",
+          "tags": [
+            "JWT",
+            "Tokens"
+          ],
+          "related": [
+            "node-js/interview-questions/access-and-refresh-tokens"
+          ]
+        },
+        {
+          "slug": "auth-refresh-rotation-and-reuse",
+          "kind": "CONCEPT",
+          "title": "Refresh token rotation and reuse detection",
+          "summary": "Every refresh replaces the token; replays reveal theft.",
+          "body": "**Rotation**: each refresh returns a **new** refresh token and marks the old one as **used**. A refresh token is therefore valid **once**.\n\n**Reuse detection**: if a token that was **already used** shows up again, two parties hold copies: the real user and a thief. The server cannot tell which, so it **revokes the whole token family** (that session), forcing a new login. The thief's stolen token is dead, and the user simply logs in again.\n\n```text\nUser  refresh(T1) → gets T2          (T1 marked used)\nThief refresh(T1) → T1 is already used → REVOKE the session, alert\n```\n\nImplementation notes:\n- Store a **hash** of each refresh token with a **family/session id**, an expiry and a **used** flag.\n- Do the rotation in one **transaction** so two simultaneous requests cannot both succeed.\n- Allow a short **grace window** or serialise refreshes on the client so a legitimate retry or two parallel tabs do not look like theft.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Access and refresh tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T02:53:44.284Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/refresh-token-rotation"
+          ]
+        },
+        {
+          "slug": "auth-silent-refresh-in-the-browser",
+          "kind": "CONCEPT",
+          "title": "Silent refresh in the browser",
+          "summary": "Renew the session without bothering the user.",
+          "body": "When the access token expires, the next API call returns **401**. A good client then:\n\n1. Calls **`POST /auth/refresh`** (the browser attaches the refresh cookie).\n2. If it succeeds, **retries** the original request once.\n3. If it fails, sends the user to the **login page** (remembering where they were, safely).\n\nTwo details decide whether it works:\n\n- **Single flight**: if five requests fail at the same moment, only **one** refresh must run; the others wait for its result. With rotation, five parallel refreshes would look like **token reuse** and revoke the session.\n- **Do not loop**: never retry the login, refresh or logout calls themselves.\n\nAlso validate any **`?next=`** redirect so it can only point to a path on your own site (an **open redirect** otherwise lets attackers bounce users to a phishing page after login).",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Access and refresh tokens",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T02:53:44.289Z",
+          "tags": [
+            "Frontend",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-token-lifetimes",
+          "kind": "CONCEPT",
+          "title": "Choosing token lifetimes",
+          "summary": "Balancing safety and convenience.",
+          "body": "There is no universal number; think in terms of **damage window** versus **annoyance**.\n\n- **Access token**: 5-15 minutes. The shorter it is, the less a leak is worth, at the cost of more refresh calls.\n- **Refresh token**: days to a few weeks, with an **absolute maximum** (for example 30-90 days), after which a password is required again. Consider an **idle timeout** (unused for 14 days = expired).\n- **Password-reset and invite links**: 30-60 minutes for resets, a few days for invites; single use.\n- **Email-verification links**: 24 hours.\n- **High-risk actions**: require a **fresh login** (re-enter the password or MFA) even inside a valid session.\n\nMake lifetimes **configuration**, not constants in code, and log refreshes so you can see how often tokens are renewed and spot abuse.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Access and refresh tokens",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T02:53:44.295Z",
+          "tags": [
+            "Design",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-rbac",
+          "kind": "CONCEPT",
+          "title": "Role-based access control (RBAC)",
+          "summary": "Roles group permissions; users get roles.",
+          "body": "**RBAC** assigns **permissions** to **roles**, and **roles** to users.\n\n```text\nRole EDITOR  → entry.create, entry.edit, entry.publish\nRole ADMIN   → everything, plus user.manage, role.manage\nUser Ada     → EDITOR\n```\n\nWhy it works: adding a person means choosing a role, not editing dozens of rules; audits can answer \"who may publish?\".\n\nDesign tips:\n- Check **permissions** in code (`can(\"entry.publish\")`), **never role names** (`if (role === \"admin\")`). New roles then need no code change.\n- Define permissions **in code** (they are tied to features); keep **roles and their mapping in the database** so admins can edit them without a deploy.\n- Prefer **few, meaningful** permissions per resource and action.\n- Add **guards against escalation**: you cannot grant a permission you do not hold, change someone with more power than you, or remove the last administrator.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Authorization",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T02:53:44.300Z",
+          "tags": [
+            "Authorization",
+            "JWT",
+            "RBAC"
+          ],
+          "related": [
+            "node-js/concepts/rbac-permissions"
+          ]
+        },
+        {
+          "slug": "auth-object-level-authorization",
+          "kind": "CONCEPT",
+          "title": "Checking ownership of each object",
+          "summary": "Having a permission is not enough: is it your record?",
+          "body": "A user may have the permission \"edit orders\", yet must edit only **their own** orders. Missing this check is **BOLA / IDOR** (broken object-level authorization), the most common serious API flaw.\n\n```js\n// Vulnerable: trusts the id in the URL\nconst order = await db.order.findUnique({ where: { id: req.params.id } });\n\n// Safe: the ownership condition is part of the query\nconst order = await db.order.findFirst({ where: { id: req.params.id, userId: req.user.id } });\nif (!order) throw new NotFoundError(\"Order\");\n```\n\nHabits:\n- Put the **owner / tenant** in the **query**, so a wrong id simply finds nothing.\n- Return **404** (not 403) when the caller must not know the record exists.\n- Never accept **user ids or roles from the request body** for the acting user: take them from the verified token or session.\n- For multi-tenant apps, scope **every** query by tenant.\n- **Test it**: log in as user A and request user B's ids.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Authorization",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T02:53:44.306Z",
+          "tags": [
+            "Authorization",
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-authorization"
+          ]
+        },
+        {
+          "slug": "auth-abac-and-policies",
+          "kind": "CONCEPT",
+          "title": "Beyond roles: attributes and policies",
+          "summary": "When \"what may you do\" depends on context.",
+          "body": "Roles are coarse. Sometimes the rule is \"managers may approve expense reports **under 1,000** from **their own team**, **during business hours**\". That depends on **attributes** of the user, the resource and the situation: **ABAC** (attribute-based access control).\n\nApproaches:\n- **Policy functions** in code: `canApprove(user, report)` returning true or false, called from services. Simple and testable.\n- **Policy engines** (OPA, Cedar, Casbin) that evaluate rules written in a policy language, keeping authorization out of business code.\n- **Relationship-based** access (Zanzibar-style: \"viewer of this document\", \"member of this team\") for sharing features like Google Docs.\n\nStart with RBAC plus object-level checks. Move to policies only when rules genuinely depend on attributes. Whatever the model, keep **one place** where decisions are made and **log denials**.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Authorization",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T02:53:44.311Z",
+          "tags": [
+            "Authorization",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-guards-in-express",
+          "kind": "CONCEPT",
+          "title": "Authentication and permission middleware",
+          "summary": "protect and authorize, in order.",
+          "body": "Two small middlewares express most of an API's security rules:\n\n```js\n// 1. protect: who is calling? (401 if nobody)\nexport const protect = asyncHandler(async (req, res, next) => {\n  const token = req.cookies.access_token;\n  if (!token) throw new UnauthorizedError();\n  const claims = verifyAccessToken(token);                       // signature, exp, iss, aud, algorithm\n  req.auth = await loadUserAndSession(claims);                   // also checks the session and the account status\n  next();\n});\n\n// 2. authorize: may they do this? (403 if not)\nexport const authorize = (permission) => (req, res, next) => {\n  if (!req.auth.permissions.includes(permission)) throw new ForbiddenError();\n  next();\n};\n\nrouter.delete(\"/entries/:id\", protect, authorize(\"entry.delete\"), validate(...), controller.remove);\n```\n\nOrder matters: **authenticate → authorize → validate → handle**. Apply `protect` to a whole router so a new route is protected **by default**, and open specific public routes deliberately.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Authorization",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T02:53:44.316Z",
+          "tags": [
+            "Authorization",
+            "Express",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-oauth2-basics",
+          "kind": "CONCEPT",
+          "title": "OAuth 2.0 in plain words",
+          "summary": "Letting an app act on your behalf without your password.",
+          "body": "**OAuth 2.0** is a framework for **delegated authorization**: \"let this app read my calendar\" without giving it my password.\n\nRoles:\n- **Resource owner**: the user.\n- **Client**: the app that wants access.\n- **Authorization server**: where the user logs in and approves (Google, GitHub, Auth0).\n- **Resource server**: the API that holds the data.\n\nThe result is an **access token** with limited **scopes** (`calendar.read`) that the client sends to the resource server, plus often a **refresh token**. The user can **revoke** the grant at any time.\n\nImportant: OAuth 2.0 by itself is about **authorization**, not login. To learn **who** the user is, use **OpenID Connect** (next lessons).",
+          "difficulty": null,
+          "meta": {
+            "group": "7. OAuth and single sign-on",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T02:53:44.323Z",
+          "tags": [
+            "JWT",
+            "OAuth"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-authorization-code-pkce",
+          "kind": "CONCEPT",
+          "title": "Authorization Code flow with PKCE",
+          "summary": "The recommended flow for web, mobile and single-page apps.",
+          "body": "The **authorization code flow** keeps tokens out of the browser's address bar:\n\n1. The app redirects the user to the provider with a **client id**, requested **scopes**, a **state** value and a **code challenge**.\n2. The user logs in and **approves**.\n3. The provider redirects back with a short-lived, one-time **authorization code**.\n4. The app **exchanges the code** (plus the matching **code verifier**) at the token endpoint for tokens.\n\n**PKCE** (Proof Key for Code Exchange) adds the challenge and verifier: a random secret created per login attempt, so a stolen code is useless to anyone who lacks the verifier. It is required for apps that **cannot keep a secret** (SPAs, mobile) and recommended for all.\n\nAlways check **`state`** on return (stops CSRF), use **exact redirect URIs**, and prefer this flow over the old **implicit** flow (deprecated) and the **password** grant (do not use).",
+          "difficulty": null,
+          "meta": {
+            "group": "7. OAuth and single sign-on",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T02:53:44.328Z",
+          "tags": [
+            "JWT",
+            "OAuth",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-openid-connect-and-sso",
+          "kind": "CONCEPT",
+          "title": "OpenID Connect and single sign-on",
+          "summary": "Logging in with Google, Microsoft or your company account.",
+          "body": "**OpenID Connect (OIDC)** is a thin layer on top of OAuth 2.0 that adds **authentication**: besides the access token the provider returns an **ID token**, a **JWT** that says who the user is (`sub`, `email`, `name`) and how and when they logged in.\n\nYou **verify** the ID token (signature via the provider's **JWKS**, `iss`, `aud` = your client id, `exp`, the **nonce**) and then create **your own session** for that user.\n\n**Single sign-on (SSO)**: one login gives access to many apps. Companies use **OIDC** or **SAML** (an older XML-based standard) with a central identity provider (Okta, Azure AD, Google Workspace). Benefits: one place to enforce MFA, onboard and **offboard** people.\n\nGotchas: match users by the provider's stable **`sub`**, not just email (emails change and can be unverified); decide how to **link** a social login to an existing password account; plan **account recovery** when a provider is unavailable.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. OAuth and single sign-on",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T02:53:44.334Z",
+          "tags": [
+            "JWT",
+            "OAuth",
+            "SSO"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-api-keys-and-service-auth",
+          "kind": "CONCEPT",
+          "title": "API keys and service-to-service authentication",
+          "summary": "Credentials for programs, not people.",
+          "body": "Not every caller is a person. For programs:\n\n- **API keys**: a long random string identifying an application or customer. Send in a **header** (`Authorization: Bearer …` or `X-API-Key`), **never in the URL** (URLs end up in logs). Store only a **hash** of it, show the key **once**, allow **several keys**, **scopes**, **rotation** and **revocation**, and track **last used**.\n- **OAuth client credentials flow**: a backend service exchanges its **client id and secret** for a short-lived access token with scopes. Better than a static key because tokens expire.\n- **JWTs between services**: signed with asymmetric keys so each service can verify without sharing secrets.\n- **mTLS** (mutual TLS): both sides present certificates: strong, common inside service meshes.\n- **Cloud identity** (AWS IAM roles): services get **temporary credentials** automatically; avoid long-lived keys.\n\nPrinciple: **least privilege**, short lifetimes, no secrets in code or logs.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. OAuth and single sign-on",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:53:44.339Z",
+          "tags": [
+            "API",
+            "Authentication",
+            "JWT"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-xss-and-token-theft",
+          "kind": "CONCEPT",
+          "title": "XSS and token theft",
+          "summary": "Why where you store credentials matters.",
+          "body": "**Cross-site scripting (XSS)** means an attacker's JavaScript runs inside **your** page (through unsanitised user content, a compromised dependency or an injected ad). That script can read anything the page can: **localStorage**, **non-httpOnly cookies**, the DOM, form fields.\n\nReducing the impact:\n- Keep credentials in **httpOnly cookies** so the script **cannot read** them.\n- **Prevent XSS**: escape output (frameworks do by default), **sanitise** any HTML you must render with an allowlist, avoid `innerHTML` and `dangerouslySetInnerHTML` with untrusted data.\n- A strict **Content-Security-Policy** limits where scripts may load from.\n- **Audit dependencies**; remove what you do not need.\n- **Short-lived access tokens** and **rotating refresh tokens** shrink what a theft is worth.\n\nRemember: httpOnly stops **stealing** the cookie, but an XSS script can still **make requests as the user** while the page is open: preventing XSS remains the real fix.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Attacks and defences",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:53:44.345Z",
+          "tags": [
+            "JWT",
+            "Security",
+            "XSS"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-csrf-in-depth",
+          "kind": "CONCEPT",
+          "title": "CSRF in depth",
+          "summary": "Forged requests that ride on your cookies.",
+          "body": "**CSRF**: while you are logged in to bank.com, a malicious page makes your browser send `POST bank.com/transfer`. The browser **automatically attaches your cookie**, so the bank cannot tell it from a real request.\n\nDefences, strongest combination first:\n1. **`SameSite=Lax` (or Strict)** cookies: the browser does not send them on cross-site POSTs. This alone blocks most CSRF in modern browsers.\n2. **Never change state on GET**, so Lax cookies on top-level navigations cannot trigger actions.\n3. **CSRF tokens**: a random value in the page that must be sent back in a header or hidden field (the **synchroniser token** or **double-submit cookie** pattern).\n4. **Check the `Origin` / `Referer`** header against your own site.\n5. Require a **custom header** (`X-Requested-With`) or JSON content type that simple forms cannot send.\n\nAPIs that authenticate with an **Authorization header** (not cookies) are not CSRF-prone, because the browser never adds that header by itself.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Attacks and defences",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:53:44.351Z",
+          "tags": [
+            "CSRF",
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-cors-and-csrf"
+          ]
+        },
+        {
+          "slug": "auth-user-enumeration-and-open-redirects",
+          "kind": "CONCEPT",
+          "title": "Enumeration, open redirects and other login traps",
+          "summary": "Small leaks that help attackers.",
+          "body": "- **User enumeration**: \"No account with that email\" vs \"Wrong password\" tells attackers which emails exist. Use **identical messages and timing** for login, signup (\"check your email\"), and reset.\n- **Open redirect**: `/login?next=https://evil.com` sends users to a look-alike site right after login. Only accept **relative paths on your own site** (starting with a single `/`, not `//` or `/\\`).\n- **Session fixation**: always issue a **new** session id when a user logs in.\n- **Missing logout on password change**: end all other sessions.\n- **Verbose errors**: stack traces and SQL in responses help attackers; log them instead.\n- **Weak reset links**: guessable tokens, no expiry, reusable.\n- **Trusting client data**: roles or user ids from the request body.\n- **Default or shared credentials**, secrets in the repository.\n- **HTTP instead of HTTPS**, missing **HSTS**.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Attacks and defences",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:53:44.357Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "auth-security-checklist",
+          "kind": "CONCEPT",
+          "title": "An authentication security checklist",
+          "summary": "Review your login system against this list.",
+          "body": "**Passwords**: bcrypt/argon2id, breached-password check, no composition-rule nonsense, MFA available.\n**Login**: generic errors, rate limiting, lockout with growth, audit log, new-device alerts.\n**Sessions/tokens**: httpOnly + Secure + SameSite cookies; short-lived access tokens; hashed, rotating refresh tokens with reuse detection; absolute and idle expiry; logout and revoke-all.\n**JWT**: pinned algorithm, checked exp/iss/aud, strong secret or asymmetric keys, key rotation, no secrets in payload.\n**Authorization**: permissions not role names, object-level checks, deny by default, escalation guards, server-side enforcement.\n**Recovery**: single-use, expiring, hashed reset tokens; end sessions after reset; notify the user.\n**Transport and headers**: HTTPS, HSTS, helmet, strict CORS, CSP.\n**Operations**: secrets in a manager, structured audit logs without secrets, monitoring and alerts, dependency updates, tests for the unhappy paths.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Attacks and defences",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T02:53:44.362Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-login-and-sessions",
+          "kind": "CONCEPT",
+          "title": "PrepHub: how login works",
+          "summary": "Cookies, sessions and the checks on every request.",
+          "body": "PrepHub's login follows the patterns above:\n\n- The password is checked against a **bcrypt hash**. Repeated failures **lock** the account for a while. Messages are generic. Every attempt writes an **audit event**.\n- On success the API creates a **session row** and sets two **httpOnly** cookies: a **15-minute JWT access token** and an opaque **refresh token** (only its **hash** is stored), whose cookie is limited to `Path=/api/v1/auth`.\n- On **every request**, `protect` verifies the JWT **and** loads the session and the user, so disabling an account or ending a session takes effect **immediately** (the price is one lookup per request).\n- The website and API share one origin through a **rewrite**, so the cookies are first-party and **CORS** is not needed.\n- The login page accepts a `?next=` path only if it is a safe local path.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T02:53:44.367Z",
+          "tags": [
+            "Authentication",
+            "JWT"
+          ],
+          "related": [
+            "node-js/concepts/jwt-cookie-authentication"
+          ]
+        },
+        {
+          "slug": "prephub-refresh-and-revocation",
+          "kind": "CONCEPT",
+          "title": "PrepHub: refresh rotation and reuse detection",
+          "summary": "How the long-lived token is protected.",
+          "body": "The refresh token is **rotated on every use**: `POST /auth/refresh` returns a new pair and marks the old refresh record used, inside a **transaction**. If a **used** token is presented again, the API treats it as **theft**: the whole session is revoked and the event is audited.\n\nIn the browser the client uses **single flight**: when several requests get a 401 together, **one** refresh runs and the others wait for it, so legitimate parallel requests never look like reuse.\n\nOther revocation paths: **logout** (deletes the session), **log out everywhere** and **disable account** (admin actions), and **password change** (ends the user's other sessions). The account page lists active sessions with device and last-used time, and lets the user end any of them.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T02:53:44.372Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/concepts/auth-refresh-rotation-and-reuse"
+          ]
+        },
+        {
+          "slug": "prephub-permissions-and-roles",
+          "kind": "CONCEPT",
+          "title": "PrepHub: permissions, roles and guards",
+          "summary": "RBAC with safety rules.",
+          "body": "Permissions such as `entry.publish` and `user.manage` are **defined in code**. **Roles** (Admin, Editor, and custom ones) and their permission lists live in the **database**, and admins edit them in the console.\n\nRoutes are guarded with `protect` then `authorize(\"permission\")`: the code never checks a role name. The web menu hides what a user cannot use, but the API enforces every call.\n\nSafety rules in the Management API:\n- You cannot hand out or edit **permissions you do not hold**.\n- You cannot act on someone with **more permissions** than you, or on **yourself** (no self-demotion or self-disable).\n- Built-in roles can only **gain** permissions.\n- Changes that could remove the **last user manager** run under a database **advisory lock**, so two admins cannot race each other into a lockout.\n- Hidden or unavailable records answer **404**, not 403.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T02:53:44.377Z",
+          "tags": [
+            "Authorization",
+            "JWT",
+            "RBAC"
+          ],
+          "related": [
+            "jwt-authentication/concepts/auth-rbac",
+            "node-js/concepts/rbac-permissions"
+          ]
+        },
+        {
+          "slug": "prephub-invites-resets-and-audit",
+          "kind": "CONCEPT",
+          "title": "PrepHub: invites, resets and the audit trail",
+          "summary": "Emailed links through a queue, and an append-only log.",
+          "body": "Admins **invite** staff; they never choose passwords. The invite (and a forgotten-password request) creates a **random token** whose **hash** is stored with an expiry. The email is sent by a **background job** through a **queue** with retries, so requests stay fast; in development the link is written to the server log instead of being emailed.\n\nUsing the link sets the new password, **consumes the token**, and ends the user's other sessions. The forgot-password endpoint always answers the same way, so it cannot be used to discover accounts.\n\nEverything important (logins, failures, role changes, publishing) writes an **audit row** (actor, action, target, before/after, IP, request id) through the queue. A **database trigger** makes that table **append-only**, so history cannot be edited. Admins read it with filters and cursor pagination.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Authentication in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T02:53:44.382Z",
+          "tags": [
+            "Auditing",
+            "JWT",
+            "Passwords"
+          ],
+          "related": [
+            "node-js/concepts/audit-log",
+            "node-js/concepts/password-security"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Authentication questions with practical answers.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "what-is-a-jwt",
+          "kind": "QUESTION",
+          "title": "What is a JWT and how is it verified?",
+          "summary": "A signed, base64url-encoded JSON token: header.payload.signature.",
+          "body": "A JWT has three parts: **header** (algorithm), **payload** (claims such as `sub`, `exp`), **signature**. The server signs header+payload with a secret (HS256) or private key (RS256). To verify, it recomputes the signature and checks `exp`.\n\nThe payload is only **encoded, not encrypted**: anyone can read it, so never put secrets in it.",
+          "difficulty": "EASY",
+          "meta": {
+            "followUps": [
+              "What is the alg: none attack?",
+              "HS256 vs RS256?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-04T16:18:45.168Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "jwt-storage",
+          "kind": "QUESTION",
+          "title": "Where should the browser store a JWT?",
+          "summary": "httpOnly cookies beat localStorage for XSS safety.",
+          "body": "**localStorage** is readable by any script, so an XSS bug leaks the token. An **httpOnly, Secure, SameSite cookie** cannot be read by JavaScript, but the browser sends it automatically, which brings **CSRF** risk, handled with SameSite=Lax/Strict and CSRF tokens for risky cases.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "followUps": [
+              "Explain CSRF",
+              "What does SameSite do?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-04T16:18:45.174Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "jwt-revocation",
+          "kind": "QUESTION",
+          "title": "How do you revoke a JWT?",
+          "summary": "You cannot, so make it short-lived or check a server-side record.",
+          "body": "A signed JWT is valid until `exp`. Options: keep access tokens **short (5-15 min)** with a revocable **refresh token** stored hashed in the database; maintain a **denylist** of token ids; or tie each token to a **session row** and check it on each request (instant revocation, one lookup per request).",
+          "difficulty": "HARD",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-04T16:18:45.179Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "node-js/interview-questions/access-and-refresh-tokens"
+          ]
+        },
+        {
+          "slug": "refresh-token-rotation",
+          "kind": "QUESTION",
+          "title": "What is refresh-token rotation and reuse detection?",
+          "summary": "Every refresh issues a new token and invalidates the old one.",
+          "body": "On each refresh the server returns a **new** refresh token and marks the old one used. If an **already used** token appears again, someone copied it (the thief or the user is replaying), so the server revokes the whole session family and forces a new login.",
+          "difficulty": "HARD",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-04T16:18:45.184Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "node-js/interview-questions/access-and-refresh-tokens"
+          ]
+        },
+        {
+          "slug": "password-hashing",
+          "kind": "QUESTION",
+          "title": "How should passwords be stored?",
+          "summary": "Slow, salted hashes: bcrypt, scrypt or argon2.",
+          "body": "Never store passwords or fast hashes (MD5, SHA-256). Use a **slow, salted** algorithm designed for passwords: **bcrypt**, scrypt or argon2. The cost factor makes brute force expensive and the per-password salt defeats rainbow tables. Compare with the library's constant-time function.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-04T16:18:45.190Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "session-vs-jwt",
+          "kind": "QUESTION",
+          "title": "Sessions vs JWT: how do you choose?",
+          "summary": "Server-side state is simple and revocable; tokens scale statelessly.",
+          "body": "**Sessions**: an opaque id in a cookie, data in a store such as Redis. Easy to revoke, but each request needs the store. **JWT**: self-contained, so services can verify without a lookup, but hard to revoke.\n\nA common hybrid (used in this project): a short JWT for access plus a server-side session for revocation.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-04T16:18:45.194Z",
+          "tags": [
+            "JWT",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "authn-vs-authz",
+          "kind": "QUESTION",
+          "title": "Authentication vs authorization (and RBAC)",
+          "summary": "Who are you, versus what may you do.",
+          "body": "**Authentication** proves identity (login). **Authorization** decides access. **RBAC** assigns permissions to roles and roles to users. Check **permissions** in code (`can(\"entry.publish\")`), not role names, so roles can change without touching the code.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-04T16:18:45.199Z",
+          "tags": [
+            "JWT",
+            "RBAC",
+            "Security"
+          ],
+          "related": []
+        }
+      ]
+    }
+  ]
+}

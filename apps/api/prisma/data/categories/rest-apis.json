@@ -1,0 +1,942 @@
+{
+  "slug": "rest-apis",
+  "name": "REST APIs",
+  "description": "Designing HTTP APIs that clients can rely on: methods, status codes, pagination and versioning.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 4,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn how to design, build, secure and document REST APIs, from the basics, in order.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "what-is-an-api",
+          "kind": "CONCEPT",
+          "title": "What is an API?",
+          "summary": "A contract that lets one program talk to another.",
+          "body": "An **API** (Application Programming Interface) is a **contract**: \"send me a request in this shape and I will answer in that shape\". It hides how the work is done and exposes only what others may use.\n\nYou use APIs constantly: a weather app asks a weather service for a forecast; your website's front end asks your server for a list of products; a payment form calls a payment provider.\n\nA **web API** is reached over the network, usually with **HTTP**. The caller is the **client** (a browser, a mobile app, another server); the other side is the **server**. The client sends a **request**, the server returns a **response**.\n\nWhy bother designing it well? Because an API is used by **other programmers**, often for years. Clear, consistent, stable APIs are easy to learn; messy ones create bugs and support requests.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:47:31.345Z",
+          "tags": [
+            "API",
+            "Basics",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "what-is-rest",
+          "kind": "CONCEPT",
+          "title": "What is REST?",
+          "summary": "An architectural style for web APIs, built around resources and HTTP.",
+          "body": "**REST** (Representational State Transfer) is a set of design principles for web APIs, described by Roy Fielding in 2000. A \"RESTful\" API treats everything as a **resource** (a user, an order, a post) that has an address (a URL) and is manipulated with standard **HTTP methods**.\n\n```text\nGET    /users/42        read user 42\nPOST   /users           create a user\nPATCH  /users/42        change user 42\nDELETE /users/42        remove user 42\n```\n\nThe classic constraints:\n- **Client-server**: UI and data storage are separate.\n- **Stateless**: each request carries everything the server needs; the server keeps no per-client session between requests (tokens or cookies identify the caller).\n- **Cacheable**: responses say whether they may be reused.\n- **Uniform interface**: resources identified by URLs, standard methods, representations such as JSON, and self-descriptive messages.\n- **Layered system**: proxies, gateways and CDNs can sit in between.\n\nMost \"REST APIs\" in practice are **REST-like**: resources, HTTP methods, JSON and status codes, without full hypermedia.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:47:31.351Z",
+          "tags": [
+            "Basics",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/rest-vs-graphql"
+          ]
+        },
+        {
+          "slug": "http-request-response-anatomy",
+          "kind": "CONCEPT",
+          "title": "A request and a response, line by line",
+          "summary": "What actually travels over the wire.",
+          "body": "```http\nPOST /api/v1/posts HTTP/1.1\nHost: example.com\nContent-Type: application/json\nAuthorization: Bearer eyJhbGciOi...\n\n{ \"title\": \"Hello\", \"body\": \"First post\" }\n```\n\nA **request** has: a **method** (POST), a **path** with optional query string (`/api/v1/posts?draft=true`), **headers** (metadata) and an optional **body**.\n\n```http\nHTTP/1.1 201 Created\nContent-Type: application/json\nLocation: /api/v1/posts/17\n\n{ \"id\": 17, \"title\": \"Hello\" }\n```\n\nA **response** has a **status code** (201 Created), **headers** and an optional **body**.\n\nTry it yourself: `curl -i https://example.com` prints the headers too, and the browser's DevTools **Network** tab shows every request your page makes. Reading real requests is the fastest way to learn HTTP.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:47:31.357Z",
+          "tags": [
+            "Basics",
+            "HTTP",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "resources-and-urls",
+          "kind": "CONCEPT",
+          "title": "Resources and URL design",
+          "summary": "Nouns in the path, plural, lowercase, predictable.",
+          "body": "A URL names a **resource** (a thing), not an action. The method says what to do.\n\n```text\nGood                                  Avoid\nGET    /articles                      GET  /getAllArticles\nGET    /articles/17                   POST /deleteArticle?id=17\nPOST   /articles                      GET  /article/17/delete\nGET    /articles/17/comments          \n```\n\nConventions that keep APIs predictable:\n- **Plural nouns**: `/users`, `/orders`.\n- **Lowercase with hyphens** for multiple words: `/blog-posts`.\n- **Nest for ownership**, but only one or two levels: `/users/42/orders`; beyond that use query filters (`/orders?userId=42`).\n- **No verbs and no file extensions** in the path; no trailing-slash differences.\n- **IDs in the path**, filters and options in the **query string**.\n- Be **consistent**: pick one style and keep it everywhere.\n\nFor actions that do not fit CRUD (\"publish\", \"cancel\", \"merge\"), model them as a sub-resource or action endpoint, for example `POST /articles/17/publish`.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:47:31.363Z",
+          "tags": [
+            "Design",
+            "REST",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-http-methods",
+          "kind": "CONCEPT",
+          "title": "HTTP methods",
+          "summary": "GET, POST, PUT, PATCH, DELETE and what each promises.",
+          "body": "```text\nGET     read a resource or a list          safe, idempotent, cacheable\nPOST    create a resource / run an action  not idempotent\nPUT     replace a resource entirely        idempotent\nPATCH   change part of a resource          usually idempotent\nDELETE  remove a resource                  idempotent\nHEAD    like GET, headers only\nOPTIONS ask what is allowed (CORS preflight)\n```\n\n- **Safe** methods do not change anything on the server (GET, HEAD). A crawler or prefetcher may call them freely, so **never change data with GET**.\n- **Idempotent** means calling it twice has the same effect as once. This matters because networks fail and clients **retry**.\n- **PUT** replaces the whole resource (missing fields are cleared); **PATCH** sends only the changes. Most update endpoints are PATCH.\n- A request body is expected for POST, PUT and PATCH, not for GET or DELETE.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. HTTP: methods, status codes and headers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:47:31.370Z",
+          "tags": [
+            "HTTP",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/idempotency",
+            "rest-apis/interview-questions/put-vs-patch"
+          ]
+        },
+        {
+          "slug": "rest-status-codes",
+          "kind": "CONCEPT",
+          "title": "Status codes",
+          "summary": "Tell the client exactly what happened.",
+          "body": "The first digit is the family:\n\n- **2xx success**: `200` OK, `201` Created (with a `Location` header), `204` No Content (success, nothing to send back).\n- **3xx redirect**: `301`/`308` moved permanently, `302`/`307` temporary, `304` Not Modified (use your cached copy).\n- **4xx the client's fault**: `400` malformed request, `401` not authenticated (\"who are you?\"), `403` authenticated but not allowed, `404` not found, `405` method not allowed, `409` conflict (duplicate, version clash), `415` unsupported media type, `422` valid syntax but invalid data, `429` too many requests.\n- **5xx the server's fault**: `500` unexpected error, `502`/`503`/`504` upstream or availability problems.\n\nRules: **never return 200 with an error inside**, pick the **most specific** code, and keep `500` for real bugs. A client should be able to decide what to do from the status alone: retry (5xx, 429), fix the request (4xx), or log in (401).",
+          "difficulty": null,
+          "meta": {
+            "group": "2. HTTP: methods, status codes and headers",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:47:31.376Z",
+          "tags": [
+            "HTTP",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/http-status-codes"
+          ]
+        },
+        {
+          "slug": "rest-headers-and-content-types",
+          "kind": "CONCEPT",
+          "title": "Headers and content types",
+          "summary": "Metadata that controls format, auth and caching.",
+          "body": "Important headers:\n\n- **`Content-Type`**: what the **body** is (`application/json`). **`Accept`**: what format the client wants back.\n- **`Authorization`**: credentials (`Bearer <token>`).\n- **`Cache-Control`**, **`ETag`**, **`If-None-Match`**: caching.\n- **`Location`**: where a newly created resource lives (with 201) or where to redirect.\n- **`Set-Cookie`** / **`Cookie`**: sessions.\n- **`Retry-After`**: how long to wait after a 429 or 503.\n- **`Origin`** and the **`Access-Control-*`** family: CORS.\n- A **request id** header (`X-Request-Id`) helps trace a problem across services.\n\n**Content negotiation**: the client says `Accept: application/json`; the server answers in that format, or `406 Not Acceptable`. Always set `Content-Type` correctly on responses, and reject a body whose `Content-Type` you do not support (`415`).",
+          "difficulty": null,
+          "meta": {
+            "group": "2. HTTP: methods, status codes and headers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:47:31.382Z",
+          "tags": [
+            "HTTP",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "json-representations",
+          "kind": "CONCEPT",
+          "title": "JSON representations",
+          "summary": "How to shape the data you send.",
+          "body": "JSON is the standard body format. A few habits make it pleasant:\n\n- **camelCase** keys (`createdAt`) consistently.\n- **ISO 8601** dates in UTC: `\"2026-10-05T09:30:00Z\"`.\n- **Return the created or changed resource** after POST/PATCH so the client need not ask again.\n- **Do not leak internals**: map database rows to a response shape (a DTO); never return password hashes or internal flags.\n- **Be explicit about empties**: `[]` for an empty list, `null` for a known-empty value, omit fields only if documented.\n- **Wrap or not**: a consistent envelope (`{ \"data\": …, \"meta\": … }`) makes room for pagination info and extra fields later without breaking clients.\n- Use **strings for ids** (they may become non-numeric) and for **money** use integers in the smallest unit (cents) plus a currency.\n\n```json\n{ \"data\": { \"id\": \"p_17\", \"title\": \"Hello\", \"createdAt\": \"2026-10-05T09:30:00Z\" } }\n```",
+          "difficulty": null,
+          "meta": {
+            "group": "2. HTTP: methods, status codes and headers",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:47:31.388Z",
+          "tags": [
+            "Design",
+            "JSON",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "modelling-resources",
+          "kind": "CONCEPT",
+          "title": "Modelling resources and relationships",
+          "summary": "Turning your data into endpoints.",
+          "body": "Start from your **domain**, not your tables. Ask: what are the main things a client cares about, and how are they related?\n\n```text\n/categories                         collection\n/categories/12                      one category\n/categories/12/sections             sections that belong to category 12 (nested)\n/sections/31/entries                entries of a section\n/entries/208                        an entry has a globally unique id: no need to nest\n```\n\nGuidelines:\n- A **collection** and its **item** are the building blocks (`/users` and `/users/42`).\n- **Nest** a resource that cannot exist without its parent (creating a section needs a category), but give every resource its own top-level URL for direct access.\n- Prefer **ids or slugs** that never change; a slug is friendlier for public URLs.\n- Offer **expansion** carefully (`?include=author`) so clients can avoid many round trips without you returning everything always.\n- Model **relationships** as links or ids, and many-to-many ones (tags on entries) as a list of references.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:47:31.394Z",
+          "tags": [
+            "Design",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "filtering-sorting-searching",
+          "kind": "CONCEPT",
+          "title": "Filtering, sorting and searching",
+          "summary": "The query string toolbox for collections.",
+          "body": "Collections grow, so give clients ways to narrow them:\n\n```text\nGET /entries?status=published&difficulty=hard     filter by field values\nGET /entries?tag=react&tag=hooks                   filter, several values\nGET /entries?sort=-updatedAt,title                 sort (minus = descending)\nGET /entries?search=closure                        text search\nGET /entries?fields=id,title                       choose fields (sparse fieldsets)\n```\n\nRules:\n- Filters are **optional** and combine with AND.\n- **Whitelist** the fields allowed for filtering and sorting; never pass user input into a query or an `ORDER BY` unchecked (SQL injection, slow unindexed sorts).\n- **Validate and coerce** query values (they all arrive as strings).\n- Put **indexes** on columns you filter and sort by.\n- Make the **default** sensible (for example newest first) and the **maximum page size** bounded.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:47:31.399Z",
+          "tags": [
+            "Design",
+            "REST",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-pagination",
+          "kind": "CONCEPT",
+          "title": "Pagination",
+          "summary": "Return big collections in pages.",
+          "body": "Never return an unbounded list. Two common styles:\n\n**Offset / page**: `?page=3&limit=20`. Simple, and clients can jump to any page. It gets slower on large tables and can skip or repeat rows when data changes while someone is paging.\n\n**Cursor (keyset)**: `?limit=20&after=eyJpZCI6MTIzfQ`. The cursor marks \"the last item you saw\"; the next page starts after it using an indexed key. It stays fast at any depth and stable under inserts, but you can only move forward and back.\n\nReturn paging info with the data:\n\n```json\n{ \"data\": [ ... ],\n  \"meta\": { \"page\": 3, \"limit\": 20, \"total\": 143, \"totalPages\": 8 } }\n```\n\nFor cursors: `{ \"nextCursor\": \"…\", \"hasMore\": true }`. Always **cap the limit** (for example 100) and give it a **default**. Use cursors for feeds and logs, offsets for small admin tables.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:47:31.407Z",
+          "tags": [
+            "Design",
+            "Performance",
+            "REST APIs"
+          ],
+          "related": [
+            "node-js/concepts/pagination-offset-and-cursor",
+            "rest-apis/interview-questions/pagination-offset-vs-cursor"
+          ]
+        },
+        {
+          "slug": "rest-versioning",
+          "kind": "CONCEPT",
+          "title": "Versioning and evolving an API",
+          "summary": "Change without breaking your clients.",
+          "body": "Once clients depend on your API, changes can break them.\n\n**Non-breaking changes** (safe): adding a new endpoint, adding an optional request field, adding a response field.\n**Breaking changes**: removing or renaming a field or endpoint, changing a type, making an optional field required, changing meaning or status codes.\n\nRules of thumb:\n1. **Tolerant readers**: clients ignore unknown fields; servers accept unknown optional input only if documented.\n2. **Additive first**: extend rather than change.\n3. When you must break, ship a **new version** and keep the old one for a **deprecation period** announced in advance (a `Deprecation` / `Sunset` header helps).\n\nWhere to put the version: the **URL** (`/api/v1/…`: visible and simple, the most common), a header (`Accept: application/vnd.app.v2+json`) or a query parameter. Start with `/v1` from day one.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:47:31.412Z",
+          "tags": [
+            "Design",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/api-versioning"
+          ]
+        },
+        {
+          "slug": "rest-error-format",
+          "kind": "CONCEPT",
+          "title": "A consistent error format",
+          "summary": "Errors clients can read and act on.",
+          "body": "Every error should look the same, so clients write one handler.\n\n```json\n{\n  \"success\": false,\n  \"error\": {\n    \"code\": \"VALIDATION_FAILED\",\n    \"message\": \"Validation failed\",\n    \"details\": [{ \"path\": \"body.email\", \"message\": \"Enter a valid email\" }],\n    \"requestId\": \"9c1f…\"\n  }\n}\n```\n\n- The **HTTP status** carries the class of problem; a stable machine-readable **code** says exactly which (clients switch on it, never on message text).\n- A human **message** is for developers and users; **details** lists field errors for forms.\n- Include a **request id** that also appears in your logs.\n- **Never leak** stack traces, SQL or file paths. For unexpected 500s, return a generic message and log the real cause.\n- The standard **Problem Details** format (RFC 9457, `application/problem+json`) is a ready-made alternative.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:47:31.418Z",
+          "tags": [
+            "Design",
+            "Errors",
+            "REST APIs"
+          ],
+          "related": [
+            "node-js/concepts/error-handling-strategy"
+          ]
+        },
+        {
+          "slug": "idempotency-and-retries",
+          "kind": "CONCEPT",
+          "title": "Idempotency keys and safe retries",
+          "summary": "Make POST safe to repeat.",
+          "body": "A client sends a payment, the network drops, and it **cannot tell whether it worked**. Retrying a POST might charge twice.\n\nThe fix is an **idempotency key**: the client generates a unique value per intended operation and sends it in a header (`Idempotency-Key: 7f3c…`). The server stores the key with the result of the first request; a repeat with the same key returns the **stored result** instead of doing the work again.\n\nRules: keep keys for a limited time (24 hours is common), reject the same key with a **different body** (`422` or `409`), and make the check-and-store **atomic** (a unique database constraint).\n\nPUT and DELETE are naturally idempotent. For POST, use keys wherever a duplicate would hurt (payments, orders, emails). Clients should **retry with backoff**, only on safe or idempotent calls, and only on errors that may be temporary (network failures, `429`, `502/503/504`).",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:47:31.425Z",
+          "tags": [
+            "Design",
+            "Reliability",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/idempotency"
+          ]
+        },
+        {
+          "slug": "long-running-and-bulk-operations",
+          "kind": "CONCEPT",
+          "title": "Long-running and bulk operations",
+          "summary": "202 Accepted, status endpoints and batch requests.",
+          "body": "Some work cannot finish within a request: generating a report, importing a file, sending thousands of emails.\n\n**Asynchronous pattern**:\n1. Client: `POST /exports` with the details.\n2. Server: queues a background job and replies **`202 Accepted`** with `Location: /exports/55`.\n3. Client: polls `GET /exports/55` (status: `pending` → `running` → `done` with a link to the result) or receives a **webhook** when finished.\n\n**Bulk operations**: for many items, a single `POST /entries/batch` with a list is far cheaper than many calls. Return **per-item results** (some succeed, some fail) and bound the batch size. Decide whether the batch is all-or-nothing or best-effort and document it.\n\nBoth patterns keep requests short, protect your servers from timeouts, and give clients something to show the user.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T02:47:31.431Z",
+          "tags": [
+            "Design",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "hateoas-and-hypermedia",
+          "kind": "CONCEPT",
+          "title": "HATEOAS and hypermedia",
+          "summary": "Responses that tell the client what it can do next.",
+          "body": "**HATEOAS** (\"hypermedia as the engine of application state\") is the part of REST most APIs skip. The idea: responses include **links** to related resources and available actions, so a client follows links instead of building URLs.\n\n```json\n{\n  \"id\": 17, \"status\": \"draft\",\n  \"_links\": {\n    \"self\":    { \"href\": \"/posts/17\" },\n    \"publish\": { \"href\": \"/posts/17/publish\", \"method\": \"POST\" },\n    \"author\":  { \"href\": \"/users/3\" }\n  }\n}\n```\n\nBenefits: servers can change URLs, and the **available actions reflect the state** (a published post has no \"publish\" link). Costs: bigger responses, more work, and few clients actually use it.\n\nIn practice most teams use **pagination links** (`next`, `prev`) and `Location` headers, document URLs well, and skip full hypermedia. Know the term for interviews, and use links where they genuinely help.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Designing an API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:47:31.437Z",
+          "tags": [
+            "Design",
+            "REST",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-first-express-api",
+          "kind": "CONCEPT",
+          "title": "Your first REST API with Express",
+          "summary": "CRUD endpoints for one resource.",
+          "body": "```js\nimport express from \"express\";\nconst app = express();\napp.use(express.json());\n\nconst posts = new Map();           // an in-memory store, just for learning\nlet nextId = 1;\n\napp.get(\"/api/v1/posts\", (req, res) => res.json({ data: [...posts.values()] }));\n\napp.get(\"/api/v1/posts/:id\", (req, res) => {\n  const post = posts.get(Number(req.params.id));\n  if (!post) return res.status(404).json({ error: { code: \"NOT_FOUND\", message: \"Post not found\" } });\n  res.json({ data: post });\n});\n\napp.post(\"/api/v1/posts\", (req, res) => {\n  const post = { id: nextId++, title: String(req.body.title ?? \"\") };\n  posts.set(post.id, post);\n  res.status(201).location(\"/api/v1/posts/\" + post.id).json({ data: post });\n});\n\napp.patch(\"/api/v1/posts/:id\", (req, res) => { /* find, merge allowed fields, save, return */ });\napp.delete(\"/api/v1/posts/:id\", (req, res) => { posts.delete(Number(req.params.id)); res.sendStatus(204); });\n\napp.listen(5001);\n```\n\nTry it with `curl` or an API client. This works, but a real service adds **validation**, **error handling**, a **database** and **authentication**: the next lessons.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Building a REST API",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T02:47:31.442Z",
+          "tags": [
+            "Express",
+            "REST",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-validation",
+          "kind": "CONCEPT",
+          "title": "Validating requests",
+          "summary": "Never trust the client; check shape, types and ranges.",
+          "body": "Validate **every** input: body, path parameters and query string. Do it **before** the business logic, in one place (a middleware), using a schema library such as **Zod**.\n\n```ts\nconst CreatePost = z.object({\n  title: z.string().trim().min(1).max(120),\n  tags: z.array(z.string().min(1).max(30)).max(10).default([]),\n}).strict();                                        // reject unknown fields\n\napp.post(\"/posts\", validate({ body: CreatePost }), createPost);\n```\n\nOn failure return **422** with field-level details (or 400 for a malformed body). Also:\n- **Coerce** query and path values (`\"2\"` → `2`) explicitly.\n- **Reject unknown fields** to prevent **mass assignment** (a client setting `isAdmin: true`).\n- Check **limits** (string length, array size, body size).\n- Validate **business rules** (uniqueness, allowed transitions) in the service and answer `409` or `422`.\n\nThe schema doubles as your TypeScript type and your API documentation.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Building a REST API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T02:47:31.448Z",
+          "tags": [
+            "REST APIs",
+            "Security",
+            "Validation"
+          ],
+          "related": [
+            "node-js/concepts/validation-with-zod",
+            "rest-apis/interview-questions/safe-validation"
+          ]
+        },
+        {
+          "slug": "rest-layered-structure",
+          "kind": "CONCEPT",
+          "title": "Structuring the code",
+          "summary": "Routes, controllers, services and repositories.",
+          "body": "A growing API stays maintainable when each layer has one job:\n\n- **Route**: maps method and path to a controller; lists middleware (validation, authentication).\n- **Controller**: reads the validated request, calls a service, builds the HTTP response and status code.\n- **Service**: business rules; knows nothing about HTTP.\n- **Repository**: all database access.\n- **DTOs and mappers**: the request and response shapes, and the conversion from database rows, so internals never leak.\n\n```text\nPOST /posts  →  route → validate → authorize → controller → service.create() → repo.insert()\n                                                     ↓\n                                        mapper → response DTO → 201 + JSON\n```\n\nBenefits: you can test services without HTTP, swap the database layer, and find any piece of code by its name.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Building a REST API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:47:31.454Z",
+          "tags": [
+            "Architecture",
+            "Express",
+            "REST APIs"
+          ],
+          "related": [
+            "node-js/concepts/layered-architecture"
+          ]
+        },
+        {
+          "slug": "rest-errors-in-code",
+          "kind": "CONCEPT",
+          "title": "Error handling in code",
+          "summary": "Throw typed errors, translate once.",
+          "body": "Inside services, **throw** errors that carry their meaning; one **global handler** turns them into responses.\n\n```js\nclass AppError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }\nclass NotFoundError extends AppError { constructor(what) { super(404, \"NOT_FOUND\", what + \" not found\"); } }\n\n// service\nconst post = await repo.find(id);\nif (!post) throw new NotFoundError(\"Post\");\n\n// last middleware: four parameters = error handler\napp.use((err, req, res, next) => {\n  if (err instanceof AppError) return res.status(err.status).json({ error: { code: err.code, message: err.message } });\n  logger.error({ err, requestId: req.id });\n  res.status(500).json({ error: { code: \"INTERNAL\", message: \"Something went wrong\" } });\n});\n```\n\nExpress 4 does not catch rejected promises in async handlers: wrap them (an `asyncHandler`) or use Express 5. Keep the response shape identical for all errors.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Building a REST API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T02:47:31.459Z",
+          "tags": [
+            "Errors",
+            "Express",
+            "REST APIs"
+          ],
+          "related": [
+            "node-js/interview-questions/express-error-middleware"
+          ]
+        },
+        {
+          "slug": "rest-conditional-updates",
+          "kind": "CONCEPT",
+          "title": "Concurrency: preventing lost updates",
+          "summary": "ETags and If-Match for optimistic locking.",
+          "body": "Two editors load the same article, both change it, both save: the second silently **overwrites** the first (a **lost update**).\n\n**Optimistic concurrency** fixes it. Every resource carries a **version** (a number or an **ETag**). A client updates with the version it saw:\n\n```http\nPATCH /articles/17\nIf-Match: \"v5\"\n```\n\nIf the stored version is still v5, the update succeeds and the version becomes v6. If someone else already saved (now v6), the server answers **`412 Precondition Failed`** (or `409`) and the client must reload and merge. A missing header on a resource that requires it can return **`428 Precondition Required`**.\n\nIt is \"optimistic\" because it assumes conflicts are rare and checks only at save time, instead of locking the record while someone edits.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Building a REST API",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T02:47:31.465Z",
+          "tags": [
+            "Design",
+            "Reliability",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-authentication",
+          "kind": "CONCEPT",
+          "title": "Authentication for APIs",
+          "summary": "Cookies, tokens, API keys and OAuth.",
+          "body": "How does the API know who is calling?\n\n- **Session cookie** (httpOnly, Secure, SameSite): the browser sends it automatically. Best for your own website.\n- **Bearer token (JWT)**: sent in `Authorization: Bearer …`. Common for mobile apps and service-to-service calls. Keep access tokens short-lived and refresh them.\n- **API keys**: a long secret identifying an application or customer; send in a header, never in the URL; allow rotation and revocation.\n- **OAuth 2.0 / OpenID Connect**: let users sign in with another provider, and let apps act **on a user's behalf** with limited scopes.\n\nAlways use **HTTPS**, hash stored secrets, return **401** for \"not authenticated\" and **403** for \"not allowed\", and don't reveal whether an account exists. The API must verify credentials on **every** request, because REST is stateless.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Security",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T02:47:31.471Z",
+          "tags": [
+            "Authentication",
+            "REST APIs",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/what-is-a-jwt",
+            "node-js/concepts/jwt-cookie-authentication"
+          ]
+        },
+        {
+          "slug": "rest-authorization",
+          "kind": "CONCEPT",
+          "title": "Authorization: who may do what",
+          "summary": "Check permissions on every endpoint and every object.",
+          "body": "Authentication says **who**; authorization decides **what they may do**.\n\n- **RBAC**: users have roles, roles have permissions; endpoints require a permission (`authorize(\"entry.delete\")`). Check permissions, not role names.\n- **Object-level checks**: even with the right permission, a user may only touch **their own** records. Skipping this is the number one API flaw (**BOLA / IDOR**: changing `/orders/17` to `/orders/18` and reading someone else's order).\n- **Deny by default**: an endpoint with no rule should be closed.\n- **Hide existence** when appropriate: return **404** instead of 403 for resources the caller must not even know about.\n- **Mass assignment**: never copy request fields straight into a database update; whitelist them.\n- Prevent **privilege escalation**: you cannot grant permissions you do not hold.\n\nEnforce on the **server**; hiding buttons in the UI is not security.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Security",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T02:47:31.477Z",
+          "tags": [
+            "RBAC",
+            "REST APIs",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/authn-vs-authz",
+            "node-js/concepts/rbac-permissions"
+          ]
+        },
+        {
+          "slug": "rest-cors-and-csrf",
+          "kind": "CONCEPT",
+          "title": "CORS and CSRF",
+          "summary": "Cross-origin rules, and cookie-based attacks.",
+          "body": "**CORS** (Cross-Origin Resource Sharing) is a **browser** rule: a page from one origin may call an API on another only if the API's response allows it with headers (`Access-Control-Allow-Origin` and friends). For \"complex\" requests the browser first sends a **preflight** `OPTIONS` request.\n\nDo: allow a **specific list of origins**, never `*` when cookies are used (`Allow-Credentials`), and keep the allowed methods and headers minimal. CORS does **not** protect your API from other servers or curl: it only restricts browsers.\n\n**CSRF** (Cross-Site Request Forgery): a malicious site makes the victim's browser send a request that **automatically includes the victim's cookie**. Defences: **`SameSite=Lax/Strict` cookies**, CSRF tokens for state-changing requests, checking the **Origin** header, and not accepting state changes on GET.\n\nA neat way to avoid both for your own site: **proxy the API through the website** so the browser sees one origin.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Security",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T02:47:31.482Z",
+          "tags": [
+            "HTTP",
+            "REST APIs",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-api-security-checklist",
+          "kind": "CONCEPT",
+          "title": "An API security checklist",
+          "summary": "The common attacks and their fixes.",
+          "body": "- **Injection** (SQL, NoSQL, command): validate inputs, use **parameterised queries**/an ORM.\n- **Broken authentication**: slow password hashes (bcrypt/argon2), lockout, short-lived tokens, rotation of refresh tokens.\n- **Broken object-level authorization**: check ownership on every record.\n- **Excessive data exposure**: return only the fields clients need; strip secrets.\n- **Mass assignment**: whitelist writable fields.\n- **No rate limiting**: limit login, search and public endpoints (`429` + `Retry-After`).\n- **Security misconfiguration**: HTTPS only, security headers (helmet), strict CORS, no debug output.\n- **Resource exhaustion**: body-size limits, page-size caps, timeouts.\n- **Logging and monitoring**: log security events, never log secrets or tokens; alert on anomalies.\n- **Dependencies**: keep them updated and audited.\n\nThe OWASP **API Security Top 10** is the standard reference to study.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Security",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T02:47:31.488Z",
+          "tags": [
+            "REST APIs",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-caching",
+          "kind": "CONCEPT",
+          "title": "HTTP caching",
+          "summary": "Cache-Control, ETag and conditional requests.",
+          "body": "HTTP has caching built in; REST APIs benefit hugely from it.\n\n- **`Cache-Control: public, max-age=60`**: browsers and CDNs may reuse the response for 60 seconds. **`private`** means only the user's own browser; **`no-store`** means never keep it (sensitive data).\n- **`ETag`**: a fingerprint of the response. The client repeats the request with **`If-None-Match: \"abc\"`**; if nothing changed the server answers **`304 Not Modified`** with no body, saving bandwidth.\n- **`Last-Modified`** / **`If-Modified-Since`** do the same with a date.\n- **`Vary`** names the request headers that change the response (`Vary: Cookie`), so a cache never serves one user's response to another.\n\nOnly **GET** responses are normally cached. Personalised responses must not be shared-cacheable. Decide the freshness window by how stale the data may be, and combine with server-side caches (Redis) for expensive queries.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Performance and reliability",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T02:47:31.494Z",
+          "tags": [
+            "Caching",
+            "Performance",
+            "REST APIs"
+          ],
+          "related": [
+            "caching-redis/interview-questions/http-caching",
+            "node-js/concepts/http-caching-headers"
+          ]
+        },
+        {
+          "slug": "rest-rate-limiting",
+          "kind": "CONCEPT",
+          "title": "Rate limiting and quotas",
+          "summary": "Protect the API and be fair to every client.",
+          "body": "Without limits, one buggy client or one attacker can take the API down for everyone.\n\n- Count requests **per key** (user id when known, else IP) in a **window**; over the limit, answer **`429 Too Many Requests`** with **`Retry-After`**.\n- Algorithms: **fixed window** (simple, burst at the edge), **sliding window**, **token bucket** (steady rate with allowed bursts).\n- Use a **shared store** (Redis) so the limit holds across several servers.\n- Apply **stricter limits** to login, password reset and expensive search endpoints.\n- Tell clients where they stand with headers such as `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`.\n- Different **plans** can have different quotas.\n\nOn the client side, respect `Retry-After` and use **exponential backoff with jitter** when retrying.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Performance and reliability",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T02:47:31.499Z",
+          "tags": [
+            "Reliability",
+            "REST APIs",
+            "Security"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limiting-algorithms"
+          ]
+        },
+        {
+          "slug": "rest-timeouts-and-retries",
+          "kind": "CONCEPT",
+          "title": "Timeouts, retries and resilience",
+          "summary": "Failures are normal; plan for them.",
+          "body": "Networks fail and servers restart. A reliable client and server both prepare for it.\n\n**Clients**\n- Set a **timeout** on every request; never wait forever.\n- **Retry** only calls that are safe or idempotent, only on errors that may be temporary (network errors, 502/503/504, 429), with **exponential backoff and jitter**, and a **maximum** number of attempts.\n- Use **idempotency keys** for retried POSTs.\n\n**Servers**\n- Set timeouts on calls to **other services** and the database.\n- A **circuit breaker** stops calling a failing dependency for a while.\n- **Health endpoints** (`/health` for \"alive\", `/health/ready` for \"ready for traffic\") let the platform route around trouble.\n- **Graceful shutdown**: finish in-flight requests when restarting.\n- Return **503 with Retry-After** during maintenance.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Performance and reliability",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T02:47:31.505Z",
+          "tags": [
+            "Reliability",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-webhooks",
+          "kind": "CONCEPT",
+          "title": "Webhooks",
+          "summary": "Let the server call you when something happens.",
+          "body": "Polling (\"has it finished yet?\") wastes requests. A **webhook** reverses the direction: the client registers a URL, and the server sends an HTTP POST to it when an event occurs (a payment succeeded, an export is ready).\n\nDoing it well:\n- **Sign** each delivery (an HMAC of the body with a shared secret in a header) so the receiver can **verify** it came from you.\n- Include an **event id** and timestamp so receivers can **de-duplicate** and reject old replays.\n- **Retry** failed deliveries with backoff, and expose a delivery log.\n- Receivers should answer **2xx quickly**, then process in the background, and treat events as **at least once** (idempotent handling).\n- Never trust the payload blindly: verify the signature, then fetch the current state if needed.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Performance and reliability",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T02:47:31.510Z",
+          "tags": [
+            "Design",
+            "Integration",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-openapi-swagger",
+          "kind": "CONCEPT",
+          "title": "Documenting with OpenAPI and Swagger",
+          "summary": "A machine-readable description of your API.",
+          "body": "**OpenAPI** is the standard format for describing REST APIs: paths, methods, parameters, request and response schemas, auth. **Swagger UI** turns that description into an interactive page where developers can read and **try** endpoints.\n\n```yaml\npaths:\n  /posts/{id}:\n    get:\n      summary: Get one post\n      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]\n      responses:\n        \"200\": { description: The post }\n        \"404\": { description: Not found }\n```\n\nHand-written docs go out of date. Better: **generate** the OpenAPI document from the same schemas that validate requests (`zod-to-openapi`, NestJS decorators, FastAPI does it automatically). Then the docs cannot disagree with the code. Group endpoints, describe auth and the error format once, and add examples. The document also feeds client SDK generators and contract tests.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Documenting and testing",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:47:31.516Z",
+          "tags": [
+            "Documentation",
+            "REST APIs",
+            "Swagger"
+          ],
+          "related": [
+            "node-js/concepts/openapi-from-zod"
+          ]
+        },
+        {
+          "slug": "rest-testing-apis",
+          "kind": "CONCEPT",
+          "title": "Testing APIs",
+          "summary": "From curl to automated tests.",
+          "body": "**Manual**: `curl`, Postman, Insomnia or the Swagger UI for exploring.\n\n```bash\ncurl -i -X POST http://localhost:5001/api/v1/posts \\\n  -H \"Content-Type: application/json\" -d '{\"title\":\"Hello\"}'\n```\n\n**Automated**:\n- **Unit tests** for services and validators (no HTTP).\n- **Integration tests** call the real app (**supertest** drives an Express app in memory) against a **test database**, checking status codes, bodies and headers.\n- **Contract tests** verify the API still matches its OpenAPI description.\n- **Load tests** (k6, autocannon) find limits before users do.\n\nTest the **unhappy paths** too: invalid input (422), missing auth (401), wrong role (403), unknown id (404), duplicates (409), and repeated calls (idempotency). Each test creates its own data so tests run in any order.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Documenting and testing",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:47:31.521Z",
+          "tags": [
+            "REST APIs",
+            "Testing"
+          ],
+          "related": [
+            "node-js/concepts/testing-node-apps"
+          ]
+        },
+        {
+          "slug": "rest-observability",
+          "kind": "CONCEPT",
+          "title": "Logging, metrics and tracing",
+          "summary": "Know what your API is doing in production.",
+          "body": "When something breaks you need evidence:\n\n- **Structured logs** (JSON) with a **request id**, method, path, status, duration and user id (never passwords or tokens). The same request id is returned in error responses so a user report leads straight to the log lines.\n- **Metrics**: request rate, error rate, **latency percentiles** (p50, p95, p99: averages hide slow tails), saturation (CPU, memory, connections).\n- **Tracing**: follow one request across services (OpenTelemetry).\n- **Alerts** on symptoms users feel (error rate, slow responses), not on every blip.\n- **Audit logs** for sensitive actions: who changed what, when.\n\nPick the four \"golden signals\": **latency, traffic, errors, saturation**.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Documenting and testing",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:47:31.526Z",
+          "tags": [
+            "Operations",
+            "REST APIs"
+          ],
+          "related": [
+            "node-js/concepts/structured-logging-pino"
+          ]
+        },
+        {
+          "slug": "rest-vs-rpc-graphql-grpc",
+          "kind": "CONCEPT",
+          "title": "REST, GraphQL, gRPC and RPC",
+          "summary": "Choosing the right style.",
+          "body": "- **REST**: resources + HTTP verbs. Great for public APIs and CRUD: simple, cacheable, tooling everywhere. Weakness: **over/under-fetching** and many round trips.\n- **GraphQL**: one endpoint; the client asks for **exactly the fields** it needs, across related data, in one request. Great for varied clients. Costs: harder HTTP caching, N+1 query risk, complexity limits and security hardening.\n- **gRPC**: binary Protocol Buffers over HTTP/2, strongly typed contracts, streaming. Great for **service-to-service** calls; poorer browser support.\n- **RPC/JSON-RPC**: call named functions (`POST /createInvoice`). Fine for internal action-heavy APIs.\n\nRule of thumb: **REST by default**; GraphQL when many different clients need flexible shapes; gRPC between internal services; WebSockets or Server-Sent Events for live data.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Beyond REST",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:47:31.531Z",
+          "tags": [
+            "Architecture",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/interview-questions/rest-vs-graphql"
+          ]
+        },
+        {
+          "slug": "rest-realtime-options",
+          "kind": "CONCEPT",
+          "title": "Real-time: polling, SSE and WebSockets",
+          "summary": "When request-response is not enough.",
+          "body": "REST is request-response: the client must ask. For live updates:\n\n- **Polling**: ask every few seconds. Simple, wasteful, delayed.\n- **Long polling**: the server holds the request open until there is news.\n- **Server-Sent Events (SSE)**: one long-lived HTTP response where the server **pushes** events to the browser. One direction, automatic reconnect, works through most proxies. Ideal for notifications and progress.\n- **WebSockets**: a **two-way** persistent connection. Ideal for chat and collaborative apps, but needs more infrastructure (sticky routing, heartbeats, reconnect logic).\n- **Webhooks**: server-to-server callbacks.\n\nUse the simplest one that meets the need, and keep REST for the commands and the initial state.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Beyond REST",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T02:47:31.536Z",
+          "tags": [
+            "Architecture",
+            "Real-time",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-two-apis",
+          "kind": "CONCEPT",
+          "title": "PrepHub: a public API and a management API",
+          "summary": "Same data, two audiences, different rules.",
+          "body": "PrepHub splits its API in two:\n\n- **Delivery API** (`/api/v1/delivery/…`): **public, read-only**. Returns only published content, as **slugs and summaries** (no internal ids or audit fields), with Markdown already converted to **sanitized HTML**. It sends cache headers and ETags so browsers and the website can reuse responses.\n- **Management API** (`/api/v1/management/…`): **authenticated CRUD** for editors and admins. Every write is permission-checked, validated and written to the **audit log**.\n\nThey use **different DTOs**, because the public never needs status fields or ids and staff do. One rule decides visibility everywhere: a hidden thing answers **404**, not 403, so existence is not revealed. Auth endpoints (`/api/v1/auth/…`) handle login, refresh, logout and passwords.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. REST in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T02:47:31.542Z",
+          "tags": [
+            "Architecture",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-authorization"
+          ]
+        },
+        {
+          "slug": "prephub-rest-conventions",
+          "kind": "CONCEPT",
+          "title": "PrepHub: the conventions it follows",
+          "summary": "Envelope, errors, pagination, validation and docs.",
+          "body": "- **Envelope**: every success is `{ success: true, data, meta? }`; every failure is `{ success: false, error: { code, message, details?, requestId } }`.\n- **Status codes**: 201 for creates, 204 for deletes, 401/403 for auth, 404 for missing or hidden, 409 for conflicts (a duplicate slug, a non-empty category), 422 for invalid input, 429 reserved for rate limiting.\n- **Validation**: Zod schemas for body, params and query; unknown fields are rejected.\n- **Pagination**: page and limit (max 100) for tables, **cursor** for the audit log.\n- **Actions as sub-resources**: `POST /entries/{id}/publish`, `POST /tags/{id}/merge`, `POST …/reorder`.\n- **Safe deletes**: deleting something with children needs an explicit `?cascade=true`.\n- **PATCH** for updates; the response returns the updated resource.\n- **Docs**: Swagger UI at `/api-docs`, generated from the same Zod schemas, grouped into Public, Auth and Admin.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. REST in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T02:47:31.547Z",
+          "tags": [
+            "Design",
+            "REST",
+            "REST APIs"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-error-format",
+            "rest-apis/concepts/rest-status-codes"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "REST design questions with answers you can say out loud.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "put-vs-patch",
+          "kind": "QUESTION",
+          "title": "PUT vs PATCH",
+          "summary": "Replace the whole thing, or change part of it.",
+          "body": "**PUT** replaces the resource with the body you send (missing fields are cleared) and is idempotent. **PATCH** applies a partial change. Most real update endpoints are PATCH, because clients rarely have the whole object.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-04T16:18:45.130Z",
+          "tags": [
+            "HTTP",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "idempotency",
+          "kind": "QUESTION",
+          "title": "What does idempotent mean, and which methods are?",
+          "summary": "Repeating the request has the same effect as doing it once.",
+          "body": "GET, PUT, DELETE (and HEAD, OPTIONS) are idempotent; **POST is not**; PATCH depends on how it is defined. It matters because networks fail: clients retry, and a retried POST can create duplicates. Fix with an **idempotency key** header that the server remembers for a while (payment APIs do this).",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-04T16:18:45.136Z",
+          "tags": [
+            "HTTP",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "http-status-codes",
+          "kind": "QUESTION",
+          "title": "Which status codes would you use for common cases?",
+          "summary": "Be specific; the code is part of the contract.",
+          "body": "200 OK, **201** Created (with a Location header), **204** No Content, 304 Not Modified; **400** malformed, **401** not authenticated, **403** authenticated but not allowed, **404** not found, **409** conflict (duplicate, version clash), **422** validation failed, **429** too many requests; **500** server bug, **503** unavailable.\n\n401 vs 403 is the favourite follow-up: 401 means \"who are you?\", 403 means \"I know you, and no\".",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-04T16:18:45.141Z",
+          "tags": [
+            "HTTP",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "pagination-offset-vs-cursor",
+          "kind": "QUESTION",
+          "title": "Offset vs cursor pagination",
+          "summary": "Pages by number, or by 'everything after this item'.",
+          "body": "**Offset** (`?page=3&limit=20`) is simple and allows jumping to a page, but gets slow on big tables and skips or repeats rows when data changes. **Cursor** (`?after=<id>`) uses an indexed position: fast at any depth and stable under inserts, but you can only move next/previous.\n\nUse cursors for feeds and logs, offsets for small admin tables.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-04T16:18:45.147Z",
+          "tags": [
+            "Database",
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "api-versioning",
+          "kind": "QUESTION",
+          "title": "How do you version an API?",
+          "summary": "Prefer additive changes; version when you must break.",
+          "body": "Common styles: **URL** (`/api/v1/...`, the simplest and most visible), a **header** (`Accept: application/vnd.app.v2+json`), or a query parameter. First try to avoid breaking changes: add fields, never rename or remove them. When you must break, ship a new version and deprecate the old one with a date.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-04T16:18:45.152Z",
+          "tags": [
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rest-vs-graphql",
+          "kind": "QUESTION",
+          "title": "REST vs GraphQL",
+          "summary": "Many fixed endpoints versus one flexible query endpoint.",
+          "body": "REST: resources and standard HTTP caching, simple tooling, but over- or under-fetching. GraphQL: the client asks for exactly the fields it needs in one request, but caching, rate limiting and N+1 queries need more care. For a straightforward CRUD API, REST is usually the simpler choice.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-04T16:18:45.157Z",
+          "tags": [
+            "REST APIs"
+          ],
+          "related": []
+        },
+        {
+          "slug": "safe-validation",
+          "kind": "QUESTION",
+          "title": "Where should validation happen?",
+          "summary": "At the edge, on the server, always.",
+          "body": "Client-side checks are for user experience only; **the server must validate every input** (shape, types, ranges) before it touches business logic, using a schema library such as Zod, and return a 422 with per-field messages. Never trust the client.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-04T16:18:45.162Z",
+          "tags": [
+            "REST APIs",
+            "Security"
+          ],
+          "related": []
+        }
+      ]
+    }
+  ]
+}

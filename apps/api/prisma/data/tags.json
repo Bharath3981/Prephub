@@ -1,0 +1,626 @@
+[
+  {
+    "name": "Accessibility",
+    "slug": "accessibility"
+  },
+  {
+    "name": "Advanced",
+    "slug": "advanced"
+  },
+  {
+    "name": "Algorithms",
+    "slug": "algorithms"
+  },
+  {
+    "name": "API",
+    "slug": "api"
+  },
+  {
+    "name": "Architecture",
+    "slug": "architecture"
+  },
+  {
+    "name": "Arrays",
+    "slug": "arrays"
+  },
+  {
+    "name": "Assets",
+    "slug": "assets"
+  },
+  {
+    "name": "Async",
+    "slug": "async"
+  },
+  {
+    "name": "Auditing",
+    "slug": "auditing"
+  },
+  {
+    "name": "Authentication",
+    "slug": "authentication"
+  },
+  {
+    "name": "Authorization",
+    "slug": "authorization"
+  },
+  {
+    "name": "AWS",
+    "slug": "aws"
+  },
+  {
+    "name": "Basics",
+    "slug": "basics"
+  },
+  {
+    "name": "Browser",
+    "slug": "browser"
+  },
+  {
+    "name": "Caching",
+    "slug": "caching"
+  },
+  {
+    "name": "CDN",
+    "slug": "cdn"
+  },
+  {
+    "name": "CI/CD",
+    "slug": "ci-cd"
+  },
+  {
+    "name": "Classes",
+    "slug": "classes"
+  },
+  {
+    "name": "Clean code",
+    "slug": "clean-code"
+  },
+  {
+    "name": "Closures",
+    "slug": "closures"
+  },
+  {
+    "name": "Coding",
+    "slug": "coding"
+  },
+  {
+    "name": "Collections",
+    "slug": "collections"
+  },
+  {
+    "name": "Components",
+    "slug": "components"
+  },
+  {
+    "name": "Compose",
+    "slug": "compose"
+  },
+  {
+    "name": "Compute",
+    "slug": "compute"
+  },
+  {
+    "name": "Concurrency",
+    "slug": "concurrency"
+  },
+  {
+    "name": "Concurrent",
+    "slug": "concurrent"
+  },
+  {
+    "name": "Config",
+    "slug": "config"
+  },
+  {
+    "name": "Context",
+    "slug": "context"
+  },
+  {
+    "name": "Control flow",
+    "slug": "control-flow"
+  },
+  {
+    "name": "Cookies",
+    "slug": "cookies"
+  },
+  {
+    "name": "Core modules",
+    "slug": "core-modules"
+  },
+  {
+    "name": "Cost",
+    "slug": "cost"
+  },
+  {
+    "name": "Cron",
+    "slug": "cron"
+  },
+  {
+    "name": "CSRF",
+    "slug": "csrf"
+  },
+  {
+    "name": "Data",
+    "slug": "data"
+  },
+  {
+    "name": "Database",
+    "slug": "database"
+  },
+  {
+    "name": "Data fetching",
+    "slug": "data-fetching"
+  },
+  {
+    "name": "Data types",
+    "slug": "data-types"
+  },
+  {
+    "name": "Dates",
+    "slug": "dates"
+  },
+  {
+    "name": "Debugging",
+    "slug": "debugging"
+  },
+  {
+    "name": "Deployment",
+    "slug": "deployment"
+  },
+  {
+    "name": "Design",
+    "slug": "design"
+  },
+  {
+    "name": "Design Patterns",
+    "slug": "design-patterns"
+  },
+  {
+    "name": "DevOps",
+    "slug": "devops"
+  },
+  {
+    "name": "Docker",
+    "slug": "docker"
+  },
+  {
+    "name": "Dockerfile",
+    "slug": "dockerfile"
+  },
+  {
+    "name": "Documentation",
+    "slug": "documentation"
+  },
+  {
+    "name": "DOM",
+    "slug": "dom"
+  },
+  {
+    "name": "DynamoDB",
+    "slug": "dynamodb"
+  },
+  {
+    "name": "EC2",
+    "slug": "ec2"
+  },
+  {
+    "name": "ECS",
+    "slug": "ecs"
+  },
+  {
+    "name": "Effects",
+    "slug": "effects"
+  },
+  {
+    "name": "Environment Configs",
+    "slug": "environment-configs"
+  },
+  {
+    "name": "Error Handling",
+    "slug": "error-handling"
+  },
+  {
+    "name": "Errors",
+    "slug": "errors"
+  },
+  {
+    "name": "EventBridge",
+    "slug": "eventbridge"
+  },
+  {
+    "name": "Event Loop",
+    "slug": "event-loop"
+  },
+  {
+    "name": "Events",
+    "slug": "events"
+  },
+  {
+    "name": "Express",
+    "slug": "express"
+  },
+  {
+    "name": "Files",
+    "slug": "files"
+  },
+  {
+    "name": "Forms",
+    "slug": "forms"
+  },
+  {
+    "name": "Frontend",
+    "slug": "frontend"
+  },
+  {
+    "name": "Functional",
+    "slug": "functional"
+  },
+  {
+    "name": "Functions",
+    "slug": "functions"
+  },
+  {
+    "name": "Hooks",
+    "slug": "hooks"
+  },
+  {
+    "name": "HTTP",
+    "slug": "http"
+  },
+  {
+    "name": "i18n",
+    "slug": "i18n"
+  },
+  {
+    "name": "IAM",
+    "slug": "iam"
+  },
+  {
+    "name": "Integration",
+    "slug": "integration"
+  },
+  {
+    "name": "Invalidation",
+    "slug": "invalidation"
+  },
+  {
+    "name": "ISR",
+    "slug": "isr"
+  },
+  {
+    "name": "Iterators",
+    "slug": "iterators"
+  },
+  {
+    "name": "JavaScript",
+    "slug": "javascript"
+  },
+  {
+    "name": "JSON",
+    "slug": "json"
+  },
+  {
+    "name": "JSX",
+    "slug": "jsx"
+  },
+  {
+    "name": "JWT",
+    "slug": "jwt"
+  },
+  {
+    "name": "Kubernetes",
+    "slug": "kubernetes"
+  },
+  {
+    "name": "Lambda",
+    "slug": "lambda"
+  },
+  {
+    "name": "Layouts",
+    "slug": "layouts"
+  },
+  {
+    "name": "Lists",
+    "slug": "lists"
+  },
+  {
+    "name": "Logging",
+    "slug": "logging"
+  },
+  {
+    "name": "Memory",
+    "slug": "memory"
+  },
+  {
+    "name": "Messaging",
+    "slug": "messaging"
+  },
+  {
+    "name": "Middleware",
+    "slug": "middleware"
+  },
+  {
+    "name": "Migration",
+    "slug": "migration"
+  },
+  {
+    "name": "Modern JS",
+    "slug": "modern-js"
+  },
+  {
+    "name": "Modules",
+    "slug": "modules"
+  },
+  {
+    "name": "Monitoring",
+    "slug": "monitoring"
+  },
+  {
+    "name": "Navigation",
+    "slug": "navigation"
+  },
+  {
+    "name": "Networking",
+    "slug": "networking"
+  },
+  {
+    "name": "Next.js",
+    "slug": "next-js"
+  },
+  {
+    "name": "Next.js 15",
+    "slug": "next-js-15"
+  },
+  {
+    "name": "Node.js",
+    "slug": "node-js"
+  },
+  {
+    "name": "npm",
+    "slug": "npm"
+  },
+  {
+    "name": "Numbers",
+    "slug": "numbers"
+  },
+  {
+    "name": "OAuth",
+    "slug": "oauth"
+  },
+  {
+    "name": "Objects",
+    "slug": "objects"
+  },
+  {
+    "name": "Observability",
+    "slug": "observability"
+  },
+  {
+    "name": "OOP",
+    "slug": "oop"
+  },
+  {
+    "name": "Operations",
+    "slug": "operations"
+  },
+  {
+    "name": "Operators",
+    "slug": "operators"
+  },
+  {
+    "name": "Passwords",
+    "slug": "passwords"
+  },
+  {
+    "name": "Patterns",
+    "slug": "patterns"
+  },
+  {
+    "name": "Performance",
+    "slug": "performance"
+  },
+  {
+    "name": "Prisma",
+    "slug": "prisma"
+  },
+  {
+    "name": "Production",
+    "slug": "production"
+  },
+  {
+    "name": "Promises",
+    "slug": "promises"
+  },
+  {
+    "name": "Props",
+    "slug": "props"
+  },
+  {
+    "name": "Prototypes",
+    "slug": "prototypes"
+  },
+  {
+    "name": "Queues",
+    "slug": "queues"
+  },
+  {
+    "name": "Rate Limiting",
+    "slug": "rate-limiting"
+  },
+  {
+    "name": "RBAC",
+    "slug": "rbac"
+  },
+  {
+    "name": "RDS",
+    "slug": "rds"
+  },
+  {
+    "name": "React",
+    "slug": "react"
+  },
+  {
+    "name": "React 19",
+    "slug": "react-19"
+  },
+  {
+    "name": "Real-time",
+    "slug": "real-time"
+  },
+  {
+    "name": "Redis",
+    "slug": "redis"
+  },
+  {
+    "name": "Refs",
+    "slug": "refs"
+  },
+  {
+    "name": "Reliability",
+    "slug": "reliability"
+  },
+  {
+    "name": "Rendering",
+    "slug": "rendering"
+  },
+  {
+    "name": "REST",
+    "slug": "rest"
+  },
+  {
+    "name": "REST APIs",
+    "slug": "rest-apis"
+  },
+  {
+    "name": "Routing",
+    "slug": "routing"
+  },
+  {
+    "name": "S3",
+    "slug": "s3"
+  },
+  {
+    "name": "Scaling",
+    "slug": "scaling"
+  },
+  {
+    "name": "Scope",
+    "slug": "scope"
+  },
+  {
+    "name": "Search",
+    "slug": "search"
+  },
+  {
+    "name": "Security",
+    "slug": "security"
+  },
+  {
+    "name": "SEO",
+    "slug": "seo"
+  },
+  {
+    "name": "Server Actions",
+    "slug": "server-actions"
+  },
+  {
+    "name": "Server Components",
+    "slug": "server-components"
+  },
+  {
+    "name": "Sessions",
+    "slug": "sessions"
+  },
+  {
+    "name": "SNS",
+    "slug": "sns"
+  },
+  {
+    "name": "SQS",
+    "slug": "sqs"
+  },
+  {
+    "name": "SSO",
+    "slug": "sso"
+  },
+  {
+    "name": "SSR",
+    "slug": "ssr"
+  },
+  {
+    "name": "State",
+    "slug": "state"
+  },
+  {
+    "name": "Storage",
+    "slug": "storage"
+  },
+  {
+    "name": "Streams",
+    "slug": "streams"
+  },
+  {
+    "name": "Strings",
+    "slug": "strings"
+  },
+  {
+    "name": "Styling",
+    "slug": "styling"
+  },
+  {
+    "name": "Suspense",
+    "slug": "suspense"
+  },
+  {
+    "name": "Swagger",
+    "slug": "swagger"
+  },
+  {
+    "name": "TanStack Query",
+    "slug": "tanstack-query"
+  },
+  {
+    "name": "Testing",
+    "slug": "testing"
+  },
+  {
+    "name": "Timers",
+    "slug": "timers"
+  },
+  {
+    "name": "Tokens",
+    "slug": "tokens"
+  },
+  {
+    "name": "Tooling",
+    "slug": "tooling"
+  },
+  {
+    "name": "Types",
+    "slug": "types"
+  },
+  {
+    "name": "TypeScript",
+    "slug": "typescript"
+  },
+  {
+    "name": "Validation",
+    "slug": "validation"
+  },
+  {
+    "name": "Variables",
+    "slug": "variables"
+  },
+  {
+    "name": "VPC",
+    "slug": "vpc"
+  },
+  {
+    "name": "XSS",
+    "slug": "xss"
+  },
+  {
+    "name": "Zod",
+    "slug": "zod"
+  }
+]

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "noEmit": true },
-  "include": ["src", "prisma/seed.ts", "prisma/seed-demo.ts"]
+  "include": ["src", "prisma/seed.ts", "prisma/seed-demo.ts", "prisma/content-export.ts", "prisma/content-import.ts"]
 }

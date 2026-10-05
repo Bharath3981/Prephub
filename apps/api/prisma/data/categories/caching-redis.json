@@ -1,0 +1,1217 @@
+{
+  "slug": "caching-redis",
+  "name": "Caching, Redis & Rate Limits",
+  "description": "Making reads fast, keeping data fresh, and protecting an API from overload.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 6,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn caching, Redis and rate limiting from the basics, in order, then see where PrepHub uses them.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "cache-why-and-what",
+          "kind": "CONCEPT",
+          "title": "What is a cache, and why use one?",
+          "summary": "Keep a copy of expensive results close to where they are needed.",
+          "body": "A **cache** is a fast, temporary store of results you already computed or fetched, so the next request can skip the slow work.\n\nSlow work worth avoiding: a database query, a call to another service, rendering a page, resizing an image, a heavy calculation.\n\n```text\nWithout a cache:  request → database (50 ms) → response\nWith a cache:     request → cache hit (1 ms) → response\n                  request → cache miss → database → store in cache → response\n```\n\nYou gain **speed** (lower latency), **capacity** (the database sees fewer requests) and **resilience** (a stale copy can still be served if the source is down). You pay with **complexity** and the risk of **stale data**: the cache can disagree with the source of truth.\n\nGolden rules: a cache is an **optimisation**, never the only copy of data; the app must still work (more slowly) if the cache is empty or down; and you only cache what you have **measured** to be slow or hot.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with caching",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:57:07.466Z",
+          "tags": [
+            "Basics",
+            "Caching"
+          ],
+          "related": [
+            "caching-redis/interview-questions/what-to-cache"
+          ]
+        },
+        {
+          "slug": "cache-hits-misses-and-ratio",
+          "kind": "CONCEPT",
+          "title": "Hits, misses and the hit ratio",
+          "summary": "How to tell whether a cache is working.",
+          "body": "- **Cache hit**: the data was in the cache.\n- **Cache miss**: it was not, so the app fetched it from the source (and usually stored it).\n- **Hit ratio** = hits ÷ (hits + misses). A ratio of 90% means nine requests in ten are served fast.\n\nA cache with a low hit ratio just adds work. Reasons it can be low: keys that are too specific (every user or timestamp gets its own entry), **TTLs that are too short**, a cache that is **too small** and evicts useful items, or data that is rarely requested twice.\n\nWhat to measure: hit ratio, **latency with and without** the cache, **evictions**, memory used, and how often the source is still called. Improve in this order: cache the right things, choose keys carefully, set a sensible TTL, then size the memory.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with caching",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:57:07.472Z",
+          "tags": [
+            "Basics",
+            "Caching"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-layers",
+          "kind": "CONCEPT",
+          "title": "The layers where caching happens",
+          "summary": "From the browser to the database.",
+          "body": "A request can be answered at several levels. The closer to the user, the faster:\n\n1. **Browser cache**: files and API responses kept on the device (controlled by HTTP headers).\n2. **CDN / edge cache**: copies of static files and pages on servers around the world.\n3. **Reverse proxy / gateway** (nginx, Varnish): caches whole responses in front of your app.\n4. **Application cache**: in-process memory or a shared store like **Redis** for computed data.\n5. **Database cache**: the database's own buffer pool and query cache; plus **materialised views**.\n6. **CPU caches**: invisible to you, but the reason memory layout matters.\n\nUse the **highest** layer that is safe for the data: a public image belongs on the CDN; a per-user dashboard cannot be shared and lives in the app cache; a price that must be exact should not be cached at all. Each layer you add multiplies the places stale data can hide, so know which ones you have.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with caching",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:57:07.479Z",
+          "tags": [
+            "Architecture",
+            "Caching"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-vocabulary",
+          "kind": "CONCEPT",
+          "title": "Caching vocabulary: TTL, eviction and invalidation",
+          "summary": "The words you will meet everywhere.",
+          "body": "- **TTL (time to live)**: how long an entry may be kept. After that it **expires** and is treated as a miss.\n- **Eviction**: removing entries when the cache is **full**, by a policy: **LRU** (least recently used), **LFU** (least frequently used), **FIFO**, random.\n- **Invalidation**: deliberately removing or updating an entry because the source **changed**.\n- **Warm / cold cache**: a warm cache already holds popular entries; a cold one (after a restart or deploy) is empty, so everything misses at first. **Cache warming** pre-loads it.\n- **Stale**: older than the source of truth.\n- **Cache key**: the string that identifies an entry (`user:42:profile`).\n- **Hot key**: one entry requested far more than the rest.\n- **Write-through / write-behind / cache-aside**: patterns for how writes and reads touch the cache (stage 3).",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started with caching",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:57:07.485Z",
+          "tags": [
+            "Basics",
+            "Caching"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-invalidation"
+          ]
+        },
+        {
+          "slug": "cache-http-cache-control",
+          "kind": "CONCEPT",
+          "title": "HTTP caching with Cache-Control",
+          "summary": "Tell browsers and CDNs how long a response stays fresh.",
+          "body": "The server controls caching with response headers:\n\n```http\nCache-Control: public, max-age=3600\nCache-Control: private, max-age=60\nCache-Control: no-store\nCache-Control: no-cache\n```\n\n- **`max-age=N`**: fresh for N seconds; during that time no request is made at all.\n- **`public`**: shared caches (CDNs, proxies) may store it. **`private`**: only the user's own browser (personalised responses).\n- **`no-store`**: never keep it (sensitive data).\n- **`no-cache`**: you may store it, but you **must revalidate** with the server before reusing it (it does **not** mean \"do not cache\").\n- **`s-maxage`**: a lifetime just for shared caches. **`stale-while-revalidate=N`**: serve the stale copy while fetching a fresh one in the background. **`immutable`**: the file will never change.\n\nNever mark responses that depend on the logged-in user as `public`, and send **`Vary`** (for example `Vary: Cookie` or `Accept-Encoding`) when the response changes with a request header.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Caching on the web",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:57:07.491Z",
+          "tags": [
+            "Caching",
+            "HTTP"
+          ],
+          "related": [
+            "caching-redis/interview-questions/http-caching",
+            "node-js/concepts/http-caching-headers"
+          ]
+        },
+        {
+          "slug": "cache-etag-conditional-requests",
+          "kind": "CONCEPT",
+          "title": "ETags and conditional requests",
+          "summary": "Validate instead of re-downloading.",
+          "body": "When a cached copy is **stale**, the client may not need the whole response again. It can **ask whether it changed**:\n\n```http\nGET /api/v1/posts/17\n→ 200 OK\n  ETag: \"a1b2c3\"\n\nGET /api/v1/posts/17\nIf-None-Match: \"a1b2c3\"\n→ 304 Not Modified          (no body: reuse your copy)\n```\n\n- An **ETag** is a fingerprint (often a hash) of the response body.\n- **`Last-Modified` / `If-Modified-Since`** do the same with a date.\n- A **304** saves bandwidth and the cost of building the body, but the server still handles the request (it must at least compute or look up the ETag).\n\nMany frameworks add ETags automatically (Express does for `res.send`/`res.json`). The same idea protects updates: **`If-Match`** with an ETag turns a write into \"only if nobody changed it meanwhile\".",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Caching on the web",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:57:07.497Z",
+          "tags": [
+            "Caching",
+            "HTTP"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-cdn-and-static-assets",
+          "kind": "CONCEPT",
+          "title": "CDNs and static assets",
+          "summary": "Cache files for a year by naming them by content.",
+          "body": "A **CDN** (content delivery network) keeps copies of your files on servers near users, so a visitor in Sydney does not fetch from a server in Virginia. It also absorbs traffic spikes.\n\nThe best practice for built assets (JavaScript, CSS, images) is **fingerprinting**:\n\n```text\napp.3f9a1c.js     (the hash changes only when the content changes)\n```\n\nThen serve them with **`Cache-Control: public, max-age=31536000, immutable`** (one year). When you deploy new code the file name changes, so browsers fetch the new file immediately, and old files simply stop being requested. This is called **cache busting**. Frameworks (Next.js, Vite) do it for you.\n\nHTML pages should have a **short** lifetime or use revalidation, because they point to the fingerprinted files. For API responses on a CDN, use `s-maxage` and **purge** by URL or tag when content changes.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Caching on the web",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:57:07.503Z",
+          "tags": [
+            "Caching",
+            "CDN"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-stale-while-revalidate",
+          "kind": "CONCEPT",
+          "title": "Stale-while-revalidate",
+          "summary": "Serve something now, refresh in the background.",
+          "body": "A powerful idea: when an entry expires, **do not make the user wait** for a fresh copy. Serve the **stale** one immediately and refresh it **in the background** so the next visitor gets new data.\n\nIt appears in many places:\n- The HTTP directive **`stale-while-revalidate`**.\n- **ISR in Next.js**: a page is rebuilt in the background after its revalidate time; visitors keep getting the cached page meanwhile.\n- **TanStack Query** / SWR on the client: show cached data at once, refetch quietly, update when it arrives.\n- Server caches: serve slightly old data and refresh asynchronously.\n\nTrade-off: users may briefly see old data. It is ideal for content that tolerates seconds or minutes of staleness (articles, product listings) and wrong for things that must be exact (balances, stock at checkout). It also **protects the source**: only one refresh runs while many requests are served from the stale copy.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Caching on the web",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:57:07.510Z",
+          "tags": [
+            "Caching",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-in-memory-and-lru",
+          "kind": "CONCEPT",
+          "title": "In-memory caching and LRU",
+          "summary": "The simplest cache: a Map inside your process.",
+          "body": "The cheapest cache lives in your app's memory.\n\n```js\nconst cache = new Map();                          // key → { value, expiresAt }\n\nfunction getCached(key, ttlMs, load) {\n  const hit = cache.get(key);\n  if (hit && hit.expiresAt > Date.now()) return hit.value;\n  const value = load();\n  cache.set(key, { value, expiresAt: Date.now() + ttlMs });\n  return value;\n}\n```\n\nFast (no network) but with limits:\n- **Per process**: with three servers you have three separate caches, with different contents.\n- **Lost on restart**, and **duplicated** memory across instances.\n- It must be **bounded**: an unbounded Map is a **memory leak**. Use an **LRU** cache (evict the least recently used when full), for example the `lru-cache` package.\n\nGood for tiny, hot, rarely-changing data (config, feature flags, compiled templates). For data shared across servers, use a **shared cache** such as Redis.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:57:07.516Z",
+          "tags": [
+            "Caching",
+            "Node.js"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-aside-pattern",
+          "kind": "CONCEPT",
+          "title": "The cache-aside pattern",
+          "summary": "The app manages the cache itself: check, load, store.",
+          "body": "**Cache-aside** (lazy loading) is the most common pattern, and the cache stays **optional**.\n\n```js\nasync function getUser(id) {\n  const key = \"user:\" + id;\n  const cached = await redis.get(key);\n  if (cached) return JSON.parse(cached);              // 1. hit\n\n  const user = await db.user.findUnique({ where: { id } });   // 2. miss: ask the source\n  if (user) await redis.set(key, JSON.stringify(user), \"EX\", 300);   // 3. store with a TTL\n  return user;\n}\n\nasync function updateUser(id, data) {\n  await db.user.update({ where: { id }, data });\n  await redis.del(\"user:\" + id);                       // invalidate on write\n}\n```\n\nPros: only requested data is cached; if the cache fails the app still works. Cons: the **first request is slow** (a miss), and between the database write and the delete there is a tiny window of staleness. Always **delete** the key on update (rather than updating it) to avoid races that leave old values in the cache.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:57:07.521Z",
+          "tags": [
+            "Caching",
+            "Patterns"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-aside"
+          ]
+        },
+        {
+          "slug": "cache-write-patterns",
+          "kind": "CONCEPT",
+          "title": "Read-through, write-through and write-behind",
+          "summary": "Other ways to keep cache and database in step.",
+          "body": "- **Cache-aside**: the application talks to both cache and database (previous lesson).\n- **Read-through**: the application talks **only to the cache**; on a miss the cache itself loads from the database. The loading code lives in the cache layer.\n- **Write-through**: every write goes to the cache **and** the database **synchronously**. The cache is always current, writes are slower.\n- **Write-behind (write-back)**: writes go to the cache and are saved to the database **later, in batches**. Very fast writes, but data can be **lost** if the cache dies before the flush. Rarely appropriate for important data.\n- **Write-around**: writes go straight to the database and skip the cache; the next read will miss and load it.\n\nChoose by what hurts: read-heavy with tolerable staleness → cache-aside; must always read fresh data you just wrote → write-through; huge write volume of low-value data (counters, analytics) → write-behind.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:57:07.528Z",
+          "tags": [
+            "Caching",
+            "Patterns"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-key-design",
+          "kind": "CONCEPT",
+          "title": "Designing cache keys",
+          "summary": "Predictable, specific, versionable.",
+          "body": "A good key identifies **exactly** what the value depends on, and nothing more.\n\n```text\nuser:42:profile\nposts:list:page=2:limit=20:sort=-created:v3\ntenant:7:report:2026-10\n```\n\nRules:\n- **Namespace** with a prefix and colons so keys are readable and groupable (`app:entity:id:variant`).\n- Include **every input** that changes the value (page, filters, language, tenant, role). Forgetting one serves **the wrong data to the wrong user**: a classic security bug.\n- Keep keys **short** (they cost memory) but readable.\n- **Normalise** inputs (sort query parameters, lowercase) so equal requests share a key.\n- Add a **version** (`v3`) so you can invalidate everything by bumping it, and to avoid reading old formats after a deploy.\n- **Never put secrets or personal data** in the key (keys appear in logs and monitoring).\n\nFor personalised data, either include the **user id** in the key or do not cache it in a shared layer.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:57:07.533Z",
+          "tags": [
+            "Caching",
+            "Design"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-ttl-and-negative-caching",
+          "kind": "CONCEPT",
+          "title": "Choosing a TTL, and caching \"not found\"",
+          "summary": "How long is long enough?",
+          "body": "**TTL choice**: ask \"how stale may this be, and what does a miss cost?\".\n- Almost never changes (countries list): hours to days.\n- Changes now and then (a blog post): minutes.\n- Hot and costly (a trending list): seconds can already remove most load.\n- Must be exact: do not cache, or invalidate on every change.\n\nAdd **jitter** (a small random amount to each TTL) so many keys do not expire at the same instant and cause a burst of misses.\n\n**Negative caching**: also cache **\"does not exist\"** results, with a **short** TTL. Without it, requests for ids that do not exist (a bot probing, a deleted item) hit the database every time (**cache penetration**). Store a marker value (`\"__none__\"`) for 30-60 seconds.\n\nRemember that a TTL is a **safety net**: even with explicit invalidation, give every key a TTL so mistakes eventually heal.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:57:07.539Z",
+          "tags": [
+            "Caching",
+            "Design"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-what-to-cache",
+          "kind": "CONCEPT",
+          "title": "What to cache, and what not to",
+          "summary": "A decision guide.",
+          "body": "**Good candidates**\n- Read-heavy, rarely changing data: content, catalogues, settings, reference lists.\n- Results of **expensive** queries, aggregations and API calls.\n- Rendered fragments or pages.\n- Session and permission lookups that happen on every request.\n- Data from slow or rate-limited **third-party APIs**.\n\n**Poor candidates**\n- Data that **must be exact now**: balances, stock at checkout, permissions right after a change (unless invalidated reliably).\n- Data that changes on **every** request, or is almost never requested twice (low hit ratio).\n- **Large** objects you rarely reuse.\n- **Per-user** data in a **shared** cache without the user in the key.\n- Secrets and anything you may not store a second copy of (privacy rules).\n\nFirst **measure**: profile to find the slow spot, and try cheaper fixes (an index, a better query, fewer round trips) before adding a cache.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Application caching patterns",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:57:07.545Z",
+          "tags": [
+            "Caching",
+            "Design"
+          ],
+          "related": [
+            "caching-redis/interview-questions/what-to-cache"
+          ]
+        },
+        {
+          "slug": "cache-invalidation-strategies",
+          "kind": "CONCEPT",
+          "title": "Invalidation strategies",
+          "summary": "TTL, explicit deletes, versioned keys and tags.",
+          "body": "\"There are only two hard things in computer science: cache invalidation and naming things.\"\n\nStrategies, from simplest to most precise:\n\n1. **TTL only**: let entries expire. Simple; data is stale up to the TTL.\n2. **Delete on write**: when the source changes, delete the keys that depend on it. Precise, but you must know **every** affected key (a list page, a detail page, a search result...).\n3. **Versioned keys / namespaces**: keep a counter (`content:version` = 12) inside the key (`content:v12:…`). Any change **increments** the counter, which instantly orphans every old key (they expire by TTL). One cheap operation invalidates everything related.\n4. **Tags**: label entries (`posts`, `user:42`) and purge by tag (Next.js `revalidateTag`, CDN surrogate keys).\n5. **Event-driven**: publish \"entry changed\" and let subscribers clear their caches (pub/sub).\n\nCombine them: **explicit invalidation for freshness plus a TTL as a safety net**. Prefer invalidating **too much** over too little: a few extra misses cost far less than serving wrong data.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Invalidation and cache problems",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T02:57:07.551Z",
+          "tags": [
+            "Caching",
+            "Invalidation"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-invalidation"
+          ]
+        },
+        {
+          "slug": "cache-stampede-and-single-flight",
+          "kind": "CONCEPT",
+          "title": "Cache stampede and single flight",
+          "summary": "When a hot key expires and everyone rebuilds it at once.",
+          "body": "A popular key expires. Within milliseconds **hundreds of requests miss together**, and all of them hit the database to rebuild the same value: the **cache stampede** (thundering herd). The database slows down, requests pile up, and the spike can bring the system down.\n\nDefences:\n- **Single flight (request coalescing)**: the first miss starts the load; every other request for the same key **waits for that one result** instead of loading again.\n\n```js\nconst inFlight = new Map();\nfunction singleFlight(key, load) {\n  if (!inFlight.has(key)) inFlight.set(key, load().finally(() => inFlight.delete(key)));\n  return inFlight.get(key);\n}\n```\n\n- A short **lock** in Redis (`SET key NX PX 5000`) so only one process rebuilds across servers.\n- **Jittered TTLs** so keys do not expire together.\n- **Stale-while-revalidate**: serve the old value while one request refreshes it.\n- **Proactive refresh**: re-load popular keys shortly **before** they expire.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Invalidation and cache problems",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:57:07.557Z",
+          "tags": [
+            "Caching",
+            "Performance"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-stampede"
+          ]
+        },
+        {
+          "slug": "cache-consistency-and-staleness",
+          "kind": "CONCEPT",
+          "title": "Consistency and staleness",
+          "summary": "Accepting that a cache is a copy.",
+          "body": "A cache is a **copy**, so it can be wrong. Decide how wrong is acceptable for each piece of data and design for that.\n\nTypical races:\n- **Update/delete race**: reader A misses and reads the old row; writer B updates the row and deletes the key; A then stores the **old** value. Mitigations: short TTLs, deleting (not setting) on write, version numbers on values, or \"delete again after a short delay\".\n- **Replica lag**: reading from a database replica right after a write returns old data, which then gets cached.\n- **Multiple layers**: browser + CDN + app cache + database each hold copies; a purge at one layer does not clear the others.\n\nPrinciples: make the **database the single source of truth**; never write cache-only data; prefer **eventual consistency** with a clear upper bound (TTL) for content; for strict needs (money, permissions) read from the source or invalidate synchronously; and **document the staleness** of each cached thing so everyone knows what to expect.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Invalidation and cache problems",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T02:57:07.562Z",
+          "tags": [
+            "Caching",
+            "Design"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-penetration-hot-keys-avalanche",
+          "kind": "CONCEPT",
+          "title": "Penetration, hot keys and avalanche",
+          "summary": "Three more failure patterns.",
+          "body": "- **Cache penetration**: repeated requests for data that does **not exist** miss every time and always reach the database (often a deliberate attack). Fix: **negative caching**, input validation, a **Bloom filter** of valid ids, and rate limiting.\n- **Hot key**: a single entry gets enormous traffic, overwhelming the one cache node that owns it. Fix: a tiny **in-process cache** in front (a second level), replicating the key under several names (`key#1`…`key#8`), or splitting counters.\n- **Cache avalanche**: **many keys expire at once** (same TTL, or the whole cache restarted), so the database suddenly takes all the load. Fix: **jittered TTLs**, **warm up** the cache after restarts, run Redis with high availability, and put **rate limits and circuit breakers** in front of the database so it degrades instead of collapsing.\n\nAll three share a remedy: protect the source with **limits**, and make sure it can survive an **empty cache**, because one day the cache will be empty.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Invalidation and cache problems",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T02:57:07.568Z",
+          "tags": [
+            "Caching",
+            "Reliability"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-what-it-is",
+          "kind": "CONCEPT",
+          "title": "What is Redis?",
+          "summary": "An in-memory data store with rich data types.",
+          "body": "**Redis** (Remote Dictionary Server) is an **in-memory** data store. It keeps data in RAM, so reads and writes take well under a millisecond, and it offers far more than a key-value map: lists, sets, sorted sets, hashes, streams, counters, geospatial indexes and more.\n\nTypical uses:\n- **Cache** in front of a database or API.\n- **Session store**.\n- **Rate limiting** counters.\n- **Queues and job processing** (BullMQ, Sidekiq-style).\n- **Leaderboards** and rankings (sorted sets).\n- **Pub/sub** messaging and real-time features.\n- **Distributed locks** and coordination.\n\nIt is **single-threaded** for commands (no locks, predictable), can **persist** to disk, supports **replication** and **clustering**, and is used through simple text commands (`SET`, `GET`…) over TCP. Think of it as a **data structure server** that your applications share.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:57:07.573Z",
+          "tags": [
+            "Basics",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/what-is-redis"
+          ]
+        },
+        {
+          "slug": "redis-install-and-cli",
+          "kind": "CONCEPT",
+          "title": "Running Redis and the command line",
+          "summary": "Install it, talk to it, see what is inside.",
+          "body": "Install with a package manager (`brew install redis`, `apt install redis`) or run it in Docker, then:\n\n```bash\nredis-server                 # start it (default port 6379)\nredis-cli                    # open an interactive prompt\n```\n\n```text\n127.0.0.1:6379> SET greeting \"hello\"\nOK\n127.0.0.1:6379> GET greeting\n\"hello\"\n127.0.0.1:6379> EXPIRE greeting 60        # delete it after 60 seconds\n(integer) 1\n127.0.0.1:6379> TTL greeting\n(integer) 58\n127.0.0.1:6379> DEL greeting\n(integer) 1\n```\n\nUseful commands: `PING`, `KEYS pattern` (**never in production**, it blocks: use **`SCAN`**), `INFO` (server stats), `MONITOR` (live commands: debugging only), `DBSIZE`, `TYPE key`, `FLUSHDB` (deletes everything: dangerous).\n\nIf several projects share one Redis, give each a **key prefix** (`prephub:`) so they never collide, and never run `FLUSHALL` on a shared instance.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T02:57:07.579Z",
+          "tags": [
+            "Redis",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-strings-and-counters",
+          "kind": "CONCEPT",
+          "title": "Strings, counters and expiry",
+          "summary": "The most used type, and the foundation of caching.",
+          "body": "A **string** holds any bytes: text, a number, serialised JSON up to 512 MB.\n\n```text\nSET user:42:name \"Ada\"\nGET user:42:name\nSET session:abc \"{\\\"userId\\\":42}\" EX 900        # with a 15-minute expiry\nSET lock:report NX PX 5000                      # only if it does not exist (NX), for 5 s: a lock\nINCR page:views                                  # atomic counter: 1, 2, 3...\nINCRBY cart:42:total 250\nMSET a 1 b 2    /    MGET a b                   # several keys at once\n```\n\n**Atomic counters** are why Redis is great for rate limits and statistics: `INCR` is safe even with thousands of concurrent callers, because commands run one at a time.\n\nSet the value and its expiry **together** (`SET key value EX seconds`) rather than with two commands, so a crash between them cannot leave a key that never expires. Values are **strings**: numbers come back as text.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T02:57:07.585Z",
+          "tags": [
+            "Data types",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-data-types"
+          ]
+        },
+        {
+          "slug": "redis-hashes-lists-sets",
+          "kind": "CONCEPT",
+          "title": "Hashes, lists and sets",
+          "summary": "Structured values without serialising JSON.",
+          "body": "**Hash**: a map of fields inside one key; good for objects you update partially.\n```text\nHSET user:42 name \"Ada\" role \"EDITOR\" logins 3\nHGET user:42 role\nHINCRBY user:42 logins 1\nHGETALL user:42\n```\n\n**List**: an ordered sequence; push and pop at both ends. A simple **queue**.\n```text\nRPUSH jobs \"email:1\" \"email:2\"\nLPOP jobs                  # \"email:1\" (BLPOP waits until an item exists)\nLRANGE jobs 0 -1\n```\n\n**Set**: unique, unordered members; fast membership and set maths.\n```text\nSADD online 42 7 42        # 42 is stored once\nSISMEMBER online 7\nSMEMBERS online   SCARD online   SINTER a b   SUNION a b\n```\n\nPick a **hash** when you read single fields often, and a **JSON string** when you always read and write the whole object.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-05T02:57:07.592Z",
+          "tags": [
+            "Data types",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-sorted-sets-streams-and-more",
+          "kind": "CONCEPT",
+          "title": "Sorted sets, streams and special types",
+          "summary": "Rankings, event logs and cheap statistics.",
+          "body": "**Sorted set (ZSET)**: unique members, each with a numeric **score**, always kept in score order.\n```text\nZADD leaderboard 1500 \"ada\" 1320 \"grace\" 990 \"linus\"\nZREVRANGE leaderboard 0 2 WITHSCORES     # the top three\nZINCRBY leaderboard 50 \"grace\"\nZRANK leaderboard \"linus\"\n```\nUses: leaderboards, **delayed jobs** (score = run time), **sliding-window rate limits** (score = timestamp), time-ordered feeds.\n\n**Stream**: an append-only **log** of events with ids, **consumer groups** and acknowledgements (`XADD`, `XREADGROUP`, `XACK`): a lightweight Kafka-style queue.\n\n**Bitmaps** (a bit per id: \"was user 12345 active today?\" in one bit), **HyperLogLog** (count **unique** visitors approximately in 12 KB: `PFADD`, `PFCOUNT`), **Geospatial** indexes (`GEOADD`, `GEOSEARCH`), **JSON** and **search** modules.\n\nChoosing the right structure often removes whole chunks of application code.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T02:57:07.597Z",
+          "tags": [
+            "Data types",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-data-types"
+          ]
+        },
+        {
+          "slug": "redis-expiry-and-eviction",
+          "kind": "CONCEPT",
+          "title": "Expiry and eviction",
+          "summary": "How Redis frees memory.",
+          "body": "Two different things:\n\n**Expiry**: keys with a TTL are deleted when it runs out (`EXPIRE key 60`, `SET … EX 60`, `TTL key`, `PERSIST key`). Redis removes them **lazily** (when touched) and with a background sampler, so an expired key may briefly still use memory.\n\n**Eviction**: when memory reaches **`maxmemory`**, the **`maxmemory-policy`** decides what happens:\n- **`noeviction`**: refuse writes with an error (the default; fine for a database, bad for a cache).\n- **`allkeys-lru`** / **`allkeys-lfu`**: evict the least recently / frequently used key: the usual **cache** choice.\n- **`volatile-lru` / `volatile-ttl` …**: evict only keys that have a TTL.\n- **`allkeys-random`**, **`volatile-random`**.\n\n```text\nmaxmemory 512mb\nmaxmemory-policy allkeys-lru\n```\n\nFor a **cache**: set a memory limit and **allkeys-lru**. For a Redis that also holds queues or sessions you cannot lose, do **not** share it with the cache (or use a policy that spares them): an evicted job is a lost job.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T02:57:07.603Z",
+          "tags": [
+            "Memory",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-eviction-and-ttl"
+          ]
+        },
+        {
+          "slug": "redis-persistence-and-durability",
+          "kind": "CONCEPT",
+          "title": "Persistence: RDB, AOF and durability",
+          "summary": "Surviving a restart.",
+          "body": "Redis lives in memory, but can write to disk so data survives a restart.\n\n- **RDB snapshots**: a compact point-in-time file written every N changes or seconds. Fast to load, small, but you can **lose the last few minutes** of writes.\n- **AOF (append-only file)**: logs **every write**; replayed on start. `appendfsync everysec` loses at most about a second; `always` is safest and slowest. Bigger files (Redis rewrites them periodically).\n- **Both** together is common for important data. **Neither** is fine for a pure cache that can be rebuilt.\n\nDurability is also about **replication**: copies on other servers survive the loss of one machine.\n\nQuestions to ask: \"If Redis restarted empty right now, what breaks?\" If the answer is \"nothing, just slower\" it is a cache. If it is \"we lose jobs/sessions\", enable persistence and replication, or keep that data in a database.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T02:57:07.609Z",
+          "tags": [
+            "Operations",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-persistence"
+          ]
+        },
+        {
+          "slug": "redis-transactions-pipelines-lua",
+          "kind": "CONCEPT",
+          "title": "Transactions, pipelines and Lua scripts",
+          "summary": "Doing several things together.",
+          "body": "Each Redis command is atomic. Sometimes you need several at once:\n\n- **Pipelining**: send many commands **without waiting** for each reply. It is about **speed** (fewer round trips), not atomicity.\n- **MULTI / EXEC**: queue commands and run them **together, in order, with nothing in between**. (No rollback if one fails.) **WATCH key** makes it conditional (\"only if this key did not change\"): optimistic locking.\n- **Lua scripts** (`EVAL`): run logic **on the server**, atomically. Ideal for \"read, decide, write\" steps such as a rate limiter or releasing a lock only if you own it.\n\n```lua\n-- release a lock only if the stored value is mine\nif redis.call(\"GET\", KEYS[1]) == ARGV[1] then\n  return redis.call(\"DEL\", KEYS[1])\nend\nreturn 0\n```\n\nBecause Redis is single-threaded, **a slow script blocks everyone**: keep scripts short. In a cluster, all keys used by one script/transaction must live in the same hash slot.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T02:57:07.615Z",
+          "tags": [
+            "Advanced",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-single-threaded"
+          ]
+        },
+        {
+          "slug": "redis-pubsub",
+          "kind": "CONCEPT",
+          "title": "Pub/sub",
+          "summary": "Fire-and-forget messages between processes.",
+          "body": "**Publish/subscribe**: publishers send a message to a **channel**; every subscriber currently listening receives it.\n\n```text\nSUBSCRIBE news            # connection A waits\nPUBLISH news \"deployed\"   # connection B: A receives the message\n```\n\nGood for: telling every server to **clear a local cache**, live notifications, WebSocket fan-out across several servers (each server subscribes and forwards to its own clients).\n\nLimits: pub/sub is **at-most-once and not stored**: if a subscriber is disconnected it **misses** the message, and nothing is kept for later. For reliable delivery use **Streams** (consumer groups, acknowledgements) or a real message broker (SQS, RabbitMQ, Kafka). A connection in subscribe mode cannot run normal commands, so use a **dedicated connection** for subscribing.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Redis fundamentals",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T02:57:07.621Z",
+          "tags": [
+            "Messaging",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-node-ioredis",
+          "kind": "CONCEPT",
+          "title": "Using Redis from Node.js",
+          "summary": "Connecting, commands and handling failure.",
+          "body": "```js\nimport Redis from \"ioredis\";\n\nconst redis = new Redis(process.env.REDIS_URL, {\n  keyPrefix: \"prephub:\",              // every key gets this prefix: safe on a shared server\n  maxRetriesPerRequest: 2,            // do not hang forever when Redis is down\n  enableOfflineQueue: false,          // fail fast instead of queuing commands\n});\nredis.on(\"error\", (err) => logger.warn({ err }, \"redis error\"));    // an unhandled error event crashes the process\n\nawait redis.set(\"greeting\", \"hello\", \"EX\", 60);\nconst value = await redis.get(\"greeting\");              // \"hello\" or null\nawait redis.incr(\"visits\");\nawait redis.hset(\"user:42\", { name: \"Ada\", role: \"EDITOR\" });\nawait redis.quit();                                      // on shutdown\n```\n\nHabits: **one shared connection** per process (not per request); **always** attach an `\"error\"` listener; set **timeouts**; wrap cache calls so a Redis failure **falls back** to the source instead of failing the request; use `SCAN` not `KEYS`; and close the connection during **graceful shutdown**.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Redis in practice",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T02:57:07.627Z",
+          "tags": [
+            "Node.js",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-cache-with-fallback",
+          "kind": "CONCEPT",
+          "title": "A resilient Redis cache",
+          "summary": "Cache that can never take the app down.",
+          "body": "The cache must be **optional**: if Redis is slow or down, serve from the database.\n\n```js\nasync function cached(key, ttlSeconds, load) {\n  try {\n    const hit = await redis.get(key);\n    if (hit !== null) return JSON.parse(hit);\n  } catch (err) {\n    logger.warn({ err, key }, \"cache read failed\");        // degrade, do not fail\n  }\n\n  const value = await singleFlight(key, load);             // one load per key at a time\n  try {\n    await redis.set(key, JSON.stringify(value), \"EX\", ttlSeconds + jitter());\n  } catch (err) {\n    logger.warn({ err, key }, \"cache write failed\");\n  }\n  return value;\n}\n```\n\nIngredients: **try/catch around every cache call**, a **timeout**, **single flight** against stampedes, **jittered TTLs**, **versioned keys** for easy invalidation, and **metrics** (hits, misses, errors). Add a **circuit breaker** so a dead Redis is skipped for a few seconds instead of timing out on every request.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Redis in practice",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T02:57:07.633Z",
+          "tags": [
+            "Caching",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-aside",
+            "caching-redis/interview-questions/cache-stampede"
+          ]
+        },
+        {
+          "slug": "redis-sessions-and-locks",
+          "kind": "CONCEPT",
+          "title": "Redis for sessions and distributed locks",
+          "summary": "Shared state across servers.",
+          "body": "**Sessions**: store `session:<id>` → user data with a TTL equal to the session lifetime (`EXPIRE` on each use for sliding expiry). Any server can read it, logout is just `DEL`, and a user can be signed out everywhere by deleting their sessions. Make sure this Redis is **persistent or replicated** if losing sessions would hurt.\n\n**Distributed lock**: make sure only one process does a job (a nightly task on three servers).\n\n```text\nSET lock:nightly <unique-token> NX PX 30000     # acquire: only if free, expires in 30 s\n... do the work ...\nrelease with a Lua script: delete the key only if it still holds MY token\n```\n\nRules: always set a **TTL** (a crashed holder must not lock forever), store a **unique token** and release only your own lock, and keep the work shorter than the TTL (or extend it). Locks based on one Redis are fine for efficiency (\"avoid doing it twice\") but **not** a guarantee of correctness (\"never, under any failure\"): for money-critical exclusion use **database constraints** or transactions. **Redlock** across several nodes has well-known caveats.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Redis in practice",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:57:07.639Z",
+          "tags": [
+            "Patterns",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-queues-leaderboards-counters",
+          "kind": "CONCEPT",
+          "title": "Queues, leaderboards and counters",
+          "summary": "Three everyday Redis recipes.",
+          "body": "**Job queue**: libraries like **BullMQ** build on Redis lists/streams/sorted sets to give delayed jobs, retries with backoff, concurrency limits, priorities and dashboards. A producer `queue.add(\"email\", data)`; a **worker** process handles it. Great for sending email, resizing images, imports. Remember: if Redis is not persistent, queued jobs can vanish.\n\n**Leaderboard**: a sorted set. `ZINCRBY board 10 user` on every score, `ZREVRANGE board 0 9 WITHSCORES` for the top ten, `ZREVRANK` for a user's position: all in logarithmic time even with millions of users.\n\n**Counters and statistics**: `INCR` for views and likes (flush totals to the database in batches), **HyperLogLog** for unique visitors, **bitmaps** for daily activity, **sets** for \"who is online\".\n\nAll three rely on Redis's strengths: atomic operations, speed, and structures that match the problem.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Redis in practice",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:57:07.644Z",
+          "tags": [
+            "Patterns",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rl-why-and-where",
+          "kind": "CONCEPT",
+          "title": "Why rate limiting, and where to put it",
+          "summary": "Protect the service and keep it fair.",
+          "body": "A **rate limit** caps how many requests a client may make in a period. It protects against:\n\n- **Abuse and attacks**: brute-force logins, credential stuffing, scraping, denial of service.\n- **Accidents**: a buggy client in a retry loop.\n- **Unfairness**: one heavy customer starving everyone.\n- **Cost**: expensive endpoints or paid third-party calls.\n\nWhere to enforce (you can combine layers):\n1. **Edge / CDN / WAF**: cheapest; blocks floods before they reach you.\n2. **API gateway / reverse proxy** (nginx, Kong, AWS API Gateway): per-route and per-key limits.\n3. **Application middleware**: knows **users**, roles and plans; can limit by account and endpoint.\n4. **Per-dependency limits**: do not exceed what a third-party API or your database can take.\n\nDifferent endpoints deserve different limits: **login and password reset** very strict, **search** moderate, **static reads** generous.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:57:07.650Z",
+          "tags": [
+            "Basics",
+            "Rate Limiting"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-redis"
+          ]
+        },
+        {
+          "slug": "rl-algorithms-explained",
+          "kind": "CONCEPT",
+          "title": "Rate-limiting algorithms",
+          "summary": "Fixed window, sliding window, token bucket, leaky bucket.",
+          "body": "**Fixed window**: count requests per calendar window (a minute); reset at the boundary. Simple and cheap, but allows a **double burst** at the edge (100 at 12:00:59 and 100 at 12:01:00).\n\n**Sliding window log**: store the timestamp of each request; count those in the last N seconds. Exact, but memory grows with traffic.\n\n**Sliding window counter**: combine the current and previous fixed windows, weighted by how far into the current one you are. Almost exact, very cheap.\n\n**Token bucket**: a bucket holds up to B tokens and refills at R per second; each request takes one. Allows **bursts** up to B, then a steady rate R. The most popular for APIs.\n\n**Leaky bucket**: requests enter a queue that drains at a **constant** rate; overflow is rejected. Smooths traffic into an even flow.\n\nChoose: fixed window for simple coarse limits; sliding counter for accuracy at low cost; token bucket when short bursts are fine; leaky bucket when the downstream needs a smooth rate.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:57:07.658Z",
+          "tags": [
+            "Algorithms",
+            "Rate Limiting"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limiting-algorithms"
+          ]
+        },
+        {
+          "slug": "rl-redis-implementation",
+          "kind": "CONCEPT",
+          "title": "Rate limiting with Redis",
+          "summary": "Atomic counters shared by every server.",
+          "body": "Counters in memory are per process; behind a load balancer each server would count separately. **Redis** gives one shared, atomic counter.\n\n**Fixed window with INCR + EXPIRE**\n\n```js\nasync function allow(key, limit, windowSeconds) {\n  const bucket = key + \":\" + Math.floor(Date.now() / 1000 / windowSeconds);\n  const count = await redis.incr(bucket);                 // atomic\n  if (count === 1) await redis.expire(bucket, windowSeconds);\n  return { allowed: count <= limit, remaining: Math.max(0, limit - count) };\n}\n```\n\nA subtle bug: if the process dies between `INCR` and `EXPIRE` the key never expires. Fix with a **Lua script** (or `SET key 0 EX n NX` first) so both steps are atomic.\n\n**Sliding window with a sorted set**: `ZADD key now now`, `ZREMRANGEBYSCORE key 0 now-window`, `ZCARD key` inside one script. **Token bucket** is a small Lua script that stores tokens and the last refill time.\n\nLibraries do this well: **`express-rate-limit`** with the Redis store, **`rate-limiter-flexible`**. Use them rather than hand-rolling for production.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T02:57:07.663Z",
+          "tags": [
+            "Rate Limiting",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-redis"
+          ]
+        },
+        {
+          "slug": "rl-keys-and-identification",
+          "kind": "CONCEPT",
+          "title": "Who are you limiting?",
+          "summary": "IP, user, API key, or a mix.",
+          "body": "The **key** you count by decides whom the limit applies to.\n\n- **IP address**: works before login, but many people share one IP (offices, mobile carriers), and attackers rotate IPs. Behind a proxy, read the real client IP from `X-Forwarded-For` **only from trusted proxies** (`app.set(\"trust proxy\", …)`), or a spoofed header lets anyone bypass the limit.\n- **User id**: fairer for logged-in traffic.\n- **API key / token**: for public APIs and plans.\n- **Account + endpoint**: login attempts per **email** as well as per IP (stops an attacker spreading guesses across IPs).\n- **Combined**: a global IP limit **and** a stricter per-account limit.\n\nDifferent **tiers** (free vs paid) get different limits. Keep limits in **configuration**, document them, and apply the strictest to authentication endpoints.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T02:57:07.669Z",
+          "tags": [
+            "Design",
+            "Rate Limiting"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rl-responses-429-retry-after",
+          "kind": "CONCEPT",
+          "title": "Responding to a rate-limited request",
+          "summary": "429, Retry-After and friendly headers.",
+          "body": "When the limit is hit, answer clearly:\n\n```http\nHTTP/1.1 429 Too Many Requests\nRetry-After: 30\nRateLimit-Limit: 100\nRateLimit-Remaining: 0\nRateLimit-Reset: 30\nContent-Type: application/json\n\n{ \"success\": false, \"error\": { \"code\": \"RATE_LIMITED\", \"message\": \"Too many requests. Try again in 30 seconds.\" } }\n```\n\n- **`429`** is the correct status; **`Retry-After`** tells well-behaved clients when to come back (seconds or a date).\n- The **`RateLimit-*`** headers (also seen as `X-RateLimit-*`) let clients pace themselves **before** they are blocked.\n- Keep the error body in your normal error format.\n- **Log** rate-limit events (and alert on spikes).\n- Decide the **failure mode**: if Redis is down, **fail open** (allow requests, accept risk) for general endpoints, or **fail closed** (block) for sensitive ones such as login.\n\n**Clients** should respect `Retry-After` and retry with **exponential backoff and jitter**.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T02:57:07.676Z",
+          "tags": [
+            "Rate Limiting",
+            "REST"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-response"
+          ]
+        },
+        {
+          "slug": "rl-express-example",
+          "kind": "CONCEPT",
+          "title": "Rate limiting in an Express app",
+          "summary": "A practical middleware setup.",
+          "body": "```js\nimport rateLimit from \"express-rate-limit\";\nimport { RedisStore } from \"rate-limit-redis\";\n\nconst make = (opts) =>\n  rateLimit({\n    windowMs: opts.windowMs,\n    limit: opts.limit,\n    standardHeaders: \"draft-7\",            // RateLimit-* headers\n    legacyHeaders: false,\n    store: new RedisStore({ sendCommand: (...args) => redis.call(...args), prefix: \"rl:\" + opts.name + \":\" }),\n    keyGenerator: opts.key,                // how to identify the caller\n    handler: (req, res) => res.status(429).json({ success: false, error: { code: \"RATE_LIMITED\", message: \"Too many requests\" } }),\n  });\n\napp.set(\"trust proxy\", 1);                                              // behind one proxy\napp.use(\"/api/v1/auth/login\", make({ name: \"login\", windowMs: 15 * 60_000, limit: 10, key: (req) => req.ip + \":\" + (req.body?.email ?? \"\") }));\napp.use(\"/api/v1/delivery/search\", make({ name: \"search\", windowMs: 60_000, limit: 60, key: (req) => req.ip }));\napp.use(\"/api/v1\", make({ name: \"global\", windowMs: 60_000, limit: 600, key: (req) => req.ip }));\n```\n\nRegister the **strict, specific** limiters first, then the general one. Test with a loop of requests and check the headers.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T02:57:07.682Z",
+          "tags": [
+            "Express",
+            "Rate Limiting"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rl-throttling-quotas-backpressure",
+          "kind": "CONCEPT",
+          "title": "Rate limiting, throttling, quotas and backpressure",
+          "summary": "Related ideas, different jobs.",
+          "body": "- **Rate limiting**: reject (429) requests beyond a rate.\n- **Throttling**: **slow down** instead of rejecting: queue or delay requests to keep a steady pace.\n- **Quota**: a **total allowance** per longer period (10,000 calls a month on a plan), often billed or reset monthly.\n- **Concurrency limit**: cap how many requests are processed **at the same time** (protects a database pool or a slow dependency).\n- **Load shedding**: when overloaded, **drop low-priority** work deliberately to keep the important work alive.\n- **Backpressure**: a slow consumer tells the producer to slow down (streams do this; queues use bounded sizes).\n- **Circuit breaker**: stop calling a failing dependency for a while.\n\nA resilient service combines them: limits at the edge, concurrency limits around scarce resources, timeouts and breakers around dependencies, and queues to smooth bursts of background work.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. Rate limiting",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T02:57:07.688Z",
+          "tags": [
+            "Architecture",
+            "Rate Limiting"
+          ],
+          "related": [
+            "caching-redis/interview-questions/rate-limit-vs-lockout"
+          ]
+        },
+        {
+          "slug": "redis-high-availability",
+          "kind": "CONCEPT",
+          "title": "High availability: replication, Sentinel and Cluster",
+          "summary": "What happens when a Redis server dies.",
+          "body": "A single Redis server is a **single point of failure**.\n\n- **Replication**: replicas copy the primary asynchronously. They serve reads and can be **promoted** if the primary fails. (Asynchronous means the last writes may be lost on failover.)\n- **Redis Sentinel**: monitors primary and replicas, **detects failure and promotes** a replica automatically, and tells clients the new address. Gives availability, not extra capacity.\n- **Redis Cluster**: **shards** the keys over several primaries (16,384 **hash slots**), each with replicas: more memory and throughput **and** failover. Multi-key commands only work when the keys share a slot (use **hash tags** such as `{user:42}:cart`).\n- **Managed services** (AWS **ElastiCache**/MemoryDB, Redis Cloud, Upstash) handle failover, backups and patching for you.\n\nDecide from the data: a **cache** can often tolerate an outage (the app falls back to the database); **queues and sessions** need replication or a database behind them.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Running it in production",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 38,
+          "publishedAt": "2026-10-05T02:57:07.693Z",
+          "tags": [
+            "Operations",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-monitoring-and-security",
+          "kind": "CONCEPT",
+          "title": "Monitoring and securing Redis",
+          "summary": "What to watch, and how not to get hacked.",
+          "body": "**Monitor** (INFO, plus your metrics tool):\n- **Hit ratio** (`keyspace_hits` vs `keyspace_misses`), **evicted_keys**, **expired_keys**.\n- **Memory** used vs `maxmemory`, **fragmentation**.\n- **Latency** and slow commands (`SLOWLOG GET`), connected clients, blocked clients.\n- **Replication lag** and persistence status.\n\n**Avoid slow commands** on big data: `KEYS *`, `SMEMBERS` on a huge set, `FLUSHALL`. Use `SCAN`-family commands. Watch for **big keys** (a 50 MB value blocks the server while it moves) and **hot keys**.\n\n**Security**: never expose Redis to the internet. Bind to private interfaces, put it in a **private network** with security groups, require **authentication** (`requirepass` or ACL users), enable **TLS** across networks, **disable or rename dangerous commands**, and keep it updated. Many breaches came from open, password-less Redis instances.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Running it in production",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 39,
+          "publishedAt": "2026-10-05T02:57:07.699Z",
+          "tags": [
+            "Operations",
+            "Redis",
+            "Security"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-strategy-checklist",
+          "kind": "CONCEPT",
+          "title": "A caching strategy checklist",
+          "summary": "Questions to ask before and after adding a cache.",
+          "body": "**Before**\n- Did I **measure**? What is slow, how often, and what would a hit save?\n- Could an **index, query change or fewer calls** solve it more simply?\n- How **stale** may this data be? Who is hurt by old data?\n\n**Design**\n- Which **layer** (CDN, HTTP headers, app cache)? Which pattern (cache-aside...)?\n- Cache **key**: contains every input that changes the value (user, tenant, language)? Versioned?\n- **TTL** with jitter; **negative caching**; **maximum size** and eviction.\n- **Invalidation**: who clears it, on which events, and is there a TTL as safety net?\n- **Stampede** protection; behaviour on a **cold start**.\n- **Failure**: what happens if the cache is down, slow, or wrong?\n\n**After**\n- **Metrics**: hit ratio, latency, evictions, errors. **Alerts**.\n- **Tests** for hit, miss, expiry, invalidation and failure.\n- **Documentation**: what is cached, for how long, and how to clear it.\n\nIf you cannot answer \"how do I invalidate this?\", do not cache it yet.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Running it in production",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 40,
+          "publishedAt": "2026-10-05T02:57:07.706Z",
+          "tags": [
+            "Caching",
+            "Design"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-http-caching",
+          "kind": "CONCEPT",
+          "title": "PrepHub: HTTP caching on the public API",
+          "summary": "Cache-Control, ETag and 304 on read-only endpoints.",
+          "body": "The **Delivery API** (public, read-only) sends caching headers so browsers, proxies and the website can reuse responses:\n\n- **`Cache-Control`** with a short **max-age** for shared caches, because content changes only when an editor publishes.\n- An **ETag** on responses: a client that repeats the request with `If-None-Match` gets **`304 Not Modified`** with no body.\n- **`Vary`** on anything that depends on who is asking (a logged-in editor sees draft-only content as a guest does not, so those responses are never shared).\n- Responses that depend on the visitor are **`no-store`/private**.\n- Hidden or draft content answers **404**, never 403, and is never put in a shared cache.\n\nThis costs nothing extra to run: no new infrastructure, and it already removes repeat work for popular pages.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Caching in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 41,
+          "publishedAt": "2026-10-05T02:57:07.712Z",
+          "tags": [
+            "Caching",
+            "HTTP"
+          ],
+          "related": [
+            "rest-apis/concepts/rest-caching"
+          ]
+        },
+        {
+          "slug": "prephub-nextjs-data-cache",
+          "kind": "CONCEPT",
+          "title": "PrepHub: the website's data cache and on-demand refresh",
+          "summary": "Next.js caches API responses and purges them by tag.",
+          "body": "The Next.js website calls the API from Server Components. Each call is cached by Next.js's **data cache** for **60 seconds** and **tagged** (`content`, `settings`).\n\nWhen an admin saves a change, a **Server Action** runs `revalidateTag(\"content\")`, so the next visitor triggers a refresh and sees the update within seconds instead of waiting for the minute to pass: **time-based expiry as a safety net plus on-demand invalidation** for freshness (the strategy recommended in the invalidation lesson).\n\nLayers involved: the **browser** cache (headers), the **Next.js data cache** (server), and the **API's** HTTP headers. The entry page is rendered per request (because of the editor-only edit icon) but its **data** is still served from the tagged cache.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Caching in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 42,
+          "publishedAt": "2026-10-05T02:57:07.717Z",
+          "tags": [
+            "Caching",
+            "Next.js"
+          ],
+          "related": [
+            "caching-redis/concepts/cache-invalidation-strategies",
+            "next-js/concepts/next-caching-explained"
+          ]
+        },
+        {
+          "slug": "prephub-redis-plans",
+          "kind": "CONCEPT",
+          "title": "PrepHub: what was built, removed and planned for Redis",
+          "summary": "Honest notes on what is and is not implemented.",
+          "body": "Where the project stands:\n\n- **Built, then removed (to redo later):** a Redis cache for the public API with **versioned keys**, **single flight**, **graceful degradation** (the API worked with Redis down) and an event bus that bumped the version when content changed. It was removed on purpose so caching can be learned and added again as its own step.\n- **Planned: rate limiting** with a Redis store: strict limits on login, forgot-password and search, a general limit on the public API, answers with **429 + Retry-After**. Today only **account lockout** after repeated login failures exists, which is a different tool (it protects one account, not the service).\n- **Planned: caching the session lookup.** The API checks the session in the database on **every** authenticated request, which is what makes revocation instant. A short-lived Redis cache of that lookup (invalidated on logout, disable and role change) would cut the cost.\n- **Local note:** Redis runs locally and is **shared with other projects**, so PrepHub would use the **`prephub:` key prefix** and never flush the whole instance.\n\nUse these lessons as the blueprint when that step is built.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. Caching in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 43,
+          "publishedAt": "2026-10-05T02:57:07.723Z",
+          "tags": [
+            "Caching",
+            "Rate Limiting",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/concepts/redis-cache-with-fallback",
+            "caching-redis/concepts/rl-redis-implementation"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Caching, Redis & Rate Limits questions with practical answers.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "cache-aside",
+          "kind": "QUESTION",
+          "title": "What is the cache-aside pattern?",
+          "summary": "The app checks the cache first and fills it on a miss.",
+          "body": "Read: look in the cache; on a **hit** return it; on a **miss** read the database, **store it with a TTL**, return it. Write: update the database, then **delete** (or update) the cached key. It is the most common strategy because the cache stays optional: if it is down, you just read the database.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Caching"
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:13:27.033Z",
+          "tags": [
+            "Caching"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-invalidation",
+          "kind": "QUESTION",
+          "title": "How do you invalidate a cache?",
+          "summary": "TTL, explicit delete on write, or versioned keys.",
+          "body": "\"There are only two hard things: cache invalidation and naming things.\" Options: a **TTL** (simple, eventually fresh), **delete on write** (precise, but you must know every key affected), or **versioned keys** (`content:v12:...` and bump the version on any change: one increment invalidates everything).",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Caching"
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:13:27.037Z",
+          "tags": [
+            "Caching"
+          ],
+          "related": []
+        },
+        {
+          "slug": "cache-stampede",
+          "kind": "QUESTION",
+          "title": "What is a cache stampede and how do you prevent it?",
+          "summary": "Many requests rebuild the same expired key at once.",
+          "body": "When a hot key expires, hundreds of requests miss together and all hit the database. Prevent with **single-flight** (one request rebuilds, the rest wait for it), a short **lock** on the key, **jittered TTLs** so keys do not expire together, or serving **stale while revalidating**.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Caching"
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:13:27.042Z",
+          "tags": [
+            "Caching",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "http-caching",
+          "kind": "QUESTION",
+          "title": "How does HTTP caching work?",
+          "summary": "Cache-Control says how long; ETag lets clients revalidate cheaply.",
+          "body": "`Cache-Control: max-age=60` lets browsers/CDNs reuse the response for 60 s. An **ETag** is a fingerprint: the client sends `If-None-Match` and the server answers **304 Not Modified** with no body when unchanged. `Vary` tells caches which request headers change the response. Never cache private data with `public`.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Caching"
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:13:27.047Z",
+          "tags": [
+            "Caching",
+            "HTTP"
+          ],
+          "related": []
+        },
+        {
+          "slug": "what-to-cache",
+          "kind": "QUESTION",
+          "title": "What should you cache, and what not?",
+          "summary": "Read-heavy, slow-to-compute, rarely changing data.",
+          "body": "Good: public content, configuration, results of expensive queries, session lookups. Bad: data that must be exact (balances), data that changes on every request, or per-user data in a shared cache without the user in the key.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Caching"
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:13:27.053Z",
+          "tags": [
+            "Caching"
+          ],
+          "related": []
+        },
+        {
+          "slug": "what-is-redis",
+          "kind": "QUESTION",
+          "title": "What is Redis and what is it used for?",
+          "summary": "An in-memory key-value store with rich data types.",
+          "body": "Redis keeps data in **memory**, so reads take microseconds. Typical uses: **cache**, session store, **rate limiting**, queues (lists, streams, BullMQ), leaderboards (sorted sets), pub/sub and distributed locks.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Redis"
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:13:27.057Z",
+          "tags": [
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-data-types",
+          "kind": "QUESTION",
+          "title": "Which Redis data types do you know?",
+          "summary": "Strings, hashes, lists, sets, sorted sets, streams.",
+          "body": "**String** (cache values, counters with INCR), **hash** (an object's fields), **list** (queue), **set** (unique members), **sorted set** (ranked, leaderboards, delayed jobs by score), **stream** (log of events with consumer groups), plus bitmaps and HyperLogLog.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Redis"
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:13:27.062Z",
+          "tags": [
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-eviction-and-ttl",
+          "kind": "QUESTION",
+          "title": "What happens when Redis runs out of memory?",
+          "summary": "The eviction policy decides.",
+          "body": "With `maxmemory` set, the **eviction policy** applies: `noeviction` (writes fail), `allkeys-lru` (drop least recently used, the usual cache choice), `volatile-ttl` and others. Give cache keys a **TTL** so memory is reclaimed even without eviction.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Redis"
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:13:27.066Z",
+          "tags": [
+            "Caching",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-persistence",
+          "kind": "QUESTION",
+          "title": "RDB vs AOF persistence",
+          "summary": "Snapshots versus an append-only log.",
+          "body": "**RDB** writes point-in-time snapshots: compact and fast to restore, but you can lose minutes of writes. **AOF** logs every write: more durable (fsync every second or always), larger and slower to replay. Many setups enable both. For a pure cache you may use neither.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Redis"
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-05T02:13:27.072Z",
+          "tags": [
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "redis-single-threaded",
+          "kind": "QUESTION",
+          "title": "Why is Redis fast if it is single-threaded?",
+          "summary": "Memory, no locks, and I/O multiplexing.",
+          "body": "Commands execute on **one thread**, so there are no locks or context switches; data lives in memory; and an event loop multiplexes thousands of connections. A slow command (`KEYS *`, huge sorted-set operations) blocks everyone, so use `SCAN` and keep commands cheap.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Redis"
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:13:27.077Z",
+          "tags": [
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rate-limiting-algorithms",
+          "kind": "QUESTION",
+          "title": "Rate-limiting algorithms: fixed window, sliding window, token bucket",
+          "summary": "Different ways of counting, with different trade-offs.",
+          "body": "**Fixed window**: count per minute; simple, but allows a double burst at the window edge. **Sliding window**: counts the last N seconds exactly (more memory) or approximately (two weighted windows). **Token bucket**: tokens refill steadily and each request spends one: allows short bursts at an average rate. **Leaky bucket** smooths traffic to a constant rate.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Rate Limiting"
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:13:27.082Z",
+          "tags": [
+            "Rate Limiting"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rate-limit-redis",
+          "kind": "QUESTION",
+          "title": "How do you implement rate limiting across several servers?",
+          "summary": "Share the counter in Redis, atomically.",
+          "body": "In-memory counters are per process, so use **Redis** as the shared store. Use an atomic `INCR` with `EXPIRE` (or a Lua script / sorted set for sliding windows) so concurrent requests cannot race. Key by user id when logged in, else by IP.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Rate Limiting"
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:13:27.087Z",
+          "tags": [
+            "Rate Limiting",
+            "Redis"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rate-limit-response",
+          "kind": "QUESTION",
+          "title": "What should a rate-limited response look like?",
+          "summary": "429 with a Retry-After header.",
+          "body": "Return **429 Too Many Requests** with `Retry-After` (seconds) and, optionally, `X-RateLimit-Limit`, `-Remaining` and `-Reset`. Apply **stricter limits to login, password reset and search** than to general reads, and decide whether to fail open or closed if the store is down.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "Rate Limiting"
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:13:27.092Z",
+          "tags": [
+            "Rate Limiting"
+          ],
+          "related": []
+        },
+        {
+          "slug": "rate-limit-vs-lockout",
+          "kind": "QUESTION",
+          "title": "Rate limiting vs account lockout",
+          "summary": "One slows traffic, the other protects an account.",
+          "body": "Rate limiting caps requests per client/IP; lockout stops guessing against **one account** after N failures. Lockout alone lets an attacker lock real users out, so combine both, with short, growing delays rather than permanent locks.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Rate Limiting"
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:13:27.097Z",
+          "tags": [
+            "Rate Limiting",
+            "Security"
+          ],
+          "related": []
+        }
+      ]
+    }
+  ]
+}

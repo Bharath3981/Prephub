@@ -1,0 +1,1158 @@
+{
+  "slug": "javascript",
+  "name": "JavaScript",
+  "description": "The language of the web: core concepts, asynchronous behaviour and the questions interviewers love to ask.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 0,
+  "sections": [
+    {
+      "slug": "concepts",
+      "name": "Concepts",
+      "description": "Learn JavaScript from the basics, in order, from variables to async code and the browser.",
+      "kind": "CONCEPT",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "what-is-javascript",
+          "kind": "CONCEPT",
+          "title": "What is JavaScript?",
+          "summary": "The language of the web, now running almost everywhere.",
+          "body": "**JavaScript** is a programming language. It started as a way to make web pages interactive and is now used for websites, servers (Node.js), mobile and desktop apps, and tools.\n\nThings worth knowing from day one:\n- It is **interpreted by an engine** (V8 in Chrome and Node, SpiderMonkey in Firefox, JavaScriptCore in Safari) that compiles it while it runs.\n- It is **dynamically typed**: variables do not have fixed types; values do.\n- It is **single-threaded** with an **event loop**: one piece of code runs at a time, and waiting (network, timers) does not block it.\n- The standard is called **ECMAScript (ES)**. \"ES6 / ES2015\" brought the modern features (let, const, classes, arrow functions, promises, modules), and a new version arrives every year.\n- It is **not Java**: the name is historical.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-05T02:44:30.402Z",
+          "tags": [
+            "Basics",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "running-javascript",
+          "kind": "CONCEPT",
+          "title": "Running JavaScript",
+          "summary": "The browser console, a script tag, and Node.",
+          "body": "Three easy ways to run code:\n\n1. **Browser console**: open DevTools (F12 or Cmd+Option+I) and type code in the Console tab.\n2. **A web page**: put a script in HTML.\n\n```html\n<script type=\"module\" src=\"app.js\"></script>\n```\n\n3. **Node.js**: run a file from the terminal.\n\n```bash\nnode app.js\n```\n\nOutput with `console.log(value)`. Other useful ones: `console.table(array)`, `console.error()`, `console.time(\"label\")` / `console.timeEnd(\"label\")`.\n\nComments: `// one line` and `/* many lines */`. Statements end with a semicolon (optional, but be consistent), and JavaScript is **case-sensitive** (`name` and `Name` are different).",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-05T02:44:30.420Z",
+          "tags": [
+            "Basics",
+            "JavaScript",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "variables-let-const-var",
+          "kind": "CONCEPT",
+          "title": "Variables: let, const and var",
+          "summary": "Declaring values, and why var is avoided.",
+          "body": "```js\nconst pi = 3.14159;      // cannot be reassigned\nlet count = 0;           // can be reassigned\ncount = count + 1;\nvar old = \"avoid\";       // the old way\n```\n\n- **`const`**: the **binding** cannot be reassigned. It does not make objects immutable: `const list = []; list.push(1)` is fine.\n- **`let`**: for values that change (a counter, an accumulator).\n- **`var`**: function-scoped, hoisted and re-declarable: a source of bugs. Do not use it in new code.\n\nDefault to **`const`**, and use `let` only when you reassign. `let` and `const` are **block-scoped** (they live inside the nearest `{ }`) and cannot be used before their declaration line (the **temporal dead zone**).\n\nNames: letters, digits, `_` and `$`, not starting with a digit; use **camelCase** (`userName`), and UPPER_CASE for true constants.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-05T02:44:30.431Z",
+          "tags": [
+            "JavaScript",
+            "Scope",
+            "Variables"
+          ],
+          "related": [
+            "javascript/interview-questions/hoisting-and-tdz",
+            "javascript/interview-questions/var-let-const"
+          ]
+        },
+        {
+          "slug": "data-types",
+          "kind": "CONCEPT",
+          "title": "Data types",
+          "summary": "Primitives and objects.",
+          "body": "JavaScript has **seven primitive types** and **objects**.\n\n```js\ntypeof 42;            // \"number\"   (integers and decimals are the same type)\ntypeof \"hi\";          // \"string\"\ntypeof true;          // \"boolean\"\ntypeof undefined;     // \"undefined\"  a variable that has no value yet\ntypeof null;          // \"object\"     a historical bug: null means \"intentionally empty\"\ntypeof 10n;           // \"bigint\"     integers of any size\ntypeof Symbol(\"id\");  // \"symbol\"     a unique key\ntypeof {};            // \"object\"     also arrays, dates, functions (typeof fn is \"function\")\n```\n\n**Primitives are immutable and compared by value**: `\"a\" === \"a\"`. **Objects are compared by reference**: `{} === {}` is `false`, because they are two different objects. Copying an object variable copies the **reference**, so two variables can point to the same object and a change through one shows in the other.\n\nCheck arrays with `Array.isArray(x)` (not `typeof`).",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T02:44:30.439Z",
+          "tags": [
+            "JavaScript",
+            "Types"
+          ],
+          "related": []
+        },
+        {
+          "slug": "operators-and-coercion",
+          "kind": "CONCEPT",
+          "title": "Operators, truthiness and type coercion",
+          "summary": "How JavaScript compares and converts values.",
+          "body": "**Arithmetic**: `+ - * / % **`. **Comparison**: `> < >= <=`. **Logical**: `&& || !`. **Nullish**: `??`.\n\n**Equality**\n- `===` (strict): same type **and** value. Use it by default.\n- `==` (loose): converts types first, giving surprises: `0 == \"\"` and `\"1\" == 1` are true.\n\n**Truthy and falsy**: in a condition, these are **falsy**: `false`, `0`, `\"\"`, `null`, `undefined`, `NaN`. Everything else is truthy, including `\"0\"`, `[]` and `{}`.\n\n```js\nconst name = input || \"Guest\";       // || falls back on ANY falsy value (0 and \"\" too)\nconst port = config.port ?? 3000;    // ?? falls back only on null or undefined\nconst city = user?.address?.city;    // ?. stops safely if something is null/undefined\n```\n\n**Coercion** gotchas: `\"5\" + 1` is `\"51\"` (string concatenation) but `\"5\" - 1` is `4`. `NaN !== NaN`: test with `Number.isNaN(x)`.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-05T02:44:30.445Z",
+          "tags": [
+            "JavaScript",
+            "Operators",
+            "Types"
+          ],
+          "related": [
+            "javascript/interview-questions/equality-operators"
+          ]
+        },
+        {
+          "slug": "control-flow",
+          "kind": "CONCEPT",
+          "title": "Conditions and loops",
+          "summary": "if, switch, for, while and for...of.",
+          "body": "```js\nif (score >= 90) { grade = \"A\"; }\nelse if (score >= 80) { grade = \"B\"; }\nelse { grade = \"C\"; }\n\nconst label = isAdmin ? \"Admin\" : \"User\";        // ternary: a condition as an expression\n\nswitch (day) { case \"sat\": case \"sun\": type = \"weekend\"; break; default: type = \"weekday\"; }\n\nfor (let i = 0; i < 3; i++) { console.log(i); }   // classic loop\nfor (const item of items) { console.log(item); }  // values of an array, string, Map, Set\nfor (const key in object) { /* keys of an object: avoid for arrays */ }\nwhile (queue.length > 0) { process(queue.shift()); }\n```\n\n`break` leaves a loop; `continue` skips to the next turn. Prefer **`for...of`** and array methods (`map`, `filter`) over index loops when you can; they read more clearly and avoid off-by-one mistakes.",
+          "difficulty": null,
+          "meta": {
+            "group": "1. Getting started",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-05T02:44:30.453Z",
+          "tags": [
+            "Basics",
+            "Control flow",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "functions",
+          "kind": "CONCEPT",
+          "title": "Functions",
+          "summary": "Declarations, expressions, arrow functions and parameters.",
+          "body": "A **function** is a reusable block of code.\n\n```js\nfunction add(a, b) { return a + b; }                 // declaration (hoisted: usable before it appears)\nconst subtract = function (a, b) { return a - b; }; // expression\nconst multiply = (a, b) => a * b;                    // arrow function (short, and no own this)\n\nfunction greet(name = \"friend\", ...rest) {           // default value, rest parameter\n  return \"Hello \" + name + \" \" + rest.length;\n}\n```\n\n- A function without `return` returns `undefined`.\n- Arguments are **passed by value**; for objects the value is the reference, so a function **can** change an object you pass in.\n- Functions are **values**: store them in variables, pass them to other functions (**callbacks**), return them. This is called having **first-class functions**.\n- An **IIFE** (`(() => { … })()`) runs immediately; it is mostly historical now that modules and block scope exist.\n\nKeep functions **small and single-purpose**, and prefer returning a value over changing outside variables.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Functions and scope",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-05T02:44:30.459Z",
+          "tags": [
+            "Functions",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "scope-and-hoisting",
+          "kind": "CONCEPT",
+          "title": "Scope and hoisting",
+          "summary": "Where a variable can be seen, and what \"hoisting\" really means.",
+          "body": "**Scope** is the region where a name is visible.\n\n- **Global**: visible everywhere (avoid creating globals).\n- **Function scope**: variables declared inside a function (and `var` anywhere in it).\n- **Block scope**: `let` and `const` inside `{ }` (an `if`, a loop).\n\nLookups go **outward**: a name is searched in the current scope, then the one around it, up to the global one. This chain is the **scope chain**, and inner functions can see outer variables.\n\n**Hoisting**: before running, JavaScript registers declarations. `var` is hoisted and set to `undefined`; function declarations are hoisted with their body; `let`/`const` are hoisted but unusable until their line (the **temporal dead zone**: touching them early throws `ReferenceError`).\n\n```js\nconsole.log(a);  // undefined (var hoisted)\nvar a = 1;\nconsole.log(b);  // ReferenceError (TDZ)\nlet b = 2;\n```",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Functions and scope",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-05T02:44:30.465Z",
+          "tags": [
+            "JavaScript",
+            "Scope"
+          ],
+          "related": [
+            "javascript/interview-questions/hoisting-and-tdz"
+          ]
+        },
+        {
+          "slug": "closures",
+          "kind": "CONCEPT",
+          "title": "Closures",
+          "summary": "A function that remembers the variables of the scope it was created in.",
+          "body": "A **closure** is a function bundled together with the variables from the place where it was defined.\n\n```js\nfunction counter() {\n  let count = 0;            // lives on after counter() returns\n  return () => ++count;     // the inner function \"closes over\" count\n}\n\nconst next = counter();\nnext(); // 1\nnext(); // 2\n```\n\nWhy it matters:\n- **Private state** without classes: nothing outside can touch `count`.\n- It powers **callbacks**, **event handlers**, memoization, debounce and React hooks.\n- The classic loop bug: with `var`, every callback shares the **same** variable.\n\n```js\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);   // 3 3 3\nfor (let i = 0; i < 3; i++) setTimeout(() => console.log(i), 0);   // 0 1 2  (let makes a new i each turn)\n```\n\nA closure keeps what it references alive, so holding a big object in one can keep it in memory.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Functions and scope",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-04T14:53:36.794Z",
+          "tags": [
+            "Closures",
+            "JavaScript",
+            "Scope"
+          ],
+          "related": [
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "this-keyword-lesson",
+          "kind": "CONCEPT",
+          "title": "The this keyword",
+          "summary": "It depends on how a function is called.",
+          "body": "`this` is decided **when a function is called**, not where it is written:\n\n```js\nconst user = { name: \"Ada\", hi() { return this.name; } };\nuser.hi();                    // \"Ada\"   method call: this = user\nconst f = user.hi;\nf();                          // undefined (or error in strict mode): the call has no object\nuser.hi.call({ name: \"Bob\" });// \"Bob\"   call/apply/bind set this explicitly\nnew Person();                 // this = the new object\n```\n\n- **Arrow functions have no own `this`**: they use the one from the surrounding code, which makes them ideal for callbacks inside methods.\n- `bind` returns a **new function** with `this` fixed: `const g = user.hi.bind(user)`.\n- In event handlers (`addEventListener` with a normal function) `this` is the element.\n\nClassic bug: passing `obj.method` as a callback loses `this`. Fix with `bind` or an arrow function.",
+          "difficulty": null,
+          "meta": {
+            "group": "2. Functions and scope",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-05T02:44:30.479Z",
+          "tags": [
+            "Functions",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/interview-questions/this-keyword"
+          ]
+        },
+        {
+          "slug": "strings-and-templates",
+          "kind": "CONCEPT",
+          "title": "Strings and template literals",
+          "summary": "Building and searching text.",
+          "body": "```js\nconst name = \"Ada\";\nconst msg = `Hello, ${name}! 2 + 2 = ${2 + 2}`;       // template literal: interpolation and multi-line text\n\nmsg.length;                       // number of characters (UTF-16 units)\nmsg.toUpperCase();  msg.trim();  msg.slice(0, 5);\nmsg.includes(\"Ada\");  msg.startsWith(\"Hello\");  msg.indexOf(\"!\");\nmsg.split(\", \");                  // [\"Hello\", \"Ada! 2 + 2 = 4\"]\n[\"a\", \"b\"].join(\"-\");             // \"a-b\"\nmsg.replaceAll(\"a\", \"A\");\n\"5\".padStart(3, \"0\");             // \"005\"\n```\n\n**Strings are immutable**: every method returns a **new** string. Compare with `===`. Use **template literals** instead of `+` concatenation. For user-visible sorting use `localeCompare`, and remember emoji and some letters take **two** UTF-16 units, so `length` is not always the number of visible characters.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-05T02:44:30.485Z",
+          "tags": [
+            "JavaScript",
+            "Strings"
+          ],
+          "related": []
+        },
+        {
+          "slug": "numbers-and-math",
+          "kind": "CONCEPT",
+          "title": "Numbers and Math",
+          "summary": "Floating point, rounding and parsing.",
+          "body": "All normal numbers are **64-bit floating point**, so decimals are approximate:\n\n```js\n0.1 + 0.2;                    // 0.30000000000000004\n(0.1 + 0.2).toFixed(2);       // \"0.30\"  (a string!)\nMath.round(2.5);  Math.floor(2.9);  Math.ceil(2.1);  Math.trunc(-2.9);\nMath.max(1, 5, 3);  Math.min(...list);  Math.abs(-4);  Math.random();   // random: 0 <= x < 1\nNumber(\"42\");  Number(\"abc\");        // 42, NaN\nparseInt(\"42px\", 10);  parseFloat(\"3.5kg\");\nNumber.isInteger(5);  Number.isNaN(NaN);  Number.MAX_SAFE_INTEGER;\n```\n\nRules: **never use floating point for money**; store cents as integers (or use a decimal library). Integers are exact only up to `Number.MAX_SAFE_INTEGER` (2^53 − 1); use **BigInt** (`123n`) beyond that. `Math.random()` is **not secure**: use `crypto.getRandomValues()` for tokens.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-05T02:44:30.491Z",
+          "tags": [
+            "JavaScript",
+            "Numbers"
+          ],
+          "related": []
+        },
+        {
+          "slug": "arrays-and-array-methods",
+          "kind": "CONCEPT",
+          "title": "Arrays and array methods",
+          "summary": "map, filter, reduce and friends.",
+          "body": "```js\nconst nums = [3, 1, 2];\nnums.push(4);  nums.pop();  nums.unshift(0);  nums.shift();     // change the array (end / start)\nnums.length;  nums[0];  nums.at(-1);                            // at(-1) = last item\n\nnums.map((n) => n * 2);                    // [6, 2, 4]   transform each item\nnums.filter((n) => n > 1);                 // [3, 2]      keep some\nnums.reduce((sum, n) => sum + n, 0);       // 6           fold to one value\nnums.find((n) => n > 1);                   // 3           first match (or undefined)\nnums.some((n) => n > 2);  nums.every((n) => n > 0);        // booleans\nnums.includes(2);  nums.indexOf(2);\n[...nums].sort((a, b) => a - b);           // sort needs a compare function for numbers!\nnums.flat();  nums.flatMap(fn);  Array.from({ length: 3 }, (_, i) => i);\n```\n\nGotchas: **`sort()` changes the array** and sorts as **strings** by default (`[10, 9, 1].sort()` gives `[1, 10, 9]`); copy first (`[...arr]` or `toSorted()`). `map`, `filter` and `reduce` do **not** change the original. Do not use `map` just for side effects: use `forEach` or `for...of`.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 12,
+          "publishedAt": "2026-10-05T02:44:30.498Z",
+          "tags": [
+            "Arrays",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "objects-and-destructuring",
+          "kind": "CONCEPT",
+          "title": "Objects, destructuring and spread",
+          "summary": "Key-value data and the modern syntax around it.",
+          "body": "```js\nconst user = { name: \"Ada\", age: 36, address: { city: \"London\" } };\n\nuser.name;  user[\"age\"];                    // read\nuser.email = \"ada@example.com\";             // add / change\ndelete user.age;                            // remove\n\"name\" in user;  Object.keys(user);  Object.values(user);  Object.entries(user);\n\nconst { name, address: { city } = {}, role = \"guest\" } = user;   // destructuring, with a default\nconst copy = { ...user, name: \"Grace\" };                          // spread: shallow copy with a change\nconst first = [a, b] = [1, 2];                                    // array destructuring\nconst fn = ({ id, ...rest }) => rest;                             // rest in parameters\n```\n\n- **Shorthand**: `{ name, age }` means `{ name: name, age: age }`. **Computed keys**: `{ [key]: value }`.\n- Spread and `Object.assign` make **shallow** copies: nested objects are still shared. For a deep copy use **`structuredClone(obj)`**.\n- Optional chaining (`user?.address?.city`) avoids errors on missing data.\n- `Object.freeze(obj)` prevents changes (shallowly).",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 13,
+          "publishedAt": "2026-10-05T02:44:30.503Z",
+          "tags": [
+            "JavaScript",
+            "Objects"
+          ],
+          "related": []
+        },
+        {
+          "slug": "maps-sets-and-weak-collections",
+          "kind": "CONCEPT",
+          "title": "Map, Set and friends",
+          "summary": "When a plain object or array is not the right tool.",
+          "body": "```js\nconst seen = new Set([1, 2, 2, 3]);   // unique values: {1, 2, 3}\nseen.add(4);  seen.has(2);  seen.delete(1);  seen.size;\n[...new Set(list)];                    // de-duplicate an array\n\nconst ages = new Map();               // key-value pairs, ANY type of key, keeps insertion order\nages.set(\"Ada\", 36);  ages.get(\"Ada\");  ages.has(\"Bob\");  ages.size;\nfor (const [name, age] of ages) { /* ... */ }\n```\n\nUse a **Map** instead of an object when keys are not simple strings, when you add and remove keys often, or when you need the size. Use a **Set** for membership checks and uniqueness (`set.has(x)` is fast).\n\n**WeakMap** and **WeakSet** hold their keys **weakly**: if nothing else references a key object, it can be garbage collected. They are used to attach private data to objects without causing memory leaks.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 14,
+          "publishedAt": "2026-10-05T02:44:30.509Z",
+          "tags": [
+            "Collections",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "json",
+          "kind": "CONCEPT",
+          "title": "JSON",
+          "summary": "Converting data to text and back.",
+          "body": "**JSON** is a text format for data, used by almost every API.\n\n```js\nconst text = JSON.stringify({ name: \"Ada\", tags: [\"a\", \"b\"] });   // '{\"name\":\"Ada\",\"tags\":[\"a\",\"b\"]}'\nconst data = JSON.parse(text);                                    // back to an object\nJSON.stringify(data, null, 2);                                    // pretty-printed\n```\n\n- `JSON.parse` **throws** on invalid text: wrap it in `try/catch`.\n- Not preserved: `undefined`, functions, symbols (dropped), `Date` (becomes a string), `NaN`/`Infinity` (become `null`), and circular references (throw).\n- Keys must be **double-quoted strings**; no comments, no trailing commas.\n- Data from outside is **untrusted**: valid JSON does not mean it has the fields you expect. Validate its shape (Zod) before using it.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-05T02:44:30.515Z",
+          "tags": [
+            "JavaScript",
+            "JSON"
+          ],
+          "related": []
+        },
+        {
+          "slug": "dates-and-time",
+          "kind": "CONCEPT",
+          "title": "Dates and time",
+          "summary": "The Date object, and how to avoid its traps.",
+          "body": "```js\nconst now = new Date();                       // the current moment\nconst d = new Date(\"2026-10-05T09:30:00Z\");   // ISO strings are the safe input format\nd.toISOString();                              // \"2026-10-05T09:30:00.000Z\" (always UTC)\nd.getTime();                                  // milliseconds since 1970: good for comparing and math\nd.toLocaleDateString(\"en-GB\", { dateStyle: \"long\" });   // formatting for people\nIntl.DateTimeFormat(\"en\", { timeZone: \"UTC\" }).format(d);\n```\n\nTraps: months are **0-based** (`new Date(2026, 0, 1)` is January); non-ISO strings parse differently across browsers; local time vs UTC causes off-by-one-day bugs. **Store and send UTC (ISO strings)** and convert to local time only for display. For heavy date work use a library (date-fns, Luxon) or the new **Temporal** API as it becomes available.",
+          "difficulty": null,
+          "meta": {
+            "group": "3. Working with data",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-05T02:44:30.521Z",
+          "tags": [
+            "Dates",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prototypes-lesson",
+          "kind": "CONCEPT",
+          "title": "Prototypes and the prototype chain",
+          "summary": "How JavaScript objects inherit.",
+          "body": "Every object has a hidden link to another object, its **prototype**. When you read a property that is not on the object, JavaScript looks at the prototype, then the prototype's prototype, until it reaches `null`: the **prototype chain**.\n\n```js\nconst animal = { eats: true, speak() { return \"...\"; } };\nconst dog = Object.create(animal);   // dog's prototype is animal\ndog.barks = true;\ndog.eats;                            // true  (found on the prototype)\nObject.getPrototypeOf(dog) === animal;   // true\ndog.hasOwnProperty(\"eats\");          // false (own properties only)\n```\n\nArrays get `map` from `Array.prototype`; functions get `call` from `Function.prototype`. Methods defined on a prototype are **shared**, not copied for every object, which is memory-efficient.\n\n`class` syntax (next lesson) is a cleaner way to write the same mechanism.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Objects and classes",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 17,
+          "publishedAt": "2026-10-05T02:44:30.526Z",
+          "tags": [
+            "JavaScript",
+            "Objects",
+            "Prototypes"
+          ],
+          "related": [
+            "javascript/interview-questions/prototypes"
+          ]
+        },
+        {
+          "slug": "classes",
+          "kind": "CONCEPT",
+          "title": "Classes",
+          "summary": "Blueprints for objects, with inheritance.",
+          "body": "```js\nclass Animal {\n  #energy = 10;                          // private field: only usable inside the class\n  static count = 0;\n\n  constructor(name) { this.name = name; Animal.count++; }\n  speak() { return this.name + \" makes a sound\"; }\n  get energy() { return this.#energy; }  // getter: read like a property\n}\n\nclass Dog extends Animal {\n  constructor(name) { super(name); }     // must call super() before using this\n  speak() { return super.speak() + \": woof\"; }\n}\n\nconst d = new Dog(\"Rex\");\nd.speak();   // \"Rex makes a sound: woof\"\n```\n\n- Classes are **syntax over prototypes**: `typeof Dog` is `\"function\"`.\n- `#name` is **truly private**; a leading underscore is only a convention.\n- Methods that use `this` lose it when passed as callbacks; use arrow-function fields or `bind`.\n- Prefer **composition** (objects that use other objects) over deep inheritance trees.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Objects and classes",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 18,
+          "publishedAt": "2026-10-05T02:44:30.533Z",
+          "tags": [
+            "Classes",
+            "JavaScript",
+            "OOP"
+          ],
+          "related": []
+        },
+        {
+          "slug": "iterators-and-generators",
+          "kind": "CONCEPT",
+          "title": "Iterators and generators",
+          "summary": "How for...of works, and functions that can pause.",
+          "body": "An **iterable** is anything `for...of`, spread (`[...x]`) and destructuring can loop over (arrays, strings, Map, Set). It provides a `[Symbol.iterator]()` method returning an **iterator**: an object with `next()` giving `{ value, done }`.\n\nA **generator** function (`function*`) writes an iterator the easy way: `yield` pauses it and hands out a value.\n\n```js\nfunction* range(from, to) {\n  for (let i = from; i < to; i++) yield i;\n}\n[...range(0, 3)];        // [0, 1, 2]\n\nfunction* ids() { let id = 1; while (true) yield id++; }   // an infinite sequence is fine: it is lazy\n```\n\nGenerators are **lazy**: values are produced only when asked for. **Async generators** (`async function*` with `for await`) read streams of asynchronous data, such as paginated API results.",
+          "difficulty": null,
+          "meta": {
+            "group": "4. Objects and classes",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-05T02:44:30.540Z",
+          "tags": [
+            "Iterators",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "call-stack-and-async",
+          "kind": "CONCEPT",
+          "title": "The call stack and why async exists",
+          "summary": "One thing at a time, and what to do about waiting.",
+          "body": "JavaScript runs on **one thread** with a **call stack**: calling a function pushes a frame; returning pops it. Only the top frame runs.\n\nIf a call takes a long time (a big loop), **nothing else can happen**: the page freezes, a server stops answering. So slow things (network, timers, files) are **not done on the stack**: the environment does them in the background and later schedules a **callback** when they finish.\n\n```js\nconsole.log(\"1\");\nsetTimeout(() => console.log(\"2\"), 1000);   // handed off; the stack is free again\nconsole.log(\"3\");\n// 1 3 2\n```\n\nThis style of programming (start something, handle the result later) is **asynchronous**. JavaScript evolved three tools for it: **callbacks**, **promises** and **async/await**. The next lessons cover them, and the **event loop** that makes it all work.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-05T02:44:30.546Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "the-event-loop",
+          "kind": "CONCEPT",
+          "title": "The event loop",
+          "summary": "How a single-threaded language handles many things at once.",
+          "body": "JavaScript runs one piece of code at a time on the **call stack**. Everything that waits (timers, network, files) is handed to the environment, and when it finishes its callback is queued.\n\n1. Run the code on the call stack until it is empty.\n2. Run **all** microtasks (promise callbacks, `queueMicrotask`).\n3. Run **one** macrotask (`setTimeout`, I/O, UI events), then go back to step 2.\n\n```js\nconsole.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\nconsole.log(\"D\");\n// A D C B\n```\n\nMicrotasks always run before the next macrotask, which is why `C` beats `B`. A microtask that keeps scheduling microtasks **starves** timers and rendering. In a browser the page can only repaint when the stack is empty, so long synchronous work freezes the UI.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 6
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-04T14:53:36.816Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop",
+            "javascript/interview-questions/microtask-output-order"
+          ]
+        },
+        {
+          "slug": "js-callbacks",
+          "kind": "CONCEPT",
+          "title": "Callbacks",
+          "summary": "Passing a function to be called later.",
+          "body": "A **callback** is a function passed to another function to be called when something happens.\n\n```js\nfunction loadUser(id, callback) {\n  setTimeout(() => callback(null, { id, name: \"Ada\" }), 500);   // pretend this is a network call\n}\n\nloadUser(1, (err, user) => {\n  if (err) return console.error(err);\n  console.log(user.name);\n});\n```\n\nNot all callbacks are async: `array.map(fn)` calls `fn` synchronously. Async callbacks are used by timers, events and older APIs.\n\nThe problem: dependent steps nest deeper and deeper (**callback hell**), and each level must handle errors by hand. Promises solve both.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-05T02:44:30.559Z",
+          "tags": [
+            "Async",
+            "Functions",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "js-promises",
+          "kind": "CONCEPT",
+          "title": "Promises",
+          "summary": "An object for a value that arrives later.",
+          "body": "A **promise** is **pending**, then either **fulfilled** (with a value) or **rejected** (with an error). It never changes after that.\n\n```js\nconst wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\nwait(500)\n  .then(() => fetch(\"/api/user\"))     // returning a promise makes the chain wait for it\n  .then((res) => res.json())\n  .then((user) => console.log(user))\n  .catch((err) => console.error(err)) // handles a rejection anywhere above\n  .finally(() => console.log(\"done\"));\n```\n\nCombinators: `Promise.all` (all succeed, or the first failure), `Promise.allSettled` (every outcome), `Promise.race` (first to settle), `Promise.any` (first success).\n\nA promise starts working **as soon as it is created**. A rejection nobody handles becomes an **unhandled rejection**, which crashes modern Node.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 23,
+          "publishedAt": "2026-10-05T02:44:30.565Z",
+          "tags": [
+            "Async",
+            "JavaScript",
+            "Promises"
+          ],
+          "related": [
+            "javascript/interview-questions/promise-combinators",
+            "javascript/interview-questions/promises-vs-async-await"
+          ]
+        },
+        {
+          "slug": "js-async-await",
+          "kind": "CONCEPT",
+          "title": "async and await",
+          "summary": "Asynchronous code that reads like normal code.",
+          "body": "```js\nasync function showUser(id) {\n  try {\n    const res = await fetch(\"/api/users/\" + id);     // pauses THIS function, not the page\n    if (!res.ok) throw new Error(\"HTTP \" + res.status);\n    const user = await res.json();\n    return user.name;                                 // an async function always returns a promise\n  } catch (err) {\n    console.error(\"Failed:\", err);\n  }\n}\n\nconst [a, b] = await Promise.all([loadA(), loadB()]);   // run independent calls together\n```\n\n- `await` works on any promise; it can only be used inside an `async` function (or at the top level of an ES module).\n- **Do not await in a loop** for independent work: it makes the calls run one after another.\n- Forgetting `await` gives you a promise instead of the value, and the error escapes your `try/catch`.\n- `fetch` only rejects on network failure; **a 404 or 500 still resolves**, so check `res.ok`.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 24,
+          "publishedAt": "2026-10-05T02:44:30.571Z",
+          "tags": [
+            "Async",
+            "JavaScript",
+            "Promises"
+          ],
+          "related": [
+            "javascript/interview-questions/promises-vs-async-await"
+          ]
+        },
+        {
+          "slug": "timers",
+          "kind": "CONCEPT",
+          "title": "Timers",
+          "summary": "setTimeout, setInterval and their traps.",
+          "body": "```js\nconst id = setTimeout(() => console.log(\"later\"), 1000);   // once, after about 1 s\nclearTimeout(id);                                           // cancel it\n\nconst tick = setInterval(() => console.log(\"tick\"), 1000); // repeatedly\nclearInterval(tick);\n```\n\n- The delay is a **minimum**: the callback runs when the stack is free, so it can be late.\n- `setTimeout(fn, 0)` means \"after the current code and all microtasks\", not \"now\".\n- Always **clear** intervals and timeouts you no longer need (a classic leak), for example when a component is removed.\n- For repeated work whose duration varies, schedule the next `setTimeout` when the previous run ends instead of using `setInterval`, so runs never overlap.\n- In browsers, use `requestAnimationFrame` for animations.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-05T02:44:30.577Z",
+          "tags": [
+            "Async",
+            "JavaScript",
+            "Timers"
+          ],
+          "related": []
+        },
+        {
+          "slug": "fetch-api",
+          "kind": "CONCEPT",
+          "title": "Talking to servers with fetch",
+          "summary": "Requests, responses, JSON and errors.",
+          "body": "```js\nconst res = await fetch(\"/api/posts\", {\n  method: \"POST\",\n  headers: { \"Content-Type\": \"application/json\" },\n  body: JSON.stringify({ title: \"Hello\" }),\n  credentials: \"include\",           // send cookies (for same-site APIs)\n});\n\nif (!res.ok) throw new Error(\"Request failed: \" + res.status);\nconst post = await res.json();      // or res.text(), res.blob()\n```\n\n- `fetch` returns a promise that **resolves for any HTTP response**, including 404 and 500. Always check `res.ok`.\n- It **rejects** only for network errors.\n- **Cancel** a request with an `AbortController`: `const c = new AbortController(); fetch(url, { signal: c.signal }); c.abort();`.\n- From a different **origin** the server must allow it with **CORS** headers.\n- Build query strings with `new URLSearchParams({ q: \"js\" })` so values are encoded.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 26,
+          "publishedAt": "2026-10-05T02:44:30.584Z",
+          "tags": [
+            "Async",
+            "HTTP",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "js-error-handling",
+          "kind": "CONCEPT",
+          "title": "Error handling",
+          "summary": "try/catch, custom errors and what to do with them.",
+          "body": "```js\ntry {\n  JSON.parse(text);\n} catch (err) {\n  if (err instanceof SyntaxError) showMessage(\"That is not valid JSON\");\n  else throw err;                      // do not swallow what you cannot handle\n} finally {\n  cleanup();                           // always runs\n}\n\nclass ValidationError extends Error {\n  constructor(message, field) { super(message); this.name = \"ValidationError\"; this.field = field; }\n}\nthrow new ValidationError(\"Email is required\", \"email\");\n\nthrow new Error(\"Could not save\", { cause: originalError });   // keep the original as the cause\n```\n\n- Throw **Error objects** (they carry a stack trace), never strings.\n- `try/catch` catches **synchronous** errors and errors from an **awaited** promise, but not errors in a callback that runs later.\n- Distinguish **expected failures** (bad input: tell the user) from **bugs** (log them; fix the code).\n- In a browser, `window.onerror` and `unhandledrejection` are the last safety net for reporting.",
+          "difficulty": null,
+          "meta": {
+            "group": "5. Asynchronous JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-05T02:44:30.591Z",
+          "tags": [
+            "Errors",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "js-modules",
+          "kind": "CONCEPT",
+          "title": "Modules",
+          "summary": "Split code into files with import and export.",
+          "body": "```js\n// math.js\nexport const PI = 3.14159;\nexport function add(a, b) { return a + b; }\nexport default function subtract(a, b) { return a - b; }\n\n// app.js\nimport subtract, { add, PI } from \"./math.js\";     // default import, then named imports\nimport * as math from \"./math.js\";                  // everything as one object\nconst { heavy } = await import(\"./heavy.js\");       // dynamic import: loaded when needed\n```\n\n- A module has **its own scope**: nothing leaks into globals unless exported.\n- Modules run **once** and are cached; imports are **live bindings**, and are **static** (analysable by tools, which enables tree-shaking).\n- In the browser use `<script type=\"module\">`; in Node use `.mjs` or `\"type\": \"module\"`.\n- Prefer **named exports**: they are easier to refactor and auto-import than default exports.\n- The older Node style is **CommonJS** (`require` / `module.exports`).",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Modules and tooling",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-05T02:44:30.597Z",
+          "tags": [
+            "JavaScript",
+            "Modules"
+          ],
+          "related": []
+        },
+        {
+          "slug": "js-tooling",
+          "kind": "CONCEPT",
+          "title": "Tooling: npm, bundlers, linters and TypeScript",
+          "summary": "What a modern JavaScript project uses.",
+          "body": "- **npm / yarn / pnpm**: install libraries from the registry (`package.json` lists them, the lockfile pins exact versions).\n- **Bundlers and dev servers** (**Vite**, webpack, esbuild): combine modules, compile modern syntax for older browsers, minify, and give hot reload.\n- **ESLint**: finds bugs and enforces rules. **Prettier**: formats code so nobody argues about style.\n- **TypeScript**: JavaScript plus **types**, checked before running. Types disappear when compiled, so data from outside still needs run-time validation.\n- **Testing**: Vitest or Jest; Playwright for end to end.\n- **Browser DevTools**: breakpoints, network tab, performance profiler.\n\nLearn the language first; add tools one at a time when you feel the need for them.",
+          "difficulty": null,
+          "meta": {
+            "group": "6. Modules and tooling",
+            "readingMinutes": 3
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-05T02:44:30.602Z",
+          "tags": [
+            "JavaScript",
+            "Tooling"
+          ],
+          "related": []
+        },
+        {
+          "slug": "dom-basics",
+          "kind": "CONCEPT",
+          "title": "The DOM",
+          "summary": "Finding and changing elements on the page.",
+          "body": "The **DOM** is the browser's live tree of the page. JavaScript reads and changes it.\n\n```js\nconst title = document.querySelector(\"h1\");              // first match (CSS selector)\nconst items = document.querySelectorAll(\".item\");        // all matches (a NodeList)\n\ntitle.textContent = \"Hello\";                             // set text (safe)\ntitle.classList.add(\"active\");  title.classList.toggle(\"hidden\");\ntitle.setAttribute(\"aria-label\", \"Page title\");  title.dataset.id = \"7\";\ntitle.style.color = \"red\";                               // inline style (prefer classes)\n\nconst li = document.createElement(\"li\");\nli.textContent = \"New item\";\ndocument.querySelector(\"ul\").append(li);\n```\n\n**Security:** use `textContent` for user text. `innerHTML` with untrusted input is the classic **XSS** hole; if you must insert HTML, sanitize it first.\n\nDOM changes are expensive when repeated: batch them, or build a fragment and insert once. Frameworks like React exist to manage this for you.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. JavaScript in the browser",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 30,
+          "publishedAt": "2026-10-05T02:44:30.608Z",
+          "tags": [
+            "Browser",
+            "DOM",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "dom-events",
+          "kind": "CONCEPT",
+          "title": "Events, bubbling and delegation",
+          "summary": "Reacting to clicks, typing and more.",
+          "body": "```js\nbutton.addEventListener(\"click\", (event) => {\n  event.preventDefault();          // stop the default action (a link navigating, a form submitting)\n  console.log(event.target);       // the element that was actually clicked\n});\nbutton.removeEventListener(\"click\", handler);   // needs the same function reference\n```\n\n**Bubbling:** an event fires on the target and then **travels up** through its parents. **Capturing** is the downward phase before it. `event.stopPropagation()` stops it.\n\n**Event delegation:** one listener on a parent handles all its children, including ones added later.\n\n```js\nlist.addEventListener(\"click\", (e) => {\n  const row = e.target.closest(\"li[data-id]\");\n  if (row) select(row.dataset.id);\n});\n```\n\nIt uses less memory and works for dynamic lists. Common events: `click`, `input`, `change`, `submit`, `keydown`, `focus`/`blur`, `scroll` (throttle it), `DOMContentLoaded`.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. JavaScript in the browser",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-05T02:44:30.614Z",
+          "tags": [
+            "Browser",
+            "Events",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "browser-storage",
+          "kind": "CONCEPT",
+          "title": "Storing data in the browser",
+          "summary": "localStorage, sessionStorage, cookies and IndexedDB.",
+          "body": "- **`localStorage`**: key-value strings, kept until cleared. Good for preferences (a theme).\n- **`sessionStorage`**: the same, but gone when the tab closes.\n- **Cookies**: small, sent to the server with **every request**; the right place for login sessions (with `HttpOnly`, `Secure`, `SameSite`).\n- **IndexedDB**: a real database for larger structured data and offline apps.\n\n```js\nlocalStorage.setItem(\"theme\", \"dark\");\nlocalStorage.getItem(\"theme\");                       // \"dark\" (always a string, or null)\nlocalStorage.setItem(\"user\", JSON.stringify(user));  // objects must be serialised\n```\n\n**Security:** any script on the page can read `localStorage`, so **never store tokens or secrets there**: an XSS bug would leak them. Wrap access in `try/catch` because it can be blocked (private mode).",
+          "difficulty": null,
+          "meta": {
+            "group": "7. JavaScript in the browser",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-05T02:44:30.620Z",
+          "tags": [
+            "Browser",
+            "JavaScript",
+            "Storage"
+          ],
+          "related": []
+        },
+        {
+          "slug": "browser-apis",
+          "kind": "CONCEPT",
+          "title": "Useful browser APIs",
+          "summary": "Observers, clipboard, geolocation and more.",
+          "body": "The browser provides many APIs beyond the DOM:\n\n- **IntersectionObserver**: know when an element enters the screen (lazy loading, infinite scroll) without scroll listeners.\n- **ResizeObserver** and **MutationObserver**: react to size and DOM changes.\n- **History API / URL**: change the address without reloading (single-page apps).\n- **Clipboard** (`navigator.clipboard.writeText`), **Geolocation**, **Notifications**: need the user's permission.\n- **Web Workers**: run heavy JavaScript on another thread so the page stays responsive.\n- **Service Workers**: offline support and caching.\n- **WebSocket / Server-Sent Events**: live updates.\n- **Intl**: formatting dates, numbers and plurals for any locale.\n\nCheck support before using a newer API, and always provide a fallback.",
+          "difficulty": null,
+          "meta": {
+            "group": "7. JavaScript in the browser",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 33,
+          "publishedAt": "2026-10-05T02:44:30.627Z",
+          "tags": [
+            "Browser",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "functional-programming-basics",
+          "kind": "CONCEPT",
+          "title": "Functional programming basics",
+          "summary": "Pure functions, higher-order functions and composition.",
+          "body": "Ideas that make code easier to reason about and test:\n\n- **Pure function**: the same inputs always give the same output and it changes nothing outside. `add(a, b)` is pure; one that edits a global is not.\n- **Immutability**: create new values instead of changing old ones (`[...list, item]`, `{ ...obj, a: 1 }`).\n- **Higher-order function**: takes or returns a function (`map`, `filter`, `reduce`, a debounce wrapper).\n- **Composition**: build big behaviour from small functions.\n\n```js\nconst compose = (...fns) => (x) => fns.reduceRight((acc, fn) => fn(acc), x);\nconst slug = compose((s) => s.replaceAll(\" \", \"-\"), (s) => s.toLowerCase(), (s) => s.trim());\nslug(\"  Hello World \");   // \"hello-world\"\n\nconst add = (a) => (b) => a + b;      // currying: one argument at a time\nconst add5 = add(5);  add5(3);        // 8\n```\n\nYou do not need to be dogmatic: keep the **core logic pure** and push side effects (network, storage, DOM) to the edges.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Writing better JavaScript",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 34,
+          "publishedAt": "2026-10-05T02:44:30.632Z",
+          "tags": [
+            "Functional",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "memoization-debounce-throttle",
+          "kind": "CONCEPT",
+          "title": "Memoization, debounce and throttle",
+          "summary": "Three closures every developer writes.",
+          "body": "```js\nfunction memoize(fn) {                          // remember results for the same input\n  const cache = new Map();\n  return (arg) => (cache.has(arg) ? cache.get(arg) : cache.set(arg, fn(arg)).get(arg));\n}\n\nfunction debounce(fn, ms) {                     // run only after a pause in calls\n  let id;\n  return (...args) => { clearTimeout(id); id = setTimeout(() => fn(...args), ms); };\n}\n\nfunction throttle(fn, ms) {                     // run at most once per interval\n  let last = 0;\n  return (...args) => { const now = Date.now(); if (now - last >= ms) { last = now; fn(...args); } };\n}\n```\n\n- **Memoize** pure, expensive functions (limit the cache size to avoid a leak).\n- **Debounce** search-as-you-type and window resizing: wait until the user stops.\n- **Throttle** scroll and pointer-move handlers: keep a steady rate.\n\nAll three work because a **closure** keeps `cache`, `id` and `last` alive between calls.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Writing better JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 35,
+          "publishedAt": "2026-10-05T02:44:30.638Z",
+          "tags": [
+            "Closures",
+            "JavaScript",
+            "Performance"
+          ],
+          "related": [
+            "javascript/interview-questions/debounce-vs-throttle",
+            "javascript/real-world-examples/debounce-a-search-box"
+          ]
+        },
+        {
+          "slug": "memory-and-garbage-collection",
+          "kind": "CONCEPT",
+          "title": "Memory and garbage collection",
+          "summary": "How memory is freed, and how leaks happen.",
+          "body": "JavaScript manages memory for you. A **garbage collector** frees values that are **no longer reachable** from the running program (from globals and the call stack).\n\nLeaks happen when you keep a reference you no longer need:\n- **Forgotten timers and listeners** (an `addEventListener` or `setInterval` never removed).\n- **Growing caches or arrays** with no limit.\n- **Closures** that capture big objects.\n- **Detached DOM nodes** still referenced from JavaScript.\n- Accidental **globals**.\n\nFind them with the DevTools **Memory** tab (heap snapshots: compare before and after). Fix by cleaning up when done (`removeEventListener`, `clearInterval`, `AbortController`), bounding caches, and using **WeakMap/WeakSet** for metadata attached to objects.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Writing better JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 36,
+          "publishedAt": "2026-10-05T02:44:30.645Z",
+          "tags": [
+            "JavaScript",
+            "Memory",
+            "Performance"
+          ],
+          "related": []
+        },
+        {
+          "slug": "modern-javascript-features",
+          "kind": "CONCEPT",
+          "title": "Modern JavaScript at a glance",
+          "summary": "Features from recent years worth knowing.",
+          "body": "A quick tour of things that make today's code shorter and safer:\n\n- **ES2015**: `let`/`const`, arrow functions, classes, template literals, destructuring, spread/rest, modules, promises, `Map`/`Set`.\n- **ES2017–2020**: `async/await`, `Object.entries`, `?.` optional chaining, `??` nullish coalescing, `BigInt`, `Promise.allSettled`.\n- **ES2021–2022**: `??=` and `||=`, `replaceAll`, `Array.prototype.at`, private class fields (`#x`), top-level `await`, `Object.hasOwn`.\n- **ES2023–2024**: non-mutating array methods `toSorted`, `toReversed`, `with`, `findLast`; `Object.groupBy`; `structuredClone`; `Promise.withResolvers`.\n- **Strict mode** (`\"use strict\"`; automatic in modules and classes) turns silent mistakes into errors.\n\nCheck support (caniuse, your Node version) before relying on the newest ones, and let a build step handle older browsers.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Writing better JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 37,
+          "publishedAt": "2026-10-05T02:44:30.650Z",
+          "tags": [
+            "JavaScript",
+            "Modern JS"
+          ],
+          "related": []
+        },
+        {
+          "slug": "writing-testable-javascript",
+          "kind": "CONCEPT",
+          "title": "Testing and writing clean code",
+          "summary": "Small functions, clear names, and tests that protect you.",
+          "body": "Habits that pay off quickly:\n\n- **Small, single-purpose functions** with clear names (`getActiveUsers`, not `process`).\n- **Avoid shared mutable state**; pass data in and return data out.\n- **Early returns** instead of deep nesting; **named constants** instead of magic numbers.\n- **Handle errors** deliberately and **validate inputs** at the edges.\n\nTests make change safe:\n\n```js\nimport { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { slugify } from \"./slugify.js\";\n\ntest(\"slugify lowercases and joins with dashes\", () => {\n  assert.equal(slugify(\"Hello World\"), \"hello-world\");\n});\n```\n\nTest **behaviour** (inputs and outputs), not implementation. Pure functions are the easiest to test, which is another reason to keep logic pure.",
+          "difficulty": null,
+          "meta": {
+            "group": "8. Writing better JavaScript",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 38,
+          "publishedAt": "2026-10-05T02:44:30.656Z",
+          "tags": [
+            "Clean code",
+            "JavaScript",
+            "Testing"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-javascript-in-practice",
+          "kind": "CONCEPT",
+          "title": "PrepHub: JavaScript ideas in real code",
+          "summary": "Where the lessons above show up in this project.",
+          "body": "The ideas you just learned are in PrepHub's code:\n\n- **ES modules and TypeScript**: every file uses `import`/`export`; the API's relative imports end in `.js` because the compiler does not rewrite paths.\n- **async/await and promises**: every request handler is async; independent calls run with `Promise.all`; errors travel to one global handler.\n- **Closures**: the `asyncHandler` wrapper, middleware factories (`authorize(\"entry.edit\")`) and the debounce hook all keep values alive in closures.\n- **Optional chaining and nullish coalescing**: reading permissions and optional fields safely (`user?.role.name ?? \"none\"`).\n- **Destructuring and spread**: building new state objects instead of mutating them (immutability in React state).\n- **Map and Set**: grouping entries by their group heading for the side panel.\n- **Higher-order functions**: sorting a table with a comparator, filtering and mapping rows.\n- **JSON**: every API response; validated with Zod because types disappear at run time.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. JavaScript in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 39,
+          "publishedAt": "2026-10-05T02:44:30.663Z",
+          "tags": [
+            "Basics",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prephub-debounce-and-sorting",
+          "kind": "CONCEPT",
+          "title": "PrepHub: debounce and table sorting",
+          "summary": "Two small pieces of logic, built from the basics.",
+          "body": "**Debounced search.** The search box keeps the typed text in state at once, but only updates the URL after the visitor pauses typing. The hook is the debounce idea from the closures lesson, expressed with React: a timer is set when the value changes and **cleared** if it changes again before the delay ends.\n\n**Click-to-sort tables.** A column click picks a **comparator** function: numbers compare by subtraction, text with `localeCompare` (numeric aware), and empty values always sort last. The rows are **copied** before sorting (`[...rows].sort(…)`) because `sort` mutates the array, and React state must never be mutated. A third click clears the sort and returns to the server's order.\n\nBoth are good practice exercises: write them yourself, then compare.",
+          "difficulty": null,
+          "meta": {
+            "group": "9. JavaScript in PrepHub",
+            "readingMinutes": 4
+          },
+          "status": "PUBLISHED",
+          "order": 40,
+          "publishedAt": "2026-10-05T02:44:30.668Z",
+          "tags": [
+            "Closures",
+            "Functions",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/interview-questions/debounce-vs-throttle"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Questions you are likely to be asked, with answers you can say out loud.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 1,
+      "entries": [
+        {
+          "slug": "what-is-a-closure",
+          "kind": "QUESTION",
+          "title": "What is a closure, and where would you use one?",
+          "summary": "A function plus the scope it was created in.",
+          "body": "**Short answer:** a closure is a function that keeps access to the variables of the scope where it was created, even after that scope has finished.\n\n**Where I would use it**\n\n- Private state (a counter, a cache) without exposing it.\n- Callbacks and event handlers that need context.\n- Partial application and memoization.\n\n**Watch out for:** holding a reference to something big keeps it alive, and `var` in a loop makes all callbacks share one variable (use `let`).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "followUps": [
+              "Can closures cause memory leaks?",
+              "What does the classic loop-with-var bug look like?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-04T14:53:36.824Z",
+          "tags": [
+            "Closures",
+            "JavaScript",
+            "Scope"
+          ],
+          "related": [
+            "javascript/concepts/closures",
+            "javascript/interview-questions/var-let-const"
+          ]
+        },
+        {
+          "slug": "explain-the-event-loop",
+          "kind": "QUESTION",
+          "title": "Explain the event loop",
+          "summary": "Call stack, microtasks and macrotasks, in the order they run.",
+          "body": "JavaScript has one call stack. When it is empty the event loop first drains the **microtask queue** (promises), then takes one **macrotask** (timers, I/O) and repeats.\n\nSo a resolved promise callback always runs before a `setTimeout(…, 0)`.\n\n> Follow-up to expect: *what happens if a microtask schedules another microtask forever?* The macrotask queue starves and the page freezes.",
+          "difficulty": "HARD",
+          "meta": {
+            "followUps": [
+              "Microtask vs macrotask?",
+              "What happens if a microtask keeps queueing microtasks?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-04T14:53:36.830Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/concepts/the-event-loop",
+            "javascript/interview-questions/promises-vs-async-await"
+          ]
+        },
+        {
+          "slug": "var-let-const",
+          "kind": "QUESTION",
+          "title": "var vs let vs const",
+          "summary": "Scope, hoisting and reassignment.",
+          "body": "| | `var` | `let` | `const` |\n|---|---|---|---|\n| Scope | function | block | block |\n| Reassign | yes | yes | no |\n| Hoisted value | `undefined` | in the *temporal dead zone* | in the *temporal dead zone* |\n\nUse `const` by default, `let` when you must reassign, and avoid `var`.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-04T14:53:36.836Z",
+          "tags": [
+            "JavaScript",
+            "Scope"
+          ],
+          "related": [
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "promises-vs-async-await",
+          "kind": "QUESTION",
+          "title": "Promises vs async/await",
+          "summary": "Same mechanism, nicer syntax.",
+          "body": "`async/await` is syntax on top of promises. An `async` function always returns a promise, and `await` pauses *that function* (not the thread) until the promise settles.\n\n```js\nasync function load() {\n  try {\n    const res = await fetch(\"/api/data\");\n    return await res.json();\n  } catch (err) {\n    // one place for network and parsing errors\n  }\n}\n```\n\nRun independent work in parallel with `Promise.all`, not with a chain of `await`s.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-04T14:53:36.841Z",
+          "tags": [
+            "Async",
+            "JavaScript",
+            "Promises"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop"
+          ]
+        },
+        {
+          "slug": "this-keyword",
+          "kind": "QUESTION",
+          "title": "How does the this keyword work?",
+          "summary": "It is decided by how a function is called, not where it is written.",
+          "body": "`this` is set **at call time**:\n\n- `obj.method()` → `this` is `obj`.\n- A plain call `fn()` → `undefined` in strict mode (global object otherwise).\n- `new Fn()` → the new object.\n- `fn.call(x)` / `apply` / `bind` → whatever you pass.\n- **Arrow functions** have no own `this`; they use the one from where they were defined, which is why they suit callbacks.\n\nClassic bug: passing `obj.method` as a callback loses `this`. Fix with `bind` or an arrow function.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "followUps": [
+              "What do call, apply and bind do?",
+              "Why does an arrow function not work as an object method that needs this?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-04T16:18:44.867Z",
+          "tags": [
+            "Functions",
+            "JavaScript",
+            "Scope"
+          ],
+          "related": []
+        },
+        {
+          "slug": "hoisting-and-tdz",
+          "kind": "QUESTION",
+          "title": "What is hoisting, and what is the temporal dead zone?",
+          "summary": "Declarations are known before the code runs; let and const cannot be used until their line.",
+          "body": "Before running, JavaScript registers declarations in the scope.\n\n- `var` is hoisted and set to `undefined`.\n- Function declarations are hoisted **with their body**.\n- `let` / `const` are hoisted but uninitialised: touching them before the declaration throws a `ReferenceError`. That gap is the **temporal dead zone**.\n\nPrefer `const` by default, `let` when you reassign, and avoid `var`.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-04T16:18:44.875Z",
+          "tags": [
+            "JavaScript",
+            "Scope"
+          ],
+          "related": []
+        },
+        {
+          "slug": "equality-operators",
+          "kind": "QUESTION",
+          "title": "== vs ===",
+          "summary": "Loose equality converts types first; strict equality does not.",
+          "body": "`===` compares value **and** type. `==` first converts types, giving surprises like `0 == \"\"` and `null == undefined` (both true).\n\nUse `===` everywhere. The one common exception: `x == null` checks for both `null` and `undefined` in one go.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-04T16:18:44.880Z",
+          "tags": [
+            "Basics",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prototypes",
+          "kind": "QUESTION",
+          "title": "Explain prototypal inheritance",
+          "summary": "Objects delegate missing properties to another object, their prototype.",
+          "body": "Every object has a hidden link to another object, its **prototype**. When you read a property that is not on the object, JavaScript follows the link, then the next one, until it finds it or reaches `null`: the **prototype chain**.\n\n`class` is syntax on top of this: methods live on `Class.prototype` and instances link to it. That is why methods are shared, not copied per instance.\n\n`Object.create(proto)` makes an object with a chosen prototype; `Object.getPrototypeOf(obj)` reads it.",
+          "difficulty": "HARD",
+          "meta": {
+            "followUps": [
+              "Difference between __proto__ and prototype?",
+              "How does instanceof work?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-04T16:18:44.885Z",
+          "tags": [
+            "JavaScript",
+            "Objects"
+          ],
+          "related": []
+        },
+        {
+          "slug": "promise-combinators",
+          "kind": "QUESTION",
+          "title": "Promise.all vs allSettled vs race vs any",
+          "summary": "Four ways to wait for several promises.",
+          "body": "- **all**: resolves with every result; **rejects at the first failure**.\n- **allSettled**: waits for all and reports each outcome; never rejects.\n- **race**: settles as soon as the first one settles (success or failure).\n- **any**: resolves with the first **success**; rejects only if all fail.\n\nUse `all` for things that must all work, `allSettled` for \"try everything and report\", `race` for timeouts.",
+          "difficulty": "MEDIUM",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-04T16:18:44.892Z",
+          "tags": [
+            "Async",
+            "JavaScript",
+            "Promises"
+          ],
+          "related": []
+        },
+        {
+          "slug": "microtask-output-order",
+          "kind": "QUESTION",
+          "title": "What is the output order of setTimeout, a promise and sync code?",
+          "summary": "Sync first, then microtasks, then timers.",
+          "body": "```js\nconsole.log(\"1\");\nsetTimeout(() => console.log(\"2\"), 0);\nPromise.resolve().then(() => console.log(\"3\"));\nconsole.log(\"4\");\n```\n\nOutput: **1, 4, 3, 2**. The call stack runs the synchronous lines (1, 4). Then the **microtask queue** (promise callbacks) is emptied (3). Only then does the loop take a **macrotask** such as the timer (2).",
+          "difficulty": "HARD",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-04T16:18:44.897Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop"
+          ]
+        },
+        {
+          "slug": "debounce-vs-throttle",
+          "kind": "QUESTION",
+          "title": "Debounce vs throttle",
+          "summary": "Wait for a pause, or allow at most one call per interval.",
+          "body": "**Debounce** delays the call until the user has stopped for N ms (search-as-you-type). **Throttle** lets a call through at most once per N ms (scroll or resize handlers).\n\nBoth are small closures around a timer.",
+          "difficulty": "EASY",
+          "meta": null,
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-04T16:18:44.903Z",
+          "tags": [
+            "Closures",
+            "JavaScript",
+            "Performance"
+          ],
+          "related": [
+            "javascript/real-world-examples/debounce-a-search-box"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "real-world-examples",
+      "name": "Real-world Examples",
+      "description": "Where these ideas show up in real projects.",
+      "kind": "EXAMPLE",
+      "status": "PUBLISHED",
+      "order": 2,
+      "entries": [
+        {
+          "slug": "debounce-a-search-box",
+          "kind": "EXAMPLE",
+          "title": "Debouncing a search box",
+          "summary": "Wait until the user stops typing before calling the API.",
+          "body": "Calling the server for every keystroke wastes requests. A **debounce** waits until typing pauses. It is a closure: the timer id lives in the outer function.\n\n```ts\nfunction debounce<T extends unknown[]>(fn: (...args: T) => void, ms: number) {\n  let timer: ReturnType<typeof setTimeout>;\n  return (...args: T) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\n```",
+          "difficulty": null,
+          "meta": {
+            "language": "typescript",
+            "scenario": "A search field that calls the server on every keystroke"
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-04T14:53:36.848Z",
+          "tags": [
+            "Closures",
+            "JavaScript",
+            "Performance"
+          ],
+          "related": [
+            "javascript/concepts/closures"
+          ]
+        }
+      ]
+    }
+  ]
+}
