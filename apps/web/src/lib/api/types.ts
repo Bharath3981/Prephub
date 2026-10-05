@@ -54,12 +54,14 @@ export interface DeliveryEntrySummary {
   kind: Kind;
   difficulty: Difficulty | null;
   tags: TagRef[];
+  group: string | null;
   categorySlug: string;
   sectionSlug: string;
   publishedAt: string;
   updatedAt: string;
 }
 export interface DeliveryEntryDetail extends DeliveryEntrySummary {
+  id: string;
   bodyHtml: string;
   meta: Record<string, unknown> | null;
   category: { name: string; slug: string };

@@ -32,6 +32,13 @@ with the API; response types are copied into `src/lib/api/types.ts` and `src/lib
   reused refresh token as theft. Do not add another refresh call.
 - Validate `?next=` with `safeNext` before redirecting.
 
+## Tables and icons
+- Row actions are **icon buttons** (`components/ui/icon-button.tsx` + `icons.tsx`) with a required `label` (tooltip and accessible name). Page-level actions ("New tag") stay text buttons.
+- Every table uses `useTableSort` (`lib/admin/sort.ts`) and `SortTh` (`components/admin/bits.tsx`). Call the hook before any early return.
+
+## Per-user content on public pages
+- Public pages stay cached for everyone. To show something only to signed-in staff (the edit icon), use a **server component** that reads `cookies()` inside `<Suspense>`; this makes that route render per request, so do it sparingly. Skip the API call when there is no `access_token` cookie. The API decides permissions, never the component.
+
 ## Forms and UI
 - react-hook-form + zod (`zodResolver`); map API 422s onto fields with `applyApiError`.
 - Reuse `components/ui` (Button, Input, Field, Modal/ConfirmDialog, Alert, Toast, Badge, Card) and the

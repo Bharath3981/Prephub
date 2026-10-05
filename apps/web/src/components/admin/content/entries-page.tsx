@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/card";
 
 import { ConfirmDialog } from "@/components/ui/modal";
 import { RequirePermission } from "@/components/admin/require-permission";
-import { EmptyBlock, ErrorBlock, LoadingBlock, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
+import { EmptyBlock, ErrorBlock, LoadingBlock, SortTh, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { apiFetch } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
@@ -19,6 +19,9 @@ import type { CategoryM, EntrySummaryM, SectionM } from "@/lib/admin/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { formatDate } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
+import { IconButton, iconButtonClass } from "@/components/ui/icon-button";
+import { useTableSort } from "@/lib/admin/sort";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PublishIcon, TrashIcon, UnpublishIcon } from "@/components/ui/icons";
 
 const M = "/api/v1/management";
 const LIMIT = 20;
@@ -69,8 +72,9 @@ function Content({ sectionId }: { sectionId: string }) {
     onSuccess: () => setDeleting(null),
   });
 
-  if (section.error) return <ErrorBlock error={section.error} retry={section.refetch} />;
   const rows = entries.data?.data.entries ?? [];
+  const table = useTableSort(rows, { title: (e) => e.title, status: (e) => e.status, difficulty: (e) => e.difficulty, tags: (e) => e.tags.map((t) => t.name).join(", "), updated: (e) => e.updatedAt });
+  if (section.error) return <ErrorBlock error={section.error} retry={section.refetch} />;
   const meta = entries.data?.meta as PaginationMeta | undefined;
   const canReorder = can("entry.edit") && !status && (meta?.totalPages ?? 1) <= 1; // positions only make sense on a full list
   const ids = rows.map((e) => e.id);
@@ -105,10 +109,10 @@ function Content({ sectionId }: { sectionId: string }) {
       {rows.length > 0 && (
         <Table>
           <thead>
-            <tr><Th>Title</Th><Th>Status</Th><Th>Difficulty</Th><Th>Tags</Th><Th>Updated</Th><Th className="text-right">Actions</Th></tr>
+            <tr><SortTh label="Title" sortKey="title" sort={table.sort} onSort={table.toggle} /><SortTh label="Status" sortKey="status" sort={table.sort} onSort={table.toggle} /><SortTh label="Difficulty" sortKey="difficulty" sort={table.sort} onSort={table.toggle} /><SortTh label="Tags" sortKey="tags" sort={table.sort} onSort={table.toggle} /><SortTh label="Updated" sortKey="updated" sort={table.sort} onSort={table.toggle} /><Th className="text-right">Actions</Th></tr>
           </thead>
           <tbody>
-            {rows.map((e, i) => (
+            {table.rows.map((e, i) => (
               <tr key={e.id}>
                 <Td className="max-w-xs">
                   <Link href={`/admin/content/entries/${e.id}`} className="font-medium text-accent hover:underline">{e.title}</Link>
@@ -122,16 +126,25 @@ function Content({ sectionId }: { sectionId: string }) {
                   <div className="flex justify-end gap-1">
                     {canReorder && (
                       <>
-                        <Button variant="ghost" size="sm" aria-label={`Move ${e.title} up`} disabled={i === 0 || reorder.isPending} onClick={() => reorder.mutate(moveId(ids, i, -1))}>↑</Button>
-                        <Button variant="ghost" size="sm" aria-label={`Move ${e.title} down`} disabled={i === rows.length - 1 || reorder.isPending} onClick={() => reorder.mutate(moveId(ids, i, 1))}>↓</Button>
+                        <IconButton label={`Move ${e.title} up`} icon={<ArrowUpIcon />} disabled={table.sort !== null || i === 0 || reorder.isPending} title={table.sort ? "Clear the sorting to change the order" : undefined} onClick={() => reorder.mutate(moveId(ids, i, -1))} />
+                        <IconButton label={`Move ${e.title} down`} icon={<ArrowDownIcon />} disabled={table.sort !== null || i === rows.length - 1 || reorder.isPending} title={table.sort ? "Clear the sorting to change the order" : undefined} onClick={() => reorder.mutate(moveId(ids, i, 1))} />
                       </>
                     )}
-                    {can("entry.publish") && (
-                      <Button variant="secondary" size="sm" disabled={publish.isPending} onClick={() => publish.mutate({ id: e.id, action: e.status === "PUBLISHED" ? "unpublish" : "publish" })}>
-                        {e.status === "PUBLISHED" ? "Unpublish" : "Publish"}
-                      </Button>
+                    {can("entry.edit") && (
+                      <Link href={`/admin/content/entries/${e.id}`} aria-label={`Edit ${e.title}`} title="Edit" className={iconButtonClass()}>
+                        <PencilIcon />
+                      </Link>
                     )}
-                    {can("entry.delete") && <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(e)}>Delete</Button>}
+                    {can("entry.publish") && (
+                      <IconButton
+                        label={e.status === "PUBLISHED" ? `Unpublish ${e.title}` : `Publish ${e.title}`}
+                        icon={e.status === "PUBLISHED" ? <UnpublishIcon /> : <PublishIcon />}
+                        tone={e.status === "PUBLISHED" ? "warning" : "accent"}
+                        disabled={publish.isPending}
+                        onClick={() => publish.mutate({ id: e.id, action: e.status === "PUBLISHED" ? "unpublish" : "publish" })}
+                      />
+                    )}
+                    {can("entry.delete") && <IconButton label={`Delete ${e.title}`} icon={<TrashIcon />} tone="danger" onClick={() => setDeleting(e)} />}
                   </div>
                 </Td>
               </tr>

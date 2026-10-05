@@ -18,6 +18,8 @@ import { errorMessage, useAdminMutation } from "@/lib/admin/hooks";
 import type { PermissionM, RoleM } from "@/lib/admin/types";
 import { useAuth } from "@/lib/auth/auth-context";
 import { applyApiError } from "@/lib/forms";
+import { IconButton } from "@/components/ui/icon-button";
+import { PencilIcon, TrashIcon } from "@/components/ui/icons";
 
 const BASE = "/api/v1/management";
 const roleSchema = z.object({
@@ -58,8 +60,8 @@ function Content() {
               </div>
               {manage && (
                 <div className="flex gap-1">
-                  <Button variant="secondary" size="sm" onClick={() => setEditing(r)}>Edit</Button>
-                  {!r.isSystem && <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(r)}>Delete</Button>}
+                  <IconButton label={`Edit role ${r.name}`} icon={<PencilIcon />} onClick={() => setEditing(r)} />
+                  {!r.isSystem && <IconButton label={`Delete role ${r.name}`} icon={<TrashIcon />} tone="danger" onClick={() => setDeleting(r)} />}
                 </div>
               )}
             </div>

@@ -35,8 +35,16 @@ export const toDeliveryCategoryDetail = (c: CategoryDetailRow): DeliveryCategory
   })),
 });
 
-export const toDeliveryEntrySummary = (e: DeliveryEntrySummaryEntity): DeliveryEntrySummary => ({
+/** The side-panel heading lives in the free-form meta; read it defensively. */
+const groupOf = (meta: unknown): string | null => {
+  const g = (meta as { group?: unknown } | null)?.group;
+  return typeof g === "string" && g.trim() ? g.trim() : null;
+};
+
+/** `meta` is only loaded for a section's own list (the side panel); other lists leave it out, so group is null there. */
+export const toDeliveryEntrySummary = (e: Omit<DeliveryEntrySummaryEntity, "meta"> & { meta?: unknown }): DeliveryEntrySummary => ({
   slug: e.slug,
+  group: groupOf(e.meta),
   title: e.title,
   summary: e.summary,
   kind: e.kind,
@@ -50,6 +58,8 @@ export const toDeliveryEntrySummary = (e: DeliveryEntrySummaryEntity): DeliveryE
 });
 
 export const toDeliveryEntryDetail = (e: DeliveryEntryEntity): DeliveryEntryDetail => ({
+  id: e.id,
+  group: groupOf(e.meta),
   slug: e.slug,
   title: e.title,
   kind: e.kind,
@@ -79,7 +89,7 @@ export const toDeliveryTag = (tag: { name: string; slug: string; _count: { entri
   entryCount: tag._count.entries,
 });
 
-export const toSearchResult = (entry: DeliveryEntrySummaryEntity, snippet: string): SearchResult => ({
+export const toSearchResult = (entry: Omit<DeliveryEntrySummaryEntity, "meta"> & { meta?: unknown }, snippet: string): SearchResult => ({
   ...toDeliveryEntrySummary(entry),
   snippet,
 });

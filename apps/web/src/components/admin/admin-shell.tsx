@@ -52,14 +52,15 @@ function Guard({ children }: { children: ReactNode }) {
   }
 
   const sidebar = (
-    <nav aria-label="Admin" className="space-y-6">
+    <nav aria-label="Admin" className="space-y-7">
       {NAV.map((section) => {
         const items = section.items.filter((i) => canSee(i, can));
         if (items.length === 0) return null;
         return (
           <div key={section.title}>
-            <p className="mb-1.5 px-3 text-xs font-semibold uppercase tracking-wide text-muted">{section.title}</p>
-            <ul className="space-y-0.5">
+            <p className="mb-1.5 px-3 text-xs font-bold uppercase tracking-wider text-foreground">{section.title}</p>
+            {/* Sub items are indented under the bold heading; no divider lines. */}
+            <ul className="space-y-0.5 pl-2">
               {items.map((item) => {
                 const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
                 return (
@@ -67,7 +68,7 @@ function Guard({ children }: { children: ReactNode }) {
                     <Link
                       href={item.href}
                       aria-current={active ? "page" : undefined}
-                      className={cn("block rounded-lg px-3 py-2 text-sm", active ? "bg-accent-soft font-medium text-accent-strong" : "text-muted hover:bg-surface-2 hover:text-foreground")}
+                      className={cn("block rounded-lg px-3 py-2 text-sm", active ? "bg-accent-soft font-semibold text-accent-strong" : "text-muted hover:bg-surface-2 hover:text-foreground")}
                     >
                       {item.label}
                     </Link>
@@ -110,8 +111,8 @@ function Guard({ children }: { children: ReactNode }) {
         </div>
       </header>
       <div className="mx-auto flex max-w-7xl">
-        <aside className="hidden w-60 shrink-0 border-r border-border p-4 lg:block">{sidebar}</aside>
-        {menuOpen && <aside className="absolute inset-x-0 z-20 border-b border-border bg-surface p-4 shadow-lg lg:hidden">{sidebar}</aside>}
+        <aside className="hidden w-60 shrink-0 bg-surface p-4 lg:block">{sidebar}</aside>
+        {menuOpen && <aside className="absolute inset-x-0 z-20 bg-surface p-4 shadow-lg lg:hidden">{sidebar}</aside>}
         <main className="min-w-0 flex-1 p-4 sm:p-8">{children}</main>
       </div>
     </div>

@@ -29,16 +29,20 @@ import { cn, formatDateTime } from "@/lib/utils";
 import { FormSelect } from "@/components/ui/select";
 
 const M = "/api/v1/management";
-const EMPTY: EntryValues = { title: "", slug: "", summary: "", body: "", difficulty: "", tags: [], followUps: "", readingMinutes: "", scenario: "", language: "" };
+const EMPTY: EntryValues = { title: "", slug: "", summary: "", body: "", difficulty: "", tags: [], followUps: "", readingMinutes: "", scenario: "", language: "", group: "" };
 
 /** Form values -> the `meta` object the API expects for this kind of entry (undefined = nothing to send). */
 const buildMeta = (kind: Kind, v: EntryValues): Record<string, unknown> | undefined => {
+  let meta: Record<string, unknown> = {};
   if (kind === "QUESTION") {
     const followUps = v.followUps.split("\n").map((s) => s.trim()).filter(Boolean);
-    return followUps.length ? { followUps } : undefined;
+    if (followUps.length) meta = { followUps };
+  } else if (kind === "CONCEPT") {
+    if (v.readingMinutes) meta = { readingMinutes: Number(v.readingMinutes) };
+  } else {
+    meta = { ...(v.scenario.trim() && { scenario: v.scenario.trim() }), ...(v.language.trim() && { language: v.language.trim() }) };
   }
-  if (kind === "CONCEPT") return v.readingMinutes ? { readingMinutes: Number(v.readingMinutes) } : undefined;
-  const meta = { ...(v.scenario.trim() && { scenario: v.scenario.trim() }), ...(v.language.trim() && { language: v.language.trim() }) };
+  if (v.group.trim()) meta.group = v.group.trim(); // the heading in the section's side panel (any kind)
   return Object.keys(meta).length ? meta : undefined;
 };
 
@@ -53,6 +57,7 @@ const toFormValues = (e: EntryDetailM): EntryValues => ({
   readingMinutes: typeof e.meta?.readingMinutes === "number" ? String(e.meta.readingMinutes) : "",
   scenario: typeof e.meta?.scenario === "string" ? e.meta.scenario : "",
   language: typeof e.meta?.language === "string" ? e.meta.language : "",
+  group: typeof e.meta?.group === "string" ? e.meta.group : "",
 });
 
 export function EntryEditor({ entryId, sectionId }: { entryId: string; sectionId?: string }) {
@@ -211,7 +216,7 @@ function Editor({ entryId, sectionId: sectionIdParam }: { entryId: string; secti
                 {current.publishedAt ? `First published ${formatDateTime(current.publishedAt)}.` : "Not published yet."} Last updated {formatDateTime(current.updatedAt)}.
               </p>
               {can("entry.publish") && (
-                <Button type="button" variant={current.status === "PUBLISHED" ? "secondary" : "primary"} className="w-full" disabled={publish.isPending || isDirty} onClick={() => publish.mutate(current.status === "PUBLISHED" ? "unpublish" : "publish")}>
+                <Button type="button" variant={current.status === "PUBLISHED" ? "warning-soft" : "primary"} className="w-full" disabled={publish.isPending || isDirty} onClick={() => publish.mutate(current.status === "PUBLISHED" ? "unpublish" : "publish")}>
                   {current.status === "PUBLISHED" ? "Unpublish (back to draft)" : "Publish"}
                 </Button>
               )}
@@ -221,6 +226,9 @@ function Editor({ entryId, sectionId: sectionIdParam }: { entryId: string; secti
 
           <Card className="space-y-4 p-4">
             <div className="flex items-center justify-between"><span className="text-sm font-medium">Kind</span><KindBadge kind={kind} /></div>
+            <Field label="Side-panel group" htmlFor="group" error={errors.group?.message} hint="Optional heading this entry is listed under in its section's side panel, for example “Security”.">
+              <Input id="group" placeholder="e.g. Database" {...register("group")} />
+            </Field>
             {kind === "QUESTION" && (
               <>
                 <Field label="Difficulty" htmlFor="difficulty" error={errors.difficulty?.message}>
@@ -253,7 +261,7 @@ function Editor({ entryId, sectionId: sectionIdParam }: { entryId: string; secti
           </Card>
 
           {!isNew && can("entry.delete") && (
-            <Button type="button" variant="ghost" className="w-full text-danger" onClick={() => setConfirmDelete(true)}>Delete this entry</Button>
+            <Button type="button" variant="danger-soft" className="w-full" onClick={() => setConfirmDelete(true)}>Delete this entry</Button>
           )}
         </aside>
       </div>

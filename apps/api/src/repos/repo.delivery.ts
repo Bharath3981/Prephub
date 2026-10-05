@@ -78,7 +78,7 @@ export const listEntries = async (
   const [rows, total] = await prisma.$transaction([
     prisma.entry.findMany({
       where,
-      omit: { body: true, meta: true }, // lists never carry the Markdown body
+      omit: { body: true }, // lists never carry the Markdown body (meta is small and holds the side-panel group)
       include: summaryInclude,
       orderBy: [{ order: "asc" }, { publishedAt: "asc" }],
       skip: (filter.page - 1) * filter.limit,

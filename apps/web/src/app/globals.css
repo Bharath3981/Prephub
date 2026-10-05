@@ -14,6 +14,7 @@
   --accent-soft: #eef0ff;
   --accent-foreground: #ffffff;
   --danger: #dc2626;
+  --danger-foreground: #ffffff;
   --danger-soft: #fef0f0;
   --success: #15803d;
   --success-soft: #edf9f1;
@@ -35,6 +36,7 @@
   --accent-soft: #1f2038;
   --accent-foreground: #0d0d10;
   --danger: #f87171;
+  --danger-foreground: #1a0606;
   --danger-soft: #2b1517;
   --success: #4ade80;
   --success-soft: #11241a;
@@ -54,6 +56,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-accent-foreground: var(--accent-foreground);
   --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);

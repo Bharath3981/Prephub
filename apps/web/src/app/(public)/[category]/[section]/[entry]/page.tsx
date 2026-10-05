@@ -1,27 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { DifficultyBadge, KindBadge } from "@/components/ui/badge";
+import { EditEntryLink } from "@/components/public/edit-entry-link";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
+import { EntryPager, SectionShell } from "@/components/public/section-shell";
 import { TagChip } from "@/components/public/tag-chip";
 import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntryDetail } from "@/lib/api/types";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 
-export const revalidate = 60;
-
 type Props = { params: Promise<{ category: string; section: string; entry: string }> };
 
 /**
- * Nothing is pre-built, but declaring this makes the route cacheable: the first visitor to each URL
- * triggers the render, the result is stored (ISR), and it is refreshed every `revalidate` seconds
- * or when an admin saves a change.
+ * This page is rendered per request (not cached as HTML) because it can show an "Edit" icon to
+ * signed-in editors, which needs the visitor's cookies. The expensive part, the API response, is
+ * still cached by Next.js's data cache (60 s, purged on demand by tag), so most requests cost
+ * little. Guests get exactly the same page as before, just without the edit icon.
  */
-export async function generateStaticParams() {
-  return [];
-}
-
 
 /**
  * Called by generateMetadata AND by the page. Next.js "memoizes" identical fetches during one
@@ -91,7 +89,8 @@ export default async function EntryPage({ params }: Props) {
   }).replace(/</g, "\\u003c");
 
   return (
-    <article className="mx-auto max-w-3xl">
+    <SectionShell category={entry.category.slug} section={entry.section.slug} sectionName={entry.section.name} current={entry.slug}>
+    <article className="max-w-3xl">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs
         items={[
@@ -106,7 +105,13 @@ export default async function EntryPage({ params }: Props) {
         {entry.difficulty && <DifficultyBadge difficulty={entry.difficulty} />}
         {typeof meta.readingMinutes === "number" && <span className="text-sm text-muted">{meta.readingMinutes} min read</span>}
       </div>
-      <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{entry.title}</h1>
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{entry.title}</h1>
+        {/* Server-rendered, and only present for a signed-in visitor who may edit entries. */}
+        <Suspense fallback={null}>
+          <EditEntryLink entryId={entry.id} />
+        </Suspense>
+      </div>
       {entry.summary && <p className="mt-3 text-lg text-muted">{entry.summary}</p>}
       <p className="mt-3 text-sm text-muted">Updated {formatDate(entry.updatedAt)}</p>
 
@@ -140,6 +145,10 @@ export default async function EntryPage({ params }: Props) {
           </ul>
         </section>
       )}
+      <Suspense fallback={null}>
+        <EntryPager category={entry.category.slug} section={entry.section.slug} current={entry.slug} />
+      </Suspense>
     </article>
+    </SectionShell>
   );
 }

@@ -7,13 +7,16 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RequirePermission } from "@/components/admin/require-permission";
-import { EmptyBlock, ErrorBlock, LoadingBlock, Table, Td, Th } from "@/components/admin/bits";
+import { EmptyBlock, ErrorBlock, LoadingBlock, SortTh, Table, Td, Th } from "@/components/admin/bits";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { apiFetch } from "@/lib/api/client";
 import type { CursorMeta } from "@/lib/api/types";
 import type { AuditDetail, AuditItem } from "@/lib/admin/types";
 import { formatDateTime } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
+import { IconButton } from "@/components/ui/icon-button";
+import { useTableSort } from "@/lib/admin/sort";
+import { ChevronUpIcon, EyeIcon } from "@/components/ui/icons";
 
 const BASE = "/api/v1/management/audit-logs";
 
@@ -57,7 +60,9 @@ function Content() {
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
-  const rows = logs.data?.pages.flatMap((p) => p.logs) ?? [];
+  const loaded = logs.data?.pages.flatMap((p) => p.logs) ?? [];
+  const table = useTableSort(loaded, { when: (r) => r.createdAt, who: (r) => r.actor?.email, action: (r) => r.action, result: (r) => r.outcome, target: (r) => r.entityType });
+  const rows = table.rows;
 
   return (
     <div>
@@ -80,7 +85,7 @@ function Content() {
       {logs.data && rows.length === 0 && <EmptyBlock title="No events match these filters" />}
       {rows.length > 0 && (
         <Table>
-          <thead><tr><Th>When</Th><Th>Who</Th><Th>Action</Th><Th>Result</Th><Th>Target</Th><Th /></tr></thead>
+          <thead><tr><SortTh label="When" sortKey="when" sort={table.sort} onSort={table.toggle} /><SortTh label="Who" sortKey="who" sort={table.sort} onSort={table.toggle} /><SortTh label="Action" sortKey="action" sort={table.sort} onSort={table.toggle} /><SortTh label="Result" sortKey="result" sort={table.sort} onSort={table.toggle} /><SortTh label="Target" sortKey="target" sort={table.sort} onSort={table.toggle} /><Th /></tr></thead>
           <tbody>
             {rows.map((r) => (
               <Row key={r.id} item={r} expanded={open === r.id} onToggle={() => setOpen(open === r.id ? null : r.id)} />
@@ -109,7 +114,7 @@ function Row({ item, expanded, onToggle }: { item: AuditItem; expanded: boolean;
         <Td><code className="text-xs">{item.action}</code></Td>
         <Td><Badge tone={item.outcome === "SUCCESS" ? "success" : "danger"}>{item.outcome === "SUCCESS" ? "Success" : "Failure"}</Badge></Td>
         <Td className="text-muted">{item.entityType ?? "–"}</Td>
-        <Td className="text-right"><Button variant="ghost" size="sm" aria-expanded={expanded} onClick={onToggle}>{expanded ? "Hide" : "Details"}</Button></Td>
+        <Td className="text-right"><IconButton label={expanded ? "Hide details" : "Show details"} icon={expanded ? <ChevronUpIcon /> : <EyeIcon />} aria-expanded={expanded} onClick={onToggle} /></Td>
       </tr>
       {expanded && (
         <tr>

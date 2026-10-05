@@ -3,7 +3,7 @@ import { EmptyState, EntryCard } from "@/components/public/entry-card";
 import { FilterLinks } from "@/components/public/filters";
 import { Pagination } from "@/components/public/pagination";
 import { serverFetch } from "@/lib/api/server";
-import type { DeliveryCategory, DeliveryEntrySummary } from "@/lib/api/types";
+import type { DeliveryCategory, DeliveryEntrySummary, DeliveryTag } from "@/lib/api/types";
 import { first, intParam, type SearchParams } from "@/lib/url";
 
 export const metadata: Metadata = {
@@ -14,8 +14,9 @@ export const metadata: Metadata = {
 
 export default async function QuestionsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
-  const [categories, list] = await Promise.all([
+  const [categories, tags, list] = await Promise.all([
     serverFetch<{ categories: DeliveryCategory[] }>("/api/v1/delivery/categories", { tags: ["content"] }),
+    serverFetch<{ tags: DeliveryTag[] }>("/api/v1/delivery/tags", { tags: ["content"] }),
     serverFetch<{ entries: DeliveryEntrySummary[] }>("/api/v1/delivery/questions", {
       tags: ["content"],
       query: { page: intParam(sp.page, 1), limit: 10, category: first(sp.category), difficulty: first(sp.difficulty), tag: first(sp.tag), search: first(sp.q) },
@@ -46,7 +47,13 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
             { value: "HARD", label: "Hard" },
           ]}
         />
-        {first(sp.tag) && <p className="text-sm text-muted">Tag: <strong className="text-foreground">#{first(sp.tag)}</strong></p>}
+        <FilterLinks
+          label="Tag"
+          param="tag"
+          basePath="/questions"
+          searchParams={sp}
+          options={tags.data.tags.map((t) => ({ value: t.slug, label: t.name }))}
+        />
       </div>
 
       <div className="mt-6 space-y-4">

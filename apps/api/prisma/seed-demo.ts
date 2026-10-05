@@ -8,7 +8,21 @@
 import { PrismaClient } from "@prisma/client";
 import { backend } from "./seed-content/backend.js";
 import { frontend } from "./seed-content/frontend.js";
+import { nodeBasics } from "./seed-content/node-basics.js";
+import { nodeQuestions } from "./seed-content/node-questions.js";
+import { authBasics } from "./seed-content/auth-basics.js";
+import { awsBasics } from "./seed-content/aws-basics.js";
+import { cacheBasics } from "./seed-content/cache-basics.js";
+import { dockerBasics } from "./seed-content/docker-basics.js";
+import { jsBasics } from "./seed-content/js-basics.js";
+import { nextBasics } from "./seed-content/next-basics.js";
+import { nextQuestions } from "./seed-content/next-questions.js";
+import { reactBasics } from "./seed-content/react-basics.js";
+import { reactQuestions } from "./seed-content/react-questions.js";
+import { restBasics } from "./seed-content/rest-basics.js";
+import { nodeConcepts } from "./seed-content/node-concepts.js";
 import { infra } from "./seed-content/infra.js";
+import { categoryTags, retiredSections, retiredTagSlugs, sectionTags } from "./seed-content/topics.js";
 import type { CategoryDef } from "./seed-content/types.js";
 
 const prisma = new PrismaClient();
@@ -25,55 +39,6 @@ const baseCatalog: CategoryDef[] = [
         kind: "CONCEPT",
         description: "The ideas behind the language, explained simply.",
         entries: [
-          {
-            slug: "closures",
-            title: "Closures",
-            summary: "A function that remembers the variables of the scope it was created in.",
-            tags: ["Closures", "Scope"],
-            related: ["what-is-a-closure"],
-            meta: { readingMinutes: 4 },
-            body: `A **closure** is a function bundled together with the variables from the place where it was defined.
-
-\`\`\`js
-function counter() {
-  let count = 0;            // lives on after counter() returns
-  return () => ++count;     // the inner function "closes over" count
-}
-
-const next = counter();
-next(); // 1
-next(); // 2
-\`\`\`
-
-## Why it matters
-
-- It gives you **private state** without classes.
-- It powers callbacks, event handlers, memoization and the React hooks you use every day.
-- It is also the source of the classic loop bug: every callback shares the *same* variable when you use \`var\`.`,
-          },
-          {
-            slug: "the-event-loop",
-            title: "The event loop",
-            summary: "How a single-threaded language handles many things at once.",
-            tags: ["Event Loop", "Async"],
-            related: ["explain-the-event-loop"],
-            meta: { readingMinutes: 6 },
-            body: `JavaScript runs one piece of code at a time on the **call stack**. Everything that waits (timers, network, files) is handed to the environment, and when it finishes its callback is queued.
-
-1. Run the code on the call stack until it is empty.
-2. Run **all** microtasks (promise callbacks, \`queueMicrotask\`).
-3. Run **one** macrotask (\`setTimeout\`, I/O), then go back to step 2.
-
-\`\`\`js
-console.log("A");
-setTimeout(() => console.log("B"), 0);
-Promise.resolve().then(() => console.log("C"));
-console.log("D");
-// A D C B
-\`\`\`
-
-Microtasks always run before the next macrotask, which is why \`C\` beats \`B\`.`,
-          },
         ],
       },
       {
@@ -193,24 +158,6 @@ function debounce<T extends unknown[]>(fn: (...args: T) => void, ms: number) {
         kind: "CONCEPT",
         description: "How Node.js works under the hood.",
         entries: [
-          {
-            slug: "streams",
-            title: "Streams",
-            summary: "Process data piece by piece instead of loading it all.",
-            tags: ["Performance", "Streams"],
-            related: ["blocking-the-event-loop"],
-            meta: { readingMinutes: 5 },
-            body: `A **stream** handles data in chunks. Reading a 2 GB file with \`readFile\` needs 2 GB of memory; with a stream you only hold one chunk at a time.
-
-\`\`\`js
-import { createReadStream } from "node:fs";
-import { pipeline } from "node:stream/promises";
-
-await pipeline(createReadStream("big.csv"), transform, createWriteStream("out.csv"));
-\`\`\`
-
-\`pipeline\` also handles **backpressure** (a slow writer slows the reader) and cleans up on errors.`,
-          },
         ],
       },
       {
@@ -219,46 +166,6 @@ await pipeline(createReadStream("big.csv"), transform, createWriteStream("out.cs
         kind: "QUESTION",
         description: "Node.js questions with practical answers.",
         entries: [
-          {
-            slug: "blocking-the-event-loop",
-            title: "What does it mean to block the event loop, and how do you avoid it?",
-            summary: "One slow synchronous task freezes every request.",
-            difficulty: "HARD",
-            tags: ["Event Loop", "Performance"],
-            related: ["explain-the-event-loop", "streams"],
-            meta: { followUps: ["How do you spot it in production?", "Worker threads or a queue?"] },
-            body: `Node runs your JavaScript on **one thread**. If a request handler does heavy synchronous work (a big \`JSON.parse\`, a CPU-bound loop, \`readFileSync\`), no other request is served until it finishes.
-
-**Avoid it by**
-
-- using async APIs for I/O,
-- streaming large payloads,
-- moving CPU work to **worker threads** or a job queue,
-- measuring event-loop lag (\`perf_hooks.monitorEventLoopDelay\`).`,
-          },
-          {
-            slug: "nexttick-vs-setimmediate",
-            title: "process.nextTick vs setImmediate",
-            summary: "Two ways to run something soon, at different moments.",
-            difficulty: "MEDIUM",
-            tags: ["Event Loop", "Async"],
-            related: ["the-event-loop"],
-            body: `- \`process.nextTick\` runs **right after the current operation**, before the event loop continues (even before promise callbacks).
-- \`setImmediate\` runs in the **check phase** of the next loop iteration, after I/O callbacks.
-
-Overusing \`nextTick\` can starve I/O, so prefer \`setImmediate\` or \`queueMicrotask\`.`,
-          },
-          {
-            slug: "access-and-refresh-tokens",
-            title: "Why use both an access token and a refresh token?",
-            summary: "A short-lived credential everywhere, a long-lived one almost nowhere.",
-            difficulty: "MEDIUM",
-            tags: ["JWT", "Security"],
-            meta: { followUps: ["Where do you store them?", "What is refresh-token rotation?"] },
-            body: `The **access token** (a JWT, ~15 minutes) is sent on every request, so it is exposed often; keeping it short-lived limits the damage if it leaks. The **refresh token** is long-lived but only sent to the auth endpoints and stored hashed on the server, so it can be **revoked** and **rotated**.
-
-Store both in **httpOnly cookies**, not \`localStorage\`, so scripts cannot read them.`,
-          },
         ],
       },
       {
@@ -299,49 +206,6 @@ process.on("SIGTERM", () => {
         kind: "QUESTION",
         description: "React interview questions.",
         entries: [
-          {
-            slug: "useeffect-cleanup",
-            title: "What is the cleanup function in useEffect for?",
-            summary: "Undo what the effect started, before it runs again or the component unmounts.",
-            difficulty: "MEDIUM",
-            tags: ["Hooks", "Async"],
-            related: ["keys-in-lists"],
-            meta: { followUps: ["Why do effects run twice in development?", "How do you cancel a fetch?"] },
-            body: `The function an effect returns runs **before the effect runs again** and **when the component unmounts**. Use it to remove listeners, clear timers and abort requests.
-
-\`\`\`tsx
-useEffect(() => {
-  const controller = new AbortController();
-  fetch(url, { signal: controller.signal }).then(setData);
-  return () => controller.abort(); // cleanup
-}, [url]);
-\`\`\`
-
-Without it you get leaks and "set state on an unmounted component" races.`,
-          },
-          {
-            slug: "keys-in-lists",
-            title: "Why do list items need a key?",
-            summary: "Keys let React match old and new items.",
-            difficulty: "EASY",
-            tags: ["Hooks", "Rendering"],
-            related: ["useeffect-cleanup"],
-            body: `A **key** is how React recognises which item is which between renders. With stable keys React reorders existing DOM nodes and keeps their state; with array indexes (or no key) it can reuse the wrong component and show wrong input values.
-
-Use a stable id from your data, not the index, unless the list never reorders.`,
-          },
-          {
-            slug: "memo-usememo-usecallback",
-            title: "React.memo, useMemo and useCallback: when do they help?",
-            summary: "Skipping work, only when it is actually expensive.",
-            difficulty: "HARD",
-            tags: ["Performance", "Rendering"],
-            body: `- \`React.memo\` skips re-rendering a component when its props are shallow-equal.
-- \`useMemo\` caches an expensive **value**.
-- \`useCallback\` keeps a **function identity** stable (useful when passing it to a memoized child).
-
-They are not free. Measure first; most components do not need them.`,
-          },
         ],
       },
     ],
@@ -357,57 +221,63 @@ They are not free. Measure first; most components do not need them.`,
         kind: "QUESTION",
         description: "Next.js interview questions.",
         entries: [
-          {
-            slug: "ssr-ssg-isr",
-            title: "SSR vs SSG vs ISR: what is the difference?",
-            summary: "When the HTML is produced: per request, at build time, or refreshed in the background.",
-            difficulty: "MEDIUM",
-            tags: ["Rendering", "Caching", "Next.js"],
-            related: ["server-vs-client-components"],
-            meta: { followUps: ["How do you revalidate on demand?", "Which fits a blog, which a dashboard?"] },
-            body: `- **SSR** renders on **every request**: always fresh, but slower and uncacheable by default.
-- **SSG** renders **once at build time**: fastest, but stale until the next build.
-- **ISR** is SSG that is **refreshed in the background** after a time (\`revalidate: 60\`) or **on demand** (\`revalidateTag\`).
-
-A content site like this one uses ISR: pages are static and fast, and they update seconds after an editor publishes.`,
-          },
-          {
-            slug: "server-vs-client-components",
-            title: "Server Components vs Client Components",
-            summary: "Where code runs, and what it can do.",
-            difficulty: "MEDIUM",
-            tags: ["Rendering", "Next.js", "Hooks"],
-            related: ["ssr-ssg-isr"],
-            body: `**Server Components** (the default) run only on the server: they can read the database or call an API directly, and their code is never sent to the browser. **Client Components** (\`"use client"\`) run in the browser too and can use state, effects and event handlers.
-
-Keep as much as possible on the server, and push \`"use client"\` down to the small interactive parts.`,
-          },
         ],
       },
     ],
   },
 ];
 
-/** Joins the base catalog with the extra topic files: same category/section slug = entries are appended. */
+/**
+ * Joins the base catalog with the extra topic files. Every topic ends up with the same three kinds of
+ * section: Concepts, Interview Questions and Real-world Examples. A themed question group in the
+ * source files (Event Loop, Redis, Docker ...) is folded into "Interview Questions" and keeps its
+ * theme as a tag, so readers filter by tag instead of seeing extra sections.
+ */
 function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
   const categories = new Map<string, CategoryDef>();
   for (const category of parts.flat()) {
-    const existing = categories.get(category.slug);
-    if (!existing) {
-      categories.set(category.slug, { ...category, sections: category.sections.map((sec) => ({ ...sec, entries: [...sec.entries] })) });
-      continue;
+    let target = categories.get(category.slug);
+    if (!target) {
+      target = { ...category, sections: [] };
+      categories.set(category.slug, target);
     }
-    if (category.description && !existing.description) existing.description = category.description;
+    if (category.description && !target.description) target.description = category.description;
+
     for (const section of category.sections) {
-      const target = existing.sections.find((x) => x.slug === section.slug);
-      if (target) target.entries.push(...section.entries);
-      else existing.sections.push({ ...section, entries: [...section.entries] });
+      const folded = section.kind === "QUESTION" && section.slug !== QUESTIONS_SLUG;
+      const slug = folded ? QUESTIONS_SLUG : section.slug;
+      let dest = target.sections.find((x) => x.slug === slug);
+      if (!dest) {
+        dest = folded
+          ? { slug, name: "Interview Questions", kind: "QUESTION", description: `${category.name} questions with practical answers.`, entries: [] }
+          : { ...section, entries: [] };
+        target.sections.push(dest);
+      }
+      const theme = sectionTags[`${category.slug}/${section.slug}`];
+      for (const entry of section.entries) {
+        dest.entries.push(folded && theme ? { ...entry, tags: [...entry.tags, theme], meta: { ...entry.meta, group: theme } } : entry);
+      }
     }
   }
-  return [...categories.values()];
+  // Concepts first, then questions, then examples.
+  const rank: Record<string, number> = { CONCEPT: 0, QUESTION: 1, EXAMPLE: 2 };
+  for (const category of categories.values()) category.sections.sort((x, y) => rank[x.kind] - rank[y.kind]);
+  // Topic order on the home page does not depend on which source file mentions a topic first.
+  const order = ["javascript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "caching-redis", "aws-queues-cron", "docker-configs"];
+  const rankOf = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : order.length);
+  return [...categories.values()].sort((x, y) => rankOf(x.slug) - rankOf(y.slug));
 }
 
-const catalog = mergeCatalog([baseCatalog, frontend, backend, infra]);
+const QUESTIONS_SLUG = "interview-questions";
+
+/** The entry's own tags plus its topic tag(s), without duplicates (case-insensitive). */
+function topicTags(categorySlug: string, own: string[]): string[] {
+  const all = [...own, categoryTags[categorySlug]].filter((t): t is string => Boolean(t));
+  const seen = new Set<string>();
+  return all.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+}
+
+const catalog = mergeCatalog([jsBasics, nodeBasics, nodeQuestions, reactBasics, reactQuestions, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, frontend, backend, nodeConcepts, infra]);
 
 async function main() {
   const entryIds = new Map<string, string>();
@@ -455,7 +325,7 @@ async function main() {
           where: { id: row.id },
           data: {
             tags: {
-              connectOrCreate: entry.tags.map((name) => ({
+              connectOrCreate: topicTags(category.slug, entry.tags).map((name) => ({
                 where: { slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") },
                 create: { name, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") },
               })),
@@ -476,6 +346,27 @@ async function main() {
     const ids = link.related.map((slug) => entryIds.get(slug)).filter((x): x is string => Boolean(x));
     await prisma.entry.update({ where: { id }, data: { related: { set: ids.map((rid) => ({ id: rid })) } } });
   }
+
+  // Sections an earlier version of this seed created, now folded into "Interview Questions".
+  // Their entries were re-created there, so remove the old copies (only if they are all ours).
+  const known = new Set([...entryIds.keys()]);
+  for (const [categorySlug, sectionSlugs] of Object.entries(retiredSections)) {
+    const cat = await prisma.category.findUnique({ where: { slug: categorySlug } });
+    if (!cat) continue;
+    for (const sectionSlug of sectionSlugs) {
+      const sec = await prisma.section.findUnique({ where: { categoryId_slug: { categoryId: cat.id, slug: sectionSlug } }, include: { entries: { select: { id: true, slug: true } } } });
+      if (!sec) continue;
+      if (sec.entries.some((e) => !known.has(e.slug))) {
+        console.warn(`Kept section ${categorySlug}/${sectionSlug}: it has entries this seed does not own.`);
+        continue;
+      }
+      await prisma.entry.deleteMany({ where: { sectionId: sec.id } });
+      await prisma.section.delete({ where: { id: sec.id } });
+    }
+  }
+
+  // Tags this seed no longer uses (replaced by a topic tag): drop them when nothing else uses them.
+  await prisma.tag.deleteMany({ where: { slug: { in: retiredTagSlugs }, entries: { none: {} } } });
 
   console.log("Demo content ready:", {
     categories: await prisma.category.count(),

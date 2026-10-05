@@ -58,7 +58,7 @@ registry.registerPath({
   summary: "Create an entry (always as a draft)",
   description:
     "Needs `entry.create`. The entry's `kind` is copied from its section. `difficulty` is only " +
-    "for QUESTION entries. `meta` must match the section's kind (CONCEPT: `readingMinutes`; " +
+    "for QUESTION entries. `meta` must match the section's kind (every kind: optional `group`, the side-panel heading; CONCEPT: `readingMinutes`; " +
     "QUESTION: `followUps`; EXAMPLE: `scenario`, `language`). Tags are created on the fly; " +
     "`relatedIds` links other entries. Publishing is a separate action.",
   security,

@@ -12,7 +12,7 @@ import { PageHeader } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/input";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { RequirePermission } from "@/components/admin/require-permission";
-import { EmptyBlock, ErrorBlock, LoadingBlock, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
+import { EmptyBlock, ErrorBlock, LoadingBlock, SortTh, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { apiFetch } from "@/lib/api/client";
 import type { PaginationMeta } from "@/lib/api/types";
@@ -22,6 +22,9 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { applyApiError } from "@/lib/forms";
 import { formatDateTime } from "@/lib/utils";
 import { FormSelect, Select } from "@/components/ui/select";
+import { IconButton } from "@/components/ui/icon-button";
+import { useTableSort } from "@/lib/admin/sort";
+import { BanIcon, CheckCircleIcon, LogOutIcon, ShieldIcon } from "@/components/ui/icons";
 
 const BASE = "/api/v1/management/users";
 const inviteSchema = z.object({ email: z.string().trim().min(1, "Enter an email").email("Enter a valid email"), name: z.string().trim().min(1, "Enter a name").max(80), roleId: z.string().min(1, "Choose a role") });
@@ -62,6 +65,7 @@ function Content() {
   });
 
   const rows = users.data?.data.users ?? [];
+  const table = useTableSort(rows, { user: (u) => u.name, role: (u) => u.role.name, status: (u) => u.status, sessions: (u) => u.activeSessions, lastLogin: (u) => u.lastLoginAt });
   const meta = users.data?.meta as PaginationMeta | undefined;
 
   return (
@@ -79,9 +83,9 @@ function Content() {
       {users.data && rows.length === 0 && <EmptyBlock title="No users match" />}
       {rows.length > 0 && (
         <Table>
-          <thead><tr><Th>User</Th><Th>Role</Th><Th>Status</Th><Th>Sessions</Th><Th>Last login</Th><Th className="text-right">Actions</Th></tr></thead>
+          <thead><tr><SortTh label="User" sortKey="user" sort={table.sort} onSort={table.toggle} /><SortTh label="Role" sortKey="role" sort={table.sort} onSort={table.toggle} /><SortTh label="Status" sortKey="status" sort={table.sort} onSort={table.toggle} /><SortTh label="Sessions" sortKey="sessions" sort={table.sort} onSort={table.toggle} /><SortTh label="Last login" sortKey="lastLogin" sort={table.sort} onSort={table.toggle} /><Th className="text-right">Actions</Th></tr></thead>
           <tbody>
-            {rows.map((u) => {
+            {table.rows.map((u) => {
               const self = u.id === me?.id;
               return (
                 <tr key={u.id}>
@@ -92,11 +96,11 @@ function Content() {
                   <Td className="whitespace-nowrap text-muted">{u.lastLoginAt ? formatDateTime(u.lastLoginAt) : "Never"}</Td>
                   <Td className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="secondary" size="sm" disabled={self} title={self ? "You cannot change your own role" : undefined} onClick={() => setChanging(u)}>Role</Button>
+                      <IconButton label={`Change role of ${u.name}`} icon={<ShieldIcon />} disabled={self} title={self ? "You cannot change your own role" : undefined} onClick={() => setChanging(u)} />
                       {u.status === "ACTIVE"
-                        ? <Button variant="ghost" size="sm" className="text-danger" disabled={self} title={self ? "You cannot disable yourself" : undefined} onClick={() => setConfirm({ user: u, action: "disable" })}>Disable</Button>
-                        : <Button variant="secondary" size="sm" onClick={() => act.mutate({ id: u.id, action: "enable" })}>Enable</Button>}
-                      <Button variant="ghost" size="sm" disabled={u.activeSessions === 0} onClick={() => setConfirm({ user: u, action: "revoke-sessions" })}>Log out</Button>
+                        ? <IconButton label={`Disable ${u.name}`} icon={<BanIcon />} tone="danger" disabled={self} title={self ? "You cannot disable yourself" : undefined} onClick={() => setConfirm({ user: u, action: "disable" })} />
+                        : <IconButton label={`Enable ${u.name}`} icon={<CheckCircleIcon />} tone="accent" onClick={() => act.mutate({ id: u.id, action: "enable" })} />}
+                      <IconButton label={`Log ${u.name} out everywhere`} icon={<LogOutIcon />} disabled={u.activeSessions === 0} onClick={() => setConfirm({ user: u, action: "revoke-sessions" })} />
                     </div>
                   </Td>
                 </tr>

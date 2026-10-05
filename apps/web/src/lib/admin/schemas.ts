@@ -49,6 +49,7 @@ export const entrySchema = z.object({
   readingMinutes: z.string().refine((v) => v === "" || (/^\d+$/.test(v) && +v >= 1 && +v <= 120), "A whole number from 1 to 120"),
   scenario: z.string().max(500),
   language: z.string().max(30),
+  group: z.string().trim().max(60, "At most 60 characters"),
 });
 export type EntryValues = z.infer<typeof entrySchema>;
 

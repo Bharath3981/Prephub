@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { ConfirmDialog, Modal } from "@/components/ui/modal";
 import { RequirePermission } from "@/components/admin/require-permission";
-import { EmptyBlock, ErrorBlock, LoadingBlock, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
+import { EmptyBlock, ErrorBlock, LoadingBlock, SortTh, StatusBadge, Table, Td, Th } from "@/components/admin/bits";
 import { apiFetch } from "@/lib/api/client";
 import { errorMessage, useAdminMutation } from "@/lib/admin/hooks";
 import { categorySchema, moveId, type CategoryValues } from "@/lib/admin/schemas";
@@ -20,6 +20,9 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { applyApiError } from "@/lib/forms";
 import { slugify } from "@/lib/slug";
 import { FormSelect } from "@/components/ui/select";
+import { IconButton } from "@/components/ui/icon-button";
+import { useTableSort } from "@/lib/admin/sort";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, TrashIcon } from "@/components/ui/icons";
 
 const KEY = ["categories"];
 const BASE = "/api/v1/management/categories";
@@ -56,6 +59,7 @@ function Content() {
   });
 
   const ids = data?.map((c) => c.id) ?? [];
+  const table = useTableSort(data ?? [], { name: (c) => c.name, status: (c) => c.status, visibility: (c) => c.visibility, sections: (c) => c.sectionCount });
 
   return (
     <div>
@@ -72,15 +76,15 @@ function Content() {
         <Table>
           <thead>
             <tr>
-              <Th>Name</Th>
-              <Th>Status</Th>
-              <Th>Visible to</Th>
-              <Th>Sections</Th>
+              <SortTh label="Name" sortKey="name" sort={table.sort} onSort={table.toggle} />
+              <SortTh label="Status" sortKey="status" sort={table.sort} onSort={table.toggle} />
+              <SortTh label="Visible to" sortKey="visibility" sort={table.sort} onSort={table.toggle} />
+              <SortTh label="Sections" sortKey="sections" sort={table.sort} onSort={table.toggle} />
               <Th className="text-right">Actions</Th>
             </tr>
           </thead>
           <tbody>
-            {data.map((c, i) => (
+            {table.rows.map((c, i) => (
               <tr key={c.id}>
                 <Td>
                   <Link href={`/admin/content/${c.id}`} className="font-medium text-accent hover:underline">
@@ -95,12 +99,12 @@ function Content() {
                   <div className="flex justify-end gap-1">
                     {can("category.edit") && (
                       <>
-                        <Button variant="ghost" size="sm" aria-label={`Move ${c.name} up`} disabled={i === 0 || reorder.isPending} onClick={() => reorder.mutate(moveId(ids, i, -1))}>↑</Button>
-                        <Button variant="ghost" size="sm" aria-label={`Move ${c.name} down`} disabled={i === data.length - 1 || reorder.isPending} onClick={() => reorder.mutate(moveId(ids, i, 1))}>↓</Button>
-                        <Button variant="secondary" size="sm" onClick={() => setEditing(c)}>Edit</Button>
+                        <IconButton label={`Move ${c.name} up`} icon={<ArrowUpIcon />} disabled={table.sort !== null || i === 0 || reorder.isPending} title={table.sort ? "Clear the sorting to change the order" : undefined} onClick={() => reorder.mutate(moveId(ids, i, -1))} />
+                        <IconButton label={`Move ${c.name} down`} icon={<ArrowDownIcon />} disabled={table.sort !== null || i === data.length - 1 || reorder.isPending} title={table.sort ? "Clear the sorting to change the order" : undefined} onClick={() => reorder.mutate(moveId(ids, i, 1))} />
+                        <IconButton label={`Edit ${c.name}`} icon={<PencilIcon />} onClick={() => setEditing(c)} />
                       </>
                     )}
-                    {can("category.delete") && <Button variant="ghost" size="sm" className="text-danger" onClick={() => setDeleting(c)}>Delete</Button>}
+                    {can("category.delete") && <IconButton label={`Delete ${c.name}`} icon={<TrashIcon />} tone="danger" onClick={() => setDeleting(c)} />}
                   </div>
                 </Td>
               </tr>

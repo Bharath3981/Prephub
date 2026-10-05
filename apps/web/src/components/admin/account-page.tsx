@@ -17,6 +17,8 @@ import { useAuth } from "@/lib/auth/auth-context";
 import { applyApiError } from "@/lib/forms";
 import { changePasswordSchema, type ChangePasswordValues } from "@/lib/schemas";
 import { formatDateTime } from "@/lib/utils";
+import { IconButton } from "@/components/ui/icon-button";
+import { LogOutIcon } from "@/components/ui/icons";
 
 export function AccountPage() {
   const { user } = useAuth();
@@ -71,9 +73,7 @@ function SessionsCard() {
                 <p className="text-muted">{s.ipAddress ?? "unknown address"} · signed in {formatDateTime(s.createdAt)} · last used {formatDateTime(s.lastUsedAt)}</p>
               </div>
               {!s.current && (
-                <Button variant="secondary" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>
-                  End session
-                </Button>
+                <IconButton label="End this session" icon={<LogOutIcon />} tone="danger" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)} />
               )}
             </li>
           ))}

@@ -2,8 +2,8 @@ import { z } from "zod";
 import { PaginationQuerySchema } from "./dto.pagination.js";
 
 /**
- * Delivery DTOs: what a reader of the public site sees. No ids needed for navigation (URLs use
- * slugs), no status or audit fields, and Markdown comes back already converted to safe HTML.
+ * Delivery DTOs: what a reader of the public site sees. URLs use slugs, so lists carry no ids; the
+ * single-entry response has one so the website can link signed-in staff to the editor. No status or audit fields, and Markdown comes back already converted to safe HTML.
  */
 const emptyObject = z.object({}).default({});
 const SlugParam = z.string().trim().toLowerCase().min(1).max(80).regex(/^[a-z0-9-]+$/);
@@ -41,6 +41,7 @@ export const DeliveryEntrySummarySchema = z.object({
   kind: KindSchema,
   difficulty: DifficultySchema.nullable(),
   tags: z.array(TagSchema),
+  group: z.string().nullable().describe("Heading for the section side panel, from the entry meta"),
   categorySlug: z.string(),
   sectionSlug: z.string(),
   publishedAt: z.string().describe("ISO 8601"),
@@ -49,6 +50,7 @@ export const DeliveryEntrySummarySchema = z.object({
 export type DeliveryEntrySummary = z.infer<typeof DeliveryEntrySummarySchema>;
 
 export const DeliveryEntryDetailSchema = DeliveryEntrySummarySchema.extend({
+  id: z.string().describe("Used by the website to link signed-in staff to the editor"),
   summary: z.string().nullable(),
   bodyHtml: z.string().describe("Sanitized HTML; safe to render"),
   meta: z.record(z.unknown()).nullable(),
