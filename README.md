@@ -1,1 +1,221 @@
-# Prephum
+# PrepHub
+
+An interview-preparation knowledge hub, built step by step as a learning project. All pages are data
+(headless-CMS style): content lives in PostgreSQL as **Category → Section → Entry**, is served by a public
+read-only **Delivery API**, edited through an authenticated **Management API**, and shown by a **Next.js**
+website with an admin console.
+
+- **API** (`apps/api`): Express 4, TypeScript (strict, ES modules), Prisma 6, PostgreSQL, JWT in httpOnly cookies, Swagger.
+- **Web** (`apps/web`): Next.js 15 (App Router), React 19, Tailwind CSS 4, TanStack Query.
+- The two apps are **independent** (own `package.json` and `yarn.lock`, nothing shared). Use **yarn**, not npm.
+
+The repository ships with **demo content**: 9 topics (JavaScript, Node.js, React, Next.js, REST APIs, JWT & Authentication,
+Caching/Redis/Rate Limits, AWS/Queues/Cron, Docker & Environment Configs), each with an ordered course and a set of
+interview questions (about 620 entries, 150+ tags). It is created by a seed script, so a fresh database ends up with
+exactly the same data as the original.
+
+---
+
+## Run it locally (with all the data)
+
+### 1. Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| Node.js | 22.x (developed on 22.13.1) | `node -v` |
+| Yarn (classic) | 1.22 | `yarn -v` |
+| PostgreSQL | 15 or newer, running on `localhost:5432` | `psql --version` |
+| Git | any | `git --version` |
+
+Redis and Docker are **not** needed to run the app right now.
+
+> macOS: port 5000 is used by AirPlay, which is why the API uses **5001**.
+
+### 2. Get the code
+
+```bash
+git clone https://github.com/Bharath3981/Prephub.git
+cd Prephub
+```
+
+(The code is on the `main` branch.)
+
+### 3. Create the database
+
+Use your own PostgreSQL server. Create a dedicated user and database (change the password):
+
+```bash
+psql -U postgres -h localhost
+```
+
+```sql
+CREATE USER prephub WITH PASSWORD 'choose-a-password';
+CREATE DATABASE prephub OWNER prephub;
+\q
+```
+
+No local PostgreSQL? Start one in Docker instead:
+
+```bash
+docker run -d --name prephub-postgres -e POSTGRES_USER=prephub -e POSTGRES_PASSWORD=choose-a-password \
+  -e POSTGRES_DB=prephub -p 5432:5432 postgres:16
+```
+
+### 4. Configure the API
+
+```bash
+cd apps/api
+cp .env.example .env
+```
+
+Edit `apps/api/.env`:
+
+| Variable | What to put |
+|---|---|
+| `DATABASE_URL` | `postgresql://prephub:choose-a-password@localhost:5432/prephub` |
+| `ACCESS_TOKEN_SECRET` | a random string of 32+ characters: run `openssl rand -hex 32` |
+| `SEED_ADMIN_EMAIL` | the email of the first admin (default `admin@prephub.local`) |
+| `SEED_ADMIN_PASSWORD` | the first admin's password, **at least 12 characters**, your choice |
+| `CORS_ORIGINS`, `WEB_URL` | the web address, `http://localhost:3000` by default |
+| `PORT` | `5001` (default) |
+
+The seed admin password is read **only** by the seed script; `.env` is git-ignored, never commit it.
+
+### 5. Install, migrate and load the data
+
+Still in `apps/api`:
+
+```bash
+yarn install
+yarn db:generate      # generate the Prisma client
+yarn db:deploy        # create all tables (applies the migrations)
+yarn db:seed          # permissions, the ADMIN and EDITOR roles, and the first admin account
+yarn db:seed:demo     # the demo content: topics, courses, interview questions, tags
+```
+
+Both seed scripts are **safe to run again** (they update rows instead of duplicating them). You should see something like
+`Demo content ready: { categories: 9, sections: 20, entries: 623, tags: 155 }`.
+
+If Yarn complains about the Node engine version, add `--ignore-engines` to the install command.
+
+### 6. Configure the web app
+
+```bash
+cd ../web
+cp .env.example .env.local
+yarn install
+```
+
+`apps/web/.env.local` needs only two values (defaults work if you kept the ports):
+
+```
+API_URL=http://localhost:5001      # where the API runs (the web app proxies /api/* to it)
+SITE_URL=http://localhost:3000     # the public address of the site
+```
+
+### 7. Start both apps
+
+Open **two terminals** in the repository root.
+
+```bash
+yarn api:dev      # terminal 1: API on http://localhost:5001
+```
+
+```bash
+yarn web:dev      # terminal 2: website on http://localhost:3000
+```
+
+(They are shortcuts for `yarn --cwd apps/api dev` and `yarn --cwd apps/web dev`.)
+
+### 8. Open it
+
+| What | Address |
+|---|---|
+| Website | http://localhost:3000 |
+| Interview questions (filter by topic, difficulty, tag) | http://localhost:3000/questions |
+| Admin console login | http://localhost:3000/login |
+| API health check | http://localhost:5001/health |
+| API documentation (Swagger) | http://localhost:5001/api-docs |
+
+Log in with the **`SEED_ADMIN_EMAIL`** and **`SEED_ADMIN_PASSWORD`** from `apps/api/.env`, then use **/admin** to
+manage content, tags, users, roles, settings, the audit log and background jobs.
+
+---
+
+## Everyday commands
+
+From the repository root:
+
+| Command | What it does |
+|---|---|
+| `yarn api:dev` | Start the API with auto-reload |
+| `yarn web:dev` | Start the website with hot reload |
+
+In `apps/api`:
+
+| Command | What it does |
+|---|---|
+| `yarn db:deploy` | Apply existing migrations (use this on a new machine or a server) |
+| `yarn db:migrate -- --name <what-changed>` | Create and apply a new migration while developing |
+| `yarn db:seed` | Permissions, roles, first admin |
+| `yarn db:seed:demo` | Demo content (re-run it any time to refresh the content) |
+| `yarn db:studio` | Browse the database in the browser (Prisma Studio) |
+| `yarn db:status` | Show which migrations are applied |
+| `yarn typecheck` | TypeScript check |
+
+In `apps/web`: `yarn typecheck`, `yarn lint`, `yarn build` (production build), `yarn start` (run the build).
+
+### Start again from an empty database
+
+This **deletes all data** in the `prephub` database:
+
+```bash
+cd apps/api
+yarn prisma migrate reset --force --skip-seed
+yarn db:seed && yarn db:seed:demo
+```
+
+---
+
+## Good to know
+
+- **Forgot-password and invite emails** are not really sent in development: the email provider writes the link to the
+  **API terminal**. Copy the `/reset-password?token=…` link from there (and use your web address if it differs from `WEB_URL`).
+- **Different ports?** If the web app runs on another port (for example 3001), update `CORS_ORIGINS` and `WEB_URL` in
+  `apps/api/.env` and `SITE_URL` in `apps/web/.env.local`, then restart both apps.
+- **New route folder not found** in `next dev`? Restart `yarn web:dev`; the route table can be stale after adding folders.
+- **Changed content in the admin console** appears on the public site within seconds (the site purges its cache on save);
+  otherwise public pages refresh every 60 seconds.
+- **Admin user created from the console** gets an invite email (see the first point) and chooses their own password.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `EADDRINUSE` / port already in use | Another process uses 5001 or 3000: stop it, or change `PORT` (API) / run `yarn web:dev -p 3001` (and update the variables above) |
+| `password authentication failed` / cannot connect | Check `DATABASE_URL` (user, password, port, database name) and that PostgreSQL is running |
+| `Invalid environment` on API start | A required variable in `apps/api/.env` is missing or too short (the message names it; `ACCESS_TOKEN_SECRET` needs 32+ characters, the seed password 12+) |
+| Website shows "Something went wrong" | The API is not running or not reachable at `API_URL`: start `yarn api:dev` and check http://localhost:5001/health |
+| Empty site, no topics | The demo content was not loaded: run `yarn db:seed:demo` in `apps/api` |
+| Cannot log in | Run `yarn db:seed` (creates the admin) and use the email and password from `apps/api/.env` |
+| Prisma client errors after pulling changes | Run `yarn db:generate` and `yarn db:deploy` in `apps/api` |
+| Stale pages or missing chunk 404s in dev | Stop the web server, delete `apps/web/.next`, start it again |
+
+## Project layout
+
+```
+apps/
+  api/    Express API: src/{routes,controllers,services,repos,dtos,mappers,middlewares}, prisma/ (schema, migrations, seeds)
+  web/    Next.js app: src/app (routes), src/components, src/lib
+docs/     DESIGN.md (architecture), API.md (endpoints), PROGRESS.md (what is done and what is next), interview-questions.md
+```
+
+The demo content lives in `apps/api/prisma/seed-content/` (one file per topic). Edit those files and run
+`yarn db:seed:demo` to change what the seed loads.
+
+## More documentation
+
+- [docs/DESIGN.md](docs/DESIGN.md): architecture and decisions
+- [docs/API.md](docs/API.md): the endpoint plan
+- [docs/PROGRESS.md](docs/PROGRESS.md): what is built, what is deferred, known gaps
+- `/api-docs` on the running API: interactive Swagger UI
