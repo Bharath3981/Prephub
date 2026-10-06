@@ -74,9 +74,7 @@
             "Next.js",
             "Routing"
           ],
-          "related": [
-            "next-js/interview-questions/app-router-vs-pages-router"
-          ]
+          "related": []
         },
         {
           "slug": "file-based-routing",
@@ -220,9 +218,7 @@
             "Rendering",
             "Server Components"
           ],
-          "related": [
-            "next-js/interview-questions/server-vs-client-components"
-          ]
+          "related": []
         },
         {
           "slug": "static-and-dynamic-rendering",
@@ -263,9 +259,7 @@
             "Next.js",
             "Rendering"
           ],
-          "related": [
-            "next-js/interview-questions/ssr-ssg-isr"
-          ]
+          "related": []
         },
         {
           "slug": "generate-static-params",
@@ -347,9 +341,7 @@
             "Caching",
             "Next.js"
           ],
-          "related": [
-            "next-js/interview-questions/nextjs-caching-layers"
-          ]
+          "related": []
         },
         {
           "slug": "revalidation-time-and-on-demand",
@@ -412,9 +404,7 @@
             "Next.js",
             "Server Actions"
           ],
-          "related": [
-            "next-js/interview-questions/server-actions"
-          ]
+          "related": []
         },
         {
           "slug": "route-handlers",
@@ -476,9 +466,7 @@
             "Next.js",
             "Performance"
           ],
-          "related": [
-            "next-js/interview-questions/nextjs-image-font-optimisation"
-          ]
+          "related": []
         },
         {
           "slug": "metadata-and-seo",
@@ -640,8 +628,7 @@
             "Security"
           ],
           "related": [
-            "next-js/concepts/config-route-matching-syntax",
-            "next-js/interview-questions/security-headers-csp-nextjs"
+            "next-js/concepts/config-route-matching-syntax"
           ]
         },
         {
@@ -665,9 +652,7 @@
             "next.config",
             "Next.js"
           ],
-          "related": [
-            "next-js/interview-questions/docker-standalone-output"
-          ]
+          "related": []
         },
         {
           "slug": "config-images",
@@ -690,9 +675,7 @@
             "Performance",
             "Security"
           ],
-          "related": [
-            "next-js/interview-questions/nextjs-image-font-optimisation"
-          ]
+          "related": []
         },
         {
           "slug": "config-basepath-trailing-slash-asset-prefix",
@@ -739,8 +722,7 @@
             "Next.js"
           ],
           "related": [
-            "docker-configs/concepts/cfg-build-time-vs-runtime",
-            "next-js/interview-questions/env-variables-next-public"
+            "docker-configs/concepts/cfg-build-time-vs-runtime"
           ]
         },
         {
@@ -788,9 +770,7 @@
             "Next.js",
             "Performance"
           ],
-          "related": [
-            "next-js/interview-questions/reduce-bundle-size"
-          ]
+          "related": []
         },
         {
           "slug": "config-caching-options",
@@ -813,8 +793,7 @@
             "Next.js"
           ],
           "related": [
-            "next-js/concepts/next-caching-explained",
-            "next-js/interview-questions/self-hosting-caching-multiple-instances"
+            "next-js/concepts/next-caching-explained"
           ]
         },
         {
@@ -838,9 +817,7 @@
             "Security",
             "Server Actions"
           ],
-          "related": [
-            "next-js/interview-questions/server-actions-security"
-          ]
+          "related": []
         },
         {
           "slug": "config-dev-options",
@@ -1148,7 +1125,7 @@
           "slug": "ref-development-options",
           "kind": "CONCEPT",
           "title": "Development options",
-          "summary": "Make §next dev§ friendlier and safer.",
+          "summary": "Make the dev server friendlier and safer.",
           "body": "These only affect **development** (`next dev`), not production.\n\n**`allowedDevOrigins`** *(stable)* — extra hostnames allowed to reach the dev server (a tunnel, a local domain). By default only `localhost` and the hostname the server started with are allowed. Write hostnames only (no `https://`, no port); `*.example.dev` matches one level of subdomain, `**.example.dev` more.\n\n**`devIndicators`** *(stable)* — the small on-screen badge that tells you about the current route. `{ position: \"bottom-right\" }` moves it; `false` hides it (errors still show).\n\n**`logging`** *(stable)* — what the terminal prints in development:\n- `fetches: { fullUrl: true }` — log the full URL of each server fetch; `hmrRefreshes` shows fetches served from the hot-reload cache.\n- `incomingRequests: false` or `{ ignore: [/health/] }` — silence some or all request lines.\n- `serverFunctions: false` — hide Server Function call logs.\n- `browserToTerminal` (16.2) — print browser `console` output in the terminal.\n- `logging: false` — turn all of it off.\n\n**`onDemandEntries`** *(stable)* — how long (`maxInactiveAge`, in milliseconds) and how many (`pagesBufferLength`) compiled pages the dev server keeps in memory before dropping them.\n\n**`serverComponentsHmrCache`** *(experimental)* — see the caching entry.\n\n**Reminder:** edit `next.config` or `.env`, then **restart** `next dev` (Next.js often restarts itself after a config change). Give a second dev server its own `distDir`.",
           "difficulty": null,
           "meta": {
@@ -1253,9 +1230,7 @@
             "Next.js",
             "Security"
           ],
-          "related": [
-            "next-js/interview-questions/nextjs-middleware"
-          ]
+          "related": []
         },
         {
           "slug": "authentication-in-nextjs",
@@ -1407,9 +1382,7 @@
             "ISR",
             "Next.js"
           ],
-          "related": [
-            "next-js/interview-questions/server-actions"
-          ]
+          "related": []
         },
         {
           "slug": "prephub-middleware-and-session",
@@ -1464,1326 +1437,196 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Next.js interview questions from the basics to scenarios, with answers you can say out loud.",
+      "description": "Next.js interview questions with answers you can say out loud.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
       "entries": [
         {
-          "slug": "what-is-nextjs-why-use-it",
+          "slug": "cache-components-what-happens-when-true",
           "kind": "QUESTION",
-          "title": "What is Next.js, and why use it over plain React?",
-          "summary": "A React framework that adds routing, rendering, data and deployment.",
-          "body": "**Short answer:** React is a UI library; **Next.js is a framework** built on it that supplies what you would otherwise assemble yourself.\n\nWhat it adds:\n- **File-based routing** and nested layouts.\n- **Server rendering** (static, on-request, or incrementally refreshed) for speed and SEO.\n- **React Server Components**, so less JavaScript reaches the browser.\n- **Data fetching and caching** built in, plus **Server Actions** and **Route Handlers** for server code.\n- Image, font and metadata optimisation, code splitting, and a production build.\n\n**When I would not use it:** a small internal client-only tool behind a login, where SEO and first-load speed do not matter and a Vite SPA is simpler.",
-          "difficulty": "EASY",
+          "title": "What happens when cacheComponents is set to true in next.config?",
+          "summary": "The whole app becomes dynamic by default, and you cache on purpose with use cache.",
+          "body": "**Short answer:** `cacheComponents: true` (Next.js 16; experimental in 15.x) flips the caching model from **\"cached unless you opt out\"** to **\"dynamic unless you opt in\"**. You opt in with the `\"use cache\"` directive, and a page can become a **static shell plus streamed dynamic parts** (Partial Prerendering).\n\n**What changes**\n- **Default is dynamic.** An uncached `fetch` or a database call simply runs on each request. There is no hidden per-route guess any more.\n- **Caching is explicit and local.** You cache a function, a component or a page with `\"use cache\"`, and control it with `cacheLife` and `cacheTag`.\n- **Partial prerendering.** At build time Next.js renders everything it can into a **static shell**. Parts that need request data are left as holes, filled in per request while the shell is already on its way (shell first, then the holes stream in).\n- **Old route-level options are rejected.** `export const revalidate`, `dynamic` and `fetchCache` cause a build error.\n- **New build rules.** Request data (`params`, `searchParams`, `cookies()`, `headers()`, `usePathname()`) must sit inside `<Suspense>`, and `generateStaticParams` may not return an empty list.\n\n**What I saw in PrepHub (same Next.js version, only the flag changed)**\n- Routes that read `searchParams` or `params` went from `ƒ` (dynamic) to `◐` (partial prerender).\n- Time to first byte on those pages dropped from about 6 to 12 ms to about 2 to 3 ms (local, fast API); total time was about the same.\n- A missing page returned **HTTP 200 instead of 404**, because the status is sent before the streamed part calls `notFound()`.\n\n**What it does not change:** pages that were already fully static, such as the home page, behave exactly as before.",
+          "difficulty": "MEDIUM",
           "meta": {
-            "group": "1. Fundamentals",
+            "group": "1. Cache Components (Next.js 16)",
             "followUps": [
-              "What does a client-only React app lose compared to Next.js?",
-              "Is Next.js a backend?"
+              "Which route options stop working when it is enabled?",
+              "Is the flag global or per page?",
+              "What is the downside you found for 404 pages?"
             ]
           },
           "status": "PUBLISHED",
           "order": 0,
-          "publishedAt": "2026-10-05T03:09:49.934Z",
+          "publishedAt": "2026-10-05T12:37:51.967Z",
           "tags": [
-            "Basics",
+            "Cache Components",
+            "Caching",
+            "Configuration",
             "Next.js"
           ],
-          "related": []
+          "related": [
+            "next-js/concepts/ref-caching-options"
+          ]
         },
         {
-          "slug": "nextjs-vs-vite-spa",
+          "slug": "cache-components-why-suspense-required",
           "kind": "QUESTION",
-          "title": "Next.js vs a plain React SPA (Vite)",
-          "summary": "Server-rendered framework versus client-rendered app.",
-          "body": "A Vite/CRA SPA ships an **empty HTML shell and a JavaScript bundle**; the browser downloads, runs it and then fetches data, so the first meaningful paint is **late** and crawlers see little.\n\nNext.js sends **ready HTML** (rendered on the server or at build time), then **hydrates** it. Benefits: faster first paint, better **SEO**, smaller bundles with Server Components, and an integrated server layer.\n\nCosts: a **server or serverless runtime** to run and understand, more concepts (server vs client components, caching), and framework conventions. Rule of thumb: **public, content or SEO-sensitive** sites → Next.js; **private dashboards** → either, and the SPA is the simpler choice.",
-          "difficulty": "EASY",
+          "title": "Why is <Suspense> required when cacheComponents is true?",
+          "summary": "It marks where the unfinished, request-time part goes, so the rest can be prerendered.",
+          "body": "**Short answer:** while building, Next.js renders each page into a **static shell**. Anything that needs **request-time data** cannot finish at build time. React needs a **place to stop and show a placeholder**, and that place is the nearest `<Suspense>` boundary with its `fallback`. If there is no boundary above the dynamic part, nothing valid can be sent, so the **build fails**.\n\n**What counts as request-time data**\n- `params` (when the value is not known at build time) and `searchParams`\n- `cookies()` and `headers()`\n- an **uncached** `fetch` or database call\n- client hooks that read the URL, such as `usePathname()` and `useSearchParams()`\n- `Date.now()` and `Math.random()` (they would freeze the build time or a random number into the shell)\n\n**What it looks like**\n```\nexport default function SearchPage(props) {\n  return (\n    <Suspense fallback={<PageFallback />}>   // goes into the static shell\n      <SearchContent {...props} />          // reads searchParams, streams in later\n    </Suspense>\n  );\n}\n```\n\n**How it works at request time:** the shell (header, footer, fallback) is sent immediately. Next.js then resumes the unfinished subtree with the real request and streams the result into the same response, replacing the fallback.\n\n**The errors I hit in PrepHub, each fixed with one wrapper**\n- `/search`: \"Next.js encountered uncached or runtime data during prerendering\" because `searchParams` was read outside `<Suspense>`.\n- `/admin`: \"URL data `usePathname()` in a Client Component outside of `<Suspense>`\".\n\n**Not wrapped?** The message offers three ways out: **stream** (Suspense), **cache** (`\"use cache\"` if the data is cacheable), or **block** (`export const instant = false` to accept a blocking route).",
+          "difficulty": "MEDIUM",
           "meta": {
-            "group": "1. Fundamentals"
+            "group": "1. Cache Components (Next.js 16)",
+            "followUps": [
+              "Where should the boundary go: around the whole page or around the dynamic part?",
+              "Why does a layout with usePathname need Suspense too?"
+            ]
           },
           "status": "PUBLISHED",
           "order": 1,
-          "publishedAt": "2026-10-05T03:09:49.941Z",
+          "publishedAt": "2026-10-05T12:37:51.975Z",
           "tags": [
-            "Basics",
+            "Cache Components",
+            "Caching",
             "Next.js",
-            "Rendering"
+            "Suspense"
           ],
           "related": []
         },
         {
-          "slug": "app-router-vs-pages-router",
+          "slug": "cache-components-generate-static-params-required",
           "kind": "QUESTION",
-          "title": "App Router vs Pages Router",
-          "summary": "Server Components by default versus client pages with data functions.",
-          "body": "The **App Router** (`app/`) is built on **React Server Components**: components are server components by default, layouts nest, data is fetched with `async` components and `fetch`, and you get streaming, Server Actions and route handlers.\n\nThe **Pages Router** (`pages/`) is the original: every page is a client-rendered component, with `getServerSideProps` / `getStaticProps` for data, and a single `_app` wrapper.\n\nNew projects should use the App Router. Both can **coexist** during a migration. Key differences I would mention: nested layouts that keep state, per-segment loading and error files, Server Actions, and a different caching model.",
+          "title": "Why must generateStaticParams return at least one result with cacheComponents, and what is it used for?",
+          "summary": "It names the dynamic URLs to pre-build, and the build uses one real URL to validate the route.",
+          "body": "**What it is:** an optional function exported from a page with a dynamic segment such as `[category]`. It returns the list of values the segment can take, for example `[{ category: \"javascript\" }, { category: \"node-js\" }]`. Next.js pre-renders those pages at **build time** and stores the HTML.\n\n**What it is for**\n- The first visitor gets stored HTML instead of waiting for a render.\n- Crawlers get complete content right away (SEO).\n- It is **required** for `output: \"export\"` (plain static files).\n\n**Why the build wants at least one result with cacheComponents**\nWith the flag on, a route is checked at build time to prove it has **no unguarded dynamic access**. To check it, the build needs a **real URL with real params** to render. An **empty list** gives it nothing to check, so Next.js reports: *\"all generateStaticParams functions must return at least one result\"*.\n\n**What I did in PrepHub:** under Next.js 15 it returned `[]`, a trick meaning \"pre-build nothing, but make the route cacheable\". Under 16 that fails, so it now returns the real topic slugs from the API:\n```\nexport async function generateStaticParams() {\n  const { data } = await serverFetch(\"/api/v1/delivery/categories\");\n  return data.categories.map((c) => ({ category: c.slug }));\n}\n```\nThe API must be running during `next build`.\n\n**What about slugs not in the list?** Controlled by `dynamicParams` (default `true`): an unknown slug is rendered on its first request, then cached. Set it to `false` and unknown slugs return 404.\n\n**Result:** pre-built slugs show as `○` (fully static) in the route table; the generic route is `◐`, where the fallback shows only for unknown slugs.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "1. Fundamentals",
+            "group": "1. Cache Components (Next.js 16)",
             "followUps": [
-              "How would you migrate a big Pages app?",
-              "Which APIs from the Pages Router no longer exist?"
+              "What does dynamicParams do?",
+              "Why does output export require it?",
+              "Would you list every entry in generateStaticParams?"
             ]
           },
           "status": "PUBLISHED",
           "order": 2,
-          "publishedAt": "2026-10-04T16:18:45.101Z",
+          "publishedAt": "2026-10-05T12:37:51.981Z",
           "tags": [
+            "Cache Components",
+            "Caching",
             "Next.js",
-            "Rendering",
-            "Routing"
-          ],
-          "related": [
-            "next-js/interview-questions/nextjs-migrate-pages-to-app"
-          ]
-        },
-        {
-          "slug": "nextjs-project-structure",
-          "kind": "QUESTION",
-          "title": "How is a Next.js (App Router) project organised?",
-          "summary": "app/, public/, special files and co-location.",
-          "body": "- **`app/`**: routes. A folder is a URL segment; a route exists only when it has **`page.tsx`** (or **`route.ts`** for an API).\n- **Special files**: `layout.tsx`, `template.tsx`, `loading.tsx`, `error.tsx`, `not-found.tsx`, `global-error.tsx`.\n- **`public/`**: static files served from `/`.\n- **`next.config.ts`**: redirects, rewrites, headers, image domains, output mode.\n- **`middleware.ts`** at the root.\n- **Co-location**: components, tests and helpers can sit **next to** a page because only `page` and `route` files become routes. Private folders (`_components`) and route groups (`(marketing)`) organise without changing URLs.\n- A **`src/`** folder is optional.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Fundamentals"
-          },
-          "status": "PUBLISHED",
-          "order": 3,
-          "publishedAt": "2026-10-05T03:09:49.953Z",
-          "tags": [
-            "Basics",
-            "Next.js",
-            "Routing"
+            "Routing",
+            "Static generation"
           ],
           "related": []
         },
         {
-          "slug": "hydration-explained",
+          "slug": "cache-components-use-cache-directive",
           "kind": "QUESTION",
-          "title": "What is hydration?",
-          "summary": "Attaching React's event handling to server-rendered HTML.",
-          "body": "The server sends **HTML**. The browser shows it immediately, but it is **inert**: clicks do nothing yet. **Hydration** is React running in the browser, **matching its component tree to the existing HTML** and attaching event handlers and state, making it interactive.\n\nWhy it matters: hydration costs JavaScript download and execution time, so **less client JavaScript means faster interactivity**. That is the point of Server Components: they are rendered on the server and **never hydrated**.\n\nA **hydration mismatch** happens when the server HTML differs from what the client renders first (see the hydration-errors question).",
+          "title": "What is \"use cache\" and how does it work?",
+          "summary": "A directive that turns a function, component or page into a cached unit with its own key and lifetime.",
+          "body": "**Short answer:** `\"use cache\"` is a directive (like `\"use client\"`). Put it at the top of a **function**, a **component** or a whole **file or page**, and Next.js caches what it returns. It works only when `cacheComponents` is enabled.\n\n```\nasync function getTopics() {\n  \"use cache\";\n  cacheLife(\"hours\");\n  cacheTag(\"topics\");\n  return fetchTopics();\n}\n```\n\n**How it works**\n- **Cache key** = the function's identity + its **serialized arguments** (and values it captures). Same arguments → same entry.\n- **Value** = what it returns, stored in a serialized form, so the result must be serializable. It is kept in memory by default (size set by `cacheMaxMemorySize`), or in your own store through `cacheHandlers`.\n- **Lifetime** comes from `cacheLife`, and **purging** from `cacheTag` with `revalidateTag`.\n- **Errors are not cached.** If the function throws, the next call tries again.\n\n**Rules**\n- **No request data inside.** `cookies()` and `headers()` cannot be read inside a cached function (the key could not represent them). Read them outside and pass what you need as an argument.\n- A cached part can be included in the **static shell** at build time.\n\n**PrepHub example:** one function, `cachedPublicGet(url, revalidate, tags)`, is the only place public API data is cached. `serverFetch` calls it for public data and skips it when it is given cookies, so personal data is never cached.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "1. Fundamentals",
+            "group": "1. Cache Components (Next.js 16)",
             "followUps": [
-              "What is selective hydration?",
-              "What makes a component not need hydration?"
+              "Why can't you read cookies() inside a cached function?",
+              "What is the cache key made of?",
+              "Where is the cached value stored?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-05T12:37:51.990Z",
+          "tags": [
+            "Cache Components",
+            "Caching",
+            "Next.js"
+          ],
+          "related": [
+            "next-js/concepts/ref-caching-options"
+          ]
+        },
+        {
+          "slug": "cache-components-cache-life",
+          "kind": "QUESTION",
+          "title": "What is cacheLife?",
+          "summary": "It sets how long a use cache entry stays fresh: stale, revalidate and expire.",
+          "body": "**Short answer:** `cacheLife` is a function called **inside** a `\"use cache\"` scope to say **how long** the result may be reused. You can pass a built-in profile name or your own numbers.\n\n**Built-in profiles:** `\"seconds\"`, `\"minutes\"`, `\"hours\"`, `\"days\"`, `\"weeks\"`, `\"max\"`, and `\"default\"`.\n\n**Three numbers (all in seconds)**\n| Value | Meaning |\n|---|---|\n| `stale` | How long the **browser** may reuse it without asking the server (sent as `x-nextjs-stale-time`) |\n| `revalidate` | After this, the next request still gets the **old** value immediately, and a **refresh runs in the background** |\n| `expire` | After this with no traffic, the entry is dropped and the next request **recomputes it** |\n\n```\ncacheLife({ stale: 30, revalidate: 60, expire: 3600 });\n```\nThis is like `Cache-Control: s-maxage=60, stale-while-revalidate` for the server cache. In PrepHub the pages come back with `s-maxage=60, stale-while-revalidate=3540` and `x-nextjs-stale-time: 30`.\n\n**Custom profiles** can be named in `next.config` under `cacheLife` and used as `cacheLife(\"my-profile\")`.\n\n**Rule of thumb:** short `revalidate` for data that changes often, longer for rarely changing content. Keep `expire` larger than `revalidate`.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Cache Components (Next.js 16)",
+            "followUps": [
+              "What does stale-while-revalidate mean in practice?",
+              "How is stale different from revalidate?",
+              "Where do you define a custom profile?"
             ]
           },
           "status": "PUBLISHED",
           "order": 4,
-          "publishedAt": "2026-10-05T03:09:49.960Z",
+          "publishedAt": "2026-10-05T12:37:51.996Z",
           "tags": [
-            "Next.js",
-            "Rendering"
+            "Cache Components",
+            "Caching",
+            "Next.js"
           ],
           "related": [
-            "next-js/interview-questions/hydration-errors-causes"
+            "next-js/concepts/ref-caching-options"
           ]
         },
         {
-          "slug": "ssr-ssg-isr",
+          "slug": "cache-components-debugging",
           "kind": "QUESTION",
-          "title": "SSR vs SSG vs ISR: what is the difference?",
-          "summary": "When the HTML is produced: per request, at build time, or refreshed in the background.",
-          "body": "- **SSG** renders **once at build time**: fastest and cacheable on a CDN, but stale until the next build.\n- **SSR** renders on **every request**: always fresh and can be personalised, but slower and costlier.\n- **ISR** is SSG that is **refreshed in the background** after a time (`revalidate: 60`) or **on demand** (`revalidateTag`): static speed with reasonably fresh content.\n\nIn the App Router these are results, not separate APIs: a route with no dynamic APIs and cached fetches is static; reading `cookies()` or using `cache: \"no-store\"` makes it dynamic.\n\nExamples: docs and marketing → SSG; a logged-in dashboard → SSR; a blog or content site that editors update → **ISR with on-demand revalidation**.",
-          "difficulty": "MEDIUM",
+          "title": "How do you debug cache components?",
+          "summary": "Read the build table, the errors and the response headers, and log inside cached functions.",
+          "body": "There is no single switch, so I check **four things**, in this order.\n\n**1. The build's route table** (`next build`)\n- `○` fully static, `◐` partial prerender (static shell plus streamed part), `ƒ` fully dynamic, `●` pre-built from `generateStaticParams`.\n- If I expect `◐` but see `ƒ`, something dynamic is reaching the top of the route.\n\n**2. The build errors**\nThey name the **route**, the **component** and give three fixes: stream (add Suspense), cache (`\"use cache\"`) or block (`export const instant = false`). For a better stack trace: `next build --debug-prerender`. Running `next dev` and opening the route shows the same problem in the browser overlay.\n\n**3. Response headers** (production build, `next start`, use `curl -I`)\n- `x-nextjs-prerender: 1`: the response used the prerendered shell.\n- `x-nextjs-cache: HIT / MISS / STALE`: what the server cache did.\n- `x-nextjs-stale-time`: the `stale` value from `cacheLife`.\n- `Cache-Control`: for example `s-maxage=60, stale-while-revalidate=3540`.\n\n**4. Behaviour tests**\n- Put a `console.log` **inside** the cached function. It runs only on a **miss**; if it logs on every request, the key keeps changing (an argument that varies) or the entry is not being stored.\n- Compare first-byte time: `curl -s -o /dev/null -w \"%{time_starttransfer}\" url`. A shell page should answer in a few ms even if the data is slow.\n- Search the raw HTML for the fallback (`grep` for the skeleton text) to confirm the shell was prerendered.\n- Change data, save, and check the page updates (`revalidateTag` working).\n\n**Cautions:** caching in `next dev` behaves differently from production, so always confirm with `next build` plus `next start`. There is also an environment flag (`NEXT_PRIVATE_DEBUG_CACHE=1`) that prints extra cache logs, but it is internal, so check it exists in your version.\n\n**A real case:** the missing-page 404 turning into 200 was only visible by checking the **status code** with `curl`, not in the browser.",
+          "difficulty": "HARD",
           "meta": {
-            "group": "1. Fundamentals",
+            "group": "1. Cache Components (Next.js 16)",
             "followUps": [
-              "How do you revalidate on demand?",
-              "Which fits a blog, which a dashboard?"
+              "Why can dev mode hide caching problems?",
+              "How would you tell a cache miss from a hit?",
+              "What would you check if the same entry is recomputed every request?"
             ]
           },
           "status": "PUBLISHED",
           "order": 5,
-          "publishedAt": "2026-10-04T14:53:36.909Z",
+          "publishedAt": "2026-10-05T12:37:52.002Z",
           "tags": [
+            "Cache Components",
             "Caching",
-            "ISR",
-            "Next.js",
-            "Rendering"
+            "Debugging",
+            "Next.js"
           ],
-          "related": [
-            "next-js/interview-questions/server-vs-client-components",
-            "next-js/interview-questions/static-vs-dynamic-rendering"
-          ]
+          "related": []
         },
         {
-          "slug": "nextjs-file-based-routing",
+          "slug": "cache-components-cachelife-vs-cachetag",
           "kind": "QUESTION",
-          "title": "How does routing work in the App Router?",
-          "summary": "Folders are segments; page.tsx makes them public.",
-          "body": "The **folder structure is the route structure**. `app/blog/page.tsx` serves `/blog`; `app/blog/first/page.tsx` serves `/blog/first`. A folder without a `page` file is not reachable.\n\nBeyond that: **dynamic segments** (`[slug]`), **catch-all** (`[...parts]`), **optional catch-all** (`[[...parts]]`), **route groups** (`(group)`, no URL effect), **private folders** (`_name`), and `route.ts` for HTTP handlers.\n\nNavigation uses **`Link`** (client-side, with prefetching) and **`useRouter`** from `next/navigation` (not `next/router`).",
-          "difficulty": "EASY",
+          "title": "What is the difference between cacheLife and cacheTag?",
+          "summary": "cacheLife decides when an entry expires on its own; cacheTag lets you expire it on demand.",
+          "body": "**Short answer:** both are called inside `\"use cache\"`, but they answer different questions.\n\n| | `cacheLife` | `cacheTag` |\n|---|---|---|\n| Question | **How long** is this entry good? | **What is this entry called**, so I can purge it? |\n| Trigger | **Time** passes | **You** call `revalidateTag` (or `updateTag`) |\n| Input | `stale`, `revalidate`, `expire` (seconds) or a profile name | One or more tag strings |\n| Typical use | \"Refresh at most every minute\" | \"An admin saved a change, refresh now\" |\n\n**They work together**\n```\nasync function getTopics() {\n  \"use cache\";\n  cacheLife(\"minutes\");   // safety net: refreshes by itself\n  cacheTag(\"content\");    // handle: purge it immediately on a save\n  return fetchTopics();\n}\n```\nAfter an admin saves, PrepHub's server action calls `revalidateTag(\"content\", { expire: 0 })`. Every entry with that tag is expired at once, and the next visitor gets fresh data instead of waiting up to a minute.\n\n**Notes**\n- In Next.js 16 `revalidateTag` needs a **second argument**. A profile such as `\"max\"` serves the old value once while refreshing; `{ expire: 0 }` expires immediately.\n- `updateTag` is for Server Actions that need the user to see their own change right away.\n- One tag can cover many entries (`\"content\"` covers every public page), and one entry can have several tags.\n- If you use only `cacheLife`, changes appear only after the time passes. If you use only `cacheTag`, entries live until purged or until they expire by the default profile.",
+          "difficulty": "MEDIUM",
           "meta": {
-            "group": "2. Routing and layouts"
+            "group": "1. Cache Components (Next.js 16)",
+            "followUps": [
+              "What does revalidateTag(tag, { expire: 0 }) do differently from the default?",
+              "Can one entry have several tags?",
+              "What is updateTag for?"
+            ]
           },
           "status": "PUBLISHED",
           "order": 6,
-          "publishedAt": "2026-10-05T03:09:49.972Z",
+          "publishedAt": "2026-10-05T12:37:52.009Z",
           "tags": [
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-dynamic-routes",
-          "kind": "QUESTION",
-          "title": "Dynamic routes and catch-all segments",
-          "summary": "[id], [...slug] and [[...slug]].",
-          "body": "```text\napp/blog/[slug]/page.tsx        /blog/hello           params.slug = \"hello\"\napp/shop/[...parts]/page.tsx    /shop/a/b             params.parts = [\"a\",\"b\"]   (needs at least one)\napp/docs/[[...parts]]/page.tsx  /docs and /docs/a/b   optional catch-all\n```\n\nIn Next.js 15, `params` (and `searchParams`) are **Promises**: `const { slug } = await params`.\n\nTreat segments as **user input**: validate them, and return **`notFound()`** when the record does not exist so the status is a real 404. Use **`generateStaticParams`** to pre-build known values.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "2. Routing and layouts",
-            "followUps": [
-              "How do you pre-render dynamic pages?",
-              "What changed about params in Next.js 15?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 7,
-          "publishedAt": "2026-10-05T03:09:49.978Z",
-          "tags": [
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "layouts-vs-templates",
-          "kind": "QUESTION",
-          "title": "Layouts vs templates",
-          "summary": "A layout persists across navigation; a template re-mounts.",
-          "body": "A **layout** wraps its page and nested pages and is **not re-rendered or re-mounted** when you navigate between them: its **state is preserved** (a sidebar's scroll, an open menu). The **root layout** is required and renders `<html>` and `<body>`. Layouts **nest**.\n\nA **template** looks the same but creates a **new instance on every navigation**, so state resets and effects re-run. Use it for per-page enter animations, logging page views in an effect, or resetting a form.\n\nLayouts **cannot read `searchParams`** or the current path directly (they do not re-render on navigation), so use a client component with `usePathname()` for that.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Routing and layouts"
-          },
-          "status": "PUBLISHED",
-          "order": 8,
-          "publishedAt": "2026-10-05T03:09:49.983Z",
-          "tags": [
-            "Layouts",
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "route-groups-parallel-intercepting",
-          "kind": "QUESTION",
-          "title": "Route groups, parallel routes and intercepting routes",
-          "summary": "Advanced routing features and when to use them.",
-          "body": "- **Route groups** `(name)`: organise folders and apply **different layouts** to sibling routes **without changing the URL** (`(marketing)` and `(app)`).\n- **Parallel routes** (`@slot`): render **several pages in the same layout at once** (a dashboard with `@analytics` and `@team` panels), each with its own loading and error states.\n- **Intercepting routes** (`(.)photo`, `(..)photo`): show another route **inside the current layout** (a photo opening in a **modal** over the feed) while a direct visit or refresh shows the full page. Often combined with parallel routes for modals that have shareable URLs.\n\nI would reach for route groups often, parallel routes for complex dashboards, and intercepting routes for modal-with-URL patterns.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. Routing and layouts"
-          },
-          "status": "PUBLISHED",
-          "order": 9,
-          "publishedAt": "2026-10-05T03:09:49.988Z",
-          "tags": [
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "link-prefetching-navigation",
-          "kind": "QUESTION",
-          "title": "How does Link work, and what is prefetching?",
-          "summary": "Client-side navigation that loads pages ahead of time.",
-          "body": "`<Link href=\"/x\">` navigates **without a full page reload**: Next.js fetches the new route's payload and swaps it in, keeping shared layouts mounted.\n\n**Prefetching**: when a link **enters the viewport** (in production), Next.js loads that route in the background, so clicking feels instant. Static routes are prefetched fully; dynamic routes up to the nearest **loading boundary**. Disable with `prefetch={false}` for huge link lists.\n\nFor code-driven navigation: `router.push`, `router.replace`, `router.refresh()` (re-fetch server data for the current route) in client code from `next/navigation`; `redirect()` in server code. Use a real `<a>` only for external links.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Routing and layouts"
-          },
-          "status": "PUBLISHED",
-          "order": 10,
-          "publishedAt": "2026-10-05T03:09:49.994Z",
-          "tags": [
-            "Next.js",
-            "Performance",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "loading-error-not-found",
-          "kind": "QUESTION",
-          "title": "What do loading.tsx, error.tsx and not-found.tsx do?",
-          "summary": "Built-in UI for waiting, failing and missing.",
-          "body": "- **`loading.tsx`**: wraps the page in a **Suspense** boundary; the fallback shows **instantly** while the route's data loads (**streaming**).\n- **`error.tsx`**: a **client component** error boundary for the segment; it receives `error` and `reset()` (retry). `global-error.tsx` covers the root layout.\n- **`not-found.tsx`**: rendered when you call **`notFound()`** (or nothing matches), with a **404** status.\n\nGotcha: a `loading.tsx` makes the route **stream**, so the **200 status is sent before** your data is known; a later `notFound()` cannot change it. If a page must return a true 404 (SEO), avoid a loading file for it or check existence before streaming.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Routing and layouts",
-            "followUps": [
-              "Why can a missing page still return 200?",
-              "Where would you put an error boundary for just one widget?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 11,
-          "publishedAt": "2026-10-05T03:09:50.000Z",
-          "tags": [
-            "Errors",
-            "Next.js",
-            "Routing"
-          ],
-          "related": [
-            "next-js/interview-questions/streaming-and-404-status"
-          ]
-        },
-        {
-          "slug": "params-searchparams-async",
-          "kind": "QUESTION",
-          "title": "What changed with params and searchParams in Next.js 15?",
-          "summary": "They are Promises now.",
-          "body": "In Next.js 15, **`params` and `searchParams` are asynchronous**. You must `await` them:\n\n```tsx\nexport default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {\n  const { id } = await params;\n  const { q } = await searchParams;\n}\n```\n\nWhy: it lets Next.js **start rendering before the request data is available** and makes the cost of dynamic access explicit. Reading `searchParams` (like `cookies()` and `headers()`) makes the page **dynamic**. In client components use the `use()` hook or `useParams()` / `useSearchParams()`. A codemod (`npx @next/codemod`) migrates old code.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Routing and layouts"
-          },
-          "status": "PUBLISHED",
-          "order": 12,
-          "publishedAt": "2026-10-05T03:09:50.006Z",
-          "tags": [
-            "Next.js",
-            "Next.js 15",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "server-vs-client-components",
-          "kind": "QUESTION",
-          "title": "Server Components vs Client Components",
-          "summary": "Where code runs, and what it can do.",
-          "body": "**Server Components** (the default) run **only on the server**. They can be `async`, read a database or secrets directly, and their code and dependencies are **never sent to the browser**. They cannot use state, effects, browser APIs or event handlers.\n\n**Client Components** (`\"use client\"` at the top) are **also hydrated in the browser**, so they can use state, effects and handlers.\n\nRules of thumb: keep **pages, data fetching and static UI on the server**; push `\"use client\"` **down** to small interactive leaves (a menu, a form). Server → client props must be **serialisable** (no functions). A client component **cannot import** a server component, but can receive one as **`children`**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components",
-            "followUps": [
-              "Can a client component render a server component?",
-              "What does 'use client' really mark?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 13,
-          "publishedAt": "2026-10-04T14:53:36.916Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "Server Components"
-          ],
-          "related": [
-            "next-js/interview-questions/ssr-ssg-isr",
-            "next-js/interview-questions/use-client-boundary"
-          ]
-        },
-        {
-          "slug": "use-client-boundary",
-          "kind": "QUESTION",
-          "title": "What exactly does \"use client\" do?",
-          "summary": "It marks a module boundary, not a single component.",
-          "body": "`\"use client\"` declares a **boundary in the module graph**: that file **and everything it imports** become part of the **client bundle**. You do not need it in every client file, only at the **entry point** of a client subtree.\n\nConsequences:\n- Putting it **high in the tree** pulls a lot of code to the browser. Put it **on leaf components**.\n- Imported **libraries that use hooks** need a client boundary (wrap them in a small client component).\n- Context providers are client components; wrap `children` so the rest can stay server-rendered.\n- A shared helper imported by both sides runs in both environments: keep server-only code out of it (the **`server-only`** package makes accidental imports fail at build time).\n- The directive does **not** mean \"render only in the browser\": client components are still **pre-rendered to HTML on the server**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 14,
-          "publishedAt": "2026-10-05T03:09:50.020Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "Server Components"
-          ],
-          "related": []
-        },
-        {
-          "slug": "server-component-as-children",
-          "kind": "QUESTION",
-          "title": "How can a client component contain server components?",
-          "summary": "Pass them as children or props.",
-          "body": "A client component cannot **import** a server component (that would pull it into the client bundle). But it can **receive one as a prop**, because the server component is already rendered on the server and arrives as an opaque payload.\n\n```tsx\n// layout.tsx (server)\n<Modal>               {/* client component: handles open/close state */}\n  <ServerCart />      {/* server component passed as children: still rendered on the server */}\n</Modal>\n```\n\nThis **composition** pattern keeps interactivity (client) and heavy or secret-using content (server) separate. It also explains why context providers wrap `{children}` in the root layout without making the whole app client-side.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 15,
-          "publishedAt": "2026-10-05T03:09:50.026Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "Server Components"
-          ],
-          "related": []
-        },
-        {
-          "slug": "static-vs-dynamic-rendering",
-          "kind": "QUESTION",
-          "title": "Static vs dynamic rendering: how does Next.js decide?",
-          "summary": "Dynamic APIs and uncached fetches opt a route into per-request rendering.",
-          "body": "A route is **static** (rendered at build time or cached) unless it uses something that depends on the **request**: **dynamic APIs** (`cookies()`, `headers()`, `searchParams`, `connection()`) or fetches with **`cache: \"no-store\"`** / `revalidate: 0`. Then it is **dynamic** (rendered per request). You can force with route options: `export const dynamic = \"force-dynamic\"` or `\"force-static\"`.\n\nThe `next build` output shows each route: **○** static, **●** SSG with params, **ƒ** dynamic.\n\nPrinciple: **stay static as long as possible** and **isolate** dynamic parts (a small component inside Suspense) so one personalised detail does not make a whole page dynamic.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components",
-            "followUps": [
-              "How can one cookie read make a whole page dynamic?",
-              "How do you keep most of a page static?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 16,
-          "publishedAt": "2026-10-05T03:09:50.031Z",
-          "tags": [
-            "Next.js",
-            "Rendering"
-          ],
-          "related": [
-            "next-js/interview-questions/partial-prerendering"
-          ]
-        },
-        {
-          "slug": "streaming-suspense-nextjs",
-          "kind": "QUESTION",
-          "title": "What is streaming and why does it help?",
-          "summary": "Send the shell first, fill slow parts in as they finish.",
-          "body": "Without streaming the server must finish **all** data before sending any HTML, so one slow query delays everything. With **streaming**, the server sends the **page shell immediately**, and **Suspense boundaries** (or `loading.tsx`) stream each slow section in when it resolves.\n\n```tsx\n<Suspense fallback={<StatsSkeleton />}>\n  <Stats />          {/* async server component: streamed when ready */}\n</Suspense>\n```\n\nBenefits: better **TTFB and first paint**, no all-or-nothing wait, independent slow parts. Trade-offs: the **HTTP status is sent first** (so a later `notFound()`/redirect cannot change it), and layout shift if fallbacks do not match the final size.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 17,
-          "publishedAt": "2026-10-05T03:09:50.037Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "Suspense"
-          ],
-          "related": [
-            "next-js/interview-questions/streaming-and-404-status"
-          ]
-        },
-        {
-          "slug": "partial-prerendering",
-          "kind": "QUESTION",
-          "title": "What is Partial Prerendering (PPR)?",
-          "summary": "A static shell with dynamic holes, in one response.",
-          "body": "Traditionally a route is **entirely static or entirely dynamic**. **PPR** combines them: Next.js **prerenders a static shell** at build time (layout, nav, product info) and leaves **dynamic holes** (cart, personalised banner) wrapped in **Suspense**. The static shell is served instantly from the edge, and the dynamic parts **stream in** on the same request.\n\nYou mark the dynamic parts simply by using dynamic APIs inside Suspense boundaries. It is the logical end of \"isolate the dynamic part\". Availability depends on the version (experimental in 15, evolving into the **Cache Components / `use cache`** model in later releases), so I would check the current docs before relying on it.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 18,
-          "publishedAt": "2026-10-05T03:09:50.043Z",
-          "tags": [
-            "Caching",
-            "Next.js",
-            "Rendering"
-          ],
-          "related": []
-        },
-        {
-          "slug": "hydration-errors-causes",
-          "kind": "QUESTION",
-          "title": "What causes hydration errors and how do you fix them?",
-          "summary": "Server HTML and the first client render must match.",
-          "body": "A **hydration mismatch** means the HTML from the server differs from what React renders on the client's first pass.\n\nCommon causes:\n- Using **`Date.now()`, `Math.random()`** or locale/time-zone formatting during render.\n- Reading **`window`, `localStorage`** or screen size during render (only exists in the browser).\n- **Invalid HTML nesting** (a `<div>` inside a `<p>`, a `<a>` in an `<a>`).\n- Browser extensions injecting markup.\n\nFixes: compute browser-only values in **`useEffect`** (after hydration) or with `useSyncExternalStore`; render the same placeholder first; format dates with a **fixed locale/time zone** or on the server; fix the HTML nesting; for an unavoidable single difference use **`suppressHydrationWarning`** on that element (as done for the theme attribute).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 19,
-          "publishedAt": "2026-10-05T03:09:50.049Z",
-          "tags": [
-            "Debugging",
-            "Next.js",
-            "Rendering"
-          ],
-          "related": []
-        },
-        {
-          "slug": "generate-static-params-dynamicparams",
-          "kind": "QUESTION",
-          "title": "generateStaticParams and dynamicParams",
-          "summary": "Pre-build dynamic pages and control unknown ones.",
-          "body": "`generateStaticParams` returns the list of param values to **pre-render at build time** for a dynamic route. For a URL **not** in the list:\n- default (`dynamicParams = true`): rendered **on demand at first request**, then **cached**.\n- `dynamicParams = false`: returns **404**.\n\nReturning an **empty array** still makes the route cacheable: every page is built lazily on first visit and then served from cache (and refreshed with ISR). This is handy when there are too many pages to build up front or content changes often.\n\nParent params are available to child routes, so nested dynamic routes can pre-build top-down. Pair it with `revalidate` or tags for freshness.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Rendering and components"
-          },
-          "status": "PUBLISHED",
-          "order": 20,
-          "publishedAt": "2026-10-05T03:09:50.055Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "fetching-in-server-components",
-          "kind": "QUESTION",
-          "title": "How do you fetch data in the App Router?",
-          "summary": "async components, fetch or direct database access.",
-          "body": "In a **Server Component** you simply make it `async` and `await` the data:\n\n```tsx\nexport default async function Posts() {\n  const res = await fetch(\"https://api.example.com/posts\", { next: { revalidate: 60 } });\n  const posts = await res.json();\n  return <PostList posts={posts} />;\n}\n```\n\nYou can also query a **database or ORM directly** (the code never reaches the browser). Fetch **where the data is needed**; start independent requests together (`Promise.all`) to avoid **waterfalls**. Handle failure with `error.tsx` and missing data with `notFound()`.\n\nOn the **client** (interactive, user-specific or frequently changing data) use **TanStack Query/SWR** or pass initial data from the server.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "4. Data fetching and caching",
-            "followUps": [
-              "How do you avoid request waterfalls?",
-              "When fetch on the client instead?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 21,
-          "publishedAt": "2026-10-05T03:09:50.061Z",
-          "tags": [
-            "Data fetching",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-caching-layers",
-          "kind": "QUESTION",
-          "title": "What caching layers does Next.js have?",
-          "summary": "Request memoization, Data Cache, Full Route Cache and Router Cache.",
-          "body": "1. **Request memoization**: identical `fetch` calls within **one render** run once (so `generateMetadata` and the page share a request). Per request, in memory.\n2. **Data Cache**: fetch results stored **on the server across requests and deploys**, until revalidated (`revalidate`, tags).\n3. **Full Route Cache**: the rendered **HTML and RSC payload** of **static** routes, built at build time or by ISR.\n4. **Router Cache**: the **browser's** in-memory cache of visited and prefetched route payloads, for instant back/forward.\n\nInvalidate with `revalidateTag` / `revalidatePath` (clears Data and Full Route caches for the affected pages), `router.refresh()` for the Router Cache.\n\nIn **Next.js 15** the defaults became **less aggressive**: `fetch` is **not cached by default** and the router cache's stale time for pages is 0, which removed many \"why is it stale?\" surprises.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "4. Data fetching and caching",
-            "followUps": [
-              "What changed about caching in Next.js 15?",
-              "How do you clear each layer?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 22,
-          "publishedAt": "2026-10-04T16:18:45.108Z",
-          "tags": [
-            "Caching",
-            "Next.js",
-            "Rendering"
-          ],
-          "related": [
-            "next-js/interview-questions/fetch-cache-defaults-next15",
-            "next-js/interview-questions/router-cache-staleness"
-          ]
-        },
-        {
-          "slug": "fetch-cache-defaults-next15",
-          "kind": "QUESTION",
-          "title": "What are the fetch caching defaults in Next.js 15?",
-          "summary": "Not cached unless you opt in.",
-          "body": "Next.js 13-14 cached **GET fetches by default** (`force-cache`), which surprised many people. **Next.js 15 reversed it**: a `fetch` is **not cached unless you opt in**, and GET Route Handlers are not cached by default either.\n\nOpt in per request:\n- `fetch(url, { cache: \"force-cache\" })`\n- `fetch(url, { next: { revalidate: 60, tags: [\"posts\"] } })`\n\nor per route: `export const revalidate = 60`, `export const fetchCache`, `dynamic = \"force-static\"`.\n\nBecause uncached fetches are fine for dynamic routes, the practical advice is: **decide caching explicitly** for every data source (time-based, tagged, or none) and **tag** anything you will want to purge on demand. Also remember request memoization still dedupes identical fetches within one render.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 23,
-          "publishedAt": "2026-10-05T03:09:50.073Z",
-          "tags": [
-            "Caching",
-            "Next.js",
-            "Next.js 15"
-          ],
-          "related": []
-        },
-        {
-          "slug": "revalidate-time-vs-on-demand",
-          "kind": "QUESTION",
-          "title": "Time-based vs on-demand revalidation",
-          "summary": "Refresh after N seconds, or the moment data changes.",
-          "body": "**Time-based**: data is reused for N seconds; after that the **next request** gets the stale copy while a fresh one is generated in the background (**stale-while-revalidate**). Simple, but content can be old up to N seconds.\n\n**On-demand**: after a write, **purge** what changed: `revalidateTag(\"posts\")` (everything labelled \"posts\") or `revalidatePath(\"/blog\")`, typically inside a **Server Action** or Route Handler.\n\nBest practice: **combine** them: a modest time window as a safety net plus on-demand purges for instant freshness. Remember that an on-demand endpoint is **public**, so authenticate it (a secret token for a webhook, a session check in an action).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 24,
-          "publishedAt": "2026-10-05T03:09:50.080Z",
-          "tags": [
-            "Caching",
-            "ISR",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "revalidatetag-vs-revalidatepath",
-          "kind": "QUESTION",
-          "title": "revalidateTag vs revalidatePath",
-          "summary": "Purge by label or by URL.",
-          "body": "- **`revalidatePath(\"/blog/hello\")`** invalidates the cache for **one route** (or a layout with a second argument). Easy, but you must know every path affected.\n- **`revalidateTag(\"posts\")`** invalidates **every cached fetch labelled** with that tag, across all routes that use it. **More precise and scalable**: one change to a post can affect the list, the detail, the sitemap and a related-posts widget.\n\nTag fetches when you write them (`next: { tags: [\"posts\", \"post:\" + id] }`). Granular tags (`post:42`) avoid purging more than needed; broad tags (`content`) are simpler. After revalidation the next visit regenerates the page; it does not rebuild eagerly.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 25,
-          "publishedAt": "2026-10-05T03:09:50.085Z",
-          "tags": [
+            "Cache Components",
             "Caching",
             "Next.js"
           ],
-          "related": []
-        },
-        {
-          "slug": "request-memoization-metadata",
-          "kind": "QUESTION",
-          "title": "Why can generateMetadata and the page both call fetch without doing it twice?",
-          "summary": "Request memoization dedupes identical fetches in one render.",
-          "body": "During a single server render, Next.js **memoizes** identical `fetch` calls (same URL and options). So `generateMetadata` and the page component can both call `getPost(slug)` and the network request happens **once**.\n\nIt lasts only for that render and applies to `fetch` (and functions wrapped in React's **`cache()`**, which you use for database calls or non-fetch sources). It is **not** the persistent Data Cache.\n\nPractical consequence: write simple, **self-contained data functions** and call them wherever needed instead of drilling data through props just to avoid duplicate requests.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 26,
-          "publishedAt": "2026-10-05T03:09:50.092Z",
-          "tags": [
-            "Caching",
-            "Next.js",
-            "SEO"
-          ],
-          "related": []
-        },
-        {
-          "slug": "parallel-vs-sequential-fetching",
-          "kind": "QUESTION",
-          "title": "Parallel vs sequential data fetching",
-          "summary": "Avoid waterfalls.",
-          "body": "A **waterfall** is when request B waits for request A although it does not depend on it.\n\n```tsx\n// Sequential: total = a + b\nconst user = await getUser();\nconst posts = await getPosts();\n\n// Parallel: total = max(a, b)\nconst [user, posts] = await Promise.all([getUser(), getPosts()]);\n```\n\nSequential is correct only when the second request **needs the first result** (posts for that user id). Other tools: start promises early and `await` later; split slow parts into **separate Suspense components** so each fetches in parallel and streams; **preload** data in a parent. Also dedupe with memoization. Check the **network panel** and server timings for accidental waterfalls, including nested components that each fetch in turn.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 27,
-          "publishedAt": "2026-10-05T03:09:50.098Z",
-          "tags": [
-            "Data fetching",
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "client-vs-server-data-fetching",
-          "kind": "QUESTION",
-          "title": "When should you fetch on the client instead of the server?",
-          "summary": "Interactivity, user state and live updates.",
-          "body": "**Prefer the server** for initial page data: no loading spinners, secrets stay hidden, fewer client requests, great for SEO and caching.\n\n**Fetch on the client** (TanStack Query, SWR) when data is:\n- **Highly interactive**: filters, infinite scroll, polling, optimistic updates.\n- **User-specific behind a login** where caching shared HTML makes no sense (an admin console).\n- **Live**: refetch on focus, real-time.\n- Triggered by **user events** after load.\n\nHybrid: render the first page of data on the server and **hydrate it into the query cache** so the client takes over without a flash. In PrepHub the public pages are server-fetched and cached, while the admin console uses client queries with invalidation after each change.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 28,
-          "publishedAt": "2026-10-05T03:09:50.103Z",
-          "tags": [
-            "Data fetching",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "router-cache-staleness",
-          "kind": "QUESTION",
-          "title": "What is the Router Cache and why might a page look stale?",
-          "summary": "The browser remembers visited and prefetched routes.",
-          "body": "The **Router Cache** lives **in the browser memory** for the session. It stores the RSC payload of routes you visited or prefetched so back/forward and repeat navigations are instant.\n\nSymptom: you change data (a Server Action or another tab) and navigating to a page still shows **old** content.\n\nFixes:\n- After a mutation call **`revalidatePath/Tag`** inside the Server Action (it also invalidates the Router Cache for the affected routes) or **`router.refresh()`** on the client.\n- In **Next.js 15**, the default **stale time for page segments is 0** (dynamic data is refetched on navigation; layouts and loading states are still reused, and back/forward restores).\n- Configure with `experimental.staleTimes` if needed.\n\nA hard refresh bypasses it, which is a good first diagnostic for \"is this a client-side cache problem?\".",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "4. Data fetching and caching"
-          },
-          "status": "PUBLISHED",
-          "order": 29,
-          "publishedAt": "2026-10-05T03:09:50.109Z",
-          "tags": [
-            "Caching",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "server-actions",
-          "kind": "QUESTION",
-          "title": "What are Server Actions?",
-          "summary": "Async functions that run on the server, called from forms or events.",
-          "body": "A **Server Action** is an async function marked **`\"use server\"`**. Used as a form's `action`, it submits to the server (even **without JavaScript**, progressive enhancement); from a client component you can call it in an event handler.\n\n```tsx\n\"use server\";\nexport async function createPost(formData: FormData) {\n  await requireUser();                                   // authenticate and authorise INSIDE\n  const data = PostSchema.parse(Object.fromEntries(formData));   // validate\n  await db.post.create({ data });\n  revalidateTag(\"posts\");\n}\n```\n\nBenefits: no hand-written API route, type-safe calls, automatic integration with caching (revalidate in the same function). **Security caveat:** every action is a **public HTTP endpoint**, so authenticate, authorise and validate inside it.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Mutations, APIs and forms",
-            "followUps": [
-              "How do you secure a Server Action?",
-              "Server Action vs Route Handler?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 30,
-          "publishedAt": "2026-10-04T16:18:45.113Z",
-          "tags": [
-            "Forms",
-            "Next.js",
-            "Server Actions"
-          ],
           "related": [
-            "next-js/interview-questions/route-handlers-vs-server-actions",
-            "next-js/interview-questions/server-actions-security"
-          ]
-        },
-        {
-          "slug": "server-actions-security",
-          "kind": "QUESTION",
-          "title": "How do you secure Server Actions?",
-          "summary": "They are public endpoints.",
-          "body": "Next.js generates a **POST endpoint** for each action; anyone who finds its id can call it, so **never assume only your form calls it**.\n\nChecklist:\n1. **Authenticate** inside the action (read the session/cookie) and **authorise** the specific operation and **object** (ownership), not just \"is logged in\".\n2. **Validate all input** with a schema (Zod): FormData is untrusted.\n3. **Do not trust hidden fields** or client-passed ids/roles.\n4. **CSRF**: Next.js compares the **Origin** header with the host and actions are POST-only; keep cookies **SameSite**; configure `allowedOrigins` if behind a proxy.\n5. Return **safe error messages**; never leak internals.\n6. Treat **closed-over variables** carefully: Next.js encrypts them, but do not capture secrets needlessly.\n7. **Rate limit** sensitive actions.\n8. Only **exports** from a \"use server\" file become endpoints: keep helpers out of it.\n\nExample from PrepHub: the \"purge the public cache\" action first asks the API who the caller is and requires an admin permission.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "5. Mutations, APIs and forms"
-          },
-          "status": "PUBLISHED",
-          "order": 31,
-          "publishedAt": "2026-10-05T03:09:50.121Z",
-          "tags": [
-            "Next.js",
-            "Security",
-            "Server Actions"
-          ],
-          "related": []
-        },
-        {
-          "slug": "route-handlers-vs-server-actions",
-          "kind": "QUESTION",
-          "title": "Route Handlers vs Server Actions",
-          "summary": "An HTTP API versus RPC-style mutations.",
-          "body": "**Route Handlers** (`app/api/x/route.ts`) export `GET`, `POST`… and give you a real **HTTP endpoint** with full control of the request and response. Use for: **webhooks**, third-party callbacks, public APIs, mobile apps or other clients, file streaming, non-React consumers.\n\n**Server Actions** are functions called from your React UI: less boilerplate, typed arguments, tight caching integration, progressive enhancement. Use for: **your own forms and buttons** that mutate data.\n\nRule of thumb: **UI-to-server mutations → Server Actions; anything other clients call → Route Handlers.** If a separate backend (Express) already exists, you may need neither: proxy with a **rewrite** or call it from Server Components.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Mutations, APIs and forms"
-          },
-          "status": "PUBLISHED",
-          "order": 32,
-          "publishedAt": "2026-10-05T03:09:50.127Z",
-          "tags": [
-            "API",
-            "Next.js",
-            "Server Actions"
-          ],
-          "related": []
-        },
-        {
-          "slug": "forms-useactionstate-useformstatus",
-          "kind": "QUESTION",
-          "title": "How do forms work with useActionState and useFormStatus?",
-          "summary": "Pending state and results without manual state plumbing.",
-          "body": "```tsx\n\"use client\";\nimport { useActionState } from \"react\";\nimport { useFormStatus } from \"react-dom\";\n\nconst [state, formAction] = useActionState(createPost, { error: null });   // state = the action's last return value\n\n<form action={formAction}>\n  <input name=\"title\" />\n  {state.error && <p role=\"alert\">{state.error}</p>}\n  <SubmitButton />\n</form>\n\nfunction SubmitButton() {\n  const { pending } = useFormStatus();          // must be rendered INSIDE the form\n  return <button disabled={pending}>{pending ? \"Saving…\" : \"Save\"}</button>;\n}\n```\n\nReturn **validation errors as data** from the action (`{ error }`) instead of throwing, so the form can show them; throw only for unexpected failures. The form works **before hydration** (progressive enhancement) and stays accessible.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Mutations, APIs and forms"
-          },
-          "status": "PUBLISHED",
-          "order": 33,
-          "publishedAt": "2026-10-05T03:09:50.133Z",
-          "tags": [
-            "Forms",
-            "Next.js",
-            "Server Actions"
-          ],
-          "related": []
-        },
-        {
-          "slug": "optimistic-updates-useoptimistic",
-          "kind": "QUESTION",
-          "title": "What is useOptimistic?",
-          "summary": "Show the expected result immediately, reconcile afterwards.",
-          "body": "**Optimistic UI** updates the screen **before** the server confirms, so the app feels instant. `useOptimistic(state, reducer)` gives you a temporary copy of state to render while an action is pending; when the action finishes, the **real state replaces it** (and if it failed, the optimistic change disappears).\n\n```tsx\nconst [optimisticLikes, addLike] = useOptimistic(likes, (current, delta: number) => current + delta);\nasync function onLike() {\n  addLike(1);              // instantly shows +1\n  await likeAction();      // real update; revalidation brings the true value\n}\n```\n\nUse it for likes, todos, chat messages. Always handle **failure** (revert and tell the user) and keep the server as the **source of truth**.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "5. Mutations, APIs and forms"
-          },
-          "status": "PUBLISHED",
-          "order": 34,
-          "publishedAt": "2026-10-05T03:09:50.140Z",
-          "tags": [
-            "Forms",
-            "Next.js",
-            "React"
-          ],
-          "related": []
-        },
-        {
-          "slug": "file-uploads-nextjs",
-          "kind": "QUESTION",
-          "title": "How would you handle file uploads in Next.js?",
-          "summary": "Direct-to-storage with presigned URLs usually wins.",
-          "body": "Options:\n1. **Server Action / Route Handler receiving FormData**: simple, but the file **passes through your server** (body-size limits, memory, serverless time limits).\n2. **Direct upload to object storage (S3) with a presigned URL**: the server authorises and **issues a short-lived URL**, the browser uploads straight to storage, and a callback or event records it. **Best for large files.**\n\nEither way: **validate** type and size server-side (never trust the client file name or MIME type), generate your own **keys**, store files **outside** the app filesystem (serverless instances are ephemeral), **scan or process asynchronously**, and serve through a CDN. Configure body size limits (`serverActions.bodySizeLimit`) deliberately.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Mutations, APIs and forms"
-          },
-          "status": "PUBLISHED",
-          "order": 35,
-          "publishedAt": "2026-10-05T03:09:50.145Z",
-          "tags": [
-            "API",
-            "Next.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-image-font-optimisation",
-          "kind": "QUESTION",
-          "title": "How does Next.js optimise images and fonts?",
-          "summary": "next/image and next/font remove common performance mistakes.",
-          "body": "**`next/image`**: serves **resized, modern-format** (WebP/AVIF) images for the requesting device, **lazy-loads** by default, and **reserves space** (width/height or `fill`) to prevent **layout shift (CLS)**. Use `priority` for the **main (LCP) image**, `sizes` for responsive layouts, and allow remote domains in `images.remotePatterns`.\n\n**`next/font`**: downloads fonts **at build time** and serves them from your own domain: **no extra request** to Google Fonts, **no layout shift**, with an automatic fallback font metric match.\n\nBoth improve **Core Web Vitals** with almost no effort.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 36,
-          "publishedAt": "2026-10-04T16:18:45.123Z",
-          "tags": [
-            "Assets",
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "core-web-vitals-nextjs",
-          "kind": "QUESTION",
-          "title": "How do you improve Core Web Vitals in a Next.js app?",
-          "summary": "LCP, INP and CLS.",
-          "body": "- **LCP** (largest contentful paint): server-render or statically generate; **`priority` on the hero image**; fast data (cache, CDN); preload fonts with `next/font`; avoid blocking scripts.\n- **INP** (interaction responsiveness): ship **less JavaScript** (Server Components, small client islands), split code with `next/dynamic`, avoid heavy work in event handlers, use transitions for non-urgent updates.\n- **CLS** (layout shift): give images and embeds **dimensions**, reserve space for ads and fallbacks, use `next/font`.\n\nTools: **Lighthouse**, **PageSpeed Insights**, `useReportWebVitals` for real-user data, the bundle analyzer, and the React Profiler. Measure **real users** (field data), not just a fast laptop.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 37,
-          "publishedAt": "2026-10-05T03:09:50.158Z",
-          "tags": [
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "metadata-seo-nextjs",
-          "kind": "QUESTION",
-          "title": "How do you handle SEO and metadata?",
-          "summary": "generateMetadata, sitemap, robots and structured data.",
-          "body": "- **`export const metadata`** (static) or **`generateMetadata`** (dynamic, per page) set **title, description, canonical, Open Graph and Twitter** tags.\n- **`app/sitemap.ts`** and **`app/robots.ts`** generate those files from code (a sitemap can list every entry from your API).\n- **JSON-LD** structured data in a `<script type=\"application/ld+json\">` (escape `<`).\n- **Real status codes**: `notFound()` gives a true 404; redirects for moved pages.\n- **Canonical URLs** to avoid duplicates; sensible **semantic HTML** and headings.\n- Server-rendered HTML means crawlers see content without running JavaScript.\n\nThings that hurt SEO: client-only content, soft 404s (200 for missing pages), slow LCP, blocking `noindex` left from staging.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 38,
-          "publishedAt": "2026-10-05T03:09:50.163Z",
-          "tags": [
-            "Next.js",
-            "SEO"
-          ],
-          "related": []
-        },
-        {
-          "slug": "dynamic-import-code-splitting",
-          "kind": "QUESTION",
-          "title": "How do you split code and lazy-load components?",
-          "summary": "next/dynamic and React.lazy.",
-          "body": "Next.js already **splits code per route**. For heavy components inside a page (a chart, a rich-text editor, a map) load them **only when needed**:\n\n```tsx\nimport dynamic from \"next/dynamic\";\nconst Chart = dynamic(() => import(\"./Chart\"), { loading: () => <p>Loading chart…</p>, ssr: false });\n```\n\n`ssr: false` skips server rendering for browser-only libraries (must be used inside a **client component**). `React.lazy` with Suspense does the same without options. Also dynamic-import **libraries** inside event handlers (`await import(\"pdf-lib\")`).\n\nCheck results with **@next/bundle-analyzer**, and keep an eye on first-load JS per route in the `next build` output.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 39,
-          "publishedAt": "2026-10-05T03:09:50.168Z",
-          "tags": [
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "reduce-bundle-size",
-          "kind": "QUESTION",
-          "title": "How would you reduce a large JavaScript bundle?",
-          "summary": "Measure, then remove or defer.",
-          "body": "1. **Analyse**: `@next/bundle-analyzer` and the build's first-load JS table.\n2. **Move work to the server**: convert components to **Server Components**; keep `\"use client\"` on leaves.\n3. **Dynamic imports** for heavy, rarely-used widgets.\n4. **Replace heavy dependencies** (moment → date-fns/Intl, lodash → native or per-function imports); prefer tree-shakeable libraries and **named imports**.\n5. **Configure** `optimizePackageImports` for big icon/UI libraries.\n6. Avoid importing **server-only code** into client components.\n7. Drop unused polyfills and duplicated packages (check lockfile).\n8. Use **images and fonts** properly, and load third-party scripts with `next/script` (`lazyOnload`).\n\nSet a **performance budget** in CI so regressions are caught.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 40,
-          "publishedAt": "2026-10-05T03:09:50.174Z",
-          "tags": [
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "third-party-scripts",
-          "kind": "QUESTION",
-          "title": "How do you load third-party scripts?",
-          "summary": "next/script and its strategies.",
-          "body": "Use **`next/script`** instead of raw `<script>` tags:\n\n```tsx\n<Script src=\"https://example.com/analytics.js\" strategy=\"afterInteractive\" />\n```\n\nStrategies: **`beforeInteractive`** (critical, before hydration: rare), **`afterInteractive`** (default: soon after hydration, for analytics and tag managers), **`lazyOnload`** (idle time, chat widgets), **`worker`** (off the main thread, experimental). Add `onLoad`/`onError` callbacks. Be skeptical of third-party code: it hurts INP, adds privacy risk and can break your CSP.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "6. Performance, SEO and assets"
-          },
-          "status": "PUBLISHED",
-          "order": 41,
-          "publishedAt": "2026-10-05T03:09:50.179Z",
-          "tags": [
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "streaming-and-404-status",
-          "kind": "QUESTION",
-          "title": "Why can a missing page return HTTP 200, and how do you fix it?",
-          "summary": "Streaming sends the status before the data is known.",
-          "body": "When a route uses **streaming** (a `loading.tsx` or Suspense around the data), Next.js **sends the response headers and shell immediately** with status **200**. If the data then turns out to be missing and you call `notFound()`, the 404 UI renders, but the **status is already 200**: a **soft 404**, bad for SEO (search engines may index an empty page).\n\nFixes:\n- **Resolve the existence check before any streaming**: await the primary data in the page (outside Suspense) and call `notFound()` there.\n- Avoid a segment-level **`loading.tsx`** on pages that must return true 404s, using local Suspense for secondary content instead.\n- Verify with `curl -I` on a bad URL.\n\nI hit exactly this in PrepHub: removing the shared `loading.tsx` from the public pages made missing pages return a real 404.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "6. Performance, SEO and assets",
-            "followUps": [
-              "How would you test status codes?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 42,
-          "publishedAt": "2026-10-05T03:09:50.185Z",
-          "tags": [
-            "Next.js",
-            "Rendering",
-            "SEO"
-          ],
-          "related": [
-            "next-js/interview-questions/loading-error-not-found"
-          ]
-        },
-        {
-          "slug": "nextjs-middleware",
-          "kind": "QUESTION",
-          "title": "What can Next.js middleware do, and what should it not do?",
-          "summary": "Code that runs before a request is handled.",
-          "body": "**Middleware** (`middleware.ts` at the project root, matching paths via `config.matcher`) runs **before** routing, close to the user (edge-style runtime). It can **redirect, rewrite, set headers/cookies**, or respond directly: auth gating, localisation, A/B tests, bot blocking.\n\nKeep it **small and fast**: limited runtime APIs, no heavy libraries, **no database calls**. A quick \"does a session cookie exist?\" check is fine as a **convenience**.\n\nIt is **not a security boundary**: it cannot fully verify sessions cheaply, and (past vulnerabilities showed) it must not be your **only** protection. Enforce authorisation **where data is accessed** (server components, actions, route handlers, the API). Note: newer versions rename the file convention to `proxy`; the idea is the same.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Security, auth and configuration",
-            "followUps": [
-              "Why shouldn't auth rely only on middleware?",
-              "What is the matcher for?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 43,
-          "publishedAt": "2026-10-04T16:18:45.118Z",
-          "tags": [
-            "Middleware",
-            "Next.js",
-            "Security"
-          ],
-          "related": [
-            "next-js/interview-questions/protect-routes-and-data"
-          ]
-        },
-        {
-          "slug": "authentication-nextjs-approach",
-          "kind": "QUESTION",
-          "title": "How would you implement authentication in Next.js?",
-          "summary": "Cookie sessions, server-side checks, a library or your own API.",
-          "body": "A robust pattern:\n1. **Login** (Server Action or API) verifies credentials and sets an **httpOnly, Secure, SameSite** cookie (session id or short-lived JWT + refresh).\n2. **Middleware** does a cheap presence check and redirects visitors to login.\n3. **Server code** (a **data access layer**, `getCurrentUser()`) **verifies the session** and the **permission** for each request.\n4. The UI hides what the user cannot do, but the **server enforces** it.\n\nLibraries: **Auth.js**, Clerk, Lucia, Supabase Auth, or your own backend (as in PrepHub, where the Express API issues cookies and the site proxies to it). Consider **CSRF** (SameSite, Origin checks), **token refresh** (single-flight), **logout** invalidating server-side state, and **open redirects** after login (validate `next`).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 44,
-          "publishedAt": "2026-10-05T03:09:50.198Z",
-          "tags": [
-            "Authentication",
-            "Next.js",
-            "Security"
-          ],
-          "related": [
-            "node-js/concepts/jwt-cookie-authentication"
-          ]
-        },
-        {
-          "slug": "protect-routes-and-data",
-          "kind": "QUESTION",
-          "title": "How do you protect routes and data properly?",
-          "summary": "Authorise at the data layer, not only at the edge.",
-          "body": "Layers, from convenience to enforcement:\n\n1. **Middleware**: redirect unauthenticated visitors (UX and cheap protection).\n2. **Layouts/pages**: check the session in a server component and redirect/`notFound()`.\n3. **Data access layer (DAL)**: every function that reads or writes sensitive data **verifies the user and the permission itself** (`getInvoice(id)` checks ownership). This is the real enforcement, and it protects **Server Actions and Route Handlers** too.\n4. **The API/database**: row-level rules or scoped queries.\n\nWhy not only layouts? A layout does not re-render on navigation, and **actions/handlers are reachable directly**, so a missing check there is a hole (a common IDOR). Return **404 vs 403** deliberately, use **`server-only`** to keep secrets out of client bundles, and **test** by calling endpoints as the wrong user.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 45,
-          "publishedAt": "2026-10-05T03:09:50.203Z",
-          "tags": [
-            "Authentication",
-            "Next.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "env-variables-next-public",
-          "kind": "QUESTION",
-          "title": "How do environment variables work in Next.js?",
-          "summary": "Server-only by default; NEXT_PUBLIC_ goes to the browser.",
-          "body": "Next.js loads `.env`, `.env.local`, `.env.development` and `.env.production` (the **`.local`** file is git-ignored). Read with `process.env.NAME`.\n\n- Variables **without a prefix** exist **only on the server**.\n- Variables starting with **`NEXT_PUBLIC_`** are **inlined into the browser bundle at build time**, visible to everyone: **never put secrets there**.\n- Because public values are inlined at **build** time, changing them needs a **rebuild**; server-side values are read at **run time**.\n\nValidate required variables at start-up (Zod), commit a `.env.example`, and use the **`server-only`** package to keep server modules from being imported into client code.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 46,
-          "publishedAt": "2026-10-05T03:09:50.209Z",
-          "tags": [
-            "Config",
-            "Next.js",
-            "Security"
-          ],
-          "related": [
-            "docker-configs/concepts/cfg-build-time-vs-runtime"
-          ]
-        },
-        {
-          "slug": "rewrites-vs-redirects",
-          "kind": "QUESTION",
-          "title": "Rewrites vs redirects (and proxying an API)",
-          "summary": "Change the URL, or serve other content under the same URL.",
-          "body": "- **Redirect**: the browser is told to **go to a different URL** (301/308 permanent, 302/307 temporary); the address bar changes. Use for moved pages and canonicalisation.\n- **Rewrite**: the **URL stays**, but content is served from another path or an **external origin**. Use for **proxying an API** (`/api/*` → `http://localhost:5001/api/*`), gradual migrations, vanity URLs.\n\nBoth live in `next.config.ts` (`redirects()`, `rewrites()`) or middleware.\n\nProxying through a rewrite means the browser talks to **one origin**: **no CORS** configuration and the backend's **cookies become first-party**. That is how PrepHub connects its Next.js site to its Express API.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 47,
-          "publishedAt": "2026-10-05T03:09:50.216Z",
-          "tags": [
-            "Config",
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "security-headers-csp-nextjs",
-          "kind": "QUESTION",
-          "title": "How do you add security headers and a Content Security Policy?",
-          "summary": "headers() in config or middleware, with nonces for CSP.",
-          "body": "Set headers globally with `headers()` in `next.config` (or in middleware): **`Strict-Transport-Security`**, **`X-Content-Type-Options: nosniff`**, **`X-Frame-Options`/frame-ancestors**, **`Referrer-Policy`**, **`Permissions-Policy`**.\n\nA **Content Security Policy** restricts where scripts, styles and connections may come from, limiting XSS damage. Next.js inline scripts need a policy: use **nonces** — middleware generates a random nonce per request, sets it in the CSP header (`script-src 'nonce-…' 'strict-dynamic'`), and Next.js applies it to its scripts. Nonce-based CSP makes pages **dynamic** (a nonce per request), which is a trade-off versus static caching. Start in **report-only** mode, fix violations, then enforce.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 48,
-          "publishedAt": "2026-10-05T03:09:50.222Z",
-          "tags": [
-            "Next.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "cors-in-nextjs",
-          "kind": "QUESTION",
-          "title": "How do you handle CORS in Next.js?",
-          "summary": "Usually you avoid it with a proxy; otherwise set headers.",
-          "body": "CORS only matters when a **browser on another origin** calls your endpoint. Options:\n\n- **Avoid it**: serve the frontend and API from the **same origin** (Route Handlers, or a **rewrite** proxying to your backend).\n- For public Route Handlers, add headers (`Access-Control-Allow-Origin` with an **allowlist**, `Allow-Methods`, `Allow-Headers`) and **handle `OPTIONS`** preflight.\n- Never use `*` together with credentials; keep the origin list explicit.\n\nServer Components and Server Actions are called from your own pages (same origin), so they do not need CORS. Remember CORS does not protect an API from non-browser clients, so keep real authentication.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Security, auth and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 49,
-          "publishedAt": "2026-10-05T03:09:50.227Z",
-          "tags": [
-            "API",
-            "Next.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "build-output-deploy-options",
-          "kind": "QUESTION",
-          "title": "How do you deploy a Next.js app?",
-          "summary": "Vercel, a Node server, containers or static export.",
-          "body": "`next build` compiles and prerenders; `next start` runs the production server.\n\nOptions:\n- **Vercel**: first-class support for everything (ISR, middleware, image optimisation, edge).\n- **Self-host a Node server** (EC2, ECS/Fargate, Kubernetes) with `next start` behind a load balancer; use **`output: \"standalone\"`** for a small container.\n- **Static export** (`output: \"export\"`): plain HTML/JS for hosting on S3/CDN, but **no** server features (no ISR, Server Actions, middleware, dynamic routes without params).\n- **Other platforms** with adapters (Netlify, Cloudflare, AWS Amplify, SST/OpenNext).\n\nChecklist: environment variables, health checks, a **shared cache** if running several instances, image optimisation capacity, logging to stdout, graceful shutdown, and CI running `next build` (type checks and lint).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Production and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 50,
-          "publishedAt": "2026-10-05T03:09:50.233Z",
-          "tags": [
-            "Deployment",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "docker-standalone-output",
-          "kind": "QUESTION",
-          "title": "How do you containerise a Next.js app?",
-          "summary": "Standalone output and a multi-stage Dockerfile.",
-          "body": "Set **`output: \"standalone\"`** in `next.config`: the build traces only the files needed and produces a self-contained server (`.next/standalone/server.js`) with minimal `node_modules`, ideal for small images.\n\n```dockerfile\nFROM node:22-alpine AS build\nWORKDIR /app\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\nCOPY . .\nRUN yarn build\n\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=build /app/.next/standalone ./\nCOPY --from=build /app/.next/static ./.next/static\nCOPY --from=build /app/public ./public\nUSER node\nCMD [\"node\", \"server.js\"]\n```\n\nRemember: read server-side env at **run time** (one image for all environments), expose a **health endpoint**, handle **SIGTERM**, and set `HOSTNAME=0.0.0.0` and the port. Public (`NEXT_PUBLIC_`) values are baked at build time.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Production and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 51,
-          "publishedAt": "2026-10-05T03:09:50.239Z",
-          "tags": [
-            "Deployment",
-            "Docker",
-            "Next.js"
-          ],
-          "related": [
-            "docker-configs/concepts/docker-multistage-builds"
-          ]
-        },
-        {
-          "slug": "self-hosting-caching-multiple-instances",
-          "kind": "QUESTION",
-          "title": "What caching problems appear when self-hosting several instances?",
-          "summary": "The data cache is per instance by default.",
-          "body": "By default, ISR pages and the **Data Cache** are stored on **each server's local disk/memory**. With several instances behind a load balancer:\n- A **revalidation** (`revalidateTag`) only clears the cache on **the instance that handled it**; others keep serving stale pages.\n- Each instance **regenerates pages separately** (wasted work, inconsistent results).\n- In ephemeral containers, the cache is **lost on every deploy**.\n\nSolutions: configure a **shared cache handler** (`cacheHandler` in `next.config` backed by **Redis** or S3), put a **CDN** with proper cache headers in front, use **sticky routing** only as a stop-gap, or deploy on a platform that provides shared caching (Vercel). Also share **image optimisation** cache and make deployments consistent by using a **build id** strategy. Always test revalidation across two instances.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "8. Production and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 52,
-          "publishedAt": "2026-10-05T03:09:50.245Z",
-          "tags": [
-            "Caching",
-            "Deployment",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "error-handling-nextjs",
-          "kind": "QUESTION",
-          "title": "How do you handle errors in Next.js?",
-          "summary": "Boundaries, notFound, action results and logging.",
-          "body": "- **Missing data** → `notFound()` (real 404, renders `not-found.tsx`).\n- **Unexpected render/data errors** → the nearest **`error.tsx`** boundary (client component with a **Try again** button via `reset()`); `global-error.tsx` for the root layout.\n- **Server Actions**: return **expected failures as data** (`{ ok: false, errors }`) for forms; **throw** only for unexpected errors.\n- **Route Handlers**: return proper status codes and a consistent JSON error shape.\n- **Logging/monitoring**: log server errors with a request id; use `instrumentation.ts` with Sentry/OpenTelemetry. In production the client only receives an error **digest** (no stack trace), which you match to server logs.\n\nNever expose internals to users, and keep boundaries near risky widgets so one failure does not blank the page.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Production and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 53,
-          "publishedAt": "2026-10-05T03:09:50.251Z",
-          "tags": [
-            "Errors",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "testing-nextjs-apps",
-          "kind": "QUESTION",
-          "title": "How do you test a Next.js application?",
-          "summary": "Unit, component and end-to-end layers.",
-          "body": "- **Unit tests** (Vitest/Jest) for utilities, schemas and data functions.\n- **Component tests** (React Testing Library) for **client components**. **Async server components** are awkward to unit test, so cover them with end-to-end tests or by testing their data functions.\n- **End-to-end tests** (**Playwright**, Cypress) run the real app: login, create content, publish, check pages, **status codes** (a 404), metadata and redirects.\n- **Server Actions and Route Handlers**: call them as functions/requests with prepared FormData/Request objects.\n- **API mocking** (MSW) for external services.\n- **CI** runs `next build` (type-check + lint) and the test suites, ideally against the **production build**.\n\nTest the **unhappy paths**: unauthorised access, validation errors, empty states.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Production and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 54,
-          "publishedAt": "2026-10-05T03:09:50.257Z",
-          "tags": [
-            "Next.js",
-            "Testing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "scenario-blog-fresh-content",
-          "kind": "QUESTION",
-          "title": "Design a blog with fast pages that update when an editor publishes",
-          "summary": "ISR with tags and on-demand revalidation.",
-          "body": "**Goal:** static speed for readers, updates within seconds of publishing.\n\nDesign:\n- Public pages are **Server Components** fetching from a CMS/API with **tagged fetches** (`next: { revalidate: 3600, tags: [\"posts\"] }`) → served as **ISR** from the Full Route Cache/CDN.\n- **`generateStaticParams`** (even empty) so pages are cached after the first visit.\n- On publish, the CMS (webhook) or the admin app (**Server Action**) calls **`revalidateTag(\"posts\")`**, **authenticated** by a secret or session.\n- A long **time-based** revalidate is the safety net.\n- **Real 404s** with `notFound()`, **metadata/sitemap** generated from the same data, images via `next/image`.\n- If several instances: a **shared cache handler**.\n\nThis is essentially how PrepHub's public site works.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and trade-offs",
-            "followUps": [
-              "What if the webhook fails?",
-              "How do previews of drafts work?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 55,
-          "publishedAt": "2026-10-05T03:09:50.263Z",
-          "tags": [
-            "Caching",
-            "ISR",
-            "Next.js",
-            "Rendering"
-          ],
-          "related": [
-            "next-js/concepts/ssg-ssr-isr-explained"
-          ]
-        },
-        {
-          "slug": "scenario-dashboard-per-user",
-          "kind": "QUESTION",
-          "title": "How would you build a fast per-user dashboard?",
-          "summary": "Static shell, streamed personalised parts, client interactivity.",
-          "body": "The data is **user-specific**, so shared caching of HTML is out. Approach:\n- Render the **layout and static shell** on the server; read the session with **`cookies()`** (dynamic).\n- Split the dashboard into **independent widgets**, each an **async server component inside Suspense**, so slow ones **stream** and nothing blocks the rest; fetch **in parallel**.\n- **Cache expensive shared queries** (Redis/data cache) separately from per-user ones; scope per-user caches by user id.\n- Use **client components + TanStack Query** for interactive parts (filters, polling), hydrated with server data.\n- **Skeletons** with fixed sizes to avoid layout shift; **pagination/virtualisation** for big tables.\n- Authorise in the **data layer**; avoid leaking one user's data through shared caches (include the user in keys, mark responses `private`).\n- Monitor with real-user Web Vitals.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and trade-offs"
-          },
-          "status": "PUBLISHED",
-          "order": 56,
-          "publishedAt": "2026-10-05T03:09:50.269Z",
-          "tags": [
-            "Next.js",
-            "Performance",
-            "Rendering"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-migrate-pages-to-app",
-          "kind": "QUESTION",
-          "title": "How would you migrate a large Pages Router app to the App Router?",
-          "summary": "Incrementally, route by route.",
-          "body": "Both routers **coexist**, so migrate **gradually**:\n\n1. Upgrade Next.js and React; fix deprecations; add `app/` alongside `pages/` (a path can exist in only one).\n2. Create a **root layout** replacing `_app`/`_document`; move providers into a client component wrapper.\n3. Migrate **simple, low-risk routes first**; convert data functions: `getStaticProps` → async server component with cached fetch (+ `generateStaticParams`), `getServerSideProps` → async component using dynamic APIs or `no-store`.\n4. Replace **`next/router`** with **`next/navigation`**; `next/head` with the **Metadata API**.\n5. Move API routes to **Route Handlers** (or keep them in `pages/api` for now).\n6. Mark interactive components `\"use client\"` and push the boundary down; watch **third-party libraries** needing it.\n7. Re-check **caching and revalidation** behaviour, redirects/middleware, i18n and tests for each migrated route.\n\nShip in small steps, verify in staging, and keep rollbacks easy.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and trade-offs"
-          },
-          "status": "PUBLISHED",
-          "order": 57,
-          "publishedAt": "2026-10-05T03:09:50.275Z",
-          "tags": [
-            "Migration",
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "scenario-page-is-slow",
-          "kind": "QUESTION",
-          "title": "A Next.js page is slow. How do you diagnose it?",
-          "summary": "Measure first: server, network, bundle, rendering.",
-          "body": "1. **Reproduce and measure**: Lighthouse/DevTools for field-like conditions; note TTFB, LCP, INP, CLS, and the **Network** and **Performance** tabs.\n2. **Is the server slow?** Check TTFB: slow database/API calls, **sequential waterfalls**, no caching, a dynamic page that could be static. Add timing logs; use `Promise.all`; cache or stream with Suspense.\n3. **Is the bundle large?** Run the bundle analyzer; shrink client JS (Server Components, dynamic imports, lighter libraries).\n4. **Is rendering/hydration slow?** React Profiler; avoid large client trees, expensive re-renders, huge lists (virtualise).\n5. **Assets**: unoptimised images (`next/image`, `priority`), fonts, third-party scripts.\n6. **Infrastructure**: region far from users, cold starts, no CDN, per-instance cache misses.\n\nFix the **biggest** cost first, re-measure, and add a **budget/monitoring** so it does not regress.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and trade-offs"
-          },
-          "status": "PUBLISHED",
-          "order": 58,
-          "publishedAt": "2026-10-05T03:09:50.281Z",
-          "tags": [
-            "Debugging",
-            "Next.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "scenario-stale-data-after-update",
-          "kind": "QUESTION",
-          "title": "Users see old data after an update. How do you debug it?",
-          "summary": "Find which cache layer holds the stale copy.",
-          "body": "Walk through the layers:\n\n1. **Browser**: hard refresh. If it fixes it → **Router Cache** or HTTP cache. Add `revalidatePath`/`Tag` in the action or `router.refresh()`; check `Cache-Control` headers.\n2. **CDN**: check the response headers (`x-vercel-cache`, `age`, `cf-cache-status`); purge or fix `s-maxage`.\n3. **Next.js Full Route Cache/Data Cache**: is the route static/ISR? Is the fetch tagged, and does the mutation call **`revalidateTag` with the right tag**? Was it called **on the server** and **after** the write succeeded?\n4. **Multiple instances**: revalidation only reached one instance (see shared cache).\n5. **API/database layer**: a Redis cache or read replica lag.\n6. **Time-based**: just waiting for `revalidate`?\n\nUse logs and response headers to see where each response was served from, test the purge path in isolation, and make sure an **on-demand purge endpoint is authenticated and actually called**.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and trade-offs"
-          },
-          "status": "PUBLISHED",
-          "order": 59,
-          "publishedAt": "2026-10-05T03:09:50.288Z",
-          "tags": [
-            "Caching",
-            "Debugging",
-            "Next.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-internationalisation",
-          "kind": "QUESTION",
-          "title": "How would you add internationalisation (i18n) to a Next.js app?",
-          "summary": "Locale in the URL, with message catalogues.",
-          "body": "The App Router has no built-in i18n routing, so the common approach is a **locale segment** (`app/[locale]/…`) plus a library (**next-intl**, **next-i18next** alternatives, or Lingui).\n\nPieces:\n- **Locale in the URL** (`/en/blog`, `/fr/blog`), detected from `Accept-Language` or a cookie in **middleware**, which redirects/rewrites to the right prefix.\n- **Message catalogues** loaded **on the server** per locale (no client bundle cost), with a hook for client components.\n- **`generateStaticParams`** over the locales; **alternate links (`hreflang`)** and localised metadata/sitemaps for SEO.\n- **Formatting** with `Intl` (dates, numbers, plurals); **RTL** support; translated routes if needed.\n- Store **content** per locale and fall back gracefully.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "9. Scenarios and trade-offs"
-          },
-          "status": "PUBLISHED",
-          "order": 60,
-          "publishedAt": "2026-10-05T03:09:50.294Z",
-          "tags": [
-            "i18n",
-            "Next.js",
-            "Routing"
-          ],
-          "related": []
-        },
-        {
-          "slug": "nextjs-tell-me-about-your-project",
-          "kind": "QUESTION",
-          "title": "Tell me about a Next.js project you built",
-          "summary": "A structured answer using the PrepHub website.",
-          "body": "**A model answer (PrepHub):** \"A data-driven interview-prep site. The Next.js 15 app (App Router, TypeScript, Tailwind) is **independent** of a separate Express API.\n\n- **Public pages** are **Server Components** that fetch published content from the API, cached for 60 seconds with **tags**; a **Server Action** purges the tag when an admin saves, so readers see changes in seconds (**ISR with on-demand revalidation**).\n- **/api/* is rewritten to the API**, so the browser sees **one origin**: no CORS and first-party httpOnly cookies.\n- **Auth**: middleware does a cheap cookie check; the login page does a **silent refresh** with a single-flight refresh; the API enforces permissions.\n- **Admin console**: client components with **TanStack Query**, react-hook-form + Zod, sortable tables and a permission-driven menu.\n- **SEO**: generateMetadata, sitemap, robots, JSON-LD, real 404s (I removed a shared loading file that caused soft 404s).\n- A **server-rendered edit icon** appears for editors only, which makes that one page dynamic.\n\nTrade-offs I would mention: ISR vs per-request pages, client vs server fetching, and the shared-cache question when scaling out.\"",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "9. Scenarios and trade-offs",
-            "followUps": [
-              "What would you change at larger scale?",
-              "What did you learn from the 404 bug?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 61,
-          "publishedAt": "2026-10-05T03:09:50.301Z",
-          "tags": [
-            "Architecture",
-            "Next.js"
-          ],
-          "related": [
-            "next-js/concepts/prephub-isr-and-revalidation"
+            "next-js/concepts/ref-caching-options"
           ]
         }
       ]

@@ -16,6 +16,8 @@ export async function revalidatePublicSite(): Promise<void> {
   const { data } = await serverFetch<{ user: { permissions: string[] } }>("/api/v1/auth/me", { cookie });
   if (!data.user.permissions.includes("admin.access")) throw new Error("Not allowed");
 
-  revalidateTag("content"); // categories, sections, entries, tags, search
-  revalidateTag("settings"); // site name, banner
+  // Next.js 16: the second argument is required. { expire: 0 } expires the entries immediately, so the
+  // next visitor gets fresh content (the default "max" would serve the stale page once while refreshing).
+  revalidateTag("content", { expire: 0 }); // categories, sections, entries, tags, search
+  revalidateTag("settings", { expire: 0 }); // site name, banner
 }

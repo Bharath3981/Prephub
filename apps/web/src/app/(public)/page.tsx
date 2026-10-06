@@ -6,9 +6,6 @@ import { serverFetch } from "@/lib/api/server";
 import type { DeliveryCategory, DeliveryEntrySummary, DeliveryTag } from "@/lib/api/types";
 import { getSiteSettings } from "@/lib/site";
 
-// ISR: this page is generated once and refreshed in the background at most every 60 seconds.
-export const revalidate = 60;
-
 export default async function HomePage() {
   const [site, categories, questions, tags] = await Promise.all([
     getSiteSettings(),

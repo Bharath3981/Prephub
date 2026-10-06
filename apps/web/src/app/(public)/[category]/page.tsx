@@ -4,22 +4,22 @@ import { notFound } from "next/navigation";
 import { KindBadge } from "@/components/ui/badge";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { EmptyState } from "@/components/public/entry-card";
-import { serverFetchOrNull } from "@/lib/api/server";
-import type { DeliveryCategoryDetail } from "@/lib/api/types";
-
-export const revalidate = 60;
+import { serverFetch, serverFetchOrNull } from "@/lib/api/server";
+import type { DeliveryCategory, DeliveryCategoryDetail } from "@/lib/api/types";
+import { Suspense, type ComponentProps } from "react";
+import { PageFallback } from "@/components/public/page-fallback";
 
 type Props = { params: Promise<{ category: string }> };
 
 /**
- * Nothing is pre-built, but declaring this makes the route cacheable: the first visitor to each URL
- * triggers the render, the result is stored (ISR), and it is refreshed every `revalidate` seconds
- * or when an admin saves a change.
+ * Cache Components needs at least one real URL here so the build can check the page for mistakes
+ * (an empty list is an error). We pre-build every topic that exists; a topic created later is rendered
+ * on its first visit and cached like the rest. The API must be running during `next build`.
  */
 export async function generateStaticParams() {
-  return [];
+  const { data } = await serverFetch<{ categories: DeliveryCategory[] }>("/api/v1/delivery/categories", { tags: ["content"] });
+  return data.categories.map((c) => ({ category: c.slug }));
 }
-
 
 const load = (slug: string) =>
   serverFetchOrNull<{ category: DeliveryCategoryDetail }>(`/api/v1/delivery/categories/${encodeURIComponent(slug)}`, { tags: ["content"] });
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: category.name, description: category.description ?? undefined, alternates: { canonical: `/${category.slug}` } };
 }
 
-export default async function CategoryPage({ params }: Props) {
+async function CategoryPageContent({ params }: Props) {
   const { category: slug } = await params;
   const res = await load(slug);
   if (!res) notFound(); // renders the nearest not-found.tsx with a real 404 status
@@ -62,5 +62,14 @@ export default async function CategoryPage({ params }: Props) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
+export default function CategoryPage(props: ComponentProps<typeof CategoryPageContent>) {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <CategoryPageContent {...props} />
+    </Suspense>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 import { DifficultyBadge, KindBadge } from "@/components/ui/badge";
 import { EditEntryLink } from "@/components/public/edit-entry-link";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
@@ -11,6 +10,8 @@ import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntryDetail } from "@/lib/api/types";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
+import { Suspense, type ComponentProps } from "react";
+import { PageFallback } from "@/components/public/page-fallback";
 
 type Props = { params: Promise<{ category: string; section: string; entry: string }> };
 
@@ -70,7 +71,7 @@ function KindMeta({ entry }: { entry: DeliveryEntryDetail }) {
   return null;
 }
 
-export default async function EntryPage({ params }: Props) {
+async function EntryPageContent({ params }: Props) {
   const res = await load(await params);
   if (!res) notFound();
   const entry = res.data.entry;
@@ -150,5 +151,14 @@ export default async function EntryPage({ params }: Props) {
       </Suspense>
     </article>
     </SectionShell>
+  );
+}
+
+/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
+export default function EntryPage(props: ComponentProps<typeof EntryPageContent>) {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <EntryPageContent {...props} />
+    </Suspense>
   );
 }

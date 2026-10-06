@@ -4,7 +4,6 @@ import { TagChip } from "@/components/public/tag-chip";
 import { serverFetch } from "@/lib/api/server";
 import type { DeliveryTag } from "@/lib/api/types";
 
-export const revalidate = 60;
 export const metadata: Metadata = {
   title: "Tags",
   description: "Study by concept: every tag gathers entries from all topics.",
