@@ -1,11 +1,13 @@
 import "server-only";
+import { getWithRetry } from "@/lib/api/fetch-retry";
+import { cachedPublicGet } from "@/lib/api/public-get";
 import { env } from "@/lib/env";
 import { ApiRequestError, errorFromResponse } from "./errors";
 import type { ApiSuccess, PaginationMeta } from "./types";
 
 interface ServerFetchOptions {
-  /** Seconds the response may be reused (ISR). Default 60. Ignored when `cookie` is given. */
-  revalidate?: number | false;
+  /** Seconds the response stays fresh. Default 60. Ignored when `cookie` is given. */
+  revalidate?: number;
   /** Cache tags, so a content change can purge exactly these pages (revalidateTag). */
   tags?: string[];
   /** Forward the visitor's cookies: the response is personal, so it is never cached. */
@@ -14,8 +16,9 @@ interface ServerFetchOptions {
 }
 
 /**
- * Calls the API from the server (Server Components, server actions). Public responses are cached
- * with Next.js's data cache and refreshed every `revalidate` seconds or on demand by tag.
+ * Calls the API from the server (Server Components, server actions). Public responses go through the
+ * cache above and are refreshed every `revalidate` seconds or on demand by tag. A call WITH cookies is
+ * personal: it is never cached, and reading it makes the surrounding component dynamic.
  */
 export async function serverFetch<T, M = PaginationMeta>(
   path: string,
@@ -26,32 +29,18 @@ export async function serverFetch<T, M = PaginationMeta>(
     if (value !== undefined && value !== "") url.searchParams.set(key, String(value));
   }
 
-  const init: RequestInit & { next?: { revalidate?: number | false; tags?: string[] } } = {
-    headers: { accept: "application/json", ...(options.cookie && { cookie: options.cookie }) },
-    ...(options.cookie
-      ? { cache: "no-store" as const }
-      : { next: { revalidate: options.revalidate ?? 60, tags: options.tags } }),
-  };
-
-  // One retry after a short pause: the API restarting (dev watch mode, a deploy) or a dropped
-  // connection should not turn into an error page for the visitor.
-  let res: Response | undefined;
-  for (let attempt = 0; attempt < 2 && !res; attempt++) {
-    try {
-      const r = await fetch(url, init);
-      if (r.status >= 500 && attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 400));
-        continue;
-      }
-      res = r;
-    } catch {
-      if (attempt === 1) throw new ApiRequestError(0, "NETWORK", "The API is not reachable");
-      await new Promise((resolve) => setTimeout(resolve, 400));
-    }
+  if (options.cookie) {
+    const res = await getWithRetry(url.toString(), { headers: { accept: "application/json", cookie: options.cookie }, cache: "no-store" });
+    if (!res.ok) throw await errorFromResponse(res);
+    return (await res.json()) as ApiSuccess<T, M>;
   }
-  if (!res) throw new ApiRequestError(0, "NETWORK", "The API is not reachable");
-  if (!res.ok) throw await errorFromResponse(res);
-  return (await res.json()) as ApiSuccess<T, M>;
+
+  const { status, body } = await cachedPublicGet(url.toString(), options.revalidate || 60, options.tags ?? []);
+  if (status < 200 || status >= 300) {
+    const e = (body as { error?: { code?: string; message?: string; details?: unknown; requestId?: string } } | null)?.error;
+    throw new ApiRequestError(status, e?.code ?? "UNKNOWN", e?.message ?? "Request failed", e?.details, e?.requestId);
+  }
+  return body as ApiSuccess<T, M>;
 }
 
 /**

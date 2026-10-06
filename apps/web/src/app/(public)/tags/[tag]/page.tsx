@@ -6,6 +6,8 @@ import { Pagination } from "@/components/public/pagination";
 import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntrySummary, DeliveryTag } from "@/lib/api/types";
 import { intParam, type SearchParams } from "@/lib/url";
+import { Suspense, type ComponentProps } from "react";
+import { PageFallback } from "@/components/public/page-fallback";
 
 type Props = { params: Promise<{ tag: string }>; searchParams: Promise<SearchParams> };
 
@@ -22,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return { title: `#${res.data.tag.name}`, description: `Everything tagged ${res.data.tag.name}.`, alternates: { canonical: `/tags/${tag}` } };
 }
 
-export default async function TagPage({ params, searchParams }: Props) {
+async function TagPageContent({ params, searchParams }: Props) {
   const { tag: slug } = await params;
   const sp = await searchParams;
   const res = await load(slug, intParam(sp.page, 1));
@@ -43,5 +45,14 @@ export default async function TagPage({ params, searchParams }: Props) {
       </div>
       <Pagination basePath={`/tags/${slug}`} searchParams={sp} meta={res.meta} />
     </div>
+  );
+}
+
+/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
+export default function TagPage(props: ComponentProps<typeof TagPageContent>) {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <TagPageContent {...props} />
+    </Suspense>
   );
 }

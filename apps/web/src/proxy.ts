@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Runs before every /admin request, on the server.
+ * Runs before every /admin request (called middleware before Next.js 16), on the server.
  *
  * It can only check that the access-token cookie EXISTS; it cannot verify it (that is the API's job,
  * on every call) and it cannot renew it (the refresh cookie is restricted to /api/v1/auth, so the
@@ -11,7 +11,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * So this is a convenience (no flash of admin UI, no pointless requests), NOT the security boundary:
  * the API refuses every unauthenticated or unauthorised call regardless.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   if (!request.cookies.has("access_token")) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
@@ -26,5 +26,5 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
-// Only these paths pay the cost of running middleware.
+// Only these paths pay the cost of running the proxy.
 export const config = { matcher: ["/admin/:path*"] };

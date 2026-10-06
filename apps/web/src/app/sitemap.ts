@@ -3,8 +3,6 @@ import { serverFetch } from "@/lib/api/server";
 import type { DeliveryCategory, DeliveryCategoryDetail, DeliveryEntrySummary, DeliveryTag } from "@/lib/api/types";
 import { env } from "@/lib/env";
 
-export const revalidate = 3600;
-
 /** Every public URL, so search engines can find all content. Generated from the API, not hand-written. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const abs = (path: string) => `${env.SITE_URL}${path}`;

@@ -5,6 +5,8 @@ import { Pagination } from "@/components/public/pagination";
 import { serverFetch } from "@/lib/api/server";
 import type { DeliveryCategory, DeliveryEntrySummary, DeliveryTag } from "@/lib/api/types";
 import { first, intParam, type SearchParams } from "@/lib/url";
+import { Suspense, type ComponentProps } from "react";
+import { PageFallback } from "@/components/public/page-fallback";
 
 export const metadata: Metadata = {
   title: "Interview questions",
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/questions" },
 };
 
-export default async function QuestionsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+async function QuestionsPageContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const [categories, tags, list] = await Promise.all([
     serverFetch<{ categories: DeliveryCategory[] }>("/api/v1/delivery/categories", { tags: ["content"] }),
@@ -64,5 +66,14 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
       </div>
       <Pagination basePath="/questions" searchParams={sp} meta={list.meta} />
     </div>
+  );
+}
+
+/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
+export default function QuestionsPage(props: ComponentProps<typeof QuestionsPageContent>) {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <QuestionsPageContent {...props} />
+    </Suspense>
   );
 }

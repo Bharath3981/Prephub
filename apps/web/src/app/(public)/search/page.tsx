@@ -7,10 +7,12 @@ import { Pagination } from "@/components/public/pagination";
 import { serverFetch } from "@/lib/api/server";
 import type { SearchResult } from "@/lib/api/types";
 import { first, intParam, entryPath, type SearchParams } from "@/lib/url";
+import { Suspense, type ComponentProps } from "react";
+import { PageFallback } from "@/components/public/page-fallback";
 
 export const metadata: Metadata = { title: "Search", robots: { index: false } }; // result pages should not be indexed
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+async function SearchPageContent({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const q = first(sp.q)?.trim() ?? "";
   const results = q.length >= 2 ? await serverFetch<{ results: SearchResult[] }>("/api/v1/delivery/search", { query: { q, page: intParam(sp.page, 1), limit: 10 } }) : null;
@@ -52,5 +54,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       </div>
       <Pagination basePath="/search" searchParams={sp} meta={results?.meta} />
     </div>
+  );
+}
+
+/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
+export default function SearchPage(props: ComponentProps<typeof SearchPageContent>) {
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <SearchPageContent {...props} />
+    </Suspense>
   );
 }

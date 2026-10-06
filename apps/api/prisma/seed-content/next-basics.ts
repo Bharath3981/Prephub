@@ -912,7 +912,7 @@ PrepHub (Next.js 15) uses the defaults. See the caching lesson for when a shared
 **§poweredByHeader§**, **§compress§**, **§generateEtags§** and **§crossOrigin§** are explained with the asset options.
 
 **What lives outside next.config** (so you don't look for it here): the **Node.js version**, **environment variables** (§.env§ files), the **runtime of a route** (set per route), and **middleware/proxy matching** (§config.matcher§ in the middleware file).`, 3, ["config-server-actions-options"]),
-          lesson(GR, "ref-development-options", "Development options", "Make §next dev§ friendlier and safer.", ["Configuration", "next.config", "Reference"],
+          lesson(GR, "ref-development-options", "Development options", "Make the dev server friendlier and safer.", ["Configuration", "next.config", "Reference"],
 `These only affect **development** (§next dev§), not production.
 
 **§allowedDevOrigins§** *(stable)* — extra hostnames allowed to reach the dev server (a tunnel, a local domain). By default only §localhost§ and the hostname the server started with are allowed. Write hostnames only (no §https://§, no port); §*.example.dev§ matches one level of subdomain, §**.example.dev§ more.

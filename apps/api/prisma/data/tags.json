@@ -56,6 +56,10 @@
     "slug": "browser"
   },
   {
+    "name": "Cache Components",
+    "slug": "cache-components"
+  },
+  {
     "name": "Caching",
     "slug": "caching"
   },
@@ -272,10 +276,6 @@
     "slug": "http"
   },
   {
-    "name": "i18n",
-    "slug": "i18n"
-  },
-  {
     "name": "IAM",
     "slug": "iam"
   },
@@ -378,10 +378,6 @@
   {
     "name": "Next.js",
     "slug": "next-js"
-  },
-  {
-    "name": "Next.js 15",
-    "slug": "next-js-15"
   },
   {
     "name": "Node.js",
@@ -566,6 +562,10 @@
   {
     "name": "State",
     "slug": "state"
+  },
+  {
+    "name": "Static generation",
+    "slug": "static-generation"
   },
   {
     "name": "Storage",

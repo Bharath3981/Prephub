@@ -673,9 +673,7 @@
             "React",
             "Server Components"
           ],
-          "related": [
-            "next-js/interview-questions/server-vs-client-components"
-          ]
+          "related": []
         },
         {
           "slug": "react-performance",
@@ -778,10 +776,7 @@
             "React",
             "Server Components"
           ],
-          "related": [
-            "next-js/interview-questions/server-vs-client-components",
-            "next-js/interview-questions/ssr-ssg-isr"
-          ]
+          "related": []
         },
         {
           "slug": "prephub-state-and-queries",
@@ -1731,9 +1726,7 @@
             "React 19",
             "Server Components"
           ],
-          "related": [
-            "next-js/interview-questions/server-vs-client-components"
-          ]
+          "related": []
         },
         {
           "slug": "react-synthetic-events-delegation",

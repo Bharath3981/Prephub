@@ -214,16 +214,7 @@ process.on("SIGTERM", () => {
     slug: "next-js",
     name: "Next.js",
     description: "Rendering strategies, Server Components and the App Router.",
-    sections: [
-      {
-        slug: "interview-questions",
-        name: "Interview Questions",
-        kind: "QUESTION",
-        description: "Next.js interview questions.",
-        entries: [
-        ],
-      },
-    ],
+    sections: [],
   },
 ];
 

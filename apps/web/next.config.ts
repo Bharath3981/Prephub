@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
   // Lets a second dev server (tests) use its own build folder instead of clobbering .next.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  cacheComponents: true, // Next.js 16: dynamic by default, cache on purpose with "use cache"
+  // The repo root has a stray yarn.lock too; pin Turbopack's root to this app (silences the warning).
+  turbopack: { root: process.cwd() },
   async rewrites() {
     return [
       // The browser calls the web app (same origin); Next.js forwards /api/* to the API.
