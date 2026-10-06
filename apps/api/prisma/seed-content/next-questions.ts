@@ -89,6 +89,60 @@ export default function SearchPage(props) {
 **Not wrapped?** The message offers three ways out: **stream** (Suspense), **cache** (§"use cache"§ if the data is cacheable), or **block** (§export const instant = false§ to accept a blocking route).`,
             ["Where should the boundary go: around the whole page or around the dynamic part?", "Why does a layout with usePathname need Suspense too?"]),
 
+          nq(G1, "cache-components-instant-export", "What is export const instant, and why would you set it to false?", "A per-segment setting for Next.js 16's dev-time instant-navigation check; false opts a page out.", "HARD", ["Caching", "Cache Components", "Suspense", "Debugging"],
+`**Short answer:** §export const instant§ is an optional **route segment config** (Next.js 16, only with §cacheComponents: true§). It controls whether Next.js **validates** that navigating to that page can show something **immediately**. §false§ means "this page is allowed to block, don't warn me about it".
+
+**What "instant" means**
+A navigation is instant when, the moment the user clicks, the browser can already show **static, cached or fallback content** (a static shell or a §<Suspense>§ fallback) while the real data streams in. If nothing can be shown until the server finishes, the click feels frozen.
+
+**What the validation does**
+- In **development**, by default, Next.js checks **every Page and Default segment**. It renders the segment, both for a full page load and for a client navigation, and reports any code that would **block** the UI (uncached data, request data outside Suspense, and so on).
+- It surfaces **warnings in the dev overlay and console only**. The **build and production are not affected**.
+- Next.js does not prefetch in development, so the check reflects what would happen in §next start§, where prefetching is on.
+
+**The values**
+| Value | Meaning |
+|---|---|
+| §true§ | Validate this segment at whatever level is configured globally |
+| §false§ | Opt this segment **out** of validation |
+| §{ level: "warning" }§ | Validate explicitly at the warning level (dev only; the only level at the moment) |
+
+It works only in **Server Component** files (§page.tsx§ or §layout.tsx§). Using it in a Client Component throws an error.
+
+**The error I hit in PrepHub**
+§§§
+Error: Route "/admin": Could not validate that a segment in your UI has instant navigation.
+This segment was dropped from rendering.
+Dropped segment: src/app/admin/page.tsx
+  - [render] Render the dropped segment
+  - [ignore] Set \`export const instant = false\` to opt the dropped segment out
+§§§
+**Why it happened:** the admin shell is a **client-side login guard**. Until the signed-in user is known it shows a spinner and does **not render its children**, so the validator can never reach the page underneath. "Dropped segment" means exactly that: the page was never rendered, so there is nothing to validate.
+
+**The fix:** add §export const instant = false;§ to the admin pages. These pages are personal, behind a login and never prerendered or put on a CDN, so instant navigation is not a goal for them. Making the validator happy would mean rendering pages **before** the login is confirmed, which is worse for security.
+
+**Things I tested, not assumed**
+- **A layout-level setting does not cover its pages.** §instant = false§ on §admin/layout.tsx§ silenced nothing; the errors continued for each page. The check applies to **each page segment**, so the export went into all 12 admin page files.
+- **A page's own §<Suspense>§ does not remove the need.** The dynamic admin pages (§entries/[entryId]§, §sections/[sectionId]§, §content/[categoryId]§) already had a Suspense fallback and still failed when I removed the export. Their boundary is **below** the shell, and the shell never renders them.
+
+**Suspense vs §instant§ (they do different jobs)**
+| | Purpose |
+|---|---|
+| §<Suspense>§ | **Required for the build**: it holds request-time data (§params§, §searchParams§) so the rest can be prerendered |
+| §instant§ | **Optional, dev-only**: asks Next.js to check that navigating to the page would show something immediately |
+
+**Other ways to control it**
+- **Globally:** §experimental.instantInsights.validationLevel§ in §next.config§. §"warning"§ (the default) validates every page; §"manual-warning"§ validates **only segments that export §instant§**. This is the single switch if you do not want per-page exports, but it also turns off the check for public pages.
+- **Static shell check:** Cache Components also checks that each route produces a **non-empty static shell**. A §false§ in the highest segment of a route's tree opts the route out of that check; §false§ on the root layout would disable it for the whole app, so place it as low as needed.
+- **Excluded automatically:** the error routes §/_not-found§ and §/_global-error§.
+
+**Tools for real instant navigation**
+- The **Navigation Inspector** in the Next.js DevTools freezes the page at its initial loading state, so you can see the shell and fallbacks.
+- §@next/playwright§ provides an §instant()§ helper to **assert in end-to-end tests** that a navigation shows its shell without waiting.
+
+**One-line answer:** §instant§ asks Next.js to verify, in development, that a page can show something immediately on navigation; I set it to §false§ on login-guarded admin pages because the client-side shell intentionally does not render them until the user is known.`,
+            ["Why did instant = false on the admin layout not cover the admin pages?", "Why did a page's own Suspense not remove the error?", "What is the difference between instant and Suspense?", "How would you validate only the pages that opt in?", "Does this setting affect production?"], ["ref-caching-options"]),
+
           nq(G1, "cache-components-generate-static-params-required", "Why must generateStaticParams return at least one result with cacheComponents, and what is it used for?", "It names the dynamic URLs to pre-build, and the build uses one real URL to validate the route.", "MEDIUM", ["Caching", "Cache Components", "Routing", "Static generation"],
 `**What it is:** an optional function exported from a page with a dynamic segment such as §[category]§. It returns the list of values the segment can take, for example §[{ category: "javascript" }, { category: "node-js" }]§. Next.js pre-renders those pages at **build time** and stores the HTML.
 

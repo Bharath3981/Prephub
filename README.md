@@ -96,11 +96,11 @@ yarn db:import        # load ALL the data from apps/api/prisma/data (plus roles 
 
 (`yarn db:setup` runs `db:deploy` and `db:import` together.)
 
-`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 20 sections, 596 entries, 160 tags, site
+`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 20 sections, 597 entries, 160 tags, site
 settings) **and** the essentials a database needs before anyone can log in: the permissions, the ADMIN and EDITOR roles,
 and the first admin account from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. So **migrate + import is all you need**; there
 is no separate seed step. It is **safe to run again** (rows are matched by slug and updated, never duplicated) and never
-touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 20, entries: 596, tags: 160, settings: 0 }`.
+touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 20, entries: 597, tags: 160, settings: 0 }`.
 
 > `yarn db:seed:demo` is an alternative that rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets
 > the entries it defines to their original text, so do not run it after you have edited content in the console.
