@@ -16,6 +16,10 @@
     "slug": "api"
   },
   {
+    "name": "App Router",
+    "slug": "app-router"
+  },
+  {
     "name": "Architecture",
     "slug": "architecture"
   },
@@ -426,6 +430,10 @@
   {
     "name": "Performance",
     "slug": "performance"
+  },
+  {
+    "name": "PrepHub",
+    "slug": "prephub"
   },
   {
     "name": "Prisma",

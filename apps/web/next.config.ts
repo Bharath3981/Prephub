@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   // Lets a second dev server (tests) use its own build folder instead of clobbering .next.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  // Next.js 16 checks every page in dev for "instant navigation". The admin pages sit behind a client-side
+  // login guard that does not render them until the user is known, so the check cannot see them ("segment was
+  // dropped from rendering"). "manual-warning" validates only pages that export `instant`, so no per-page opt-out.
+  experimental: { instantInsights: { validationLevel: "manual-warning" } },
   cacheComponents: true, // Next.js 16: dynamic by default, cache on purpose with "use cache"
   // The repo root has a stray yarn.lock too; pin Turbopack's root to this app (silences the warning).
   turbopack: { root: process.cwd() },

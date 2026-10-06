@@ -1341,6 +1341,107 @@
           ]
         },
         {
+          "slug": "prephub-web-architecture-map",
+          "kind": "CONCEPT",
+          "title": "PrepHub web app: the big picture and folder map",
+          "summary": "Browser, Next.js, API and database, and what lives in each folder of apps/web.",
+          "body": "The PrepHub website is a **Next.js App Router** app (written against the Next.js 16 branch; on 15.x the proxy file was called middleware). It has **no database code**: every page reads and writes through the separate Express API.\n\n```text\nBrowser ──► Next.js web app (port 3000) ──► Express API (port 5001) ──► PostgreSQL\n              pages + admin UI                 data, auth, permissions\n              rewrites /api/* to the API       (the real security boundary)\n```\n\nThe browser only ever talks to **port 3000**. A **rewrite** in `next.config.ts` forwards `/api/*` to the API, so there is no CORS and the API's httpOnly cookies are **first-party cookies** of the site.\n\n**Folder map (`apps/web/src`)**\n```text\napp/\n  layout.tsx          the ROOT layout: wraps every page\n  providers.tsx       TanStack Query client + toasts (a client file)\n  (public)/           the public site: layout.tsx, page.tsx, [category]/..., search, questions, tags\n  (auth)/             login, forgot-password, reset-password, with its own layout.tsx\n  admin/              the admin console: layout.tsx + 12 pages\n  actions.ts          a Server Action that purges the public cache\n  not-found.tsx, robots.ts, sitemap.ts\nproxy.ts              runs before /admin requests\ncomponents/           public/, auth/, admin/, ui/\nlib/api/              server.ts, public-get.ts, client.ts, errors.ts\nlib/auth/             auth-context.tsx: who is signed in (client)\n```\n\n**Route groups.** `(public)` and `(auth)` have parentheses, which means the folder name is **not part of the URL**. They exist only so different areas can have **different layouts**. `admin` has no parentheses because its URLs really start with `/admin`.\n\n**The three areas at a glance**\n| Area | URLs | Rendered mostly by | Who sees it |\n|---|---|---|---|\n| Public | `/`, `/javascript`, `/search` ... | **Server Components**, cached | Everyone |\n| Auth | `/login`, `/forgot-password` ... | A server page around **client forms** | Anyone signed out |\n| Admin | `/admin/*` | A server page that renders one big **client component** | Staff |\n\nNext lessons: layouts and children, the request flow for each area, then the security layers.",
+          "difficulty": null,
+          "meta": {
+            "group": "11. Next.js in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 59,
+          "publishedAt": "2026-10-06T02:43:50.425Z",
+          "tags": [
+            "Architecture",
+            "Next.js",
+            "PrepHub",
+            "Routing"
+          ],
+          "related": [
+            "next-js/concepts/layouts-and-templates",
+            "next-js/concepts/route-groups-and-private-folders"
+          ]
+        },
+        {
+          "slug": "prephub-layouts-and-children",
+          "kind": "CONCEPT",
+          "title": "PrepHub: the root layout, other layouts and children",
+          "summary": "Who calls a layout, what children means, and what happens if you rename the file.",
+          "body": "**The root layout** (`app/layout.tsx`) is the outermost layer: **every** page, public, auth and admin, renders inside it. It:\n1. builds the `<html>` and `<body>`;\n2. runs a tiny inline script **before first paint** that sets light or dark theme from `localStorage`, so there is no flash;\n3. wraps everything in `<Providers>`: the TanStack Query client (data fresh for 15 s, no retry on 4xx errors) and the toast system;\n4. exports `generateMetadata`, which sets the site name, title template and description from the cached site settings.\n\n**Who calls a layout? Nobody, in code.** Next.js builds the layout tree **from the folder structure**: for a URL it collects every `layout.tsx` on the path from `app/` down to the `page.tsx` and nests them. You will not find an import of the admin layout anywhere.\n\n```text\n/javascript    RootLayout → PublicLayout → [category]/page\n/login         RootLayout → AuthLayout   → login/page\n/admin/users   RootLayout → AdminLayout  → users/page\n```\n\n**What `children` means.** `children` is an ordinary React prop: \"whatever is placed between my opening and closing tags\". Next.js fills it in. For a layout it is the **next thing down the tree**: a deeper layout if there is one, otherwise the page.\n\n```tsx\nexport default function PublicLayout({ children }) {\n  return (\n    <>\n      <SiteHeader />\n      <main>{children}</main>   {/* the page goes here */}\n      <SiteFooter />\n    </>\n  );\n}\n```\nNext.js does the equivalent of `<RootLayout><PublicLayout><CategoryPage /></PublicLayout></RootLayout>`. If a layout forgets to render `{children}`, the page below it **never appears**. The admin shell does exactly this on purpose while it waits to learn who the user is.\n\n**An experiment that shows it.** Rename `(public)/layout.tsx` to `layout1.tsx`: the pages still render, but the **header, footer and banner disappear**. Next.js only recognises **special file names** (`layout`, `page`, `loading`, `error`, `not-found`, `route` ...), so `layout1.tsx` is just an unused file. The header and footer are not part of the page: they were placed by the layout only. A layout is an **optional frame**; the one required layout is the root, because it supplies `<html>` and `<body>`.\n\n**Persistence.** On client navigation, layouts that stay on the route are **not re-rendered**. That is why moving between admin pages keeps the admin shell and the signed-in state.",
+          "difficulty": null,
+          "meta": {
+            "group": "11. Next.js in PrepHub",
+            "readingMinutes": 5
+          },
+          "status": "PUBLISHED",
+          "order": 60,
+          "publishedAt": "2026-10-06T02:43:50.434Z",
+          "tags": [
+            "Layouts",
+            "Next.js",
+            "PrepHub",
+            "Routing"
+          ],
+          "related": [
+            "next-js/concepts/layouts-and-templates"
+          ]
+        },
+        {
+          "slug": "prephub-three-areas-request-flow",
+          "kind": "CONCEPT",
+          "title": "PrepHub: how public, auth and admin pages run",
+          "summary": "The step-by-step flow for each of the three areas.",
+          "body": "**A. Public pages (`/`, `/javascript`, `/search` ...)**\n```text\nRootLayout (html, Providers)\n └─ PublicLayout\n     ├─ Announcement      server: banner from settings\n     ├─ SiteHeader        server: site name and topics\n     │    └─ AccountLink  client: \"Log in\" or \"Admin\"\n     ├─ main {page}       wrapped in Suspense if it reads params or searchParams\n     └─ SiteFooter\n```\n- Mostly **Server Components**. They fetch through `serverFetch`, which calls one cached function (`\"use cache\"` with `cacheLife` and `cacheTag`), then the API.\n- Everyone sees the same cached HTML. The only per-visitor part is `AccountLink`, a small client component that asks `/api/v1/auth/me` in the browser.\n- The **edit pencil** is a Server Component that reads `cookies()` and shows only to staff. It is the one dynamic part, so on entry pages it sits inside its own `<Suspense>`.\n- `error.tsx` (client) catches a failed page, for example when the API is down; `not-found.tsx` renders the 404.\n\n**B. Auth pages (`/login`, `/forgot-password`, `/reset-password`)**\n```text\nRootLayout → AuthLayout (centered card, site name, theme toggle) → page\n```\nLogin flow:\n1. `login/page.tsx` waits for `searchParams` inside `<Suspense>`, then cleans `?next=` with `safeNext()` so only a path on this site is accepted.\n2. **SessionGate** (client) first tries a **silent session renewal**. If the visitor is already signed in they go straight to `next`; only a really signed-out visitor sees the form. After 4 seconds it shows the form anyway so a slow API does not spin forever.\n3. **LoginForm** (react-hook-form and Zod) posts to `/api/v1/auth/login` through the rewrite. The API sets the httpOnly cookies, the form stores the user in the query cache, then `router.replace(next)`.\n\n**C. Admin pages (`/admin/*`)**\n```text\nproxy.ts            server: is there an access_token cookie? no → 307 to /login?next=...\nRootLayout\n └─ AdminLayout     server, wraps the shell in Suspense\n     └─ AdminShell  client\n         └─ AuthProvider  asks GET /auth/me: \"who am I?\"\n             └─ Guard     spinner until the user is known\n                 ├─ no user → router.replace(\"/login?next=...\")\n                 ├─ no admin.access → \"No access\"\n                 └─ header + sidebar (menu filtered by permissions) + {page}\n                                                     └─ page.tsx (server) → UsersPage (client)\n```\n1. **proxy.ts** runs first, only for `/admin/*`. No access cookie: a **307 redirect** to `/login?next=%2Fadmin%2Fusers`, before any admin code runs. It also sets `Cache-Control: no-store` and `noindex`.\n2. Next.js renders Root layout, Admin layout, then the page: a thin Server Component that renders one big **client** component. (The admin shell hides the page until the user is known, so Next.js 16's dev-only instant-navigation check cannot see it; PrepHub turns that automatic check off with `validationLevel: \"manual-warning\"` in `next.config.ts`.)\n3. In the browser the shell asks the API who you are. The API client renews an expired access token silently and **one refresh at a time**.\n4. The page's client component checks the permission, loads data with TanStack Query and shows tables and forms.\n5. **Saving content:** the mutation hook runs the request, refetches the affected lists, then calls the Server Action `revalidatePublicSite()`, which re-checks the caller and runs `revalidateTag(\"content\", { expire: 0 })`. The next visitor sees fresh content.\n\n**Phases over time**\n| Phase | Where | What happens |\n|---|---|---|\n| Build | `next build` | Static shells prerendered; `generateStaticParams` returns the real topic slugs |\n| Request | Server | Proxy (admin only), layouts, page, cached data; shell first, dynamic parts stream in |\n| Hydration | Browser | Client components start (AccountLink, TopicsMenu, AdminShell) |\n| Client navigation | Browser | Shared layouts stay mounted; only the page below changes |\n| Content edit | Browser to Server | Mutation, API, Server Action, tag purge |",
+          "difficulty": null,
+          "meta": {
+            "group": "11. Next.js in PrepHub",
+            "readingMinutes": 7
+          },
+          "status": "PUBLISHED",
+          "order": 61,
+          "publishedAt": "2026-10-06T02:43:50.441Z",
+          "tags": [
+            "Architecture",
+            "Authentication",
+            "Next.js",
+            "PrepHub",
+            "Rendering"
+          ],
+          "related": [
+            "next-js/concepts/prephub-isr-and-revalidation",
+            "next-js/concepts/streaming-and-suspense-next"
+          ]
+        },
+        {
+          "slug": "prephub-data-helpers-and-security-layers",
+          "kind": "CONCEPT",
+          "title": "PrepHub: three ways to call the API, and where security lives",
+          "summary": "serverFetch, apiFetch, the 307 redirect, and why the guard is not the security.",
+          "body": "**The three ways the web app talks to the API**\n| Helper | Runs | Cached? | Used for |\n|---|---|---|---|\n| `serverFetch` with no cookie | Server | Yes, through `\"use cache\"` | Public pages, header, site settings |\n| `serverFetch` with a `cookie` | Server | **Never** | The edit pencil, the revalidate Server Action |\n| `apiFetch` | Browser | TanStack Query only | Login, admin screens, the session |\n\n`apiFetch` renews an expired access token behind the scenes and runs **one refresh at a time**: the API rotates refresh tokens and treats a reused one as theft, so five failing requests must share one refresh.\n\n**Where security really lives**\n| Layer | Role |\n|---|---|\n| **The API** | The **real boundary**: validates the token and checks the permission on every call |\n| `proxy.ts` | Convenience: cookie exists, or redirect |\n| AdminShell, RequirePermission, the menu data | Hide UI the user cannot use |\n| The Server Action | Re-checks the caller before it purges the cache |\n\n**Opening an admin URL after logout.** Logout clears the access cookie. A request for `/admin/users` then gets **307 Temporary Redirect** to `/login?next=%2Fadmin%2Fusers` from the proxy, on the server, before the admin layout, the shell or the page runs. 307 means \"temporary, repeat the request the same way\": the URL works again after login. Because the refresh cookie is also gone, the login page's silent renewal fails and the form appears; after login the user returns to `next`.\n\nIf the access cookie merely **expired** (about 15 minutes), the browser drops it and the proxy redirects the same way, but the refresh cookie is still valid, so the login page renews the session silently and sends the user straight back, with no form.\n\n**Why the admin shell shows a spinner before rendering the page.** The API would still refuse data to a signed-out visitor, so this is not about data. It is about the screen. Until `/auth/me` answers, the user is unknown, and `can()` says \"no\" when it has no user. If pages rendered early, a real admin would see a false \"You do not have access\" flash, pages would fire requests that fail with 401, a signed-out visitor would glimpse admin screens, and controls that depend on the current user (such as disabling your own account) would act on an unknown state. **The API protects data; the guard protects the user experience.**\n\n**What the proxy cannot do.** It only checks that the cookie **exists**. A fake `access_token` cookie gets past it, reaches the shell, gets a 401 from `/auth/me` and is sent to the login page; the API refuses every data request anyway.",
+          "difficulty": null,
+          "meta": {
+            "group": "11. Next.js in PrepHub",
+            "readingMinutes": 6
+          },
+          "status": "PUBLISHED",
+          "order": 62,
+          "publishedAt": "2026-10-06T02:43:50.449Z",
+          "tags": [
+            "Architecture",
+            "Authentication",
+            "Next.js",
+            "PrepHub",
+            "Security"
+          ],
+          "related": [
+            "next-js/concepts/prephub-middleware-and-session",
+            "node-js/concepts/jwt-cookie-authentication"
+          ]
+        },
+        {
           "slug": "prephub-proxy-and-rewrites",
           "kind": "CONCEPT",
           "title": "PrepHub: one origin for the site and the API",
@@ -1352,7 +1453,7 @@
             "readingMinutes": 4
           },
           "status": "PUBLISHED",
-          "order": 59,
+          "order": 63,
           "publishedAt": "2026-10-05T02:41:30.598Z",
           "tags": [
             "Architecture",
@@ -1375,7 +1476,7 @@
             "readingMinutes": 5
           },
           "status": "PUBLISHED",
-          "order": 60,
+          "order": 64,
           "publishedAt": "2026-10-05T02:41:30.605Z",
           "tags": [
             "Caching",
@@ -1396,7 +1497,7 @@
             "readingMinutes": 5
           },
           "status": "PUBLISHED",
-          "order": 61,
+          "order": 65,
           "publishedAt": "2026-10-05T02:41:30.612Z",
           "tags": [
             "Authentication",
@@ -1420,7 +1521,7 @@
             "readingMinutes": 5
           },
           "status": "PUBLISHED",
-          "order": 62,
+          "order": 66,
           "publishedAt": "2026-10-05T02:41:30.618Z",
           "tags": [
             "Next.js",
@@ -1500,7 +1601,7 @@
           "kind": "QUESTION",
           "title": "What is export const instant, and why would you set it to false?",
           "summary": "A per-segment setting for Next.js 16's dev-time instant-navigation check; false opts a page out.",
-          "body": "**Short answer:** `export const instant` is an optional **route segment config** (Next.js 16, only with `cacheComponents: true`). It controls whether Next.js **validates** that navigating to that page can show something **immediately**. `false` means \"this page is allowed to block, don't warn me about it\".\n\n**What \"instant\" means**\nA navigation is instant when, the moment the user clicks, the browser can already show **static, cached or fallback content** (a static shell or a `<Suspense>` fallback) while the real data streams in. If nothing can be shown until the server finishes, the click feels frozen.\n\n**What the validation does**\n- In **development**, by default, Next.js checks **every Page and Default segment**. It renders the segment, both for a full page load and for a client navigation, and reports any code that would **block** the UI (uncached data, request data outside Suspense, and so on).\n- It surfaces **warnings in the dev overlay and console only**. The **build and production are not affected**.\n- Next.js does not prefetch in development, so the check reflects what would happen in `next start`, where prefetching is on.\n\n**The values**\n| Value | Meaning |\n|---|---|\n| `true` | Validate this segment at whatever level is configured globally |\n| `false` | Opt this segment **out** of validation |\n| `{ level: \"warning\" }` | Validate explicitly at the warning level (dev only; the only level at the moment) |\n\nIt works only in **Server Component** files (`page.tsx` or `layout.tsx`). Using it in a Client Component throws an error.\n\n**The error I hit in PrepHub**\n```\nError: Route \"/admin\": Could not validate that a segment in your UI has instant navigation.\nThis segment was dropped from rendering.\nDropped segment: src/app/admin/page.tsx\n  - [render] Render the dropped segment\n  - [ignore] Set `export const instant = false` to opt the dropped segment out\n```\n**Why it happened:** the admin shell is a **client-side login guard**. Until the signed-in user is known it shows a spinner and does **not render its children**, so the validator can never reach the page underneath. \"Dropped segment\" means exactly that: the page was never rendered, so there is nothing to validate.\n\n**The fix:** add `export const instant = false;` to the admin pages. These pages are personal, behind a login and never prerendered or put on a CDN, so instant navigation is not a goal for them. Making the validator happy would mean rendering pages **before** the login is confirmed, which is worse for security.\n\n**Things I tested, not assumed**\n- **A layout-level setting does not cover its pages.** `instant = false` on `admin/layout.tsx` silenced nothing; the errors continued for each page. The check applies to **each page segment**, so the export went into all 12 admin page files.\n- **A page's own `<Suspense>` does not remove the need.** The dynamic admin pages (`entries/[entryId]`, `sections/[sectionId]`, `content/[categoryId]`) already had a Suspense fallback and still failed when I removed the export. Their boundary is **below** the shell, and the shell never renders them.\n\n**Suspense vs `instant` (they do different jobs)**\n| | Purpose |\n|---|---|\n| `<Suspense>` | **Required for the build**: it holds request-time data (`params`, `searchParams`) so the rest can be prerendered |\n| `instant` | **Optional, dev-only**: asks Next.js to check that navigating to the page would show something immediately |\n\n**Other ways to control it**\n- **Globally:** `experimental.instantInsights.validationLevel` in `next.config`. `\"warning\"` (the default) validates every page; `\"manual-warning\"` validates **only segments that export `instant`**. This is the single switch if you do not want per-page exports, but it also turns off the check for public pages.\n- **Static shell check:** Cache Components also checks that each route produces a **non-empty static shell**. A `false` in the highest segment of a route's tree opts the route out of that check; `false` on the root layout would disable it for the whole app, so place it as low as needed.\n- **Excluded automatically:** the error routes `/_not-found` and `/_global-error`.\n\n**Tools for real instant navigation**\n- The **Navigation Inspector** in the Next.js DevTools freezes the page at its initial loading state, so you can see the shell and fallbacks.\n- `@next/playwright` provides an `instant()` helper to **assert in end-to-end tests** that a navigation shows its shell without waiting.\n\n**One-line answer:** `instant` asks Next.js to verify, in development, that a page can show something immediately on navigation; I set it to `false` on login-guarded admin pages because the client-side shell intentionally does not render them until the user is known.",
+          "body": "**Short answer:** `export const instant` is an optional **route segment config** (Next.js 16, only with `cacheComponents: true`). It controls whether Next.js **validates** that navigating to that page can show something **immediately**. `false` means \"this page is allowed to block, don't warn me about it\".\n\n**What \"instant\" means**\nA navigation is instant when, the moment the user clicks, the browser can already show **static, cached or fallback content** (a static shell or a `<Suspense>` fallback) while the real data streams in. If nothing can be shown until the server finishes, the click feels frozen.\n\n**What the validation does**\n- In **development**, by default, Next.js checks **every Page and Default segment**. It renders the segment, both for a full page load and for a client navigation, and reports any code that would **block** the UI (uncached data, request data outside Suspense, and so on).\n- It surfaces **warnings in the dev overlay and console only**. The **build and production are not affected**.\n- Next.js does not prefetch in development, so the check reflects what would happen in `next start`, where prefetching is on.\n\n**The values**\n| Value | Meaning |\n|---|---|\n| `true` | Validate this segment at whatever level is configured globally |\n| `false` | Opt this segment **out** of validation |\n| `{ level: \"warning\" }` | Validate explicitly at the warning level (dev only; the only level at the moment) |\n\nIt works only in **Server Component** files (`page.tsx` or `layout.tsx`). Using it in a Client Component throws an error.\n\n**The error I hit in PrepHub**\n```\nError: Route \"/admin\": Could not validate that a segment in your UI has instant navigation.\nThis segment was dropped from rendering.\nDropped segment: src/app/admin/page.tsx\n  - [render] Render the dropped segment\n  - [ignore] Set `export const instant = false` to opt the dropped segment out\n```\n**Why it happened:** the admin shell is a **client-side login guard**. Until the signed-in user is known it shows a spinner and does **not render its children**, so the validator can never reach the page underneath. \"Dropped segment\" means exactly that: the page was never rendered, so there is nothing to validate.\n\n**The fix I chose:** one line in `next.config.ts`, `experimental: { instantInsights: { validationLevel: \"manual-warning\" } }`, so only pages that export `instant` are validated and the admin pages need no export. (I first added `export const instant = false;` to each of the 12 admin pages, which also works, and later replaced it with the single setting.) These pages are personal, behind a login and never prerendered or put on a CDN, so instant navigation is not a goal for them. Making the validator happy would mean rendering pages **before** the login is confirmed, which is worse for security.\n\n**Things I tested, not assumed**\n- **A layout-level setting does not cover its pages.** `instant = false` on `admin/layout.tsx` silenced nothing; the errors continued for each page. The check applies to **each page segment**, so the export went into all 12 admin page files.\n- **A page's own `<Suspense>` does not remove the need.** The dynamic admin pages (`entries/[entryId]`, `sections/[sectionId]`, `content/[categoryId]`) already had a Suspense fallback and still failed when I removed the export. Their boundary is **below** the shell, and the shell never renders them.\n\n**Suspense vs `instant` (they do different jobs)**\n| | Purpose |\n|---|---|\n| `<Suspense>` | **Required for the build**: it holds request-time data (`params`, `searchParams`) so the rest can be prerendered |\n| `instant` | **Optional, dev-only**: asks Next.js to check that navigating to the page would show something immediately |\n\n**Other ways to control it**\n- **Globally:** `experimental.instantInsights.validationLevel` in `next.config`. `\"warning\"` (the default) validates every page; `\"manual-warning\"` validates **only segments that export `instant`**. This is the single switch if you do not want per-page exports (PrepHub uses it). The cost: public pages are no longer checked automatically, so add `export const instant = true` to the ones you want validated. In a test with the setting on and no exports, all 12 admin routes logged no validation errors, while the default config logged 12.\n- **Static shell check:** Cache Components also checks that each route produces a **non-empty static shell**. A `false` in the highest segment of a route's tree opts the route out of that check; `false` on the root layout would disable it for the whole app, so place it as low as needed.\n- **Excluded automatically:** the error routes `/_not-found` and `/_global-error`.\n\n**Tools for real instant navigation**\n- The **Navigation Inspector** in the Next.js DevTools freezes the page at its initial loading state, so you can see the shell and fallbacks.\n- `@next/playwright` provides an `instant()` helper to **assert in end-to-end tests** that a navigation shows its shell without waiting.\n\n**One-line answer:** `instant` asks Next.js to verify, in development, that a page can show something immediately on navigation; I set it to `false` on login-guarded admin pages because the client-side shell intentionally does not render them until the user is known.",
           "difficulty": "HARD",
           "meta": {
             "group": "1. Cache Components (Next.js 16)",
@@ -1658,6 +1759,37 @@
           ],
           "related": [
             "next-js/concepts/ref-caching-options"
+          ]
+        },
+        {
+          "slug": "layout-children-prop-how-passed",
+          "kind": "QUESTION",
+          "title": "In Next.js, what is the children prop in layout.tsx, and how does it get passed to the layout?",
+          "summary": "Next.js builds the layout tree from the folders and passes the next level down as children.",
+          "body": "**Short answer:** `children` is the **page or nested layout that sits inside** this layout for the current URL. You never pass it yourself: **Next.js builds the route tree from your folders and supplies it automatically**. The layout only decides **where** it is drawn, with `{children}`.\n\n**How it gets there, step by step**\n1. A request arrives, say `/admin/users`.\n2. Next.js matches the URL to your folders: `app/` → `admin/` → `users/`.\n3. It collects the special files on that path: `app/layout.tsx`, `admin/layout.tsx`, `admin/users/page.tsx`.\n4. It nests them from the inside out, passing each inner piece to the layout around it:\n\n```tsx\n<RootLayout>              {/* children = everything below */}\n  <AdminLayout>           {/* children = the page */}\n    <UsersPage />\n  </AdminLayout>\n</RootLayout>\n```\nYou will not find any code that passes `children` to your layout. You only declare that you accept it:\n```tsx\nexport default function AdminLayout({ children }: { children: ReactNode }) {\n  return <AdminShell>{children}</AdminShell>;\n}\n```\n\n**Which way does it point?** `children` points **down** the tree, to the next level, never up to the parent. A layout is the **child** of the layout above it and the **parent** of what it receives.\n\n| URL | `children` of `AdminLayout` |\n|---|---|\n| `/admin` | the dashboard page |\n| `/admin/users` | the users page |\n| `/admin/content/entries/abc` | the entry editor page |\n\nOne layout file, a different `children` for each URL.\n\n**What you can do with it**\n- Draw it inside your markup: `<main>{children}</main>`.\n- Forward it to another component, as PrepHub does: `<AdminShell>{children}</AdminShell>`.\n- **Not render it:** the page below never appears. The PrepHub admin shell does this on purpose while it waits to learn who the signed-in user is.\n\n**Why layouts are optional frames**\n- Layouts nest. `/questions` already gets the public header and footer from `(public)/layout.tsx`, so it needs no layout of its own.\n- Rename `(public)/layout.tsx` to `layout1.tsx` and the pages still render, but the **header and footer disappear**. Next.js only recognises special file names, and the header and footer were placed by the layout, not by the page.\n- The **root layout is the only required one**, because it provides `<html>` and `<body>`.\n\n**Two properties worth knowing**\n- **Layouts persist.** Moving between sibling pages does **not** re-render the layout, and its state is kept. This is why the admin shell and sidebar stay mounted when you click between admin pages.\n- **Layouts cannot read `searchParams`**, and they do not re-render for page-specific changes. For anything that depends on the current page, use a component that the page renders instead.\n\n**When to add a layout:** where a group of pages shares a frame that the layouts above do not provide. In PrepHub: `(public)` has a header and footer, `(auth)` a centered card, and `admin` a sidebar and login guard. The section side panel is a component rather than a layout, because it needs per-page data.\n\n**One-line answer:** `children` is the next level down the route tree, the page or a nested layout. Next.js builds the tree from the folder structure and passes it in, and the layout just decides where to render it.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Routing and layouts",
+            "followUps": [
+              "Does children refer to the parent or the child, and what does a layout receive for /admin/users?",
+              "What happens if a layout never renders {children}?",
+              "Why do /questions, /search and /tags not need their own layout.tsx?",
+              "Why can't a layout read searchParams, and what do you use instead?",
+              "What changes if you rename layout.tsx to layout1.tsx?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-06T02:56:38.072Z",
+          "tags": [
+            "App Router",
+            "Layouts",
+            "Next.js",
+            "Routing"
+          ],
+          "related": [
+            "next-js/concepts/layouts-and-templates",
+            "next-js/concepts/route-groups-and-private-folders"
           ]
         }
       ]

@@ -23,6 +23,7 @@ const nq = (
 });
 
 const G1 = "1. Cache Components (Next.js 16)";
+const G2 = "2. Routing and layouts";
 
 /**
  * Next.js interview questions about the cacheComponents option and "use cache" (Next.js 16; in 15.x the
@@ -119,7 +120,7 @@ Dropped segment: src/app/admin/page.tsx
 §§§
 **Why it happened:** the admin shell is a **client-side login guard**. Until the signed-in user is known it shows a spinner and does **not render its children**, so the validator can never reach the page underneath. "Dropped segment" means exactly that: the page was never rendered, so there is nothing to validate.
 
-**The fix:** add §export const instant = false;§ to the admin pages. These pages are personal, behind a login and never prerendered or put on a CDN, so instant navigation is not a goal for them. Making the validator happy would mean rendering pages **before** the login is confirmed, which is worse for security.
+**The fix I chose:** one line in §next.config.ts§, §experimental: { instantInsights: { validationLevel: "manual-warning" } }§, so only pages that export §instant§ are validated and the admin pages need no export. (I first added §export const instant = false;§ to each of the 12 admin pages, which also works, and later replaced it with the single setting.) These pages are personal, behind a login and never prerendered or put on a CDN, so instant navigation is not a goal for them. Making the validator happy would mean rendering pages **before** the login is confirmed, which is worse for security.
 
 **Things I tested, not assumed**
 - **A layout-level setting does not cover its pages.** §instant = false§ on §admin/layout.tsx§ silenced nothing; the errors continued for each page. The check applies to **each page segment**, so the export went into all 12 admin page files.
@@ -132,7 +133,7 @@ Dropped segment: src/app/admin/page.tsx
 | §instant§ | **Optional, dev-only**: asks Next.js to check that navigating to the page would show something immediately |
 
 **Other ways to control it**
-- **Globally:** §experimental.instantInsights.validationLevel§ in §next.config§. §"warning"§ (the default) validates every page; §"manual-warning"§ validates **only segments that export §instant§**. This is the single switch if you do not want per-page exports, but it also turns off the check for public pages.
+- **Globally:** §experimental.instantInsights.validationLevel§ in §next.config§. §"warning"§ (the default) validates every page; §"manual-warning"§ validates **only segments that export §instant§**. This is the single switch if you do not want per-page exports (PrepHub uses it). The cost: public pages are no longer checked automatically, so add §export const instant = true§ to the ones you want validated. In a test with the setting on and no exports, all 12 admin routes logged no validation errors, while the default config logged 12.
 - **Static shell check:** Cache Components also checks that each route produces a **non-empty static shell**. A §false§ in the highest segment of a route's tree opts the route out of that check; §false§ on the root layout would disable it for the whole app, so place it as low as needed.
 - **Excluded automatically:** the error routes §/_not-found§ and §/_global-error§.
 
@@ -269,6 +270,58 @@ After an admin saves, PrepHub's server action calls §revalidateTag("content", {
 - One tag can cover many entries (§"content"§ covers every public page), and one entry can have several tags.
 - If you use only §cacheLife§, changes appear only after the time passes. If you use only §cacheTag§, entries live until purged or until they expire by the default profile.`,
             ["What does revalidateTag(tag, { expire: 0 }) do differently from the default?", "Can one entry have several tags?", "What is updateTag for?"], ["ref-caching-options"]),
+          // ------------------------------------------------------------------ 2. Routing and layouts
+          nq(G2, "layout-children-prop-how-passed", "In Next.js, what is the children prop in layout.tsx, and how does it get passed to the layout?", "Next.js builds the layout tree from the folders and passes the next level down as children.", "MEDIUM", ["Routing", "Layouts", "App Router"],
+`**Short answer:** §children§ is the **page or nested layout that sits inside** this layout for the current URL. You never pass it yourself: **Next.js builds the route tree from your folders and supplies it automatically**. The layout only decides **where** it is drawn, with §{children}§.
+
+**How it gets there, step by step**
+1. A request arrives, say §/admin/users§.
+2. Next.js matches the URL to your folders: §app/§ → §admin/§ → §users/§.
+3. It collects the special files on that path: §app/layout.tsx§, §admin/layout.tsx§, §admin/users/page.tsx§.
+4. It nests them from the inside out, passing each inner piece to the layout around it:
+
+§§§tsx
+<RootLayout>              {/* children = everything below */}
+  <AdminLayout>           {/* children = the page */}
+    <UsersPage />
+  </AdminLayout>
+</RootLayout>
+§§§
+You will not find any code that passes §children§ to your layout. You only declare that you accept it:
+§§§tsx
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return <AdminShell>{children}</AdminShell>;
+}
+§§§
+
+**Which way does it point?** §children§ points **down** the tree, to the next level, never up to the parent. A layout is the **child** of the layout above it and the **parent** of what it receives.
+
+| URL | §children§ of §AdminLayout§ |
+|---|---|
+| §/admin§ | the dashboard page |
+| §/admin/users§ | the users page |
+| §/admin/content/entries/abc§ | the entry editor page |
+
+One layout file, a different §children§ for each URL.
+
+**What you can do with it**
+- Draw it inside your markup: §<main>{children}</main>§.
+- Forward it to another component, as PrepHub does: §<AdminShell>{children}</AdminShell>§.
+- **Not render it:** the page below never appears. The PrepHub admin shell does this on purpose while it waits to learn who the signed-in user is.
+
+**Why layouts are optional frames**
+- Layouts nest. §/questions§ already gets the public header and footer from §(public)/layout.tsx§, so it needs no layout of its own.
+- Rename §(public)/layout.tsx§ to §layout1.tsx§ and the pages still render, but the **header and footer disappear**. Next.js only recognises special file names, and the header and footer were placed by the layout, not by the page.
+- The **root layout is the only required one**, because it provides §<html>§ and §<body>§.
+
+**Two properties worth knowing**
+- **Layouts persist.** Moving between sibling pages does **not** re-render the layout, and its state is kept. This is why the admin shell and sidebar stay mounted when you click between admin pages.
+- **Layouts cannot read §searchParams§**, and they do not re-render for page-specific changes. For anything that depends on the current page, use a component that the page renders instead.
+
+**When to add a layout:** where a group of pages shares a frame that the layouts above do not provide. In PrepHub: §(public)§ has a header and footer, §(auth)§ a centered card, and §admin§ a sidebar and login guard. The section side panel is a component rather than a layout, because it needs per-page data.
+
+**One-line answer:** §children§ is the next level down the route tree, the page or a nested layout. Next.js builds the tree from the folder structure and passes it in, and the layout just decides where to render it.`,
+            ["Does children refer to the parent or the child, and what does a layout receive for /admin/users?", "What happens if a layout never renders {children}?", "Why do /questions, /search and /tags not need their own layout.tsx?", "Why can't a layout read searchParams, and what do you use instead?", "What changes if you rename layout.tsx to layout1.tsx?"], ["layouts-and-templates", "route-groups-and-private-folders"]),
         ],
       },
     ],

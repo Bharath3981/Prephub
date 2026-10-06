@@ -1062,6 +1062,154 @@ Where to host:
 Production checklist: set environment variables, run §next build§ in CI, add **health checks**, send logs to stdout, set caching headers for static assets, and handle **SIGTERM** for graceful shutdown. If several server instances run, remember that the data cache is **per instance** unless you configure a shared cache handler.`, 5, ["dockerfile-best-practices"]),
 
           // ------------------------------------------------------------------ 9. Next.js in PrepHub
+          lesson(G9, "prephub-web-architecture-map", "PrepHub web app: the big picture and folder map", "Browser, Next.js, API and database, and what lives in each folder of apps/web.", ["Architecture", "Routing", "PrepHub"],
+`The PrepHub website is a **Next.js App Router** app (written against the Next.js 16 branch; on 15.x the proxy file was called middleware). It has **no database code**: every page reads and writes through the separate Express API.
+
+§§§text
+Browser ──► Next.js web app (port 3000) ──► Express API (port 5001) ──► PostgreSQL
+              pages + admin UI                 data, auth, permissions
+              rewrites /api/* to the API       (the real security boundary)
+§§§
+
+The browser only ever talks to **port 3000**. A **rewrite** in §next.config.ts§ forwards §/api/*§ to the API, so there is no CORS and the API's httpOnly cookies are **first-party cookies** of the site.
+
+**Folder map (§apps/web/src§)**
+§§§text
+app/
+  layout.tsx          the ROOT layout: wraps every page
+  providers.tsx       TanStack Query client + toasts (a client file)
+  (public)/           the public site: layout.tsx, page.tsx, [category]/..., search, questions, tags
+  (auth)/             login, forgot-password, reset-password, with its own layout.tsx
+  admin/              the admin console: layout.tsx + 12 pages
+  actions.ts          a Server Action that purges the public cache
+  not-found.tsx, robots.ts, sitemap.ts
+proxy.ts              runs before /admin requests
+components/           public/, auth/, admin/, ui/
+lib/api/              server.ts, public-get.ts, client.ts, errors.ts
+lib/auth/             auth-context.tsx: who is signed in (client)
+§§§
+
+**Route groups.** §(public)§ and §(auth)§ have parentheses, which means the folder name is **not part of the URL**. They exist only so different areas can have **different layouts**. §admin§ has no parentheses because its URLs really start with §/admin§.
+
+**The three areas at a glance**
+| Area | URLs | Rendered mostly by | Who sees it |
+|---|---|---|---|
+| Public | §/§, §/javascript§, §/search§ ... | **Server Components**, cached | Everyone |
+| Auth | §/login§, §/forgot-password§ ... | A server page around **client forms** | Anyone signed out |
+| Admin | §/admin/*§ | A server page that renders one big **client component** | Staff |
+
+Next lessons: layouts and children, the request flow for each area, then the security layers.`, 5, ["route-groups-and-private-folders", "layouts-and-templates"]),
+          lesson(G9, "prephub-layouts-and-children", "PrepHub: the root layout, other layouts and children", "Who calls a layout, what children means, and what happens if you rename the file.", ["Layouts", "Routing", "PrepHub"],
+`**The root layout** (§app/layout.tsx§) is the outermost layer: **every** page, public, auth and admin, renders inside it. It:
+1. builds the §<html>§ and §<body>§;
+2. runs a tiny inline script **before first paint** that sets light or dark theme from §localStorage§, so there is no flash;
+3. wraps everything in §<Providers>§: the TanStack Query client (data fresh for 15 s, no retry on 4xx errors) and the toast system;
+4. exports §generateMetadata§, which sets the site name, title template and description from the cached site settings.
+
+**Who calls a layout? Nobody, in code.** Next.js builds the layout tree **from the folder structure**: for a URL it collects every §layout.tsx§ on the path from §app/§ down to the §page.tsx§ and nests them. You will not find an import of the admin layout anywhere.
+
+§§§text
+/javascript    RootLayout → PublicLayout → [category]/page
+/login         RootLayout → AuthLayout   → login/page
+/admin/users   RootLayout → AdminLayout  → users/page
+§§§
+
+**What §children§ means.** §children§ is an ordinary React prop: "whatever is placed between my opening and closing tags". Next.js fills it in. For a layout it is the **next thing down the tree**: a deeper layout if there is one, otherwise the page.
+
+§§§tsx
+export default function PublicLayout({ children }) {
+  return (
+    <>
+      <SiteHeader />
+      <main>{children}</main>   {/* the page goes here */}
+      <SiteFooter />
+    </>
+  );
+}
+§§§
+Next.js does the equivalent of §<RootLayout><PublicLayout><CategoryPage /></PublicLayout></RootLayout>§. If a layout forgets to render §{children}§, the page below it **never appears**. The admin shell does exactly this on purpose while it waits to learn who the user is.
+
+**An experiment that shows it.** Rename §(public)/layout.tsx§ to §layout1.tsx§: the pages still render, but the **header, footer and banner disappear**. Next.js only recognises **special file names** (§layout§, §page§, §loading§, §error§, §not-found§, §route§ ...), so §layout1.tsx§ is just an unused file. The header and footer are not part of the page: they were placed by the layout only. A layout is an **optional frame**; the one required layout is the root, because it supplies §<html>§ and §<body>§.
+
+**Persistence.** On client navigation, layouts that stay on the route are **not re-rendered**. That is why moving between admin pages keeps the admin shell and the signed-in state.`, 5, ["layouts-and-templates"]),
+          lesson(G9, "prephub-three-areas-request-flow", "PrepHub: how public, auth and admin pages run", "The step-by-step flow for each of the three areas.", ["Architecture", "Authentication", "Rendering", "PrepHub"],
+`**A. Public pages (§/§, §/javascript§, §/search§ ...)**
+§§§text
+RootLayout (html, Providers)
+ └─ PublicLayout
+     ├─ Announcement      server: banner from settings
+     ├─ SiteHeader        server: site name and topics
+     │    └─ AccountLink  client: "Log in" or "Admin"
+     ├─ main {page}       wrapped in Suspense if it reads params or searchParams
+     └─ SiteFooter
+§§§
+- Mostly **Server Components**. They fetch through §serverFetch§, which calls one cached function (§"use cache"§ with §cacheLife§ and §cacheTag§), then the API.
+- Everyone sees the same cached HTML. The only per-visitor part is §AccountLink§, a small client component that asks §/api/v1/auth/me§ in the browser.
+- The **edit pencil** is a Server Component that reads §cookies()§ and shows only to staff. It is the one dynamic part, so on entry pages it sits inside its own §<Suspense>§.
+- §error.tsx§ (client) catches a failed page, for example when the API is down; §not-found.tsx§ renders the 404.
+
+**B. Auth pages (§/login§, §/forgot-password§, §/reset-password§)**
+§§§text
+RootLayout → AuthLayout (centered card, site name, theme toggle) → page
+§§§
+Login flow:
+1. §login/page.tsx§ waits for §searchParams§ inside §<Suspense>§, then cleans §?next=§ with §safeNext()§ so only a path on this site is accepted.
+2. **SessionGate** (client) first tries a **silent session renewal**. If the visitor is already signed in they go straight to §next§; only a really signed-out visitor sees the form. After 4 seconds it shows the form anyway so a slow API does not spin forever.
+3. **LoginForm** (react-hook-form and Zod) posts to §/api/v1/auth/login§ through the rewrite. The API sets the httpOnly cookies, the form stores the user in the query cache, then §router.replace(next)§.
+
+**C. Admin pages (§/admin/*§)**
+§§§text
+proxy.ts            server: is there an access_token cookie? no → 307 to /login?next=...
+RootLayout
+ └─ AdminLayout     server, wraps the shell in Suspense
+     └─ AdminShell  client
+         └─ AuthProvider  asks GET /auth/me: "who am I?"
+             └─ Guard     spinner until the user is known
+                 ├─ no user → router.replace("/login?next=...")
+                 ├─ no admin.access → "No access"
+                 └─ header + sidebar (menu filtered by permissions) + {page}
+                                                     └─ page.tsx (server) → UsersPage (client)
+§§§
+1. **proxy.ts** runs first, only for §/admin/*§. No access cookie: a **307 redirect** to §/login?next=%2Fadmin%2Fusers§, before any admin code runs. It also sets §Cache-Control: no-store§ and §noindex§.
+2. Next.js renders Root layout, Admin layout, then the page: a thin Server Component that renders one big **client** component. (The admin shell hides the page until the user is known, so Next.js 16's dev-only instant-navigation check cannot see it; PrepHub turns that automatic check off with §validationLevel: "manual-warning"§ in §next.config.ts§.)
+3. In the browser the shell asks the API who you are. The API client renews an expired access token silently and **one refresh at a time**.
+4. The page's client component checks the permission, loads data with TanStack Query and shows tables and forms.
+5. **Saving content:** the mutation hook runs the request, refetches the affected lists, then calls the Server Action §revalidatePublicSite()§, which re-checks the caller and runs §revalidateTag("content", { expire: 0 })§. The next visitor sees fresh content.
+
+**Phases over time**
+| Phase | Where | What happens |
+|---|---|---|
+| Build | §next build§ | Static shells prerendered; §generateStaticParams§ returns the real topic slugs |
+| Request | Server | Proxy (admin only), layouts, page, cached data; shell first, dynamic parts stream in |
+| Hydration | Browser | Client components start (AccountLink, TopicsMenu, AdminShell) |
+| Client navigation | Browser | Shared layouts stay mounted; only the page below changes |
+| Content edit | Browser to Server | Mutation, API, Server Action, tag purge |`, 7, ["prephub-isr-and-revalidation", "streaming-and-suspense-next"]),
+          lesson(G9, "prephub-data-helpers-and-security-layers", "PrepHub: three ways to call the API, and where security lives", "serverFetch, apiFetch, the 307 redirect, and why the guard is not the security.", ["Architecture", "Security", "Authentication", "PrepHub"],
+`**The three ways the web app talks to the API**
+| Helper | Runs | Cached? | Used for |
+|---|---|---|---|
+| §serverFetch§ with no cookie | Server | Yes, through §"use cache"§ | Public pages, header, site settings |
+| §serverFetch§ with a §cookie§ | Server | **Never** | The edit pencil, the revalidate Server Action |
+| §apiFetch§ | Browser | TanStack Query only | Login, admin screens, the session |
+
+§apiFetch§ renews an expired access token behind the scenes and runs **one refresh at a time**: the API rotates refresh tokens and treats a reused one as theft, so five failing requests must share one refresh.
+
+**Where security really lives**
+| Layer | Role |
+|---|---|
+| **The API** | The **real boundary**: validates the token and checks the permission on every call |
+| §proxy.ts§ | Convenience: cookie exists, or redirect |
+| AdminShell, RequirePermission, the menu data | Hide UI the user cannot use |
+| The Server Action | Re-checks the caller before it purges the cache |
+
+**Opening an admin URL after logout.** Logout clears the access cookie. A request for §/admin/users§ then gets **307 Temporary Redirect** to §/login?next=%2Fadmin%2Fusers§ from the proxy, on the server, before the admin layout, the shell or the page runs. 307 means "temporary, repeat the request the same way": the URL works again after login. Because the refresh cookie is also gone, the login page's silent renewal fails and the form appears; after login the user returns to §next§.
+
+If the access cookie merely **expired** (about 15 minutes), the browser drops it and the proxy redirects the same way, but the refresh cookie is still valid, so the login page renews the session silently and sends the user straight back, with no form.
+
+**Why the admin shell shows a spinner before rendering the page.** The API would still refuse data to a signed-out visitor, so this is not about data. It is about the screen. Until §/auth/me§ answers, the user is unknown, and §can()§ says "no" when it has no user. If pages rendered early, a real admin would see a false "You do not have access" flash, pages would fire requests that fail with 401, a signed-out visitor would glimpse admin screens, and controls that depend on the current user (such as disabling your own account) would act on an unknown state. **The API protects data; the guard protects the user experience.**
+
+**What the proxy cannot do.** It only checks that the cookie **exists**. A fake §access_token§ cookie gets past it, reaches the shell, gets a 401 from §/auth/me§ and is sent to the login page; the API refuses every data request anyway.`, 6, ["prephub-middleware-and-session", "jwt-cookie-authentication"]),
+
           lesson(G9, "prephub-proxy-and-rewrites", "PrepHub: one origin for the site and the API", "A rewrite makes the Express API look like part of the website.", ["Config", "Architecture"],
 `PrepHub's website (Next.js) and API (Express) are separate apps. The browser only ever talks to the website: §next.config.ts§ **rewrites** §/api/*§ to the API's address (from the §API_URL§ environment variable).
 
