@@ -24,6 +24,7 @@ const nq = (
 
 const G1 = "1. Cache Components (Next.js 16)";
 const G2 = "2. Routing and layouts";
+const G3 = "3. Navigation and rendering";
 
 /**
  * Next.js interview questions about the cacheComponents option and "use cache" (Next.js 16; in 15.x the
@@ -49,7 +50,7 @@ export const nextQuestions: CategoryDef[] = [
 - **Default is dynamic.** An uncached §fetch§ or a database call simply runs on each request. There is no hidden per-route guess any more.
 - **Caching is explicit and local.** You cache a function, a component or a page with §"use cache"§, and control it with §cacheLife§ and §cacheTag§.
 - **Partial prerendering.** At build time Next.js renders everything it can into a **static shell**. Parts that need request data are left as holes, filled in per request while the shell is already on its way (shell first, then the holes stream in).
-- **Old route-level options are rejected.** §export const revalidate§, §dynamic§ and §fetchCache§ cause a build error.
+- **Old route-level options are rejected.** §export const revalidate§, §dynamic§, §dynamicParams§ and §fetchCache§ cause a build error.
 - **New build rules.** Request data (§params§, §searchParams§, §cookies()§, §headers()§, §usePathname()§) must sit inside §<Suspense>§, and §generateStaticParams§ may not return an empty list.
 
 **What I saw in PrepHub (same Next.js version, only the flag changed)**
@@ -164,10 +165,10 @@ export async function generateStaticParams() {
 §§§
 The API must be running during §next build§.
 
-**What about slugs not in the list?** Controlled by §dynamicParams§ (default §true§): an unknown slug is rendered on its first request, then cached. Set it to §false§ and unknown slugs return 404.
+**What about slugs not in the list?** They are still served: Next.js renders an unknown slug on its first request and then caches it. Without Cache Components you could return 404 for them with §export const dynamicParams = false§, but **§dynamicParams§ is not available when §cacheComponents§ is on**: exporting it fails the build with *Route segment config "dynamicParams" is not compatible with nextConfig.cacheComponents*. The replacement is to reject the slug yourself with §notFound()§ inside the page when it does not resolve to real data. Because the 404 is raised inside a streamed part, the HTTP status can still be 200 even though the page shows the not-found UI (I measured this in the lab).
 
 **Result:** pre-built slugs show as §○§ (fully static) in the route table; the generic route is §◐§, where the fallback shows only for unknown slugs.`,
-            ["What does dynamicParams do?", "Why does output export require it?", "Would you list every entry in generateStaticParams?"]),
+            ["Why is dynamicParams not allowed with Cache Components, and what do you use instead?", "Why does output export require it?", "Would you list every entry in generateStaticParams?"]),
 
           nq(G1, "cache-components-use-cache-directive", "What is \"use cache\" and how does it work?", "A directive that turns a function, component or page into a cached unit with its own key and lifetime.", "MEDIUM", ["Caching", "Cache Components"],
 `**Short answer:** §"use cache"§ is a directive (like §"use client"§). Put it at the top of a **function**, a **component** or a whole **file or page**, and Next.js caches what it returns. It works only when §cacheComponents§ is enabled.
@@ -270,6 +271,55 @@ After an admin saves, PrepHub's server action calls §revalidateTag("content", {
 - One tag can cover many entries (§"content"§ covers every public page), and one entry can have several tags.
 - If you use only §cacheLife§, changes appear only after the time passes. If you use only §cacheTag§, entries live until purged or until they expire by the default profile.`,
             ["What does revalidateTag(tag, { expire: 0 }) do differently from the default?", "Can one entry have several tags?", "What is updateTag for?"], ["ref-caching-options"]),
+          nq(G1, "cache-components-revalidatetag-updatetag-cachetag", "What is the difference between revalidateTag, updateTag and cacheTag?", "cacheTag labels cached data; revalidateTag and updateTag expire it by that label.", "MEDIUM", ["Caching", "Cache Components", "Server Actions"],
+`**Short answer:** they are not three versions of one thing. **§cacheTag§ attaches a label** to cached data. **§revalidateTag§ and §updateTag§ use that label** to expire the entries.
+
+| | §cacheTag§ | §revalidateTag§ | §updateTag§ |
+|---|---|---|---|
+| Job | **Label** a cached entry | **Mark** labelled entries stale or expired | **Expire** labelled entries immediately |
+| Where it is called | Inside a §"use cache"§ function (or §fetch§ with §next.tags§) | **Server Actions and Route Handlers** | **Server Actions only** |
+| Arguments | One or more tag strings | §(tag, profile)§: the second argument is required | §(tag)§ only |
+| Effect on the next visitor | None, it only labels | Depends on the profile | Waits for **fresh** data, no stale content |
+
+**How they connect**
+§§§ts
+async function getTopics() {
+  "use cache";
+  cacheTag("content");               // 1. label the data
+  return fetchTopics();
+}
+
+// later, in a Server Action:
+revalidateTag("content", "max");     // 2. expire everything labelled "content"
+// or: updateTag("content");
+§§§
+Without §cacheTag§ there is nothing to find, so the other two do nothing. Tags are case-sensitive and must not exceed 256 characters; a longer tag is never assigned.
+
+**§revalidateTag(tag, profile)§: what the next request gets**
+- **§"max"§ (recommended):** the next visitor still gets the **old** copy immediately while a refresh runs in the background (stale-while-revalidate). Good when a short delay is acceptable, such as blog posts or product lists.
+- **§{ expire: 0 }§:** stale content is **never served**; the next request waits for fresh data. Use it when the data must be gone at once and §updateTag§ is not available.
+- **A named profile or §{ expire: n }§:** you choose how long stale content may be served.
+- **No second argument:** deprecated; behaves like §{ expire: 0 }§.
+- The refresh is triggered by a **visit**, not by the call, so pages refresh as people visit them, not all at once.
+
+**§updateTag(tag)§**
+- Always expires immediately; the next request waits for fresh data.
+- Built for **read-your-own-writes**: a user saves something and the screen must show their change, not the stale version.
+- Works **only in Server Actions**. In Route Handlers and Client Components, use §revalidateTag§.
+
+**Which to use**
+| Situation | Use |
+|---|---|
+| A user edits something and the UI must show it right away (Server Action) | §updateTag§ |
+| Content where a slight delay is fine | §revalidateTag(tag, "max")§ |
+| A webhook or Route Handler must purge the cache | §revalidateTag§ |
+| An immediate purge where §updateTag§ is not allowed | §revalidateTag(tag, { expire: 0 })§ |
+
+**In PrepHub:** §cacheTag(...tags)§ is in §cachedPublicGet§ and labels entries §"content"§ or §"settings"§. The admin save calls §revalidateTag("content", { expire: 0 })§ from the Server Action §revalidatePublicSite§. That is a Server Action, so §updateTag§ would also work there; both give the same visible result for this flow.
+
+**One-line answer:** §cacheTag§ labels cached data; §revalidateTag§ expires the labelled data from Server Actions or Route Handlers, usually with stale-while-revalidate (§"max"§); §updateTag§ is the Server-Action-only version that expires immediately, so users see their own change right away.`,
+            ["Why can't updateTag be used in a Route Handler?", "What happens if you call revalidateTag without the second argument?", "Why is revalidateTag(tag, \"max\") recommended for most content?", "What does read-your-own-writes mean?", "What happens if nothing is labelled with cacheTag?"], ["ref-caching-options"]),
+
           // ------------------------------------------------------------------ 2. Routing and layouts
           nq(G2, "layout-children-prop-how-passed", "In Next.js, what is the children prop in layout.tsx, and how does it get passed to the layout?", "Next.js builds the layout tree from the folders and passes the next level down as children.", "MEDIUM", ["Routing", "Layouts", "App Router"],
 `**Short answer:** §children§ is the **page or nested layout that sits inside** this layout for the current URL. You never pass it yourself: **Next.js builds the route tree from your folders and supplies it automatically**. The layout only decides **where** it is drawn, with §{children}§.
@@ -318,10 +368,171 @@ One layout file, a different §children§ for each URL.
 - **Layouts persist.** Moving between sibling pages does **not** re-render the layout, and its state is kept. This is why the admin shell and sidebar stay mounted when you click between admin pages.
 - **Layouts cannot read §searchParams§**, and they do not re-render for page-specific changes. For anything that depends on the current page, use a component that the page renders instead.
 
-**When to add a layout:** where a group of pages shares a frame that the layouts above do not provide. In PrepHub: §(public)§ has a header and footer, §(auth)§ a centered card, and §admin§ a sidebar and login guard. The section side panel is a component rather than a layout, because it needs per-page data.
+**When to add a layout:** where a group of pages shares a frame that the layouts above do not provide. In PrepHub: §(public)§ has a header and footer, §(auth)§ a centered card, and §admin§ a sidebar and login guard. The section side panel is a layout too (§[category]/[section]/layout.tsx§). It used to be part of each page, and every click then replaced the whole page, panel included, by a loading skeleton and rebuilt the panel scrolled to the top (measured: panel gone 27 ms after the click, back at 356 ms with scrollTop 0 instead of 3680). In a layout it stays mounted. A layout cannot read the page's own params, so a small client component highlights the current entry with §useSelectedLayoutSegment()§.
 
 **One-line answer:** §children§ is the next level down the route tree, the page or a nested layout. Next.js builds the tree from the folder structure and passes it in, and the layout just decides where to render it.`,
             ["Does children refer to the parent or the child, and what does a layout receive for /admin/users?", "What happens if a layout never renders {children}?", "Why do /questions, /search and /tags not need their own layout.tsx?", "Why can't a layout read searchParams, and what do you use instead?", "What changes if you rename layout.tsx to layout1.tsx?"], ["layouts-and-templates", "route-groups-and-private-folders"]),
+          // ------------------------------------------------------------------ 3. Navigation and rendering
+          nq(G3, "link-vs-anchor-tag-nextjs", "What is the difference between <Link> and <a> in Next.js?", "A plain link loads the whole page again; Link swaps only the page and keeps the rest.", "EASY", ["Navigation", "Routing", "App Router"],
+`**In one sentence:** a plain §<a>§ link makes the browser **load a brand-new page**, while a Next.js §<Link>§ **changes the page without reloading** and keeps everything that stays the same.
+
+**What really happens when you click**
+- **§<a href="/about">§:** the browser throws away the page you are on and downloads the new one from the server: the HTML, the JavaScript and the CSS, all over again. Anything the old page was "remembering" (a counter, text you typed in a box, how far you had scrolled) is gone.
+- **§<Link href="/about">§:** Next.js catches the click and asks the server only for the **content of the new page** (a small piece of data, not a full page). It then swaps just that part on the screen. The header, the sidebar and other shared layouts are **not** rebuilt, so they keep their state.
+
+**Side by side**
+| | §<a>§ | §<Link>§ |
+|---|---|---|
+| Does the page reload? | Yes | No |
+| What is downloaded | Everything again | Only the new page's content |
+| What happens to the shared layout and its state | Lost | **Kept** |
+| Loads the next page early (prefetch) | Never | Yes, when the link appears on screen |
+| How it feels | A flash, slower | Fast and smooth |
+
+**Is Link really different from an anchor?** §<Link>§ **is** an anchor underneath: it puts a normal §<a href>§ in the HTML. That is why search engines and screen readers treat it like any other link, why Ctrl or Cmd-click still opens a new tab, and why it still works if JavaScript has not loaded yet. Next.js simply adds the faster behaviour on top.
+
+**See it yourself (a test I ran)**
+1. Put a counter in the **root layout** and click it three times, so it shows 3.
+2. Follow a §<Link>§ to another page: the counter **still shows 3**, because the layout was never rebuilt.
+3. Follow a plain §<a>§ to the same page: the counter is back to **0**, because the whole page was reloaded.
+
+In the browser's Network tab, the Link click sends a small request ending in §?_rsc=§ (the page's content only). The plain link sends a full HTML page and all the JavaScript again.
+
+**What is prefetching?** It means loading the next page quietly in the background **before** you click, so the click feels instant. §<Link>§ does it automatically for links that are visible on the screen. Two things to remember: it only happens in a **production** build (never in §yarn dev§), and only **after the page has finished loading its JavaScript**. A plain §<a>§ never prefetches.
+
+**When to use which**
+| Use §<Link>§ | Use §<a>§ |
+|---|---|
+| Any link to another page **inside your own app** (menus, cards, breadcrumbs, pagination) | Links to **other websites** (add §rel="noopener noreferrer"§ with §target="_blank"§) |
+| | File downloads, §mailto:§ and §tel:§ links |
+
+PrepHub follows this rule: every internal link is a §<Link>§, and the only plain §<a>§ is the §mailto:§ link in the footer.
+
+**Common mistakes**
+1. Using §<a>§ for a link inside the app: the page reloads, the layout state is lost and nothing is prefetched.
+2. Using a button with §router.push()§ for ordinary navigation: it is not a real link, so no new-tab clicks, no prefetching and nothing for search engines to follow. Keep §router.push()§ or §router.replace()§ for moving on **after an action**, such as after saving a form.
+3. Expecting prefetching while developing: it only works in a production build.
+
+**Official Next.js documentation**
+- [Link component reference](https://nextjs.org/docs/app/api-reference/components/link)
+- [Linking and navigating guide](https://nextjs.org/docs/app/getting-started/linking-and-navigating)
+- [Prefetching guide](https://nextjs.org/docs/app/guides/prefetching)
+
+**One-line answer:** §<a>§ asks the browser for a whole new page, but §<Link>§ is an anchor that Next.js upgrades: it keeps the shared layouts and their state, downloads only the new page's content, and prefetches visible links in production.`,
+            ["Why does the layout state survive a Link navigation?", "Why does an <a> link never prefetch?", "Does Link work for external URLs?"], ["lab-link-vs-anchor-and-layouts"]),
+
+          nq(G3, "rsc-ssr-ssg-isr-csr-ppr-explained", "Explain RSC, SSR, SSG, ISR, CSR and PPR in Next.js", "The rendering vocabulary, mapped to what Next.js 16 actually does.", "MEDIUM", ["Rendering", "Cache Components", "Glossary"],
+`| Term | Meaning | In the App Router |
+|---|---|---|
+| **RSC** (React Server Component) | A component that runs only on the server and sends no JavaScript | The default for pages and layouts |
+| **RSC payload** | A compact description of the rendered RSC tree | What a §<Link>§ navigation fetches (§?_rsc=§) |
+| **SSG** (static site generation) | Built once at build time | **Prerendering** (§○§ in the build report) |
+| **SSR** (server-side rendering) | Built on the server for each request | **Dynamic rendering** (§ƒ§, or a streamed part) |
+| **ISR** (incremental static regeneration) | Static pages refreshed in the background | §revalidate§ (classic) or §"use cache"§ with §cacheLife§; the old value is served once while it refreshes |
+| **CSR** (client-side rendering) | The browser builds the content | A Client Component that fetches in §useEffect§ |
+| **PPR** (partial prerendering) | A static shell plus dynamic parts in one route | §◐§: the shell is sent first, the rest streams in |
+
+**Measured in the labs**
+- **SSG:** the time stayed frozen at the build time on every reload. **SSR:** a new time on every request.
+- **ISR:** with §revalidate = 15§, after 15 s the next reload still showed the old time (and started a refresh); the one after showed the new time.
+- **CSR:** the time was not in the server HTML at all (only §…§), because it appears after hydration.
+- **PPR:** first byte in about 3 ms (the shell), results about 1.5 s later.
+
+**Two terms people mix up:** **PPR** is a rendering mode; **partial prefetching** is a link feature (prefetch one shared App Shell per route). They are separate settings.
+
+**How I would say it in one breath:** RSC is where code runs; SSG, SSR and ISR are when HTML is built (build, per request, refreshed in the background); CSR is the browser building it; PPR mixes static and dynamic in one page.`,
+            ["Which of these is the default in the App Router?", "How does ISR map to cacheLife?", "What is the difference between PPR and partial prefetching?"], ["lab-glossary-rsc-ssr-ppr", "lab-classic-ssg-ssr-isr-csr"]),
+
+          nq(G3, "nextjs-prefetching-how-it-works", "How does prefetching work in Next.js, and how do you control it?", "Link prefetches on viewport entry in production; you tune it per link.", "MEDIUM", ["Navigation", "Prefetching", "Caching"],
+`**Short answer:** in a **production** build, each §<Link>§ prefetches its destination in the background when it enters the viewport, so the click can complete from data already on the client.
+
+**What it does**
+- Triggers: link in the viewport, then links showing intent (hover or touch); newer links replace older ones; links scrolled away are dropped (a small task queue).
+- Static route: prefetched **in full**. Dynamic route: skipped, or partially prefetched when it has a loading boundary.
+- Prefetched RSC payloads are kept in an in-memory **client cache**, keyed by segment. Moving between siblings reuses the parent layout.
+- It never runs in §next dev§, only in production.
+
+**Controls**
+| Prop | Effect |
+|---|---|
+| (default) | Prefetch when in the viewport |
+| §prefetch={false}§ | Never prefetch; static routes load on click, dynamic ones render on the server first |
+| §prefetch={active ? null : false}§ with §onMouseEnter§ | Prefetch **only on hover** |
+| §prefetch={true}§ | Full prefetch (changes meaning with partial prefetching) |
+
+**What I measured (30 links, production build)**
+- Default links: only the 12 in view were prefetched (16 requests, about 23.7 KB).
+- A hover-only link: nothing until I hovered it; then exactly that link.
+- Links far below the fold: prefetched only when I scrolled to them.
+- §prefetch={false}§ links: 0 requests until clicked.
+- **Client cache:** opening a page, going back and opening it again within its 5-minute stale time showed the same "built at" time and made no new request.
+
+**Partial prefetching** (§partialPrefetching: true§, needs Cache Components): a link prefetches one shared **App Shell** per route. In my lab it produced no separate prefetch requests at load; I did not determine where the shell came from, so verify in your own DevTools.`,
+            ["Why doesn't prefetching happen in next dev?", "How do you stop a huge list of links from prefetching everything?", "What does the client cache key on?"], ["lab-prefetching-and-client-cache"]),
+
+          nq(G3, "streaming-vs-blocking-navigation-slow-network", "How do Suspense and streaming change navigation to a slow page?", "A fallback lets the navigation switch at once; without one the old page waits.", "MEDIUM", ["Streaming", "Suspense", "Navigation"],
+`**Short answer:** with a §<Suspense>§ boundary the browser switches to the new page **immediately** and shows the fallback while the slow part streams in. Without one, the **old page stays on screen** until the server finishes.
+
+**Measured (two pages, each with 2 s of server work)**
+| | Blocking page (no Suspense) | Streamed page (Suspense fallback) |
+|---|---|---|
+| After 150 ms | Still the old page | **New page with a skeleton** |
+| After about 2.3 s | New page appears | Content replaces the skeleton |
+| Feedback | Only a link spinner (§useLinkStatus§) | The skeleton itself |
+
+**Streaming order on one page (shell plus three boundaries of 0.3 s, 1 s and 2 s):** first byte at 44 ms, then the parts at about 315 ms, 1014 ms and 2015 ms, each as its own chunk. The shell never waits for them.
+
+**Giving feedback on slow networks**
+- §useLinkStatus§, used inside a §<Link>§, gives a §pending§ flag from the click until the navigation finishes. Debounce it (start invisible, add a short delay) so fast navigations do not flicker.
+- Prefer a Suspense fallback around the slow part so the navigation switches at once.
+- Test with DevTools → Network → throttling → Slow 4G.
+
+**Cache Components note:** a route with request-time data and no Suspense fails the build (*runtime data during prerendering*). The blocking page needed §export const instant = false§ to allow it.`,
+            ["Why does the blocking page keep showing the old page?", "Where must useLinkStatus be called?", "What does instant = false allow?"], ["lab-streaming-and-slow-networks"]),
+
+          nq(G3, "hydration-what-it-is-and-why-it-matters", "What is hydration, and why does it matter?", "Attaching event handlers to server HTML; until then the page looks ready but is not.", "MEDIUM", ["Rendering", "Hydration"],
+`**Short answer:** **hydration** is React attaching event handlers (and state) to the HTML the server already sent, so the page becomes interactive. Until it finishes, the page **looks** complete but clicks do nothing.
+
+**What I measured:** a button in the server HTML was visible immediately. The lab blocked the browser's main thread for about 1.5 s on the first client render, and after a hard refresh the button ignored clicks for about that long, then started counting. A Client Component list that fetches in §useEffect§ showed only "Loading…" in the HTML, while a Server Component list was fully present.
+
+**Why it matters**
+- Large JavaScript bundles delay hydration, so interactivity arrives late.
+- §<Link>§ is a Client Component: it **cannot prefetch until it has hydrated**.
+- Only **Client Components** hydrate; Server Components send no JavaScript, which is a major reason to keep logic on the server.
+
+**How to improve it**
+- Move work from client to server where possible (Server Components).
+- Reduce bundle size (§@next/bundle-analyzer§ helps find large dependencies).
+- React's selective hydration hydrates parts as they stream in.
+
+**Related terms:** **CSR** builds content in the browser; **hydration** only revives server-rendered HTML.`,
+            ["Why can a button be visible but unresponsive?", "How does hydration relate to prefetching?", "Do Server Components hydrate?"], ["lab-server-vs-client-and-hydration"]),
+
+          nq(G3, "prerendering-vs-dynamic-rendering-cache-components", "What is the difference between prerendering and dynamic rendering, and what does Cache Components change?", "Build-time or cached output vs per-request output; the flag decides how a route mixes them.", "HARD", ["Rendering", "Cache Components", "Caching"],
+`**Short answer:** **prerendering** produces HTML and an RSC payload at build time (or during revalidation) and stores it; **dynamic rendering** happens when a request arrives. **Cache Components** lets one route use both: a static shell plus streamed dynamic parts.
+
+**Measured: the same slow page (1.5 s of server work, median of 6)**
+| | Flag ON (Cache Components) | Flag OFF (classic) |
+|---|---|---|
+| How the route reads §searchParams§ | Inside §<Suspense>§ | No Suspense, so the whole route is dynamic |
+| Build report | §◐§ partial prerender | §ƒ§ dynamic |
+| First byte | **3 ms** (the static shell) | **1509 ms** (waits for everything) |
+| Total | 1511 ms | 1509 ms |
+
+The total time is the same; what changes is **how soon the user sees something**.
+
+**What the board showed (ON)**
+- Static and long-cached boxes: unchanged on reload.
+- A dynamic box: a new time every request.
+- A box cached for 10 s: after expiry the next reload showed the **old** value once while a refresh ran, then the new one (stale-while-revalidate).
+
+**What changes with the flag**
+- Default flips from "cached unless you opt out" to **dynamic unless you opt in** with §"use cache"§.
+- Request data must sit inside §<Suspense>§.
+- §revalidate§, §dynamic§, §dynamicParams§ and §fetchCache§ exports are rejected; unknown slugs are rejected with §notFound()§ (the HTTP status can still be 200 when it fires inside a streamed part).
+
+**One-line answer:** prerendering is build-time output, dynamic rendering is per-request output, and Cache Components lets a single page ship the prerendered part immediately and stream the rest.`,
+            ["Why was the total time the same in both modes?", "What does the build report symbol ◐ mean?", "Why is the 404 status 200 for an unknown slug?"], ["lab-prerendering-dynamic-and-ppr", "cache-components-what-happens-when-true"]),
         ],
       },
     ],

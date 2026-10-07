@@ -51,5 +51,20 @@ wrapped in `RequirePermission`. 3. `app/admin/<name>/page.tsx` that renders it. 
 `src/lib/admin/nav.ts` with its permission. 5. After adding a route folder, restart `next dev`
 (the route table can be stale).
 
+## Reading pages and the section side panel
+The side panel of a section (list of entries under their group headings) lives in the SECTION LAYOUT
+(`app/(public)/[category]/[section]/layout.tsx`), not in the pages, so it stays mounted while a visitor moves between entries
+(no flash, scroll kept). The current entry is highlighted by the client component `components/public/section-nav.tsx` with
+`useSelectedLayoutSegment()`. The entry page and the section list page do NOT use a page-level `<Suspense fallback>`: they may
+block (`export const instant = false` on the layout) so the old page stays until the next one is ready. Never put shared chrome
+inside a page that has a page-level fallback.
+
+## Study checklists (entry `meta`)
+An entry can carry a checklist the visitor ticks off: `meta.checklist = [{ id, label, href? }]` (one list) or
+`meta.checklistGroups = [{ title, items }]` (several). `lib/checklist.ts` validates it (only same-site `href` paths) and
+`components/public/study-checklist.tsx` (client) renders it; ticks live in `localStorage` under
+`prephub:checklist:<category>/<section>`, shared by every entry of that section (item `id`s are the keys, never rename
+one once published). Used by the Next.js "Study Roadmap" section (`prisma/seed-content/next-roadmap.ts`).
+
 ## Check before finishing
 `yarn typecheck && yarn lint && yarn build`, then look at the page in the browser.

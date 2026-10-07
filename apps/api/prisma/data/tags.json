@@ -272,12 +272,20 @@
     "slug": "functions"
   },
   {
+    "name": "Glossary",
+    "slug": "glossary"
+  },
+  {
     "name": "Hooks",
     "slug": "hooks"
   },
   {
     "name": "HTTP",
     "slug": "http"
+  },
+  {
+    "name": "Hydration",
+    "slug": "hydration"
   },
   {
     "name": "IAM",
@@ -322,6 +330,10 @@
   {
     "name": "Kubernetes",
     "slug": "kubernetes"
+  },
+  {
+    "name": "Labs",
+    "slug": "labs"
   },
   {
     "name": "Lambda",
@@ -432,6 +444,10 @@
     "slug": "performance"
   },
   {
+    "name": "Prefetching",
+    "slug": "prefetching"
+  },
+  {
     "name": "PrepHub",
     "slug": "prephub"
   },
@@ -512,6 +528,10 @@
     "slug": "rest-apis"
   },
   {
+    "name": "Roadmap",
+    "slug": "roadmap"
+  },
+  {
     "name": "Routing",
     "slug": "routing"
   },
@@ -580,12 +600,20 @@
     "slug": "storage"
   },
   {
+    "name": "Streaming",
+    "slug": "streaming"
+  },
+  {
     "name": "Streams",
     "slug": "streams"
   },
   {
     "name": "Strings",
     "slug": "strings"
+  },
+  {
+    "name": "Study plan",
+    "slug": "study-plan"
   },
   {
     "name": "Styling",

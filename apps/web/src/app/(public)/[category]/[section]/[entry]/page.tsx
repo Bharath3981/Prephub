@@ -4,14 +4,15 @@ import { notFound } from "next/navigation";
 import { DifficultyBadge, KindBadge } from "@/components/ui/badge";
 import { EditEntryLink } from "@/components/public/edit-entry-link";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
-import { EntryPager, SectionShell } from "@/components/public/section-shell";
+import { EntryPager } from "@/components/public/section-shell";
+import { StudyChecklist } from "@/components/public/study-checklist";
 import { TagChip } from "@/components/public/tag-chip";
 import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntryDetail } from "@/lib/api/types";
+import { parseChecklist } from "@/lib/checklist";
 import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
-import { Suspense, type ComponentProps } from "react";
-import { PageFallback } from "@/components/public/page-fallback";
+import { Suspense } from "react";
 
 type Props = { params: Promise<{ category: string; section: string; entry: string }> };
 
@@ -71,11 +72,12 @@ function KindMeta({ entry }: { entry: DeliveryEntryDetail }) {
   return null;
 }
 
-async function EntryPageContent({ params }: Props) {
+export default async function EntryPage({ params }: Props) {
   const res = await load(await params);
   if (!res) notFound();
   const entry = res.data.entry;
   const meta = entry.meta ?? {};
+  const checklist = parseChecklist(entry.meta);
   const url = `${env.SITE_URL}/${entry.categorySlug}/${entry.sectionSlug}/${entry.slug}`;
 
   // Structured data for search engines. "<" is escaped so the JSON can never close the script tag.
@@ -90,7 +92,6 @@ async function EntryPageContent({ params }: Props) {
   }).replace(/</g, "\\u003c");
 
   return (
-    <SectionShell category={entry.category.slug} section={entry.section.slug} sectionName={entry.section.name} current={entry.slug}>
     <article className="max-w-3xl">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
       <Breadcrumbs
@@ -122,6 +123,9 @@ async function EntryPageContent({ params }: Props) {
       */}
       <div className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
 
+      {/* A study checklist from the entry's meta (the Study Roadmap). Ticks live in the visitor's browser. */}
+      {checklist && <StudyChecklist storageKey={`prephub:checklist:${entry.category.slug}/${entry.section.slug}`} groups={checklist} />}
+
       <KindMeta entry={entry} />
 
       {entry.tags.length > 0 && (
@@ -150,15 +154,5 @@ async function EntryPageContent({ params }: Props) {
         <EntryPager category={entry.category.slug} section={entry.section.slug} current={entry.slug} />
       </Suspense>
     </article>
-    </SectionShell>
-  );
-}
-
-/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
-export default function EntryPage(props: ComponentProps<typeof EntryPageContent>) {
-  return (
-    <Suspense fallback={<PageFallback />}>
-      <EntryPageContent {...props} />
-    </Suspense>
   );
 }

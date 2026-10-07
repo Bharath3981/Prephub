@@ -11,6 +11,7 @@ const GR = "8. Every next.config option, in simple words";
 const G7 = "9. Security and configuration";
 const G8 = "10. Production";
 const G9 = "11. Next.js in PrepHub";
+const GL = "12. Navigation and rendering: real-time examples";
 
 /** Next.js (App Router, version 15) from zero, in learning order. */
 export const nextBasics: CategoryDef[] = [
@@ -224,7 +225,7 @@ export async function generateStaticParams() {
 }
 §§§
 
-- A slug **not** returned is rendered on demand at its first visit and then cached (this is the default; set §dynamicParams = false§ to return 404 instead).
+- A slug **not** returned is rendered on demand at its first visit and then cached (this is the default; set §dynamicParams = false§ to return 404 instead. With Cache Components on, §dynamicParams§ is not allowed: call §notFound()§ in the page instead).
 - Returning an **empty list** still marks the route cacheable: pages are built lazily, then cached and refreshed (a trick for ISR with unknown content).
 - Parent params are available to child routes, so nested dynamic routes can build from the top down.`, 3),
           lesson(G3, "streaming-and-suspense-next", "Streaming and Suspense", "Send the page in pieces as they become ready.", ["Rendering", "Suspense"],
@@ -1140,7 +1141,7 @@ RootLayout (html, Providers)
      ├─ Announcement      server: banner from settings
      ├─ SiteHeader        server: site name and topics
      │    └─ AccountLink  client: "Log in" or "Admin"
-     ├─ main {page}       wrapped in Suspense if it reads params or searchParams
+     ├─ main {page}       wrapped in Suspense if it reads params or searchParams (reading pages sit in a section layout with the side panel instead)
      └─ SiteFooter
 §§§
 - Mostly **Server Components**. They fetch through §serverFetch§, which calls one cached function (§"use cache"§ with §cacheLife§ and §cacheTag§), then the API.
@@ -1239,6 +1240,185 @@ The §next§ parameter is checked so it can only be a path on the same site (no 
 3. Only then does it output the link, so a guest's HTML contains nothing about editing.
 
 The price: using §cookies()§ makes the **entry page render per request** instead of being served as cached HTML. The API data underneath is still cached, so the cost is small, and the other public pages stay fully cached. It is wrapped in §<Suspense>§ so it never blocks the rest of the page.`, 5, ["next-caching-explained", "static-and-dynamic-rendering"]),
+          lesson(G9, "prephub-section-layout-side-panel", "PrepHub: a side panel that stays put (a section layout)", "Why the panel flashed and lost its scroll, and how a layout fixed both.", ["Layouts", "Navigation", "Suspense", "PrepHub"],
+`**The problem.** On the reading pages (a lesson or an interview question), clicking an item in the side panel made the **whole page**, panel included, flash a loading skeleton, and the panel jumped back to the top. Clicking the last item of a long panel threw the reader back to the start of the list.
+
+**What was measured (production build, panel scrolled to the bottom, then the last item clicked)**
+| Moment | Before the fix |
+|---|---|
+| 27 ms after the click | URL changed, **full-page skeleton**, the panel **gone** |
+| 356 ms | Skeleton gone, panel back as a **new element** with §scrollTop = 0§ (it was 3680) |
+
+**The cause.** After the Next.js 16 upgrade every page was wrapped in a page-level §<Suspense fallback>§, and the side panel was drawn **inside each page**. A new URL is a new page, so Next.js swapped the whole page (panel included) for the fallback, then built a fresh panel.
+
+**The fix: move the panel into a layout.** §app/(public)/[category]/[section]/layout.tsx§ draws the panel and the content beside it. A layout **stays mounted** while the visitor moves between the entries of the same section, so:
+- the panel is never rebuilt: no flash, and its scroll position is kept;
+- only the content area changes.
+
+A layout cannot read the page's own params (the entry slug), so the highlighted entry is chosen by a small **client component** with §useSelectedLayoutSegment()§, which returns the segment below the layout: the entry slug, or §null§ on the section's list page.
+
+**Keeping it like turning a page.** The reading pages no longer show a skeleton at all. They are allowed to block (§export const instant = false§ on the layout; the build accepted it with the export on the layout alone), so the current page stays on screen for the few milliseconds the next one needs (its data is cached) and is then swapped. A small spinner next to the clicked link (§useLinkStatus§) covers a slow moment.
+
+**After the fix (same test, three clicks: last item, a middle item, an already visited item)**
+- No skeleton at any moment; the panel never disappeared and was the **same element**.
+- §scrollTop§ stayed at **3680** the whole time; the clicked item became highlighted.
+- The new page appeared **46 to 66 ms** after the click (it was 356 to 394 ms).
+- Landing directly on an entry far down the list now scrolls the panel so the current item is visible (the old site always started the panel at the top).
+- On a phone-width screen the "In this section" menu starts closed, opens on tap, and closes itself after an entry is picked.
+
+**Trade-offs to remember**
+- A blocking page means that if the server is slow, nothing changes on screen except the spinner. Streaming with a fallback is better for genuinely slow pages; for cached reading pages blocking feels better.
+- Anything that depends on the current page (here, the highlight) cannot come from a layout's props; it needs a client hook such as §useSelectedLayoutSegment()§.
+- Lesson learned: when you add a page-level Suspense fallback, check what else lives **inside** that page. Shared chrome belongs in a layout.`, 6, ["prephub-layouts-and-children", "streaming-and-suspense-next"]),
+          // ------------------------------------------------------------------ 12. Real-time examples (the labs)
+          lesson(GL, "lab-how-to-run-and-read", "The labs: how to run them and read them", "Two small apps that make every navigation and rendering concept visible.", ["Labs", "Navigation", "Rendering"],
+`The repository has two tiny, independent apps in §labs/§ (no API or database needed). Every box on every page tells you **where** it was rendered (**SERVER** or **CLIENT**), **when** (**STATIC** at build, **CACHED**, or **DYNAMIC** for this request) and how many seconds ago.
+
+| App | Port | Cache Components | Shows |
+|---|---|---|---|
+| §labs/next-lab§ | 3010 | **ON** (Next.js 16) | Link vs §<a>§, server vs client rendering, hydration, prerendering vs dynamic rendering, PPR, dynamic routes, streaming, prefetching, client cache, slow networks, partial prefetching |
+| §labs/next-classic§ | 3011 | **OFF** (pre-16 model) | SSG, SSR, ISR, §unstable_cache§, CSR, and the flag-off side of the comparison |
+
+§§§bash
+cd labs/next-lab     && yarn install && yarn build && yarn start   # http://localhost:3010
+cd labs/next-classic && yarn install && yarn build && yarn start   # http://localhost:3011
+§§§
+
+**Always use a production build.** Prefetching runs only in production, and caching behaves differently in §yarn dev§.
+
+**How to read a box**
+- **STATIC (prerendered):** built once at build time.
+- **CACHED (use cache):** computed once, then reused until it expires or is purged.
+- **DYNAMIC (this request):** computed again for every request.
+- **SERVER / CLIENT component:** where the code ran.
+
+The next lessons follow the demos in order. Each one says what to do, what the labs showed when they were built (measured on a local machine, in production builds) and why.`, 3),
+          lesson(GL, "lab-link-vs-anchor-and-layouts", "Example 1: Link vs anchor, and layouts that survive", "A counter in the layout proves what a client-side transition keeps.", ["Labs", "Navigation", "Layouts"],
+`**Setup:** the root layout contains a small counter (React state) and a "mounted" time. The page has two links to the same target: a §<Link>§ and a plain §<a>§.
+
+**What to do:** click the counter three times, follow the §<Link>§, then go back and follow the §<a>§.
+
+**What was measured**
+- After the §<Link>§: the count stayed **3** and "mounted" kept the same time. Only the page below the layout changed.
+- After the §<a>§: the count was **0**, "mounted" changed and a JavaScript variable I had set on §window§ was gone: a **full page load**.
+- **Network tab:** the Link request is small and has §?_rsc=§: it fetches the **RSC payload** (a description of the page), not HTML. The §<a>§ request is a full HTML document followed by all the JavaScript again.
+- With Cache Components on, the previous page stayed in the DOM, **hidden** (§display: none !important§). That is how its state survives.
+
+**Why:** §<Link>§ performs a **client-side transition**: it keeps shared layouts and swaps only the page. A plain §<a>§ asks the browser for a new document, so everything restarts. §<Link>§ also **prefetches**; §<a>§ never does.
+
+**Rule of thumb:** use §<Link>§ for navigation inside the app; use §<a>§ only for external sites, downloads or §mailto:§.`, 4, ["prephub-layouts-and-children"]),
+          lesson(GL, "lab-server-vs-client-and-hydration", "Example 2: server rendering, client rendering and hydration", "The same list built on the server and in the browser, and the gap before a button works.", ["Labs", "Rendering", "Hydration"],
+`**Setup:** one list is rendered by a **Server Component**; the other is a **Client Component** that fetches the data in §useEffect§. A button shows hydration.
+
+**What to do:** §curl -s localhost:3010/02-server-vs-client | grep -c "<li>Event loop</li>"§ and view the page source. Then hard-refresh and click the button immediately.
+
+**What was measured**
+- The **server list** text is in the HTML (one match). The **client list** shows only "Loading…": its text is not in the HTML at all.
+- After a hard refresh the button is visible at once (it is in the server HTML) but ignores clicks for about **1.5 s**: the lab blocks the browser's main thread on the first client render on purpose, to make the gap visible.
+
+**The concepts**
+- **RSC (React Server Component):** runs only on the server; none of its code goes to the browser. Pages and layouts are RSCs unless the file starts with §"use client"§.
+- **CSR (client-side rendering):** the browser builds the content: it downloads JavaScript, runs it, then fetches data.
+- **Hydration:** React attaches event handlers to the server-rendered HTML so it becomes interactive. Until it finishes, the page **looks** ready but is not.
+
+**Order on screen:** the server list is part of the first HTML, so it shows with the first paint; the client list needs the JavaScript to load, React to hydrate, and then its own 400 ms request. In a measurement the server list was visible after about 20 to 35 ms and the client list after about 1.95 s (that pane stretches client-side work; on a normal machine the gap is a few hundred ms, more in §yarn dev§). An earlier version of the demo made the server list wait 400 ms per request, just like the client's API call, which made the order a coin flip: the server list now comes from a cached function that runs once at build time.
+
+**Why it matters:** server-rendered content appears sooner and is visible to crawlers; a heavy client bundle delays hydration, and §<Link>§ cannot prefetch until it has hydrated.`, 5, ["static-and-dynamic-rendering"]),
+          lesson(GL, "lab-prerendering-dynamic-and-ppr", "Example 3: prerendering, dynamic rendering and partial prerendering", "A board of five parts that shows which times freeze and which change.", ["Labs", "Rendering", "Cache Components", "Caching"],
+`**Setup:** one page with five parts: plain static text, a cached time (1 hour), a cached time that refreshes after **10 s**, a **dynamic** time inside §<Suspense>§, and a client-rendered time. Two buttons purge the short entry.
+
+**What was measured**
+- **Dynamic box:** a new time on every request. **Static and long-cached boxes:** the same time on reloads.
+- **The 10 s box:** after 10 s the next reload showed the **old** time once and started a background refresh; the reload after that showed the new time. That is **stale-while-revalidate**, the idea behind **ISR**.
+- **The long box:** right after the build, the first refresh of the page recomputed it once (the running server did not reuse the build-time value); after that it stayed fixed.
+- **First byte** of this page: a few milliseconds, because the **static shell** is sent first.
+- **Buttons:** §updateTag§ makes the next reload show a new time immediately; §revalidateTag(tag, "max")§ keeps serving the old value once while refreshing.
+
+**Prerendering vs dynamic rendering**
+- **Prerendering** (static rendering): done at build time or during revalidation; the result (HTML plus RSC payload) is stored and can be served from a CDN.
+- **Dynamic rendering:** done when a request arrives.
+- **PPR (Partial Prerendering):** one route that is both: a static shell is sent immediately and the dynamic parts stream in. The build report marks it §◐§.
+
+**With Cache Components on vs off (same slow page, 1.5 s of work, median of 6):** ON: first byte **3 ms**, total 1511 ms. OFF: first byte **1509 ms**, total 1509 ms. The total is the same; what changes is how soon the user sees something.`, 6, ["cache-components-what-happens-when-true"]),
+          lesson(GL, "lab-dynamic-routes-and-params", "Example 4: dynamic routes, segments and generateStaticParams", "Pre-built slugs, on-demand slugs, and why dynamicParams is not allowed with Cache Components.", ["Labs", "Routing", "Cache Components"],
+`**Setup:** §/04-dynamic-routes/[slug]§ is a **dynamic segment**: one file serves many URLs. §generateStaticParams§ lists a, b and c. Each page shows when it was computed.
+
+**What was measured**
+- §/a§, §/b§, §/c§ showed the **build time** (pre-built, §○§ in the build report).
+- §/zzz§ (not listed) showed the time of its **first visit**, and reloading kept that time: rendered on demand, then cached. The build report has one generic §◐§ row for the route.
+
+**A correction worth knowing:** with Cache Components on, §export const dynamicParams = false§ **fails the build**: *Route segment config "dynamicParams" is not compatible with nextConfig.cacheComponents*. To reject unknown slugs, call §notFound()§ in the page when the param does not resolve to real data.
+
+**What that looks like:** the strict page lists a and b and calls §notFound()§ for anything else. §/strict/zzz§ shows the 404 page but its HTTP status was **200**, because the status is sent before the streamed part runs.
+
+**Other rules measured in the build:** §generateStaticParams§ must return at least one param; request data such as §params§ is awaited inside §<Suspense>§.`, 5, ["dynamic-routes"]),
+          lesson(GL, "lab-streaming-and-slow-networks", "Example 5 and 7: streaming and slow networks", "Three boundaries arriving one by one, and a blocking page vs a streamed page.", ["Labs", "Streaming", "Navigation"],
+`**Streaming (example 5).** A page has a static shell and three parts behind separate §<Suspense>§ boundaries that take 0.3 s, 1 s and 2 s.
+- **Measured:** first byte at **44 ms**; the parts arrived at **315 ms**, **1014 ms** and **2015 ms**, as separate chunks. In the terminal, §curl -N§ shows the same.
+- **Why:** each boundary streams as soon as it is ready; the static shell never waits for them.
+
+**Slow networks and slow pages (example 7).** Two pages each do 2 s of server work. The **blocking** page has no Suspense and uses §export const instant = false§ to allow that; the **streamed** page has a fallback. A link uses §useLinkStatus§ to show a spinner while navigating.
+- **Blocking page:** the old page stayed on screen for about **2.3 s** with the spinner next to the link, then switched.
+- **Streamed page:** switched at about **150 ms** and showed a skeleton until about 2 s.
+
+**Takeaways**
+- Put a §<Suspense>§ fallback around slow parts so navigation can switch immediately.
+- §useLinkStatus§ must be used in a component **inside** the §<Link>§; use it to give feedback on slow networks, ideally debounced so fast navigations do not flicker.
+- Test slow networks with DevTools → Network → throttling (Slow 4G).`, 5, ["streaming-and-suspense-next"]),
+          lesson(GL, "lab-prefetching-and-client-cache", "Example 6 and 9: prefetching, scheduling, client cache and partial prefetching", "Which links prefetch when, what the client cache keeps, and what partial prefetching changes.", ["Labs", "Prefetching", "Navigation", "Caching"],
+`**Setup:** a page with 30 links to pre-built item pages in four groups: **A** default links, **B** §prefetch={false}§, **C** prefetch on hover only, **D** far below the fold.
+
+**What was measured (production build)**
+- **On load:** only group A (items 1 to 12, the links in view) was prefetched: 16 requests, about **23.7 KB** (the first four links were requested twice: 249 B, then about 1.9 KB).
+- **Hover on one C link:** exactly that link was added. **Scrolling** to D added items 25 to 30 only when they entered the viewport. **Group B** made **0** requests until clicked.
+- **Scheduling:** links in the viewport first, then links showing intent (hover or touch); links scrolled away are dropped.
+
+**Client cache.** Each item page is cached for 5 minutes (§stale: 300§). Opening item 5, going back and opening it again showed the **same built-at time with no new request**.
+
+**Rules to remember**
+- Prefetching runs **only in production**, and only for §<Link>§ (never for §<a>§).
+- A link can prefetch only after the page has **hydrated**.
+- §prefetch={false}§ saves work for big lists; the hover-only pattern (§prefetch={active ? null : false}§) keeps most of the benefit.
+
+**Partial prefetching (example 9).** With §partialPrefetching: true§ (needs Cache Components), the docs say a link prefetches one shared **App Shell** per route instead of each full page. In the lab: **0 prefetch requests** at load or after scrolling; a click made **1 request** and the page appeared in about **116 ms**. Where the shell came from was not determined, so check it in your own DevTools.`, 6, ["prephub-layouts-and-children"]),
+          lesson(GL, "lab-classic-ssg-ssr-isr-csr", "Example 10: the classic SSG, SSR, ISR and CSR", "The pre-16 model, with the flag off, measured one by one.", ["Labs", "Rendering", "Caching"],
+`The second lab runs with Cache Components **off**. Caching is decided per route and per fetch.
+
+| Page | Classic term | Declared by | Build report | Measured |
+|---|---|---|---|---|
+| §/01-ssg§ | **SSG** | nothing: no dynamic API means prerendered | §○§ | Time frozen at the build time on every reload |
+| §/02-ssr§ | **SSR** | §export const dynamic = "force-dynamic"§ | §ƒ§ | A new time on every request |
+| §/03-isr§ | **ISR** | §export const revalidate = 15§ | §○ 15s§ | Old value once after 15 s, then the new one |
+| §/04-unstable-cache§ | Data cache in a dynamic page | §unstable_cache(fn, keys, { revalidate, tags })§ | §ƒ§ | Page time changes every reload; the cached time held for about 15 s, then refreshed (old value served once) |
+| §/05-csr§ | **CSR** | a Client Component that fetches in §useEffect§ | §○§ | The time is **not in the HTML**; it appears after hydration |
+
+**How the terms map to Next.js 16 with Cache Components**
+- **SSG** → prerendering (static shell or fully static route).
+- **SSR** → dynamic rendering (request-time, usually behind §<Suspense>§).
+- **ISR** → §"use cache"§ with §cacheLife§ (a stale value is served once while it refreshes) and tag purge.
+- **CSR** → a Client Component, unchanged.
+- §unstable_cache§ → a function with §"use cache"§.
+- §export const revalidate§ and §dynamic§ are not allowed with the flag on.
+
+**Flag off, same page as the modern lab:** reading §searchParams§ with no Suspense makes the **whole route dynamic**, so the first byte waited **1509 ms** (the modern lab sent it in 3 ms).`, 6, ["static-and-dynamic-rendering", "cache-components-cachelife-vs-cachetag"]),
+          lesson(GL, "lab-glossary-rsc-ssr-ppr", "Glossary: RSC, SSR, SSG, ISR, CSR, PPR and friends", "Every acronym from these examples in one place.", ["Labs", "Glossary", "Rendering"],
+`| Term | Meaning in plain words | Seen in |
+|---|---|---|
+| **RSC** | React Server Component: runs only on the server, can fetch data directly, adds no client JavaScript | Example 2 |
+| **RSC payload** | A compact description of the rendered Server Component tree sent on navigation (the §?_rsc=§ request) | Example 1 |
+| **SSR** | Server-side rendering: building the page's HTML on the server for each request (dynamic rendering) | Example 10 |
+| **SSG** | Static site generation: building the page once at build time (prerendering) | Examples 3, 4, 10 |
+| **ISR** | Incremental static regeneration: static pages refreshed in the background after a time or a purge | Examples 3, 10 |
+| **CSR** | Client-side rendering: the browser builds the content | Examples 2, 10 |
+| **PPR** | Partial prerendering: a static shell plus dynamic parts streamed in, in one route (§◐§) | Example 3 |
+| **Static shell** | The prerendered HTML sent first, including §<Suspense>§ fallbacks | Examples 3, 5 |
+| **App Shell** | The per-route shell that partial prefetching prefetches | Example 9 |
+| **Hydration** | React attaching event handlers to server HTML | Example 2 |
+| **Streaming** | Sending parts of a page as they become ready | Example 5 |
+| **Prefetching** | Loading a route in the background before the click | Example 6 |
+| **TTFB** | Time to first byte | Examples 3, 5, 8 |
+
+**Two terms that look alike:** **PPR** is a rendering mode (static shell plus streamed parts). **Partial prefetching** is a link feature (prefetch one shared shell per route). They are separate settings.`, 4, ["lab-prerendering-dynamic-and-ppr"]),
         ],
       },
     ],

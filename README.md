@@ -11,7 +11,7 @@ website with an admin console.
 
 The repository ships with **demo content**: 9 topics (JavaScript, Node.js, React, Next.js, REST APIs, JWT & Authentication,
 Caching/Redis/Rate Limits, AWS/Queues/Cron, Docker & Environment Configs), each with an ordered course and a set of
-interview questions (about 600 entries, 162 tags). It is created by a seed script, so a fresh database ends up with
+interview questions (about 630 entries, 169 tags). It is created by a seed script, so a fresh database ends up with
 exactly the same data as the original.
 
 ---
@@ -96,11 +96,11 @@ yarn db:import        # load ALL the data from apps/api/prisma/data (plus roles 
 
 (`yarn db:setup` runs `db:deploy` and `db:import` together.)
 
-`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 20 sections, 602 entries, 162 tags, site
+`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 21 sections, 633 entries, 169 tags, site
 settings) **and** the essentials a database needs before anyone can log in: the permissions, the ADMIN and EDITOR roles,
 and the first admin account from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. So **migrate + import is all you need**; there
 is no separate seed step. It is **safe to run again** (rows are matched by slug and updated, never duplicated) and never
-touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 20, entries: 602, tags: 162, settings: 0 }`.
+touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 21, entries: 633, tags: 169, settings: 0 }`.
 
 > `yarn db:seed:demo` is an alternative that rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets
 > the entries it defines to their original text, so do not run it after you have edited content in the console.
@@ -222,6 +222,7 @@ yarn db:import
 apps/
   api/    Express API: src/{routes,controllers,services,repos,dtos,mappers,middlewares}, prisma/ (schema, migrations, seeds)
   web/    Next.js app: src/app (routes), src/components, src/lib
+labs/     Next.js navigation and rendering labs (next-lab, next-classic): runnable, independent apps for learning
 docs/     DESIGN.md (architecture), API.md (endpoints), PROGRESS.md (what is done and what is next), interview-questions.md
 ```
 

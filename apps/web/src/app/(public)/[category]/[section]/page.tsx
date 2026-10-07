@@ -4,12 +4,9 @@ import { Breadcrumbs } from "@/components/public/breadcrumbs";
 import { EmptyState, EntryCard } from "@/components/public/entry-card";
 import { FilterLinks } from "@/components/public/filters";
 import { Pagination } from "@/components/public/pagination";
-import { SectionShell } from "@/components/public/section-shell";
 import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryCategoryDetail, DeliveryEntrySummary } from "@/lib/api/types";
 import { first, intParam, type SearchParams } from "@/lib/url";
-import { Suspense, type ComponentProps } from "react";
-import { PageFallback } from "@/components/public/page-fallback";
 
 type Props = { params: Promise<{ category: string; section: string }>; searchParams: Promise<SearchParams> };
 
@@ -28,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-async function SectionPageContent({ params, searchParams }: Props) {
+export default async function SectionPage({ params, searchParams }: Props) {
   const { category: categorySlug, section: sectionSlug } = await params;
   const sp = await searchParams;
   const page = intParam(sp.page, 1);
@@ -48,7 +45,6 @@ async function SectionPageContent({ params, searchParams }: Props) {
   const basePath = `/${categorySlug}/${sectionSlug}`;
 
   return (
-    <SectionShell category={categorySlug} section={sectionSlug} sectionName={section.name} current={null}>
     <div>
       <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: category.name, href: `/${category.slug}` }, { label: section.name }]} />
       <h1 className="text-3xl font-bold tracking-tight">{section.name}</h1>
@@ -89,15 +85,5 @@ async function SectionPageContent({ params, searchParams }: Props) {
       </div>
       <Pagination basePath={basePath} searchParams={sp} meta={list.meta} />
     </div>
-    </SectionShell>
-  );
-}
-
-/** The page reads request data (params / searchParams), so it streams in behind a Suspense boundary; the layout around it is prerendered. */
-export default function SectionPage(props: ComponentProps<typeof SectionPageContent>) {
-  return (
-    <Suspense fallback={<PageFallback />}>
-      <SectionPageContent {...props} />
-    </Suspense>
   );
 }
