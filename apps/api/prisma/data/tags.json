@@ -344,6 +344,10 @@
     "slug": "lambda"
   },
   {
+    "name": "Layout",
+    "slug": "layout"
+  },
+  {
     "name": "Layouts",
     "slug": "layouts"
   },
@@ -596,6 +600,10 @@
     "slug": "sqs"
   },
   {
+    "name": "SSG",
+    "slug": "ssg"
+  },
+  {
     "name": "SSO",
     "slug": "sso"
   },
@@ -646,6 +654,10 @@
   {
     "name": "TanStack Query",
     "slug": "tanstack-query"
+  },
+  {
+    "name": "Template",
+    "slug": "template"
   },
   {
     "name": "Testing",

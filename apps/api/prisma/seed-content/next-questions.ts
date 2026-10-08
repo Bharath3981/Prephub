@@ -1,6 +1,10 @@
 import { md, type CategoryDef, type Difficulty, type EntryDef } from "./types.js";
 
-/** An interview question; `group` is the stage heading in the section's side panel. */
+/**
+ * An interview question; `group` is the stage heading in the section's side panel.
+ * House format for every body: the first paragraph is "**Interview answer:**" (two sentences you can say out loud),
+ * then "**Detailed explanation**" with the full version. Keep this for every new question.
+ */
 const nq = (
   group: string,
   slug: string,
@@ -44,7 +48,11 @@ export const nextQuestions: CategoryDef[] = [
         entries: [
           // ------------------------------------------------------------------ 1. Cache Components
           nq(G1, "cache-components-what-happens-when-true", "What happens when cacheComponents is set to true in next.config?", "The whole app becomes dynamic by default, and you cache on purpose with use cache.", "MEDIUM", ["Caching", "Cache Components", "Configuration"],
-`**Short answer:** §cacheComponents: true§ (Next.js 16; experimental in 15.x) flips the caching model from **"cached unless you opt out"** to **"dynamic unless you opt in"**. You opt in with the §"use cache"§ directive, and a page can become a **static shell plus streamed dynamic parts** (Partial Prerendering).
+`**Interview answer:** Setting §cacheComponents: true§ makes the whole app dynamic by default, so nothing is cached unless you opt in with §"use cache"§. Next.js then prerenders a static shell at build time and streams the request-time parts in, and the old route options §revalidate§, §dynamic§, §dynamicParams§ and §fetchCache§ are rejected.
+
+**Detailed explanation**
+
+**In short:** §cacheComponents: true§ (Next.js 16; experimental in 15.x) flips the caching model from **"cached unless you opt out"** to **"dynamic unless you opt in"**. You opt in with the §"use cache"§ directive, and a page can become a **static shell plus streamed dynamic parts** (Partial Prerendering).
 
 **What changes**
 - **Default is dynamic.** An uncached §fetch§ or a database call simply runs on each request. There is no hidden per-route guess any more.
@@ -62,7 +70,11 @@ export const nextQuestions: CategoryDef[] = [
             ["Which route options stop working when it is enabled?", "Is the flag global or per page?", "What is the downside you found for 404 pages?"], ["ref-caching-options"]),
 
           nq(G1, "cache-components-why-suspense-required", "Why is <Suspense> required when cacheComponents is true?", "It marks where the unfinished, request-time part goes, so the rest can be prerendered.", "MEDIUM", ["Caching", "Cache Components", "Suspense"],
-`**Short answer:** while building, Next.js renders each page into a **static shell**. Anything that needs **request-time data** cannot finish at build time. React needs a **place to stop and show a placeholder**, and that place is the nearest §<Suspense>§ boundary with its §fallback§. If there is no boundary above the dynamic part, nothing valid can be sent, so the **build fails**.
+`**Interview answer:** Next.js prerenders each page into a static shell at build time, and request-time data (§cookies()§, §headers()§, §params§, §searchParams§, uncached fetches) cannot be known then. A §<Suspense>§ boundary marks where that part goes: its fallback is in the shell and the real content streams in per request; without one the route cannot be prerendered and the build fails.
+
+**Detailed explanation**
+
+**In short:** while building, Next.js renders each page into a **static shell**. Anything that needs **request-time data** cannot finish at build time. React needs a **place to stop and show a placeholder**, and that place is the nearest §<Suspense>§ boundary with its §fallback§. If there is no boundary above the dynamic part, nothing valid can be sent, so the **build fails**.
 
 **What counts as request-time data**
 - §params§ (when the value is not known at build time) and §searchParams§
@@ -92,7 +104,11 @@ export default function SearchPage(props) {
             ["Where should the boundary go: around the whole page or around the dynamic part?", "Why does a layout with usePathname need Suspense too?"]),
 
           nq(G1, "cache-components-instant-export", "What is export const instant, and why would you set it to false?", "A per-segment setting for Next.js 16's dev-time instant-navigation check; false opts a page out.", "HARD", ["Caching", "Cache Components", "Suspense", "Debugging"],
-`**Short answer:** §export const instant§ is an optional **route segment config** (Next.js 16, only with §cacheComponents: true§). It controls whether Next.js **validates** that navigating to that page can show something **immediately**. §false§ means "this page is allowed to block, don't warn me about it".
+`**Interview answer:** §export const instant§ is a route segment config (Next.js 16, with §cacheComponents§) that controls whether Next.js validates, in development, that navigating to that segment can show something immediately. Setting it to §false§ says blocking is intended, so the check stops warning; it is an opt-out of a warning, not a performance feature.
+
+**Detailed explanation**
+
+**In short:** §export const instant§ is an optional **route segment config** (Next.js 16, only with §cacheComponents: true§). It controls whether Next.js **validates** that navigating to that page can show something **immediately**. §false§ means "this page is allowed to block, don't warn me about it".
 
 **What "instant" means**
 A navigation is instant when, the moment the user clicks, the browser can already show **static, cached or fallback content** (a static shell or a §<Suspense>§ fallback) while the real data streams in. If nothing can be shown until the server finishes, the click feels frozen.
@@ -146,7 +162,11 @@ Dropped segment: src/app/admin/page.tsx
             ["Why did instant = false on the admin layout not cover the admin pages?", "Why did a page's own Suspense not remove the error?", "What is the difference between instant and Suspense?", "How would you validate only the pages that opt in?", "Does this setting affect production?"], ["ref-caching-options"]),
 
           nq(G1, "cache-components-generate-static-params-required", "Why must generateStaticParams return at least one result with cacheComponents, and what is it used for?", "It names the dynamic URLs to pre-build, and the build uses one real URL to validate the route.", "MEDIUM", ["Caching", "Cache Components", "Routing", "Static generation"],
-`**What it is:** an optional function exported from a page with a dynamic segment such as §[category]§. It returns the list of values the segment can take, for example §[{ category: "javascript" }, { category: "node-js" }]§. Next.js pre-renders those pages at **build time** and stores the HTML.
+`**Interview answer:** §generateStaticParams§ returns the values of a dynamic segment (like §[category]§) that Next.js should prerender at build time, so those pages are served as stored HTML. With §cacheComponents§ it must return at least one result because the build needs a real URL to render and check; an empty list gives it nothing to validate and the build fails.
+
+**Detailed explanation**
+
+**What it is:** an optional function exported from a page with a dynamic segment such as §[category]§. It returns the list of values the segment can take, for example §[{ category: "javascript" }, { category: "node-js" }]§. Next.js pre-renders those pages at **build time** and stores the HTML.
 
 **What it is for**
 - The first visitor gets stored HTML instead of waiting for a render.
@@ -171,7 +191,11 @@ The API must be running during §next build§.
             ["Why is dynamicParams not allowed with Cache Components, and what do you use instead?", "Why does output export require it?", "Would you list every entry in generateStaticParams?"]),
 
           nq(G1, "cache-components-use-cache-directive", "What is \"use cache\" and how does it work?", "A directive that turns a function, component or page into a cached unit with its own key and lifetime.", "MEDIUM", ["Caching", "Cache Components"],
-`**Short answer:** §"use cache"§ is a directive (like §"use client"§). Put it at the top of a **function**, a **component** or a whole **file or page**, and Next.js caches what it returns. It works only when §cacheComponents§ is enabled.
+`**Interview answer:** §"use cache"§ is a directive, like §"use client"§, that you put at the top of a function, component or file to make Next.js cache what it returns; it needs §cacheComponents§ enabled. The cache key is the function plus its serialized arguments, and you control freshness with §cacheLife§ and purging with §cacheTag§; request data like §cookies()§ cannot be read inside it.
+
+**Detailed explanation**
+
+**In short:** §"use cache"§ is a directive (like §"use client"§). Put it at the top of a **function**, a **component** or a whole **file or page**, and Next.js caches what it returns. It works only when §cacheComponents§ is enabled.
 
 §§§
 async function getTopics() {
@@ -196,7 +220,11 @@ async function getTopics() {
             ["Why can't you read cookies() inside a cached function?", "What is the cache key made of?", "Where is the cached value stored?"], ["ref-caching-options"]),
 
           nq(G1, "cache-components-cache-life", "What is cacheLife?", "It sets how long a use cache entry stays fresh: stale, revalidate and expire.", "MEDIUM", ["Caching", "Cache Components"],
-`**Short answer:** §cacheLife§ is a function called **inside** a §"use cache"§ scope to say **how long** the result may be reused. You can pass a built-in profile name or your own numbers.
+`**Interview answer:** §cacheLife§ is called inside a §"use cache"§ scope to say how long the result may be reused, with a profile name (§"minutes"§, §"hours"§, §"max"§) or three numbers. §stale§ is how long the browser may reuse it, §revalidate§ is when the next request triggers a background refresh while still getting the old value, and §expire§ is when it is dropped and recomputed.
+
+**Detailed explanation**
+
+**In short:** §cacheLife§ is a function called **inside** a §"use cache"§ scope to say **how long** the result may be reused. You can pass a built-in profile name or your own numbers.
 
 **Built-in profiles:** §"seconds"§, §"minutes"§, §"hours"§, §"days"§, §"weeks"§, §"max"§, and §"default"§.
 
@@ -218,7 +246,11 @@ This is like §Cache-Control: s-maxage=60, stale-while-revalidate§ for the serv
             ["What does stale-while-revalidate mean in practice?", "How is stale different from revalidate?", "Where do you define a custom profile?"], ["ref-caching-options"]),
 
           nq(G1, "cache-components-debugging", "How do you debug cache components?", "Read the build table, the errors and the response headers, and log inside cached functions.", "HARD", ["Caching", "Cache Components", "Debugging"],
-`There is no single switch, so I check **four things**, in this order.
+`**Interview answer:** I check four things in order: the build route table (§○§ §◐§ §ƒ§ §●§), the build errors (they name the route and offer stream, cache or block fixes), the response headers (§x-nextjs-prerender§, §x-nextjs-cache§, §Cache-Control§), and behaviour tests such as a §console.log§ inside the cached function. §next build --debug-prerender§ gives a better stack trace when the build fails.
+
+**Detailed explanation**
+
+There is no single switch, so I check **four things**, in this order.
 
 **1. The build's route table** (§next build§)
 - §○§ fully static, §◐§ partial prerender (static shell plus streamed part), §ƒ§ fully dynamic, §●§ pre-built from §generateStaticParams§.
@@ -245,7 +277,11 @@ They name the **route**, the **component** and give three fixes: stream (add Sus
             ["Why can dev mode hide caching problems?", "How would you tell a cache miss from a hit?", "What would you check if the same entry is recomputed every request?"]),
 
           nq(G1, "cache-components-cachelife-vs-cachetag", "What is the difference between cacheLife and cacheTag?", "cacheLife decides when an entry expires on its own; cacheTag lets you expire it on demand.", "MEDIUM", ["Caching", "Cache Components"],
-`**Short answer:** both are called inside §"use cache"§, but they answer different questions.
+`**Interview answer:** §cacheLife§ decides how long a cache entry stays fresh, so it expires by time; §cacheTag§ gives the entry a name so you can expire it on demand with §revalidateTag§ or §updateTag§. They are used together: a time-based safety net plus an immediate purge when something changes.
+
+**Detailed explanation**
+
+**In short:** both are called inside §"use cache"§, but they answer different questions.
 
 | | §cacheLife§ | §cacheTag§ |
 |---|---|---|
@@ -272,7 +308,11 @@ After an admin saves, PrepHub's server action calls §revalidateTag("content", {
 - If you use only §cacheLife§, changes appear only after the time passes. If you use only §cacheTag§, entries live until purged or until they expire by the default profile.`,
             ["What does revalidateTag(tag, { expire: 0 }) do differently from the default?", "Can one entry have several tags?", "What is updateTag for?"], ["ref-caching-options"]),
           nq(G1, "cache-components-revalidatetag-updatetag-cachetag", "What is the difference between revalidateTag, updateTag and cacheTag?", "cacheTag labels cached data; revalidateTag and updateTag expire it by that label.", "MEDIUM", ["Caching", "Cache Components", "Server Actions"],
-`**Short answer:** they are not three versions of one thing. **§cacheTag§ attaches a label** to cached data. **§revalidateTag§ and §updateTag§ use that label** to expire the entries.
+`**Interview answer:** §cacheTag§ only labels cached data; §revalidateTag§ and §updateTag§ use that label to expire it. §revalidateTag(tag, profile)§ works in Server Actions and Route Handlers and can serve stale data while refreshing, whereas §updateTag(tag)§ works only in Server Actions and makes the next request wait for fresh data.
+
+**Detailed explanation**
+
+**In short:** they are not three versions of one thing. **§cacheTag§ attaches a label** to cached data. **§revalidateTag§ and §updateTag§ use that label** to expire the entries.
 
 | | §cacheTag§ | §revalidateTag§ | §updateTag§ |
 |---|---|---|---|
@@ -322,7 +362,11 @@ Without §cacheTag§ there is nothing to find, so the other two do nothing. Tags
 
           // ------------------------------------------------------------------ 2. Routing and layouts
           nq(G2, "layout-children-prop-how-passed", "In Next.js, what is the children prop in layout.tsx, and how does it get passed to the layout?", "Next.js builds the layout tree from the folders and passes the next level down as children.", "MEDIUM", ["Routing", "Layouts", "App Router"],
-`**Short answer:** §children§ is the **page or nested layout that sits inside** this layout for the current URL. You never pass it yourself: **Next.js builds the route tree from your folders and supplies it automatically**. The layout only decides **where** it is drawn, with §{children}§.
+`**Interview answer:** §children§ is the page or nested layout that sits inside the layout for the current URL, and it points down the tree, never up to the parent. You never pass it yourself: Next.js builds the route tree from the folders and supplies it, and the layout only decides where to draw §{children}§.
+
+**Detailed explanation**
+
+**In short:** §children§ is the **page or nested layout that sits inside** this layout for the current URL. You never pass it yourself: **Next.js builds the route tree from your folders and supplies it automatically**. The layout only decides **where** it is drawn, with §{children}§.
 
 **How it gets there, step by step**
 1. A request arrives, say §/admin/users§.
@@ -372,9 +416,287 @@ One layout file, a different §children§ for each URL.
 
 **One-line answer:** §children§ is the next level down the route tree, the page or a nested layout. Next.js builds the tree from the folder structure and passes it in, and the layout just decides where to render it.`,
             ["Does children refer to the parent or the child, and what does a layout receive for /admin/users?", "What happens if a layout never renders {children}?", "Why do /questions, /search and /tags not need their own layout.tsx?", "Why can't a layout read searchParams, and what do you use instead?", "What changes if you rename layout.tsx to layout1.tsx?"], ["layouts-and-templates", "route-groups-and-private-folders"]),
+          nq(G2, "app-router-vs-pages-router", "What are the App Router and the Pages Router, and what is the difference?", "Pages Router: file per route, client components, data functions. App Router: folder per route, Server Components by default, nested layouts, streaming.", "EASY", ["App Router", "Routing", "Server Components", "Migration"],
+`**Interview answer:** The Pages Router (§pages/§, file per route) treats every component as a Client Component and fetches data with §getServerSideProps§ and §getStaticProps§. The App Router (§app/§, folder per route, the recommended one) uses Server Components by default, nested persistent layouts, streaming and Server Actions, and sends less JavaScript to the browser.
+
+**Detailed explanation**
+
+**In short:** Next.js has two routers. The **Pages Router** (the original, folder §pages/§) treats every file as a route and every component as a Client Component. The **App Router** (Next.js 13+, folder §app/§, the recommended one) treats every **folder** as a route, makes components **Server Components by default**, and adds nested layouts, streaming and Server Actions. PrepHub uses the App Router.
+
+**How each one is set up**
+- **Pages Router:** each **file** is a route. §pages/about.tsx§ is §/about§ and §pages/blog/[slug].tsx§ is §/blog/my-post§. Shared wrapping goes in §_app.tsx§ and §_document.tsx§.
+- **App Router:** each **folder** is a route segment, and a special file inside it defines what it shows: §app/about/page.tsx§ is §/about§. Other special files sit beside it: §layout.tsx§, §template.tsx§, §loading.tsx§, §error.tsx§, §not-found.tsx§ and §route.ts§.
+
+**The two folder structures** (a small blog with a home page, an about page, a dynamic post, an API endpoint and custom error pages)
+
+**Pages Router: each file is a route**
+§§§text
+my-app/
+├─ pages/
+│  ├─ _app.tsx              wraps every page (global layout, providers, global CSS)
+│  ├─ _document.tsx         custom <html> and <body> (server only)
+│  ├─ index.tsx             /
+│  ├─ about.tsx             /about
+│  ├─ 404.tsx               custom not-found page
+│  ├─ 500.tsx               custom server-error page
+│  ├─ blog/
+│  │  ├─ index.tsx          /blog
+│  │  └─ [slug].tsx         /blog/my-post   (dynamic; data via getStaticProps / getServerSideProps)
+│  ├─ shop/
+│  │  └─ [...parts].tsx     /shop/a/b/c     (catch-all)
+│  └─ api/
+│     ├─ hello.ts           /api/hello      (API route)
+│     └─ posts/[id].ts      /api/posts/42
+├─ components/              your shared components (not routes)
+├─ lib/                     helpers, API clients
+├─ styles/                  globals.css, modules
+├─ public/                  static files, served from /
+├─ middleware.ts            runs before requests (renamed proxy.ts in Next.js 16)
+├─ next.config.ts
+├─ tsconfig.json
+└─ package.json
+§§§
+Every file inside §pages/§ becomes a URL, so shared components must live **outside** §pages/§ (or they would become routes).
+
+**App Router: each folder is a route**
+§§§text
+my-app/
+├─ app/
+│  ├─ layout.tsx            root layout: <html> and <body> (required)
+│  ├─ page.tsx              /
+│  ├─ loading.tsx           fallback while the segment loads
+│  ├─ error.tsx             error boundary (Client Component)
+│  ├─ not-found.tsx         custom 404
+│  ├─ globals.css
+│  ├─ about/
+│  │  └─ page.tsx           /about
+│  ├─ blog/
+│  │  ├─ layout.tsx         layout shared by every /blog page
+│  │  ├─ page.tsx           /blog
+│  │  └─ [slug]/
+│  │     └─ page.tsx        /blog/my-post
+│  ├─ shop/
+│  │  └─ [...parts]/
+│  │     └─ page.tsx        /shop/a/b/c
+│  ├─ (marketing)/          route group: no URL segment, just organisation
+│  │  └─ pricing/page.tsx   /pricing
+│  ├─ _components/          private folder: never a route
+│  └─ api/
+│     └─ hello/
+│        └─ route.ts        /api/hello      (Route Handler)
+├─ components/              shared components (can live outside app/ too)
+├─ lib/
+├─ public/
+├─ proxy.ts                 request interception (Next.js 16; middleware.ts before)
+├─ next.config.ts
+├─ tsconfig.json
+└─ package.json
+§§§
+Only §page.tsx§ and §route.ts§ make a folder reachable, so components, helpers and tests can sit beside them (colocation).
+
+**The differences that matter**
+| | Pages Router | App Router |
+|---|---|---|
+| Components | All are Client Components: they render on the server for the first HTML, then **hydrate** in the browser | **Server Components** by default; §"use client"§ only where you need state, effects or browser APIs |
+| Data fetching | Special functions: §getServerSideProps§, §getStaticProps§, §getStaticPaths§ | Plain §async§/§await§ inside the component that needs the data |
+| Layouts | One §_app.tsx§; per-page layouts are built by hand | Nested §layout.tsx§ files that **persist** while you navigate (state and scroll are kept) |
+| Loading and errors | You build them yourself | §loading.tsx§ and §error.tsx§ per segment, or Suspense boundaries |
+| Streaming | Not supported | Supported through Suspense |
+| API endpoints | §pages/api/*.ts§ | §route.ts§ Route Handlers |
+| Mutations | Call an API route yourself | **Server Actions** |
+| Caching and rendering | Chosen per page (SSG, ISR, SSR) | Per component or function (§"use cache"§ with Cache Components) and partial prerendering |
+| JavaScript sent to the browser | The code of every component on the page | Only the Client Components' code |
+
+**Side by side: showing the signed-in user on every request**
+§§§tsx
+// Pages Router: page-level data function, props handed down
+export async function getServerSideProps({ req }) {
+  const user = await getUser(req.cookies.token);
+  return { props: { user } };
+}
+export default function Page({ user }) { return <h1>Hello {user.name}</h1>; }
+
+// App Router: the Server Component fetches for itself
+export default async function Page() {
+  const user = await getUser((await cookies()).get("token")?.value);
+  return <h1>Hello {user.name}</h1>;
+}
+§§§
+In the App Router there is no wrapper function and no prop drilling: the component that needs the data asks for it. (With Cache Components on, reading §cookies()§ makes that part dynamic, so it sits inside a §<Suspense>§ boundary.)
+
+**Why the App Router exists**
+- **Less JavaScript in the browser.** A Server Component's code never reaches the user, so pages ship and hydrate less.
+- **Data next to the UI that uses it.** No page-level data function that hands props down through many components.
+- **Better loading experience.** Layouts persist, and streaming shows part of the page while the rest loads.
+- **Server-only code stays on the server.** Database calls and secrets can sit inside the component.
+
+**What stays the same:** file-based routing, dynamic §[param]§ segments, §next/link§, §next/image§, §next/font§, the build tooling and the config file.
+
+**Can you use both?** Yes. They can live in the same project, so migration can be gradual, route by route. If the same URL exists in both, the build reports a conflict. Some things are different when migrating: §next/router§ becomes §next/navigation§, §getServerSideProps§ is replaced by a Server Component, §_app.tsx§ and §_document.tsx§ become the root §layout.tsx§, and §next/head§ becomes the Metadata API.
+
+**When you will still meet the Pages Router:** many existing company codebases are on it, and it is still supported. New projects should start with the App Router.
+
+**Interview tips**
+- Do not say the Pages Router is "deprecated". It is supported; the App Router is simply the recommended direction.
+- Name the biggest conceptual change: **components are Server Components by default**.
+- For "how would you migrate?": move gradually, start with a new route in §app/§, keep shared logic in plain modules, convert data functions to async components, then replace §_app§ with layouts.
+
+**One-line answer:** Pages Router is file-based with client components and per-page data functions; App Router is folder-based with Server Components by default, nested persistent layouts, streaming and Server Actions, and it ships less JavaScript.`,
+            ["In the Pages Router, which function fetches data on every request, and what do you use in the App Router instead?", "Why does the App Router send less JavaScript to the browser?", "Where would you put a sidebar that must stay on screen between pages in each router?", "How would you migrate a Pages Router app to the App Router gradually?", "What happens if the same URL exists in both pages/ and app/?"], ["layout-children-prop-how-passed", "layouts-and-templates"]),
+          nq(G2, "route-groups-private-folders-parallel-intercepting-routes", "Route groups (x), private folders _x, parallel routes @slot, intercepting routes: what are they for?", "Four folder conventions: organise without a URL segment, opt out of routing, render several pages in one layout, and show a route as a modal.", "MEDIUM", ["App Router", "Routing"],
+`**Interview answer:** Route groups §(x)§ organise routes and layouts without adding a URL segment, and private folders §_x§ opt a folder out of routing. Parallel routes §@slot§ render several pages in one layout independently, and intercepting routes §(.)§ §(..)§ §(...)§ show another route inside the current layout, usually as a modal, with the full page on refresh.
+
+**Detailed explanation**
+
+**In short:** these are four **folder-name conventions** of the App Router. They change what a folder *means*, not what it contains.
+- **Route group §(x)§**: organise routes, share a layout or split root layouts, **without** adding anything to the URL.
+- **Private folder §_x§**: keep non-route files (components, helpers) in the §app/§ tree, **opted out of routing**.
+- **Parallel route §@slot§**: render **several pages in one layout at the same time**, each with its own navigation, loading and error state.
+- **Intercepting route §(.)§ §(..)§ §(...)§**: show another route **inside the current layout** (for example a modal) while the URL changes, and the full page on refresh.
+
+**1. Route groups: §(folderName)§**
+§§§text
+app/
+├─ (marketing)/
+│  ├─ layout.tsx          marketing header
+│  ├─ about/page.tsx      /about
+│  └─ pricing/page.tsx    /pricing
+└─ (shop)/
+   ├─ layout.tsx          shop header + cart
+   └─ cart/page.tsx       /cart
+§§§
+- The name in parentheses is **not in the URL**: §/about§, not §/marketing/about§.
+- **Why:** group routes by team or feature, give some routes a layout and others a different one, or define **multiple root layouts**.
+- **PrepHub:** §(public)§ has the site header and footer, §(auth)§ a centred card; §admin§ has its own shell.
+- **Caveats:** moving between routes with *different root layouts* is a **full page load**; two groups must not resolve to the **same URL** (§(marketing)/about§ and §(shop)/about§ is an error); with several root layouts, the home page must sit inside a group.
+
+**2. Private folders: §_folderName§**
+§§§text
+app/
+├─ _components/        never a route, even if it had a page.tsx
+│  └─ card.tsx
+└─ blog/page.tsx       /blog
+§§§
+- A leading underscore **opts the folder and everything below it out of routing**.
+- **Why:** colocate helpers with the routes that use them, separate UI logic from routing logic, and avoid clashes with future Next.js file names. (Without it, a folder is only a route when it contains §page.tsx§ or §route.ts§, so plain files are already safe; the underscore makes the intent explicit and also works when a folder *does* contain a page.)
+- To really get a literal underscore in a URL, write §%5Ffolder§.
+
+**3. Parallel routes: §@slot§**
+§§§text
+app/dashboard/
+├─ layout.tsx          receives { children, team, analytics }
+├─ page.tsx            /dashboard   (the implicit children slot)
+├─ @team/
+│  ├─ page.tsx
+│  └─ default.tsx      fallback on refresh
+└─ @analytics/
+   ├─ page.tsx
+   ├─ loading.tsx      its own loading state
+   └─ default.tsx
+§§§
+§§§tsx
+export default function Layout({ children, team, analytics }: { children: ReactNode; team: ReactNode; analytics: ReactNode }) {
+  return <>{children}{team}{analytics}</>;
+}
+§§§
+- A slot is **not a URL segment**: §@analytics/views§ is §/views§. Slots are passed to the parent layout as **props**.
+- **Why:** dashboards and feeds where each panel loads, fails and navigates **independently**; **conditional rendering** (a different slot per user role); and modals (below).
+- **§default.tsx§:** on a *soft* (client-side) navigation Next.js remembers each slot's active page; on a *hard* navigation (refresh) it cannot, so for a slot that does not match the URL it renders §default.tsx§, or **404/an error if there is none**. §children§ is an implicit slot and needs a §default.tsx§ too.
+
+**What exactly happens on a refresh?** Next.js picks **one** file per slot, never two: if the slot has a §page.tsx§ that matches the URL it renders that page, otherwise it renders §default.tsx§. So §default.tsx§ does **not** render first and then get replaced by §page.tsx§; it is a **fallback for an unmatched slot**, not a loading step. (A "loading first, then the page" order comes from §loading.tsx§ or a Suspense fallback, which is a different thing.)
+§§§text
+app/
+├─ page.tsx                 /
+├─ @team/
+│  ├─ page.tsx
+│  ├─ settings/page.tsx     /settings
+│  └─ default.tsx
+└─ @analytics/
+   ├─ page.tsx
+   └─ default.tsx           no settings/ folder here
+§§§
+| Situation | §@team§ | §@analytics§ |
+|---|---|---|
+| Refresh on §/§ | §@team/page.tsx§ | §@analytics/page.tsx§ |
+| Refresh on §/settings§ | §@team/settings/page.tsx§ (matches) | §@analytics/default.tsx§ (no match) |
+| Click a link from §/§ to §/settings§ (soft) | §@team/settings/page.tsx§ | keeps its current §@analytics/page.tsx§ |
+
+**Try it live:** the [parallel routes demo](/examples/nextjs/parallel-routes) shows the three areas, which file rendered each one, and the soft and hard navigation difference.
+
+**In my own words (to remember it):** parallel routes are routes like any other, but they are named slots in a layout, folders that start with §@§, and the name is not in the URL. Their main purpose is to show several pages in one layout at the same time, with each slot controlled by the URL independently, with its own §page.tsx§, loading and error state. On a hard refresh, a slot with no page for the URL renders §default.tsx§ (or a 404 if there is none). I use them for dashboards and for modals that have their own URL.
+
+**Common slips to avoid:** a slot is *not* a child route of the page (it is a sibling area of the layout, passed in as a prop); the files are §page.tsx§ and §default.tsx§ (a §.txt§ file is ignored); a slot does not need both files (§default.tsx§ is only the fallback); and "hot refresh" is a dev-time term, the right words are **hard navigation** or a full page reload.
+
+**4. Intercepting routes: §(.)§, §(..)§, §(..)(..)§, §(...)§**
+- Load a route from **elsewhere** in the app **inside the current layout**, masking the navigation. Click a photo in a feed: §/photo/123§ opens as a **modal over §/feed§**. Open the same URL directly or refresh: the **full photo page** renders, no interception.
+- The prefix is like §../§ but counts **route segments**, not folders: §(.)§ same level, §(..)§ one level up, §(..)(..)§ two up, §(...)§ from the root §app§. Slots do **not** count as a segment.
+- **Modal recipe (parallel + intercepting):**
+§§§text
+app/
+├─ @modal/
+│  ├─ default.tsx               renders null when no modal is open
+│  └─ (.)photo/[id]/page.tsx    intercepted: the modal version
+├─ photo/[id]/page.tsx          the real full page (refresh or shared link)
+├─ layout.tsx                   renders {children} and {modal}
+└─ page.tsx                     the feed
+§§§
+This makes the modal **shareable by URL**, keeps it open on refresh (as a full page), closes it on browser Back, and reopens it on Forward. Other uses: a login modal plus a real §/login§ page, or a side cart.
+
+**When you would not use them:** a simple site rarely needs parallel or intercepting routes. Reach for them for dashboards with independent panels and URL-addressable modals. Route groups and private folders are common in almost every real project.
+
+**One-line answer:** route groups organise without changing the URL, private folders opt out of routing, parallel routes render several pages in one layout independently, and intercepting routes show another route in the current layout (usually a modal) with a full page on refresh.`,
+            ["Does a route group appear in the URL?", "Why does a parallel route need a default.tsx?", "How do you build a modal that is shareable by URL and survives a refresh?", "What happens when you navigate between two different root layouts?", "Does an @slot folder count as a route segment for the (..) matcher?", "On a refresh, does default.tsx render first and then page.tsx?"], ["layout-children-prop-how-passed", "app-router-vs-pages-router"]),
+          nq(G2, "error-tsx-client-component-retry-reset-global-error", "Why must error.tsx be a Client Component? What are retry vs reset, and what is global-error?", "Error boundaries need state and click handlers, so error.tsx is a Client Component; retry re-fetches, reset only clears, global-error covers the root layout.", "MEDIUM", ["Error Handling", "App Router", "Routing"],
+`**Interview answer:** §error.tsx§ must be a Client Component because it is a React error boundary: it holds state (the error that was thrown) and its fallback needs user actions like a "Try again" button, and state and click handlers only exist on the client. I recover with §retry()§ (re-fetch and re-render); §reset()§ only clears the error state, and §global-error.tsx§ handles the root layout, so it defines its own §<html>§ and §<body>§.
+
+**Detailed explanation**
+
+**What §error.tsx§ is:** a special file that wraps its route segment and everything nested below it in a React **error boundary**. When something throws while rendering, the boundary shows the fallback UI instead of crashing the page, and the rest of the app (the layouts above it) keeps working.
+
+**Why a Client Component**
+- The Next.js docs state it directly: *error boundaries must be Client Components* (§"use client"§ at the top).
+- A boundary works by keeping a "has an error" **state** and swapping in the fallback. State and lifecycle belong to the client side of React.
+- The fallback needs **interaction**: a "Try again" button (§onClick§), maybe a link home, maybe a §useEffect§ to log the error. Event handlers and effects exist only in Client Components.
+- A plain §<Link href="/">§ to the home page would not need the client by itself; the requirement comes from the boundary and from handlers like §retry()§.
+
+**The error can come from the server too.** The error object is passed to the Client Component as the §error§ prop.
+- Thrown in a **Client Component**: the original message is shown.
+- Thrown in a **Server Component**: in production the message is a **generic one**, plus §error.digest§, a hash you can match to the server log. This stops sensitive details from leaking to the browser. (In development the message is included to help debugging.)
+
+**§retry§ vs §reset§**
+| | §retry()§ | §reset()§ |
+|---|---|---|
+| What it does | Re-fetches and re-renders the segment's children | Clears the error state and re-renders the children **without re-fetching** |
+| Use when | Almost always: the cause may be temporary (network, API hiccup) | You have a specific reason to skip the re-fetch |
+
+The docs recommend §retry()§. Older code uses §reset§ for the "Try again" button.
+
+**What it catches and what it does not**
+- It wraps §loading§, §not-found§, §page§ and **nested** layouts below it.
+- It does **not** wrap the §layout.tsx§ or §template.tsx§ of the **same segment**: an error there is caught by the §error.tsx§ one level up.
+- It does not catch errors in event handlers or in async code outside rendering; use §try/catch§ and state for those.
+- To pass an error up, §throw§ it inside the error component.
+
+**§global-error.tsx§**
+- Sits in the root §app/§ folder and handles errors in the **root layout or template**, the one place §error.tsx§ cannot reach.
+- It **replaces the whole document**, so it must render its own §<html>§ and §<body>§.
+- It is also a Client Component, and it does not include your global styles.
+
+**In PrepHub:** §src/app/(public)/error.tsx§ shows "Something went wrong" with a "Try again" button (§retry()§) and the digest for every public page, and §src/app/global-error.tsx§ is the last safety net for the root layout (its own §<html>§ and §<body>§, plain inline styles). We tested it by pointing the API address at nothing: the public page showed the error with the header and footer intact, and after the API came back one click on "Try again" recovered in the same document, without a reload. The admin area has no §error.tsx§ of its own yet.
+
+**In my own words (to remember it):** §error.tsx§ is built on React's error boundary feature, which works with state (it remembers the error) and only runs on the client, so the file must be a Client Component; the fallback also shows buttons the user can click. The error can come from the server as well, but then it arrives with a generic message and a digest. §retry()§ is the "try again", §reset()§ only clears the error, and §global-error.tsx§ is for the root layout and needs its own §html§ and §body§.
+
+**Common slips to avoid:** the file is §error.tsx§ (a §.txt§ file is ignored); the error is not only from the client; and §error.tsx§ cannot catch an error in the layout of its own segment.
+
+**One-line answer:** error boundaries need state and click handlers, which only exist on the client, so §error.tsx§ is a Client Component; §retry§ recovers, §reset§ clears, §global-error§ covers the root layout.`,
+            ["Does error.tsx catch an error thrown in the layout.tsx of the same segment?", "What is error.digest and why is it there?", "When would you use reset() instead of retry()?", "Why does global-error.tsx need its own html and body?", "Does error.tsx catch errors in event handlers?"], ["special-files-app-router", "layout-children-prop-how-passed"]),
           // ------------------------------------------------------------------ 3. Navigation and rendering
           nq(G3, "link-vs-anchor-tag-nextjs", "What is the difference between <Link> and <a> in Next.js?", "A plain link loads the whole page again; Link swaps only the page and keeps the rest.", "EASY", ["Navigation", "Routing", "App Router"],
-`**In one sentence:** a plain §<a>§ link makes the browser **load a brand-new page**, while a Next.js §<Link>§ **changes the page without reloading** and keeps everything that stays the same.
+`**Interview answer:** A plain §<a>§ makes the browser load a brand-new page, throwing away all state, while §<Link>§ navigates on the client without a reload. §<Link>§ fetches only the new page's content, keeps shared layouts and their state, and prefetches the destination in production.
+
+**Detailed explanation**
+
+**In one sentence:** a plain §<a>§ link makes the browser **load a brand-new page**, while a Next.js §<Link>§ **changes the page without reloading** and keeps everything that stays the same.
 
 **What really happens when you click**
 - **§<a href="/about">§:** the browser throws away the page you are on and downloads the new one from the server: the HTML, the JavaScript and the CSS, all over again. Anything the old page was "remembering" (a counter, text you typed in a box, how far you had scrolled) is gone.
@@ -422,7 +744,11 @@ PrepHub follows this rule: every internal link is a §<Link>§, and the only pla
             ["Why does the layout state survive a Link navigation?", "Why does an <a> link never prefetch?", "Does Link work for external URLs?"], ["lab-link-vs-anchor-and-layouts"]),
 
           nq(G3, "rsc-ssr-ssg-isr-csr-ppr-explained", "Explain RSC, SSR, SSG, ISR, CSR and PPR in Next.js", "The rendering vocabulary, mapped to what Next.js 16 actually does.", "MEDIUM", ["Rendering", "Cache Components", "Glossary"],
-`| Term | Meaning | In the App Router |
+`**Interview answer:** RSC runs only on the server and sends no JavaScript; SSG builds once at build time, SSR builds on every request, ISR refreshes static pages in the background, and CSR builds in the browser. PPR (partial prerendering) combines them in one route: a static shell is sent first and the dynamic parts stream in, which is what Cache Components does in Next.js 16.
+
+**Detailed explanation**
+
+| Term | Meaning | In the App Router |
 |---|---|---|
 | **RSC** (React Server Component) | A component that runs only on the server and sends no JavaScript | The default for pages and layouts |
 | **RSC payload** | A compact description of the rendered RSC tree | What a §<Link>§ navigation fetches (§?_rsc=§) |
@@ -444,7 +770,11 @@ PrepHub follows this rule: every internal link is a §<Link>§, and the only pla
             ["Which of these is the default in the App Router?", "How does ISR map to cacheLife?", "What is the difference between PPR and partial prefetching?"], ["lab-glossary-rsc-ssr-ppr", "lab-classic-ssg-ssr-isr-csr"]),
 
           nq(G3, "nextjs-prefetching-how-it-works", "How does prefetching work in Next.js, and how do you control it?", "Link prefetches on viewport entry in production; you tune it per link.", "MEDIUM", ["Navigation", "Prefetching", "Caching"],
-`**Short answer:** in a **production** build, each §<Link>§ prefetches its destination in the background when it enters the viewport, so the click can complete from data already on the client.
+`**Interview answer:** In a production build, §<Link>§ prefetches its destination in the background when it enters the viewport, so the click can complete from data already on the client. Static routes are prefetched in full, dynamic ones partially or not at all, and you control it with §prefetch={false}§ or a hover-only pattern; it never runs in §next dev§.
+
+**Detailed explanation**
+
+**In short:** in a **production** build, each §<Link>§ prefetches its destination in the background when it enters the viewport, so the click can complete from data already on the client.
 
 **What it does**
 - Triggers: link in the viewport, then links showing intent (hover or touch); newer links replace older ones; links scrolled away are dropped (a small task queue).
@@ -471,7 +801,11 @@ PrepHub follows this rule: every internal link is a §<Link>§, and the only pla
             ["Why doesn't prefetching happen in next dev?", "How do you stop a huge list of links from prefetching everything?", "What does the client cache key on?"], ["lab-prefetching-and-client-cache"]),
 
           nq(G3, "streaming-vs-blocking-navigation-slow-network", "How do Suspense and streaming change navigation to a slow page?", "A fallback lets the navigation switch at once; without one the old page waits.", "MEDIUM", ["Streaming", "Suspense", "Navigation"],
-`**Short answer:** with a §<Suspense>§ boundary the browser switches to the new page **immediately** and shows the fallback while the slow part streams in. Without one, the **old page stays on screen** until the server finishes.
+`**Interview answer:** With a §<Suspense>§ boundary the browser switches to the new page immediately and shows the fallback while the slow part streams in. Without one the old page stays on screen until the server finishes, so you use §useLinkStatus§ for feedback or add a Suspense fallback around the slow part.
+
+**Detailed explanation**
+
+**In short:** with a §<Suspense>§ boundary the browser switches to the new page **immediately** and shows the fallback while the slow part streams in. Without one, the **old page stays on screen** until the server finishes.
 
 **Measured (two pages, each with 2 s of server work)**
 | | Blocking page (no Suspense) | Streamed page (Suspense fallback) |
@@ -491,7 +825,11 @@ PrepHub follows this rule: every internal link is a §<Link>§, and the only pla
             ["Why does the blocking page keep showing the old page?", "Where must useLinkStatus be called?", "What does instant = false allow?"], ["lab-streaming-and-slow-networks"]),
 
           nq(G3, "server-rendering-client-rendering-and-hydration", "Explain server rendering, client rendering and hydration in Next.js", "Where each part runs, what the browser gets, and how hydration makes the HTML interactive.", "MEDIUM", ["Rendering", "Hydration", "Server Components", "Client Components"],
-`**Short answer:** **server rendering** builds content on the server and sends it as HTML. **Client rendering** builds or updates content in the browser with JavaScript. **Hydration** is the step where React connects the server's HTML to the running Client Components, so the page becomes interactive.
+`**Interview answer:** Server rendering builds content on the server and sends HTML plus an RSC payload, client rendering builds or updates it in the browser with JavaScript, and hydration is when React attaches handlers to the server HTML so Client Components become interactive. The page is visible before hydration but only usable after it, so keeping Client Components small speeds that up.
+
+**Detailed explanation**
+
+**In short:** **server rendering** builds content on the server and sends it as HTML. **Client rendering** builds or updates content in the browser with JavaScript. **Hydration** is the step where React connects the server's HTML to the running Client Components, so the page becomes interactive.
 
 **What the browser receives on the first visit** (the official docs)
 1. **HTML** shows a fast, non-interactive preview.
@@ -544,7 +882,11 @@ Server: render → HTML + RSC payload ───►  Browser: show HTML (you SEE 
             ["Is a Client Component rendered on the server?", "Why can't HTML carry an onClick handler?", "What causes a hydration mismatch, and how do you avoid it?", "How do Client Components render on later Link navigations?", "How would you make a component truly browser-only?"], ["server-client-rendering-and-hydration", "lab-server-vs-client-and-hydration"]),
 
           nq(G3, "hydration-what-it-is-and-why-it-matters", "What is hydration, and why does it matter?", "Attaching event handlers to server HTML; until then the page looks ready but is not.", "MEDIUM", ["Rendering", "Hydration"],
-`**Short answer:** **hydration** is React attaching event handlers (and state) to the HTML the server already sent, so the page becomes interactive. Until it finishes, the page **looks** complete but clicks do nothing.
+`**Interview answer:** Hydration is React attaching event handlers and state to HTML the server already sent, so the page becomes interactive; until it finishes the page looks complete but does not respond. It matters because large client bundles delay it, §<Link>§ cannot prefetch until hydrated, and only Client Components hydrate, so moving logic to Server Components helps.
+
+**Detailed explanation**
+
+**In short:** **hydration** is React attaching event handlers (and state) to the HTML the server already sent, so the page becomes interactive. Until it finishes, the page **looks** complete but clicks do nothing.
 
 **What I measured:** a button in the server HTML was visible immediately. The lab kept the browser's main thread busy for about 1.5 s on the first client render, so after a hard refresh the page was visibly frozen for that long, and the box note changed from "not interactive yet" to "Hydrated" when it finished. I did not measure whether a click inside that window is delayed or lost. A Client Component list that fetches in §useEffect§ showed only "Loading…" in the HTML, while a Server Component list was fully present.
 
@@ -562,7 +904,11 @@ Server: render → HTML + RSC payload ───►  Browser: show HTML (you SEE 
             ["Why can a button be visible but unresponsive?", "How does hydration relate to prefetching?", "Do Server Components hydrate?"], ["lab-server-vs-client-and-hydration"]),
 
           nq(G3, "prerendering-vs-dynamic-rendering-cache-components", "What is the difference between prerendering and dynamic rendering, and what does Cache Components change?", "Build-time or cached output vs per-request output; the flag decides how a route mixes them.", "HARD", ["Rendering", "Cache Components", "Caching"],
-`**Short answer:** **prerendering** produces HTML and an RSC payload at build time (or during revalidation) and stores it; **dynamic rendering** happens when a request arrives. **Cache Components** lets one route use both: a static shell plus streamed dynamic parts.
+`**Interview answer:** Prerendering produces HTML and an RSC payload at build time (or on revalidation) and stores it, while dynamic rendering happens when a request arrives. Cache Components lets one route do both, a static shell plus streamed dynamic parts, so the first byte is fast even though the total time for slow data is the same.
+
+**Detailed explanation**
+
+**In short:** **prerendering** produces HTML and an RSC payload at build time (or during revalidation) and stores it; **dynamic rendering** happens when a request arrives. **Cache Components** lets one route use both: a static shell plus streamed dynamic parts.
 
 **Measured: the same slow page (1.5 s of server work, median of 6)**
 | | Flag ON (Cache Components) | Flag OFF (classic) |
@@ -586,6 +932,79 @@ The total time is the same; what changes is **how soon the user sees something**
 
 **One-line answer:** prerendering is build-time output, dynamic rendering is per-request output, and Cache Components lets a single page ship the prerendered part immediately and stream the rest.`,
             ["Why was the total time the same in both modes?", "What does the build report symbol ◐ mean?", "Why is the 404 status 200 for an unknown slug?"], ["lab-prerendering-dynamic-and-ppr", "cache-components-what-happens-when-true"]),
+          nq(G3, "ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how", "SSR vs SSG vs ISR vs CSR: what, why, where, how, and the trade-offs", "SSG builds once, SSR on every request, ISR is SSG that refreshes itself, CSR builds in the browser; Next.js 16 mixes them per page and per component.", "MEDIUM", ["Rendering", "Caching", "SSR", "SSG", "ISR"],
+`**Interview answer:** SSG builds a page once at build time, SSR builds it on the server for every request, ISR is SSG that refreshes itself in the background after a time or on demand, and CSR builds it in the browser with JavaScript. I choose by how fresh and how personal the data is, and by how much SEO and first-paint speed matter; in Next.js 16 it is decided per page and even per component, not per app.
+
+**Detailed explanation**
+
+**The four, side by side**
+| | SSG (static site generation) | SSR (server-side rendering) | ISR (incremental static regeneration) | CSR (client-side rendering) |
+|---|---|---|---|---|
+| **What** | HTML built once, served as a stored file | Server renders HTML on every request | Static page that rebuilds itself in the background | Browser gets a shell plus JavaScript, then fetches data and builds the UI |
+| **When the HTML is made** | Build time | Every request | Build time, then refreshed after a time or on demand | In the browser |
+| **Why use it** | Fastest and cheapest for content that rarely changes | Always-fresh or per-user data | Static speed with bounded staleness, no full rebuild | Private, highly interactive screens |
+| **Where it runs** | Build machine, then a CDN or cache | Your server on each request | A server-side cache, often at a CDN | The visitor's browser |
+| **Next.js 16 (App Router)** | Prerendering (§○§ in the build report; §●§ with §generateStaticParams§) | Dynamic rendering (§ƒ§), or a streamed dynamic part | §"use cache"§ + §cacheLife§ (time) and §cacheTag§ + §revalidateTag§ (on demand) | A Client Component that fetches in §useEffect§ or with TanStack Query |
+| **Strengths** | Fastest first byte, cheap, great SEO | Always fresh, can read cookies and headers, good SEO | Static speed, fresh enough, only the expired page is rebuilt | Instant interactions after load, simple model |
+| **Trade-offs** | Stale until the next build; long builds with many pages | Slower first byte, server cost per request | Visitors can see slightly old data; needs a refresh strategy | Blank or skeleton first, weak SEO, more JavaScript, request waterfalls |
+| **Best for** | Docs, blogs, marketing pages | Dashboards, carts, search results | Large content sites that change sometimes | Admin panels, editors behind a login |
+
+**How each one works**
+- **SSG:** at §next build§ the server renders the page and stores the HTML and the RSC payload. Every visitor gets that file. In the lab the time shown stayed frozen at the build time on every reload.
+- **SSR:** a request arrives, the server runs the components (reading cookies, headers or the database), and sends HTML. In the lab a new time appeared on every reload.
+- **ISR:** like SSG, but the stored page has an expiry rule. Timeline with §revalidate§ = 60 s:
+§§§text
+t=0     page built and cached
+t=30s   visitor A: cached page, instant
+t=70s   visitor B: gets the OLD page instantly and triggers a background rebuild
+t=71s   rebuild done, cache replaced
+t=80s   visitor C: gets the NEW page
+§§§
+  The first visitor after expiry does **not** wait; they get the old page once. "Incremental" means page by page, not the whole site.
+- **CSR:** the server sends a small HTML shell. The browser downloads JavaScript, calls the API and builds the content. The HTML contains only "Loading…" until then.
+
+**Writing ISR in Next.js 16 (Cache Components on)**
+§§§ts
+async function getTopics() {
+  "use cache";
+  cacheLife({ stale: 30, revalidate: 60, expire: 3600 }); // the time rule
+  cacheTag("content");                                    // a name for on-demand purge
+  return fetchTopics();
+}
+// in a Server Action after an admin saves:
+revalidateTag("content", { expire: 0 });
+§§§
+§revalidate§ is the ISR timer, §expire§ drops an entry nobody visits, §stale§ is how long the browser may reuse it. Classic (before Cache Components) used §export const revalidate = 60§ on the page; with §cacheComponents: true§ that route export is rejected.
+
+**What changed with Cache Components and PPR**
+The old per-route labels blur. One route can have a **static shell** (SSG-like), a **cached section** (ISR-like) and a **dynamic section** (SSR-like), streamed in behind a §<Suspense>§ boundary. That mix is **partial prerendering (PPR)**, shown as §◐§ in the build report. Client Components inside it still hydrate.
+
+**How I decide**
+1. Is the content the same for everyone? If **no**, it is SSR (or CSR behind a login).
+2. How fresh must it be? Frozen until deploy is fine: SSG. A minute or an hour of staleness is fine: ISR. Exact now: SSR.
+3. Does a crawler need to see it? Then SSG, ISR or SSR, not CSR.
+4. Is it a private, interactive screen? CSR.
+
+**In PrepHub**
+- **Public content pages:** cached and refreshed with §cacheLife§ (about 60 s; the response carries §s-maxage=60, stale-while-revalidate=3540§) and purged on save with §revalidateTag§: ISR behaviour. Where request data is read, a Suspense boundary gives a static shell with a streamed part (§◐§).
+- **Search:** rendered on the server per request, because the query comes from §searchParams§: SSR.
+- **Admin:** client rendering with TanStack Query behind a login, where SEO does not matter: CSR.
+- **Where ISR runs when self-hosted:** each instance has its own cache by default, so with many instances use a shared cache handler (for example Redis) so purges reach every instance.
+
+**In my own words (to remember it):** SSG builds the whole static HTML at build time, caches it and serves it until the next build, so it never changes in between. ISR, incremental static regeneration, also starts with a cached static page, but I set an expiry time. After it expires, the first request still gets the old page while the page is regenerated in the background, and the next visitors get the new HTML. It works page by page, not for the whole site, and I can also refresh a page earlier on demand with §revalidateTag§.
+
+**Common slips to avoid**
+- "SSG means no JavaScript": it still hydrates its Client Components.
+- "SSR is always better for SEO": SSG and ISR are just as good and faster.
+- "ISR rebuilds the whole site": only the pages that expired.
+- "Only some part of the page is cached at first": the whole page is built and cached, like SSG ("incremental" means page by page).
+- "The page regenerates the moment the time is up": the first request after expiry triggers the rebuild, and that visitor still gets the old page.
+- "ISR is a mode you switch on": in Next.js 16 it is just caching rules (§cacheLife§, tags).
+- "It is chosen per app": it is chosen per page, even per component.
+- Putting per-user content (a cart, the signed-in name) in a cached page: it would be cached for everyone.
+
+**One-line answer:** SSG is built once, SSR on every request, ISR is SSG that refreshes itself, CSR is built in the browser; Next.js 16 mixes them in one route with a static shell and streamed dynamic parts.`,
+            ["What happens to the first visitor after an ISR page expires?", "How do you write ISR in Next.js 16 with Cache Components?", "Why is CSR a poor fit for a public blog?", "Where does ISR run when you self-host on several containers?", "How does partial prerendering mix these modes in one route?"], ["rsc-ssr-ssg-isr-csr-ppr-explained", "prerendering-vs-dynamic-rendering-cache-components", "cache-components-cache-life"]),
         ],
       },
     ],

@@ -287,13 +287,13 @@ Used with parallel routes (§@slot§ folders). On a soft navigation Next.js reme
 - §app/layout.tsx§ is the root layout; §(public)/layout.tsx§, §(auth)/layout.tsx§, §admin/layout.tsx§ and §[category]/[section]/layout.tsx§ are the area layouts.
 - §(public)/error.tsx§ (a Client Component) catches public page errors and §(public)/not-found.tsx§ renders public 404s; §app/not-found.tsx§ is the app-wide fallback.
 - §sitemap.ts§, §robots.ts§ and §icon.svg§ are metadata files; §src/proxy.ts§ guards §/admin§.
-- PrepHub does not use §template.tsx§, §loading.tsx§ or §global-error.tsx§.
+- PrepHub has one §template.tsx§, in the entry folder (§[category]/[section]/[entry]/template.tsx§), which wraps each entry in a §<div>§ and is recreated when the entry changes; it sits below the section layout, so the side panel is unaffected. It does not use §loading.tsx§ or §global-error.tsx§.
 
 **15. Practice (use any Next.js app; expected results come from the docs, so tell me if anything differs)**
 1. **error:** add §error.tsx§ (with §"use client"§) beside a page and make the page throw. *Expected: the error UI replaces the page, and the layout stays.*
 2. **layout error:** make the **layout** in the same folder throw instead. *Expected: that folder's §error.tsx§ does not catch it; the parent's does.*
 3. **loading:** add §loading.tsx§ and an §await§ of a 2-second promise in the page. *Expected: the loading UI appears at once, then the page.*
-4. **template vs layout:** put a counter button in a layout and in a template (both Client Components), click each, then navigate to a sibling page. *Expected: the layout's count survives; the template's resets.*
+4. **template vs layout:** put a counter button in a layout and in a template (both Client Components), click each, then navigate to a sibling page. *Expected: the layout's count survives; the template's resets. With Cache Components on, a page you **revisit** can get its old state back (the live example shows this).*
 5. **not-found:** call §notFound()§ in a dynamic page for an unknown slug and add §not-found.tsx§. *Expected: your 404 UI.* Check the HTTP status with §curl -I§.
 6. **route:** create §app/api/hello/route.ts§ with a §GET§ and open §/api/hello§. *Expected: JSON.*
 
@@ -311,7 +311,7 @@ Used with parallel routes (§@slot§ folders). On a soft navigation Next.js reme
 - [error and global-error](https://nextjs.org/docs/app/api-reference/file-conventions/error), [not-found](https://nextjs.org/docs/app/api-reference/file-conventions/not-found), [notFound()](https://nextjs.org/docs/app/api-reference/functions/not-found), [Error handling guide](https://nextjs.org/docs/app/getting-started/error-handling)
 - [route](https://nextjs.org/docs/app/api-reference/file-conventions/route), [default](https://nextjs.org/docs/app/api-reference/file-conventions/default), [Parallel routes](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes)
 - Metadata files: [icons](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons), [opengraph-image](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image), [sitemap](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap), [robots](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots), [manifest](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/manifest)
-- [proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy), [instrumentation](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation), [mdx-components](https://nextjs.org/docs/app/api-reference/file-conventions/mdx-components)`, 14, ["create-next-app-and-structure", "loading-error-not-found-files", "layouts-and-templates", "route-handlers"]),
+- [proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy), [instrumentation](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation), [mdx-components](https://nextjs.org/docs/app/api-reference/file-conventions/mdx-components)`, 14, ["create-next-app-and-structure", "loading-error-not-found-files", "layouts-and-templates", "route-handlers", "layout-vs-template-example"]),
           lesson(G1, "app-router-vs-pages-router-basics", "App Router and Pages Router", "Two routing systems, and which to use.", ["Basics", "Routing"],
 `Next.js has two systems in the same framework:
 

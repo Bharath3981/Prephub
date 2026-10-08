@@ -3,6 +3,6 @@
  * so state and effects inside it reset each time the entry changes.
  */
 export default function EntryTemplate({ children }: { children: React.ReactNode }) {
-  return <>test
+  return <>
   <div>{children}</div></>;
 }

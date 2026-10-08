@@ -14,6 +14,9 @@ import { env } from "@/lib/env";
 import { formatDate } from "@/lib/utils";
 import { Suspense } from "react";
 
+// The layout above blocks on purpose (see [section]/layout.tsx); the page opts out of the instant check the same way.
+export const instant = false;
+
 type Props = { params: Promise<{ category: string; section: string; entry: string }> };
 
 /**

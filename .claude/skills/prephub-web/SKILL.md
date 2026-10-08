@@ -66,5 +66,15 @@ An entry can carry a checklist the visitor ticks off: `meta.checklist = [{ id, l
 `prephub:checklist:<category>/<section>`, shared by every entry of that section (item `id`s are the keys, never rename
 one once published). Used by the Next.js "Study Roadmap" (`next-roadmap.ts`) and "Learning Path" (`next-learning-path.ts`) sections.
 
+## Examples area (`/examples`): runnable demos
+Static, code-defined pages (not from the database) under `app/(public)/examples/<technology>/<demo>/`. `src/lib/examples.ts` is the
+single list (technologies, demos, numbered steps, which files to show); it drives the hub, the side navigation
+(`components/examples/examples-nav.tsx`, client, highlight via `useSelectedLayoutSegments`) and each demo's header
+(`demo-header.tsx`). The "Source code" panel (`source-viewer.tsx`) shows the REAL files of a demo, read by
+`lib/example-source.ts` (`"use cache"`, read once at build). Rules: the area is `noindex` and not in the sitemap for now;
+`examples` is a reserved category slug (API `reserved-slugs.ts`); demos must work with Cache Components ON (flag-off or
+deliberately breaking demos stay in `labs/`); keep demo state in memory only, never write data, never run user-typed code.
+Add a demo: a folder with its pages, an entry in `lib/examples.ts`, done.
+
 ## Check before finishing
 `yarn typecheck && yarn lint && yarn build`, then look at the page in the browser.

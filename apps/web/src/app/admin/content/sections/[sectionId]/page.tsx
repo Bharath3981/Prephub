@@ -3,6 +3,9 @@ import { EntriesPage } from "@/components/admin/content/entries-page";
 import { Suspense, type ComponentProps } from "react";
 import { PageFallback } from "@/components/public/page-fallback";
 
+// The page is a login-guarded client screen: nothing of it can be prerendered, so the dev-time instant check cannot apply.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Entries" };
 
 async function SectionEntriesRouteContent({ params }: { params: Promise<{ sectionId: string }> }) {

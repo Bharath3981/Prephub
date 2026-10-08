@@ -8,6 +8,9 @@ import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryCategoryDetail, DeliveryEntrySummary } from "@/lib/api/types";
 import { first, intParam, type SearchParams } from "@/lib/url";
 
+// The layout above blocks on purpose (see [section]/layout.tsx); the page opts out of the instant check the same way.
+export const instant = false;
+
 type Props = { params: Promise<{ category: string; section: string }>; searchParams: Promise<SearchParams> };
 
 const loadCategory = (slug: string) =>

@@ -18,6 +18,7 @@ import { jsBasics } from "./seed-content/js-basics.js";
 import { nextBasics } from "./seed-content/next-basics.js";
 import { nextRoadmap } from "./seed-content/next-roadmap.js";
 import { nextLearningPath } from "./seed-content/next-learning-path.js";
+import { nextExamples } from "./seed-content/next-examples.js";
 import { nextQuestions } from "./seed-content/next-questions.js";
 import { reactBasics } from "./seed-content/react-basics.js";
 import { reactQuestions } from "./seed-content/react-questions.js";
@@ -270,7 +271,7 @@ function topicTags(categorySlug: string, own: string[]): string[] {
   return all.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
 }
 
-const catalog = mergeCatalog([jsBasics, nodeBasics, nodeQuestions, reactBasics, reactQuestions, nextRoadmap, nextLearningPath, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, frontend, backend, nodeConcepts, infra]);
+const catalog = mergeCatalog([jsBasics, nodeBasics, nodeQuestions, reactBasics, reactQuestions, nextRoadmap, nextLearningPath, nextExamples, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, frontend, backend, nodeConcepts, infra]);
 
 async function main() {
   const entryIds = new Map<string, string>();

@@ -869,3 +869,141 @@ trip to every call, and, most importantly, a default `fetch` (same-origin creden
 cross-origin URL and does not store `Set-Cookie` from it, so login and the httpOnly session cookies stop working unless every
 call uses `credentials: "include"` with credentialed CORS. Server Components would keep working because they call the API
 server-side. A redirect is acceptable for a plain navigation such as the Swagger page.
+
+---
+
+## Next.js walkthrough, Step 3: template.tsx with Cache Components
+
+**Q1. With `cacheComponents: true`, what is the use of a `template.tsx`, if a revisited page can get its old state back?**
+A. A template still gives a fresh instance the first time a route is visited (or when it is no longer among the pages Next.js
+keeps hidden). That is what you want for state that should start empty on each new page (a form, a feedback widget), for an effect
+that runs once per new page, for an enter animation that replays when the DOM is recreated, and for a new Suspense boundary per new
+page. What it no longer guarantees is "always reset on going back": with Cache Components Next.js keeps up to 3 visited routes
+hidden (React Activity) and restores them, so the old state and the old instance come back. Measured in PrepHub's demo: template
+counter 3 on Tab A, Tab B first visit 0 (new instance), back to Tab A 3 with the original instance and created time.
+
+**Q2. When do you pick a layout and when a template?**
+A. Layout by default: it persists across navigation, keeps state, scroll and open menus, and is cheaper. Template only for "fresh on
+first visit" behaviour (reset, animate, log). Do not rely on a template remount for correctness; if a hard reset is required,
+change a `key` yourself (for example key the component on `usePathname()`).
+
+**Q3. Why can an effect in a template run again when you go back to a page, even though the page was not recreated?**
+A. Activity hides a page instead of unmounting it, and when the page becomes visible again React re-runs its effects (hiding
+cleans them up). So a "mounted at" timestamp set in `useEffect` changes on restore; to tell a new copy from a restored one, store
+an identity once (a `useRef` guard plus state) and compare it.
+
+**Q4. How does a template behave across nested segments?**
+A. A template remounts when the segment one level below it changes; navigating deeper does not remount a higher template. In the
+nested demo, moving `nested/a` to `nested/b` reset the level-2 template but the level-1 template kept its count and instance.
+
+---
+
+## Next.js walkthrough, Step 3: App Router vs Pages Router
+
+**Q1. What are the App Router and the Pages Router, and what is the difference?**
+A. The Pages Router (`pages/`, the original) makes every file a route and every component a Client Component (rendered on the
+server for the first HTML, then hydrated); data comes from `getServerSideProps`, `getStaticProps` and `getStaticPaths`, there is
+one `_app.tsx` wrapper, and API endpoints live in `pages/api`. The App Router (`app/`, Next.js 13+, recommended) makes every
+folder a route segment with special files (`page`, `layout`, `template`, `loading`, `error`, `not-found`, `route`), components are
+Server Components by default (`"use client"` opts in), data is fetched with plain `async`/`await` in the component, layouts nest and
+persist, Suspense enables streaming, mutations use Server Actions and endpoints use `route.ts`. The App Router sends less JavaScript
+because Server Components' code never reaches the browser. PrepHub uses the App Router.
+
+Folder structures for a small blog (home, about, dynamic post, API endpoint, custom error pages):
+
+Pages Router (each file is a route; shared components live outside `pages/`):
+```text
+my-app/
+├─ pages/
+│  ├─ _app.tsx              wraps every page (global layout, providers, global CSS)
+│  ├─ _document.tsx         custom <html> and <body> (server only)
+│  ├─ index.tsx             /
+│  ├─ about.tsx             /about
+│  ├─ 404.tsx               custom not-found page
+│  ├─ 500.tsx               custom server-error page
+│  ├─ blog/
+│  │  ├─ index.tsx          /blog
+│  │  └─ [slug].tsx         /blog/my-post   (dynamic; data via getStaticProps / getServerSideProps)
+│  ├─ shop/
+│  │  └─ [...parts].tsx     /shop/a/b/c     (catch-all)
+│  └─ api/
+│     ├─ hello.ts           /api/hello      (API route)
+│     └─ posts/[id].ts      /api/posts/42
+├─ components/              your shared components (not routes)
+├─ lib/                     helpers, API clients
+├─ styles/                  globals.css, modules
+├─ public/                  static files, served from /
+├─ middleware.ts            runs before requests (renamed proxy.ts in Next.js 16)
+├─ next.config.ts
+├─ tsconfig.json
+└─ package.json
+```
+
+App Router (each folder is a route; only `page.tsx` and `route.ts` make it reachable, so files can be colocated):
+```text
+my-app/
+├─ app/
+│  ├─ layout.tsx            root layout: <html> and <body> (required)
+│  ├─ page.tsx              /
+│  ├─ loading.tsx           fallback while the segment loads
+│  ├─ error.tsx             error boundary (Client Component)
+│  ├─ not-found.tsx         custom 404
+│  ├─ globals.css
+│  ├─ about/
+│  │  └─ page.tsx           /about
+│  ├─ blog/
+│  │  ├─ layout.tsx         layout shared by every /blog page
+│  │  ├─ page.tsx           /blog
+│  │  └─ [slug]/
+│  │     └─ page.tsx        /blog/my-post
+│  ├─ shop/
+│  │  └─ [...parts]/
+│  │     └─ page.tsx        /shop/a/b/c
+│  ├─ (marketing)/          route group: no URL segment, just organisation
+│  │  └─ pricing/page.tsx   /pricing
+│  ├─ _components/          private folder: never a route
+│  └─ api/
+│     └─ hello/
+│        └─ route.ts        /api/hello      (Route Handler)
+├─ components/              shared components (can live outside app/ too)
+├─ lib/
+├─ public/
+├─ proxy.ts                 request interception (Next.js 16; middleware.ts before)
+├─ next.config.ts
+├─ tsconfig.json
+└─ package.json
+```
+
+**Q2. In the Pages Router, which function fetches data on every request, and what replaces it in the App Router?**
+A. `getServerSideProps` returns props for the page. In the App Router the Server Component is `async` and fetches directly (for
+example reading `cookies()`); with Cache Components on, request-time data like that sits inside `<Suspense>`.
+
+**Q3. Why does the App Router send less JavaScript to the browser?**
+A. Server Components render on the server and only their output (the RSC payload) is sent, so their code and their dependencies are
+not in the bundle. Only components marked `"use client"` (and what they import) are shipped and hydrated.
+
+**Q4. Where would you put a sidebar that must stay on screen between pages in each router?**
+A. App Router: a nested `layout.tsx`, which persists across navigation (state and scroll kept). Pages Router: a shared layout
+component wrapped around the page in `_app.tsx` (or the per-page `getLayout` pattern), so you build the persistence by hand.
+
+**Q5. How do you migrate from the Pages Router to the App Router?**
+A. Gradually, because both can coexist: add new routes in `app/`, move shared logic to plain modules, replace
+`getServerSideProps`/`getStaticProps` with async Server Components, replace `_app`/`_document` with the root `layout.tsx`,
+`next/head` with the Metadata API and `next/router` with `next/navigation`, then remove the page from `pages/`. The same URL cannot
+exist in both routers (the build reports a conflict).
+
+**Q6. Is the Pages Router deprecated?**
+A. No. It is still supported and many production codebases use it; the App Router is the recommended direction for new projects.
+
+**Q7. Route groups `(x)`, private folders `_x`, parallel routes `@slot`, intercepting routes: what are they for?**
+A. Route group `(x)`: organises routes, shares a layout with some routes only, or defines several root layouts, without adding a URL
+segment (`(marketing)/about` is `/about`); different root layouts cause a full page load on navigation and two groups must not
+resolve to the same URL. Private folder `_x`: opts the folder and its children out of routing, so components and helpers can sit in
+`app/`. Parallel route `@slot`: renders several pages in one layout at once (slots arrive as props next to `children`), each with
+its own loading, error and navigation state; a slot is not a URL segment; on a hard navigation (refresh) unmatched slots render
+`default.tsx` or 404. On a refresh Next.js picks one file per slot, never two: the slot's matching `page.tsx`, otherwise
+`default.tsx` (a fallback for an unmatched slot, not a loading step; loading comes from `loading.tsx` or Suspense). Example: with
+`@team/settings/page.tsx` and no `@analytics/settings`, a refresh on `/settings` renders `@team/settings/page.tsx` and
+`@analytics/default.tsx`, while a soft click to `/settings` keeps `@analytics/page.tsx`. Live demo: `/examples/nextjs/parallel-routes`. Intercepting route `(.)`, `(..)`, `(..)(..)`, `(...)`: shows another route inside the current layout while
+the URL changes (counted in route segments, slots excluded); a refresh or shared link renders the full page. Together, parallel plus
+intercepting routes give URL-addressable modals: `@modal/(.)photo/[id]` for the modal, `photo/[id]` for the full page.

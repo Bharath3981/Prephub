@@ -28,6 +28,9 @@ export async function SiteHeader() {
           <Link href="/tags" className="rounded-lg px-3 py-1.5 text-muted hover:bg-surface-2 hover:text-foreground">
             Tags
           </Link>
+          <Link href="/examples" className="rounded-lg px-3 py-1.5 text-muted hover:bg-surface-2 hover:text-foreground">
+            Examples
+          </Link>
         </nav>
 
         <div className="order-3 w-full sm:order-none sm:ml-auto sm:w-72">
