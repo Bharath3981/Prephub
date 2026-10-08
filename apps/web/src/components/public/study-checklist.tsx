@@ -3,8 +3,16 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import type { ChecklistGroup } from "@/lib/checklist";
+import type { BadgeTone, ChecklistGroup, ChecklistItem } from "@/lib/checklist";
 import { cn } from "@/lib/utils";
+
+const TONE: Record<BadgeTone, string> = {
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  muted: "bg-surface-2 text-muted",
+};
+/** An item with a note, a badge or docs links gets a fuller layout. */
+const rich = (item: ChecklistItem) => Boolean(item.note || item.badge || item.docs);
 
 const read = (key: string): string[] => {
   try {
@@ -119,13 +127,32 @@ export function StudyChecklist({ storageKey, groups }: { storageKey: string; gro
                       className="mt-1 size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-wait"
                     />
                     <div className="min-w-0">
-                      <label htmlFor={boxId} className={cn("cursor-pointer", checked && "text-muted line-through")}>
-                        {item.label}
-                      </label>
-                      {item.href && (
-                        <Link href={item.href} className="ml-2 whitespace-nowrap text-sm text-accent hover:underline">
-                          Open →
-                        </Link>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <label htmlFor={boxId} className={cn("cursor-pointer", checked && "text-muted line-through")}>
+                          {item.label}
+                        </label>
+                        {item.badge && <span className={cn("whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium", TONE[item.badge.tone])}>{item.badge.label}</span>}
+                        {/* Plain items keep the short inline "Open →"; richer ones put their links on their own line below. */}
+                        {item.href && !rich(item) && (
+                          <Link href={item.href} className="whitespace-nowrap text-sm text-accent hover:underline">
+                            Open →
+                          </Link>
+                        )}
+                      </div>
+                      {item.note && <p className="mt-0.5 text-sm text-muted">{item.note}</p>}
+                      {rich(item) && (item.href || item.docs) && (
+                        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                          {item.href && (
+                            <Link href={item.href} className="text-accent hover:underline">
+                              Open in the course →
+                            </Link>
+                          )}
+                          {item.docs?.map((d) => (
+                            <a key={d.url} href={d.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                              {d.label} ↗
+                            </a>
+                          ))}
+                        </p>
                       )}
                     </div>
                   </li>

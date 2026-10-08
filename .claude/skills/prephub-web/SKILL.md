@@ -60,11 +60,11 @@ block (`export const instant = false` on the layout) so the old page stays until
 inside a page that has a page-level fallback.
 
 ## Study checklists (entry `meta`)
-An entry can carry a checklist the visitor ticks off: `meta.checklist = [{ id, label, href? }]` (one list) or
-`meta.checklistGroups = [{ title, items }]` (several). `lib/checklist.ts` validates it (only same-site `href` paths) and
+An entry can carry a checklist the visitor ticks off: `meta.checklist = [{ id, label, href?, note?, badge?, docs? }]` (one list) or
+`meta.checklistGroups = [{ title, items }]` (several); `note` is a line under the label, `badge` a status pill ({label, tone: success|warning|muted}), `docs` links to the official docs (only https://nextjs.org/ is accepted). `lib/checklist.ts` validates it (only same-site `href` paths) and
 `components/public/study-checklist.tsx` (client) renders it; ticks live in `localStorage` under
 `prephub:checklist:<category>/<section>`, shared by every entry of that section (item `id`s are the keys, never rename
-one once published). Used by the Next.js "Study Roadmap" section (`prisma/seed-content/next-roadmap.ts`).
+one once published). Used by the Next.js "Study Roadmap" (`next-roadmap.ts`) and "Learning Path" (`next-learning-path.ts`) sections.
 
 ## Check before finishing
 `yarn typecheck && yarn lint && yarn build`, then look at the page in the browser.

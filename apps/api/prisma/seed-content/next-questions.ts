@@ -490,10 +490,63 @@ PrepHub follows this rule: every internal link is a §<Link>§, and the only pla
 **Cache Components note:** a route with request-time data and no Suspense fails the build (*runtime data during prerendering*). The blocking page needed §export const instant = false§ to allow it.`,
             ["Why does the blocking page keep showing the old page?", "Where must useLinkStatus be called?", "What does instant = false allow?"], ["lab-streaming-and-slow-networks"]),
 
+          nq(G3, "server-rendering-client-rendering-and-hydration", "Explain server rendering, client rendering and hydration in Next.js", "Where each part runs, what the browser gets, and how hydration makes the HTML interactive.", "MEDIUM", ["Rendering", "Hydration", "Server Components", "Client Components"],
+`**Short answer:** **server rendering** builds content on the server and sends it as HTML. **Client rendering** builds or updates content in the browser with JavaScript. **Hydration** is the step where React connects the server's HTML to the running Client Components, so the page becomes interactive.
+
+**What the browser receives on the first visit** (the official docs)
+1. **HTML** shows a fast, non-interactive preview.
+2. **RSC payload** (a compact description of the rendered Server Components) lines up the server and client trees.
+3. **JavaScript** hydrates the Client Components.
+
+§§§text
+Server: render → HTML + RSC payload ───►  Browser: show HTML (you SEE it)
+                                          load JavaScript
+                                          hydrate               (you can USE it)
+                                          useEffect, fetches, updates
+§§§
+
+**The two kinds of component**
+| | Server Component | Client Component (§"use client"§) |
+|---|---|---|
+| Runs on the server | Once | Once, for the first HTML |
+| Runs in the browser | **Never** | Yes (hydration, then updates) |
+| JavaScript sent | None | Its code and imports |
+| Can use state, effects, handlers, §window§ | No | Yes |
+| Can read a database or secrets | Yes | No |
+| In the first HTML | Full content | Its first state (often "Loading…") |
+
+**The common misunderstanding.** A Client Component is **not browser-only**. §"use client"§ is a **file-level** directive (written at the top of the file, not on a function) that marks code as part of the browser bundle. The server still renders it once so the first HTML has content. Only §next/dynamic§ with §ssr: false§ (allowed only inside a Client Component) skips the server pass. After the first load, a §<Link>§ navigation renders Client Components in the browser alone, from the prefetched RSC payload.
+
+**Why hydration exists.** HTML is text: it can show a button, but cannot contain the §onClick§ function or a §useState§ value. So React runs the Client Components again in the browser, **adopts the existing HTML elements** instead of rebuilding them, attaches handlers and state, and then runs effects.
+
+**Worked example:** a §Counter§ with §useState(0)§ and an §onClick§. The server pass outputs §<button>Clicked 0</button>§ (the handler is dropped). The browser pass creates the state and handler and connects them to that button.
+
+**Why both passes must match.** A difference is a **hydration mismatch**. Typical causes: §Date.now()§, §Math.random()§, §localStorage§, §window§, time zones. The fix: render neutral output first and fill it in inside §useEffect§ (PrepHub's "12s ago" counter and its study checklist do exactly this).
+
+**What I measured**
+- A Server Component list was in the HTML and visible after about 21 to 34 ms; a Client Component list showed only "Loading…" in the HTML and appeared after about 1.95 s.
+- PrepHub's study checklist (a Client Component) has all 68 checkboxes in the server HTML, disabled.
+- A checkbox had no React properties before hydration and three after.
+- In a background browser tab, the streamed part of the page did not hydrate until the tab came to the front.
+
+**Costs and how to reduce them.** All Client Components' code downloads and runs again; the gap between "visible" and "usable" is the cost. Server Components never hydrate, so keep §"use client"§ on the smallest interactive pieces, pass Server Components as §children§, keep bundles small, and use §<Suspense>§ so parts can hydrate independently.
+
+**Where I used each in PrepHub:** lessons and topic pages are Server Components; §AccountLink§ is a Client Component (so the cached pages stay identical for everyone); the login form and the admin screens are Client Components; the checklist is a Client Component.
+
+**Official documentation**
+- [Server and Client Components (Next.js)](https://nextjs.org/docs/app/getting-started/server-and-client-components)
+- [Glossary: RSC payload, hydration, prerendering (Next.js)](https://nextjs.org/docs/app/glossary)
+- [Lazy loading and ssr: false (Next.js)](https://nextjs.org/docs/app/guides/lazy-loading)
+- [Hydration errors (Next.js)](https://nextjs.org/docs/messages/react-hydration-error)
+- [hydrateRoot (React)](https://react.dev/reference/react-dom/client/hydrateRoot) and ["use client" (React)](https://react.dev/reference/rsc/use-client)
+
+**One-line answer:** the server renders HTML (and an RSC payload) so users and crawlers see content at once; the browser runs Client Components again to hydrate, which is when the static HTML becomes interactive.`,
+            ["Is a Client Component rendered on the server?", "Why can't HTML carry an onClick handler?", "What causes a hydration mismatch, and how do you avoid it?", "How do Client Components render on later Link navigations?", "How would you make a component truly browser-only?"], ["server-client-rendering-and-hydration", "lab-server-vs-client-and-hydration"]),
+
           nq(G3, "hydration-what-it-is-and-why-it-matters", "What is hydration, and why does it matter?", "Attaching event handlers to server HTML; until then the page looks ready but is not.", "MEDIUM", ["Rendering", "Hydration"],
 `**Short answer:** **hydration** is React attaching event handlers (and state) to the HTML the server already sent, so the page becomes interactive. Until it finishes, the page **looks** complete but clicks do nothing.
 
-**What I measured:** a button in the server HTML was visible immediately. The lab blocked the browser's main thread for about 1.5 s on the first client render, and after a hard refresh the button ignored clicks for about that long, then started counting. A Client Component list that fetches in §useEffect§ showed only "Loading…" in the HTML, while a Server Component list was fully present.
+**What I measured:** a button in the server HTML was visible immediately. The lab kept the browser's main thread busy for about 1.5 s on the first client render, so after a hard refresh the page was visibly frozen for that long, and the box note changed from "not interactive yet" to "Hydrated" when it finished. I did not measure whether a click inside that window is delayed or lost. A Client Component list that fetches in §useEffect§ showed only "Loading…" in the HTML, while a Server Component list was fully present.
 
 **Why it matters**
 - Large JavaScript bundles delay hydration, so interactivity arrives late.

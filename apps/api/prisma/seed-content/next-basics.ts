@@ -39,26 +39,279 @@ What you get:
 - Image, font and metadata optimisation, plus a production build and deploy story.
 
 You write React; Next.js supplies the structure around it. This course uses the **App Router** (the §app/§ folder), the current standard.`, 3),
-          lesson(G1, "create-next-app-and-structure", "Creating a project and its structure", "create-next-app, the folders, and the dev server.", ["Basics", "Tooling"],
-`§§§bash
+          lesson(G1, "create-next-app-and-structure", "Creating a project and its structure", "Create a project, then learn the folders, the src and public folders, and the rules that turn folders into URLs.", ["Basics", "Tooling", "Project structure"],
+`**The idea.** In the App Router, **folders are URLs and special file names are behaviours**. You do not write a router: you create a folder, put a §page.tsx§ in it, and the route exists. The rest of the project is your own organisation.
+
+**1. Create a project**
+§§§bash
 npx create-next-app@latest my-site     # choose TypeScript, ESLint, Tailwind, App Router
 cd my-site
 npm run dev                             # http://localhost:3000, with hot reload
 §§§
+Scripts: §next dev§ (development), §next build§ (production build), §next start§ (run the build). In development, restart §next dev§ after adding **new route folders** if a page does not show up. Pin the exact Next.js and React versions in a real project.
 
-What you get:
-
+**2. A project at a glance**
 §§§text
-app/
-  layout.tsx        the root layout (wraps every page)
-  page.tsx          the home page, "/"
-  globals.css
-public/             static files, served from "/"
-next.config.ts      framework settings
-package.json        scripts: dev, build, start
+my-app/
+├─ src/                    optional: keeps your app code in one folder
+│  ├─ app/                 the routes (App Router)
+│  ├─ components/          your own folders: no special meaning
+│  ├─ lib/
+│  └─ proxy.ts             the request proxy (called middleware before Next.js 16)
+├─ public/                 static files, served from "/"
+├─ next.config.ts         Next.js settings
+├─ package.json            dependencies and scripts
+├─ tsconfig.json           TypeScript settings
+├─ .env.local              environment variables and secrets (not committed)
+└─ eslint.config.mjs, .gitignore, next-env.d.ts
 §§§
 
-Scripts: §next dev§ (development), §next build§ (production build), §next start§ (run the build). In development, restart §next dev§ after adding **new route folders** if a page does not show up. Pin the exact Next.js and React versions in a real project.`, 3),
+**3. Top-level folders and files** (from the docs)
+| Name | What it is |
+|---|---|
+| §app§ | The App Router: your routes |
+| §pages§ | The older Pages Router |
+| §public§ | Static assets, served from §/§ |
+| §src§ | Optional folder for your application code |
+| §next.config.ts§ | Configuration for Next.js |
+| §package.json§ | Dependencies and scripts |
+| §proxy.ts§ | The request proxy (runs before a request is completed) |
+| §instrumentation.ts§ | OpenTelemetry and monitoring hooks |
+| §.env§, §.env.local§, §.env.production§, §.env.development§ | Environment variables (should not be committed) |
+| §eslint.config.mjs§ | ESLint configuration |
+| §next-env.d.ts§ | TypeScript declarations Next.js generates (should not be committed) |
+| §tsconfig.json§, §jsconfig.json§ | TypeScript or JavaScript configuration |
+
+**4. How folders become URLs**
+| Path | URL | Notes |
+|---|---|---|
+| §app/layout.tsx§ | none | The **root layout** wraps every route |
+| §app/page.tsx§ | §/§ | Public route |
+| §app/blog/page.tsx§ | §/blog§ | Public route |
+| §app/blog/layout.tsx§ | none | Wraps §/blog§ and everything below it |
+| §app/blog/authors/page.tsx§ | §/blog/authors§ | Nested route |
+| §app/blog/[slug]/page.tsx§ | §/blog/my-first-post§ | Dynamic segment |
+
+**A folder is not a public route until it contains a §page§ or §route§ file.** And even then, only what that file returns is sent to the browser.
+
+**5. Colocation: keep helpers next to the page**
+Because only §page§ and §route§ make a URL, you can safely put components, helpers and tests **inside the route folder**:
+§§§text
+app/blog/
+├─ page.tsx          → /blog
+├─ Card.tsx          not a route
+├─ helpers.ts        not a route (so /blog/helpers is a 404)
+└─ blog.test.tsx     not a route
+§§§
+You do not have to colocate: keeping shared code in §components/§ and §lib/§ outside §app/§ is equally valid.
+
+**6. Private folders: §_name§**
+Prefix a folder with an underscore, §_components§, and the folder **and everything under it** is removed from routing. Useful for separating UI logic from routing logic, sorting files in an editor, and avoiding clashes with future Next.js file names. To create a **real URL segment** that starts with an underscore, name the folder §%5Fname§ (the encoded underscore).
+
+**7. Route groups: §(name)§**
+Wrap a folder name in parentheses and it organises code and layouts but **does not appear in the URL**:
+| Path | URL |
+|---|---|
+| §app/(marketing)/page.tsx§ | §/§ |
+| §app/(shop)/cart/page.tsx§ | §/cart§ |
+Use groups to organise by section or team, and to give different sets of routes different layouts (even several root layouts).
+
+**8. The §src§ folder (optional)**
+Move §app/§ to §src/app/§ to keep application code apart from configuration. The docs list these rules:
+- §public/§ **stays in the project root**.
+- §package.json§, §next.config§, §tsconfig.json§ and §.env.*§ **stay in the root**.
+- **If §app/§ also exists in the root, §src/app/§ is ignored.**
+- If you use the proxy, put §proxy.ts§ **inside §src§**.
+- Update the §paths§ in §tsconfig.json§ (for §@/*§) and, with Tailwind, its §content§ paths to include §src/§.
+- You will probably move §components/§ and §lib/§ into §src/§ too.
+
+**9. The §public§ folder**
+- Files in §public/§ are served from the site root: §public/avatars/me.png§ is §/avatars/me.png§.
+- Next.js cannot safely cache them (they may change), so the default header is §Cache-Control: public, max-age=0§.
+- In the App Router, use **special metadata files inside §app/§** for §robots§, §sitemap§, icons and Open Graph images, not §public/§ (the next lesson lists them).
+
+**10. Three ways to organise code** (all valid; be consistent)
+1. **Outside §app/§:** shared folders in the root or §src/§; §app/§ holds routing only.
+2. **Inside §app/§ per route (colocation):** helpers live beside their page.
+3. **By feature or section:** use route groups and private folders to gather what belongs together.
+
+**11. In PrepHub**
+§apps/web§ uses §src/app§ with route groups §(public)§ and §(auth)§ (their URLs have no group name), a plain §admin§ folder (its URLs really start with §/admin§), and a §[category]/[section]§ layout. §proxy.ts§ sits inside §src/§, and §icon.svg§, §robots.ts§ and §sitemap.ts§ are metadata files inside §app/§. Components live in §src/components§ and helpers in §src/lib§, outside §app/§.
+
+**12. Practice (about 10 minutes; use any Next.js app)**
+The expected results come from the docs, so tell me if anything differs.
+1. **public:** create §public/hello.txt§ and open §/hello.txt§. *Expected: the text appears.*
+2. **Wrong place:** create §src/public/decoy.txt§ and open §/decoy.txt§. *Expected: 404, because §public/§ must be in the root.*
+3. **Colocation:** in §src/app/blog/§ create §page.tsx§, §helpers.ts§ and §Card.tsx§ and use both in the page. Open §/blog§, then §/blog/helpers§. *Expected: §/blog§ works, §/blog/helpers§ is a 404.*
+4. **Private folder:** create §src/app/_internal/page.tsx§ and open §/_internal§. *Expected: 404.*
+5. **Route group:** create §src/app/(shop)/cart/page.tsx§. Open §/cart§, then §/shop/cart§. *Expected: §/cart§ works, §/shop/cart§ is a 404.*
+
+**Common mistakes**
+1. Putting §public/§ inside §src/§.
+2. Leaving an old §app/§ in the root after moving to §src/app§: the root one wins and §src/app§ is ignored.
+3. Moving config files (§next.config§, §.env§) into §src§.
+4. Forgetting that a folder with no §page§ is not a route, and then wondering why a URL gives 404.
+5. Naming a helper §page.tsx§ or §layout.tsx§: those names are reserved (see the special files lesson).
+
+**Official documentation**
+- [Project structure and organization (Next.js)](https://nextjs.org/docs/app/getting-started/project-structure)
+- [src folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder) and [public folder](https://nextjs.org/docs/app/api-reference/file-conventions/public-folder)
+- [Route groups](https://nextjs.org/docs/app/api-reference/file-conventions/route-groups)
+
+**Next:** the reserved file names that give a folder its behaviour: *Special files in the App Router*.`, 12, ["special-files-app-router", "file-based-routing", "route-groups-and-private-folders"]),
+          lesson(G1, "special-files-app-router", "Special files in the App Router: page, layout, template, loading, error, not-found, route and more", "Every reserved file name, what it does, how they nest, and the rules that trip people up.", ["Routing", "Project structure", "Special files"],
+`**What a special file is.** Inside a route folder, a file with an **exact reserved name** (§page§, §layout§, §loading§ ...) gets a job from Next.js. Any other file in the folder is just your code. One folder is one **route segment**, and the special files in it combine into the UI of that segment.
+
+**1. The special files**
+| File | Extensions | Job |
+|---|---|---|
+| §page§ | §.js§ §.jsx§ §.tsx§ | The unique UI of a route. **Makes the route public** |
+| §layout§ | §.js§ §.jsx§ §.tsx§ | Shared UI that wraps the pages below it; stays mounted |
+| §template§ | §.js§ §.jsx§ §.tsx§ | Like a layout, but **re-created on every navigation** |
+| §loading§ | §.js§ §.jsx§ §.tsx§ | Loading UI (a Suspense boundary) |
+| §error§ | §.js§ §.jsx§ §.tsx§ | Error UI (an error boundary) for the segment |
+| §global-error§ | §.js§ §.jsx§ §.tsx§ | Error UI for the whole app, including the root layout |
+| §not-found§ | §.js§ §.jsx§ §.tsx§ | The 404 UI |
+| §route§ | §.js§ §.ts§ | An API endpoint (no JSX) |
+| §default§ | §.js§ §.jsx§ §.tsx§ | Fallback for parallel routes |
+
+**2. How they nest** (the component hierarchy from the docs)
+§§§text
+<Layout>                         layout.tsx
+  <Template>                     template.tsx
+    <ErrorBoundary>              error.tsx
+      <Suspense>                 loading.tsx
+        <NotFoundBoundary>       not-found.tsx
+          <Page />               page.tsx   (or the next nested layout)
+§§§
+The components of a segment are nested **inside** the components of its parent segment. Two consequences you must remember:
+- **§error.tsx§ wraps §loading§, §not-found§, §page§ and nested layouts, but not the §layout§ or §template§ in the same segment.** To catch an error in a layout, put an §error.tsx§ in the **parent** segment, or use §global-error§ for the root layout.
+- **§loading.tsx§ wraps §not-found§, §page§ and what is below it, but not the §layout§, §template§ or §error§ above it.**
+
+**3. §page§: the route's UI**
+- Required to make a segment **publicly accessible**. A folder without it is not a route.
+- A **Server Component** by default (it can be a Client Component).
+- It receives §params§ (the dynamic segments) and §searchParams§ (the query string). **Both are Promises**: use §async§/§await§, or React's §use§ in a Client Component.
+- §searchParams§ is request-time data: reading it makes the page render per request.
+§§§tsx
+export default async function Page({ params, searchParams }: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { slug } = await params;
+  const { q } = await searchParams;
+  return <h1>{slug} {q}</h1>;
+}
+§§§
+
+**4. §layout§: shared UI that persists**
+- The **root layout** (§app/layout.tsx§) must define §<html>§ and §<body>§ and wraps every page.
+- It receives §children§ (required) and §params§. It does **not** receive §searchParams§.
+- Layouts **stay mounted** and do **not re-render on navigation**, so they cannot read the current pathname (it would go stale). Use a Client Component hook for that.
+§§§tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+§§§
+
+**5. §template§: a layout that resets**
+It wraps the same way a layout does, but gets a **unique key per segment**, so it **remounts on navigation**: Client Component state resets, §useEffect§ runs again, and Suspense fallbacks inside it show on every navigation (inside a layout they show only on the first load). Use it for per-page enter animations, page-view logging, or an input that must reset. Navigations to deeper segments do not remount the templates above them, and search params do not remount it.
+
+**6. §loading§: an instant loading state**
+It is a Suspense boundary around the page and below: Next.js shows it immediately while the page's data loads, and swaps in the content when ready. It is a Server Component by default and should be light. It lets the layout around it stay interactive and makes navigation to dynamic routes feel instant.
+§§§tsx
+export default function Loading() { return <p>Loading...</p>; }
+§§§
+*PrepHub choice:* it has no §loading.tsx§ and uses explicit §<Suspense fallback>§ where needed, because, on Next.js 15, a shared loading file turned missing pages into a soft 200 instead of a real 404.
+
+**7. §error§: an error boundary for a segment**
+- It **must be a Client Component** (§"use client"§), because error boundaries are.
+- It receives §error§ and §retry§. §retry()§ re-fetches and re-renders the segment's children (the docs recommend it); §reset()§ is still available if you want to clear the error state without re-fetching.
+- Errors bubble up to the **nearest parent** error boundary when a segment has none.
+§§§tsx
+"use client";
+export default function Error({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
+  return (
+    <div>
+      <h2>Something went wrong</h2>
+      <button onClick={() => retry()}>Try again</button>
+    </div>
+  );
+}
+§§§
+
+**8. §global-error§: the last resort**
+Lives in the root of §app/§ and **replaces the root layout** when the root layout or template fails. Because of that it **must define its own §<html>§ and §<body>§**, and it does not get your global styles or theme. It is a Client Component, so it cannot export §metadata§.
+
+**9. §not-found§: the 404 UI**
+- Rendered when you call §notFound()§ (from §next/navigation§) in a segment. That throws a §NEXT_HTTP_ERROR_FALLBACK;404§ error, stops rendering that segment, and adds §<meta name="robots" content="noindex">§.
+- **Status code:** the docs say streamed responses get **200** and non-streamed ones **404**. In this project, a missing entry returned HTTP 200 with the not-found UI, which matches that.
+- For URLs that match **no route at all**, the docs describe §global-not-found§ (behind the §experimental.globalNotFound§ flag), useful when there are several root layouts.
+
+**10. §route§: API endpoints**
+Supports §GET§, §POST§, §PUT§, §PATCH§, §DELETE§, §HEAD§ and §OPTIONS§ (if you do not define §OPTIONS§, Next.js adds it). It uses the standard Web §Request§ and §Response§ APIs. A §route§ and a §page§ in the same folder would both claim the same URL, so keep them in different folders.
+§§§ts
+export async function GET() {
+  return Response.json({ message: "Hello" });
+}
+§§§
+
+**11. §default§: the parallel-routes fallback**
+Used with parallel routes (§@slot§ folders). On a soft navigation Next.js remembers each slot's state; on a **full page load** it cannot, so it renders §default§ for slots it cannot recover. Without one, a named slot raises an error. §children§ is an implicit slot, so it may need a §default§ too. (Lesson 11 covers this in depth.)
+
+**12. Special files that are not in a route folder**
+| Where | File | Job |
+|---|---|---|
+| §app/§ | §favicon§, §icon§, §apple-icon§ | App and browser icons (files, or generated with code) |
+| §app/§ | §opengraph-image§, §twitter-image§ | Social sharing images |
+| §app/§ | §sitemap§, §robots§ | §sitemap.xml§ and §robots.txt§ (static or generated) |
+| §app/§ | §manifest§ | Web app manifest |
+| root or §src/§ | §proxy.ts§ | Runs before a request completes (called middleware before Next.js 16) |
+| root or §src/§ | §instrumentation.ts§ | Monitoring and OpenTelemetry setup |
+| root | §mdx-components.tsx§ | Components used when rendering MDX |
+
+**13. Where does an error or a 404 go?**
+| What happens | Who handles it |
+|---|---|
+| A page throws | The §error.tsx§ in the same segment (or the nearest parent) |
+| A layout throws | The §error.tsx§ of the **parent** segment |
+| The root layout throws | §global-error.tsx§ |
+| §notFound()§ is called | The nearest §not-found.tsx§ |
+| A page is slow | The nearest §loading.tsx§ (or an explicit §<Suspense>§) shows |
+
+**14. In PrepHub**
+- §app/layout.tsx§ is the root layout; §(public)/layout.tsx§, §(auth)/layout.tsx§, §admin/layout.tsx§ and §[category]/[section]/layout.tsx§ are the area layouts.
+- §(public)/error.tsx§ (a Client Component) catches public page errors and §(public)/not-found.tsx§ renders public 404s; §app/not-found.tsx§ is the app-wide fallback.
+- §sitemap.ts§, §robots.ts§ and §icon.svg§ are metadata files; §src/proxy.ts§ guards §/admin§.
+- PrepHub does not use §template.tsx§, §loading.tsx§ or §global-error.tsx§.
+
+**15. Practice (use any Next.js app; expected results come from the docs, so tell me if anything differs)**
+1. **error:** add §error.tsx§ (with §"use client"§) beside a page and make the page throw. *Expected: the error UI replaces the page, and the layout stays.*
+2. **layout error:** make the **layout** in the same folder throw instead. *Expected: that folder's §error.tsx§ does not catch it; the parent's does.*
+3. **loading:** add §loading.tsx§ and an §await§ of a 2-second promise in the page. *Expected: the loading UI appears at once, then the page.*
+4. **template vs layout:** put a counter button in a layout and in a template (both Client Components), click each, then navigate to a sibling page. *Expected: the layout's count survives; the template's resets.*
+5. **not-found:** call §notFound()§ in a dynamic page for an unknown slug and add §not-found.tsx§. *Expected: your 404 UI.* Check the HTTP status with §curl -I§.
+6. **route:** create §app/api/hello/route.ts§ with a §GET§ and open §/api/hello§. *Expected: JSON.*
+
+**Common mistakes**
+1. §error.tsx§ without §"use client"§.
+2. Expecting §error.tsx§ to catch errors from the §layout§ in the **same** segment.
+3. A §global-error§ without §<html>§ and §<body>§.
+4. A shared §loading.tsx§ everywhere: it can hide real 404s behind a 200 and flash on every click.
+5. Naming a helper §page.tsx§, §layout.tsx§ or §route.ts§.
+6. A §route.ts§ and a §page.tsx§ in the same folder.
+
+**Official documentation**
+- [Project structure: routing files and the component hierarchy](https://nextjs.org/docs/app/getting-started/project-structure)
+- [page](https://nextjs.org/docs/app/api-reference/file-conventions/page), [layout](https://nextjs.org/docs/app/api-reference/file-conventions/layout), [template](https://nextjs.org/docs/app/api-reference/file-conventions/template), [loading](https://nextjs.org/docs/app/api-reference/file-conventions/loading)
+- [error and global-error](https://nextjs.org/docs/app/api-reference/file-conventions/error), [not-found](https://nextjs.org/docs/app/api-reference/file-conventions/not-found), [notFound()](https://nextjs.org/docs/app/api-reference/functions/not-found), [Error handling guide](https://nextjs.org/docs/app/getting-started/error-handling)
+- [route](https://nextjs.org/docs/app/api-reference/file-conventions/route), [default](https://nextjs.org/docs/app/api-reference/file-conventions/default), [Parallel routes](https://nextjs.org/docs/app/api-reference/file-conventions/parallel-routes)
+- Metadata files: [icons](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/app-icons), [opengraph-image](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/opengraph-image), [sitemap](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap), [robots](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/robots), [manifest](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/manifest)
+- [proxy](https://nextjs.org/docs/app/api-reference/file-conventions/proxy), [instrumentation](https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation), [mdx-components](https://nextjs.org/docs/app/api-reference/file-conventions/mdx-components)`, 14, ["create-next-app-and-structure", "loading-error-not-found-files", "layouts-and-templates", "route-handlers"]),
           lesson(G1, "app-router-vs-pages-router-basics", "App Router and Pages Router", "Two routing systems, and which to use.", ["Basics", "Routing"],
 `Next.js has two systems in the same framework:
 
@@ -185,6 +438,98 @@ export function LikeButton() { const [n, setN] = useState(0); return <button onC
 §§§
 
 Rules: Server Components **cannot** use state, effects or event handlers; Client Components **cannot import** Server Components (but can receive them as §children§). Push §"use client"§ **down** to small interactive leaves. Props passed from server to client must be **serialisable** (no functions).`, 5, ["server-vs-client-components"]),
+          lesson(G3, "server-client-rendering-and-hydration", "Server rendering, client rendering and hydration", "Where each part of a page runs, what the browser receives, and how hydration makes it interactive.", ["Rendering", "Hydration", "Server Components", "Client Components"],
+`**The three ideas**
+| Term | In one sentence |
+|---|---|
+| **Server rendering** | The server runs your Server Components (and the first pass of your Client Components) and sends ready content |
+| **Client rendering** | The browser runs React code (Client Components) to build and update the page |
+| **Hydration** | React connects the server's static HTML to the running Client Components, so the page becomes interactive |
+
+**What the browser receives on the first visit.** The official docs describe three pieces, used in this order:
+1. **HTML**: shows a fast, **non-interactive** preview of the page at once.
+2. **RSC payload**: a compact description of the rendered Server Components, used to line up the server and client component trees.
+3. **JavaScript**: used to **hydrate** the Client Components and make the app interactive.
+
+§§§text
+Server                                     Browser
+renders Server Components  → RSC payload
+renders Client Components' first pass
+builds HTML  ──────────────────────────►   shows the HTML            (you can SEE the page)
+                                           downloads JavaScript
+                                           HYDRATION                  (you can USE the page)
+                                           later: useEffect, fetches, updates
+§§§
+
+**1. Server rendering (Server Components)**
+- Pages and layouts are Server Components by default.
+- They run **only on the server**, send **no JavaScript** to the browser, and can read a database, call an API with secrets, or use §async§/§await§ directly.
+- They **cannot** use §useState§, §useEffect§, click handlers or browser APIs such as §window§ and §localStorage§.
+- Their output is the **RSC payload**; together with the Client Components' first pass it is turned into the HTML you receive.
+
+**2. Client rendering (Client Components)**
+- You create one by writing §"use client"§ at the very **top of a file**, above the imports. It is a **file-level** directive: everything that file imports becomes part of the browser bundle too. It is not written on a single function.
+- Client Components can use state, effects, event handlers and browser APIs.
+- **A Client Component is not browser-only.** On the first visit it is rendered on the server **once**, so the first HTML already contains its content, and then again in the browser. The server pass cannot run §useEffect§ or any handler.
+- To skip the server pass on purpose, use §next/dynamic§ with §ssr: false§ **inside a Client Component** (the docs say it is not allowed in Server Components).
+- On **later navigations** with §<Link>§, Client Components are rendered entirely in the browser from the prefetched RSC payload, without server HTML.
+
+**3. Hydration**
+HTML is only text. It can show a button, but it **cannot hold the §onClick§ function or the §useState§ value**. Those must exist in the browser's memory. So React:
+1. runs the Client Components again, in the browser;
+2. walks the **existing** HTML next to the result and **adopts** each element instead of creating a new one;
+3. attaches the event handlers and state;
+4. runs the effects (§useEffect§).
+Until step 3 is done, the page looks ready but is not interactive.
+
+**A worked example**
+§§§tsx
+"use client";
+export function Counter() {
+  const [n, setN] = useState(0);
+  return <button onClick={() => setN(n + 1)}>Clicked {n}</button>;
+}
+§§§
+- **Server pass:** produces §<button>Clicked 0</button>§. The §onClick§ cannot be sent in HTML, so it is dropped.
+- **Browser pass (hydration):** runs §Counter§ again, creates §n§ and the handler, finds the existing button and connects them.
+
+**Why the output of both passes must match.** React compares what it rebuilt with the HTML it received. A difference is a **hydration mismatch** (a warning, and React may redo part of the page). The usual causes are values that differ between server and browser: §Date.now()§, §Math.random()§, §localStorage§, §window§, the time zone. The fix PrepHub uses: render the same neutral output first, then fill it in inside §useEffect§, which runs only in the browser.
+
+**What hydration costs and how to reduce it**
+- Every Client Component's code must download and run again.
+- **Server Components never hydrate**, so move work to them wherever you can.
+- Put §"use client"§ on the **smallest interactive piece**, not on a whole page. A Server Component can import a small client file, and can pass Server Components to it as §children§.
+- Keep bundles small. §<Suspense>§ lets React hydrate separate parts independently and look after the part the user interacts with first.
+
+**What was measured in the labs and in PrepHub**
+- **Lab, server list:** its text was in the server HTML (one §<li>Event loop</li>§ match) and visible after about **21 to 34 ms**. **Client list:** the HTML had only its box and "Loading…", and the list appeared after about **1.95 s** (JavaScript, hydration, then its own API call; that test pane stretches client work).
+- **A Client Component is in the server HTML:** the study checklist is a Client Component, and the server HTML already holds all **68 checkboxes** (disabled, unticked).
+- **Hydration is visible in the DOM:** a checkbox in the server HTML had **no React properties**; after hydration the same element had three (§__reactFiber…§, §__reactProps…§) and was enabled.
+- **Hydration is scheduled work:** in a background browser tab, the streamed part of a page did not hydrate until the tab was brought to the front.
+- **Lab, hydration demo:** the page froze for about 1.5 s while it hydrated (the demo keeps the browser busy on purpose). Whether a click inside that window is delayed or lost was **not measured**.
+
+**Where each is used in PrepHub**
+| Part | Kind | Why |
+|---|---|---|
+| Home, topic and lesson pages, §SiteHeader§, §Announcement§ | Server | Same for everyone, no interactivity |
+| §AccountLink§ ("Log in" or "Admin") | Client | The browser asks §/auth/me§, so the cached page stays identical for everyone |
+| §LoginForm§, §SessionGate§ | Client | State, validation, calls to the API from the browser |
+| Admin screens | Client | Login that only the browser can renew; tables and forms |
+| Study checklist | Client | Ticks live in §localStorage§; boxes stay disabled until hydration |
+
+**Common mistakes**
+1. §"use client"§ on a whole page: everything below it hydrates.
+2. Fetching in §useEffect§ content that the first paint or search engines need: fetch it in a Server Component.
+3. Reading §localStorage§, §window§ or §Date.now()§ while rendering: the passes differ and hydration mismatches.
+4. Believing a Client Component is browser-only: it is also rendered once on the server.
+
+**Official documentation**
+- [Server and Client Components (Next.js)](https://nextjs.org/docs/app/getting-started/server-and-client-components): how the server and the first load work, and what hydration is.
+- [Glossary (Next.js)](https://nextjs.org/docs/app/glossary): RSC payload, hydration, prerendering, static shell, streaming.
+- [Lazy loading, and ssr: false (Next.js)](https://nextjs.org/docs/app/guides/lazy-loading)
+- [Streaming (Next.js)](https://nextjs.org/docs/app/guides/streaming)
+- [Hydration errors (Next.js)](https://nextjs.org/docs/messages/react-hydration-error)
+- [Server Components (React)](https://react.dev/reference/rsc/server-components), ["use client" (React)](https://react.dev/reference/rsc/use-client), [hydrateRoot (React)](https://react.dev/reference/react-dom/client/hydrateRoot), [Suspense (React)](https://react.dev/reference/react/Suspense)`, 9, ["server-and-client-components-basics", "lab-server-vs-client-and-hydration", "static-and-dynamic-rendering"]),
           lesson(G3, "static-and-dynamic-rendering", "Static and dynamic rendering", "When is the HTML built: at build time or per request?", ["Rendering"],
 `Next.js decides for each route:
 
@@ -1314,7 +1659,7 @@ The next lessons follow the demos in order. Each one says what to do, what the l
 
 **What was measured**
 - The **server list** text is in the HTML (one match). The **client list** shows only "Loading…": its text is not in the HTML at all.
-- After a hard refresh the button is visible at once (it is in the server HTML) but ignores clicks for about **1.5 s**: the lab blocks the browser's main thread on the first client render on purpose, to make the gap visible.
+- After a hard refresh the button is visible at once (it is in the server HTML), and the box note says "Server HTML only: this button is not interactive yet" until hydration finishes, then "Hydrated: clicks work". The lab keeps the browser's main thread busy for about **1.5 s** during the first client render on purpose, so the page is visibly frozen for that long. **Not measured:** whether a click made inside that window is delayed or lost (React can queue some early clicks and replay them after hydration, so it depends on timing).
 
 **The concepts**
 - **RSC (React Server Component):** runs only on the server; none of its code goes to the browser. Pages and layouts are RSCs unless the file starts with §"use client"§.

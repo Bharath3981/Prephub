@@ -84,6 +84,10 @@
     "slug": "clean-code"
   },
   {
+    "name": "Client Components",
+    "slug": "client-components"
+  },
+  {
     "name": "Closures",
     "slug": "closures"
   },
@@ -344,6 +348,10 @@
     "slug": "layouts"
   },
   {
+    "name": "Learning path",
+    "slug": "learning-path"
+  },
+  {
     "name": "Lists",
     "slug": "lists"
   },
@@ -460,6 +468,10 @@
     "slug": "production"
   },
   {
+    "name": "Project structure",
+    "slug": "project-structure"
+  },
+  {
     "name": "Promises",
     "slug": "promises"
   },
@@ -574,6 +586,10 @@
   {
     "name": "SNS",
     "slug": "sns"
+  },
+  {
+    "name": "Special files",
+    "slug": "special-files"
   },
   {
     "name": "SQS",

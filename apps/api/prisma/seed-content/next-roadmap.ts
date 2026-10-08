@@ -59,6 +59,7 @@ const CATEGORIES: Category[] = [
       { id: "routing-dynamic", label: "Dynamic routes and segments", href: L("dynamic-routes") },
       { id: "routing-route-groups", label: "Route groups and private folders", href: L("route-groups-and-private-folders") },
       { id: "routing-link-navigation", label: "Links, prefetching and client-side navigation", href: L("linking-and-navigation") },
+      { id: "routing-special-files-guide", label: "Special files: page, layout, template, loading, error, not-found, route", href: L("special-files-app-router") },
       { id: "routing-special-files", label: "loading, error and not-found files", href: L("loading-error-not-found-files") },
     ],
   },
@@ -71,6 +72,7 @@ const CATEGORIES: Category[] = [
     goal: "You can say, for any page, where it is rendered, when, and what the browser receives; and you can use all of RSC, SSR, SSG, ISR, CSR, PPR and hydration correctly.",
     tip: "Learn the words with the glossary lesson first, then prove each one with the rendering board lab. Being able to explain the difference between a static shell and a streamed part is the key skill.",
     items: [
+      { id: "rendering-ssr-csr-hydration", label: "Server rendering, client rendering and hydration", href: L("server-client-rendering-and-hydration") },
       { id: "rendering-static-dynamic", label: "Static and dynamic rendering", href: L("static-and-dynamic-rendering") },
       { id: "rendering-ssg-ssr-isr", label: "SSG, SSR and ISR", href: L("ssg-ssr-isr-explained") },
       { id: "rendering-generate-static-params", label: "generateStaticParams", href: L("generate-static-params") },
@@ -237,6 +239,7 @@ const CATEGORIES: Category[] = [
       { id: "interview-rendering-vocabulary", label: "RSC, SSR, SSG, ISR, CSR and PPR", href: Q("rsc-ssr-ssg-isr-csr-ppr-explained") },
       { id: "interview-prefetching", label: "How prefetching works", href: Q("nextjs-prefetching-how-it-works") },
       { id: "interview-streaming", label: "Streaming vs blocking navigation", href: Q("streaming-vs-blocking-navigation-slow-network") },
+      { id: "interview-ssr-csr-hydration", label: "Server rendering, client rendering and hydration", href: Q("server-rendering-client-rendering-and-hydration") },
       { id: "interview-hydration", label: "What hydration is", href: Q("hydration-what-it-is-and-why-it-matters") },
       { id: "interview-prerender-vs-dynamic", label: "Prerendering vs dynamic rendering", href: Q("prerendering-vs-dynamic-rendering-cache-components") },
     ],
