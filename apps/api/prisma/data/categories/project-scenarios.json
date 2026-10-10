@@ -1,0 +1,204 @@
+{
+  "slug": "project-scenarios",
+  "name": "Project and Scenario Questions",
+  "description": "Project walk-throughs, debugging, scaling and design scenarios, with measured examples.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 11,
+  "sections": [
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Project and scenario questions: how to talk about your work and how to reason through design and debugging.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "walk-me-through-your-project",
+          "kind": "QUESTION",
+          "title": "Walk me through your project",
+          "summary": "A two-minute structure: problem, users, architecture, your role, hardest decisions, results and what you would change.",
+          "body": "**Interview answer:** I describe the project in about two minutes: what problem it solves and for whom, the architecture and stack, my own role and the decisions I made, the hardest problem and how I solved it, the measurable result, and what I would improve. I choose a project I can defend at every layer, and I keep every number tied to something I measured.\n\n**Detailed explanation**\n\n**The structure (about 2 minutes, then let them dig)**\n1. **Context (15 s):** what the product is, who uses it, why it matters.\n2. **Architecture (30 s):** the main parts and how data flows; draw it if you can.\n3. **Your role (15 s):** what *you* built and decided (not \"we\").\n4. **Hardest problem (40 s):** the challenge, the options you considered, why you chose one, what happened.\n5. **Result and learning (20 s):** a measured outcome and what you would do differently.\nThen ask: \"Which part would you like to go deeper into?\"\n\n**Worked example: PrepHub (an interview-prep knowledge hub)**\n- **Context:** a headless-CMS-style site for interview preparation: content is organised as Topic, Section and Entry (concept, question, example), read by the public and managed by staff.\n- **Architecture:** two independent apps. **API:** Express and TypeScript with layered code (routes, controllers, services, repos, DTOs, mappers), **Prisma** over **PostgreSQL**, **Zod** schemas that validate requests and generate the Swagger docs. **Web:** **Next.js 16** (App Router): public pages are Server Components using Cache Components, the admin is a client app using TanStack Query. Redis is planned for shared caching and rate limits.\n- **Security:** JWT access token (15 min) and a rotating, hashed refresh token in **httpOnly cookies**, reuse detection, **RBAC by permissions** (roles live in the database, permissions in code), an append-only **audit log**, and admin safety rules (no privilege escalation, an advisory lock so the last user manager cannot be removed).\n- **Search:** a PostgreSQL **generated tsvector column with a GIN index**.\n- **Hardest problems I can talk about:**\n  - Moving to **Cache Components** (Next.js 16): making request-time data sit behind Suspense, choosing which parts are cached with `cacheLife` and tags, and purging with `revalidateTag` after an edit.\n  - Investigating a **memory leak in a framework version**: reproducing it in an isolated app, measuring the heap after a forced GC (563 MB after 300 requests on 16.3.4 against a flat 144 MB on 16.3.5), and finding the fixing version by comparing the published code.\n  - **Refresh-token rotation** with a shared single-flight refresh on the client.\n- **Result (measured, not guessed):** first byte of a page with 1.5 s of data work dropped from 1509 ms to 3 ms with a static shell; the offset pagination query for a deep page took 22 ms against 0.039 ms with keyset pagination on 200,000 rows.\n- **What I would change:** add automated tests and a CI pipeline, deploy behind a CDN, move rate limiting to Redis.\n\n**For your professional projects, use the same slots**\nFill in your own facts, for example for the media platform you worked on at your last company: the **problem** (ingesting and delivering video assets), the **architecture** (an ingestion API, JWPlayer integration and webhooks, cron jobs, SQS queues, delivery APIs), **your role**, one **hard decision** (retries, idempotent workers, ordering), and a **result you can prove**. Do not add numbers you cannot defend.\n\n**What interviewers are checking**\n- Do you understand the whole system, or only your piece?\n- Can you explain decisions and trade-offs (why this, not that)?\n- Honesty: what was your contribution, what failed, what you learned.\n- Depth on demand: be ready for \"how does X work?\" on every technology you mention (they will pick one).\n\n**Preparation checklist**\n- Pick **two** projects (one front end heavy, one back end or full stack) and rehearse both aloud.\n- Be able to draw the architecture and the data model.\n- Prepare 3 stories: a hard bug, a design decision with a trade-off, a time you improved performance or reliability.\n- Know every line of your resume that mentions a tool.\n\n**Common mistakes**\n- Reciting a technology list instead of telling a story.\n- \"We\" everywhere; no clear personal contribution.\n- Numbers you cannot explain (see the next question).\n- Running over five minutes without checking interest.\n- Not knowing what happens under the hood of tools you name.\n\n**One-line answer:** context, architecture, my role, the hardest decision, a measured result, and what I would change.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Talking about your project",
+            "followUps": [
+              "What was your exact contribution?",
+              "Which design decision would you change now and why?",
+              "How did you test it?",
+              "What was the hardest bug and how did you find it?",
+              "How would it scale?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T17:00:54.523Z",
+          "tags": [
+            "Behavioural",
+            "Project Scenarios",
+            "Project walkthrough"
+          ],
+          "related": [
+            "project-scenarios/interview-questions/defend-performance-numbers-30-percent-faster"
+          ]
+        },
+        {
+          "slug": "defend-performance-numbers-30-percent-faster",
+          "kind": "QUESTION",
+          "title": "How do you defend numbers like '30% faster' or '10,000 API calls per month'?",
+          "summary": "Say what you measured, how, under which conditions, against which baseline, and be honest about what is an estimate.",
+          "body": "**Interview answer:** I can defend a number only if I can explain the baseline, the measurement method and tool, the conditions, and what changed, so I say what I measured, how and over what period, and I use percentiles and before-and-after runs rather than a single run. If a figure was an estimate, I call it an estimate and explain the reasoning, because a number I cannot explain damages my credibility more than having no number.\n\n**Detailed explanation**\n\n**The questions behind the question**\n\"30% faster than what? measured how? on what data? at what load? who saw it?\" Prepare answers to each.\n\n**A defensible claim has**\n| Element | Example |\n|---|---|\n| **Baseline** | \"The report endpoint took a p95 of 1.2 s before the change\" |\n| **Method and tool** | \"Measured with k6 and the APM trace, 5 runs of 10 minutes each\" or \"EXPLAIN ANALYZE on the same query\" |\n| **Conditions** | \"Staging with production-size data (2M rows), warm cache, same instance size\" |\n| **Metric** | **Percentiles (p50, p95, p99)**, not only the average; throughput and error rate too |\n| **Change** | \"Added a composite index and removed an N+1\" (the cause) |\n| **After** | \"p95 800 ms\" -> **(1.2 - 0.8) / 1.2 = 33% faster** |\n| **Limits** | \"Did not change write latency; one dataset; no concurrency above 50 users\" |\nShow the arithmetic, name the sample size, mention variance (run it several times).\n\n**Examples I can defend (all measured by running the code)**\n- **Query:** the same page of 200,000 rows took **22.09 ms with OFFSET 150000** and **0.039 ms with keyset pagination** (EXPLAIN ANALYZE, PostgreSQL, index on the sort key): about 570 times faster for deep pages, no difference for page 1.\n- **N+1:** 301 queries and **152 ms** against **1 join query and 3 ms** on a local database; I would note that on a networked database the gap is larger because of round trips.\n- **Rendering:** a page with 1.5 s of server work had a first byte of **1509 ms** without Cache Components and **3 ms** with the static shell (median of 6 runs); the **total time did not change**, the user just sees content sooner. Being clear about what did *not* improve builds trust.\n- **Memory:** heap after a forced GC reached **563 MB** after 300 distinct requests on Next.js 16.3.4 and stayed at **144 MB** on 16.3.5 (same test app).\n\n**\"10,000 API calls per month\" type volume claims**\n- Where does the number come from: **gateway or load balancer logs, an APM metric, billing**, or an estimate (users x requests)? Say which.\n- Convert to a rate to show scale: 10,000 per month is about 14 per hour, roughly one every 4 minutes: **tiny**; be ready to say what the architecture would need at 100 times that, instead of overselling a small number.\n- Distinguish **requests, unique users, jobs processed and rows**.\n\n**If it was not measured**\nSay so plainly: \"I estimated it from X; I did not run a benchmark.\" Then explain the reasoning (complexity, counts, a rough calculation). Never invent a precise figure.\n\n**Good measurement habits**\n- Measure **before** changing anything; keep the benchmark script.\n- One variable at a time; warm up; repeat; compare **medians and percentiles**.\n- Use **production-like data** and realistic concurrency.\n- Use the right tool: **EXPLAIN ANALYZE** (queries), **Lighthouse and Web Vitals** (front end), **k6, autocannon or JMeter** (load), **APM and tracing** (production), **React Profiler** (rendering), **heap snapshots after a forced GC** (memory).\n- Beware **regression to the mean**, caching effects, and measuring on your laptop only.\n\n**How to phrase it**\n\"On staging with 2 million rows, the order-search endpoint's p95 dropped from 1.2 s to 0.8 s, about 33 percent, after we added a composite index and replaced a per-row query. I measured with k6 over five 10-minute runs. Write latency was unchanged. I would re-test at higher concurrency before claiming the same in production.\"\n\n**Resume advice**\nKeep only numbers you can reproduce and explain in 60 seconds; prefer one solid, explainable number to five vague ones; round honestly; mention the scope (\"for the search endpoint\").\n\n**Common mistakes**\n- Percentages with no baseline.\n- Average only (hides slow tail).\n- Comparing different conditions before and after.\n- Claiming credit for a team result, or for a number you did not measure.\n- Not knowing how the metric was collected.\n\n**One-line answer:** state baseline, method, conditions and cause; use percentiles; admit estimates; keep only numbers you can explain.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "1. Talking about your project",
+            "followUps": [
+              "How did you measure the improvement?",
+              "Why use p95 instead of the average?",
+              "What did not improve?",
+              "How would you reproduce your result today?",
+              "Is 10,000 requests a month a lot? What would change at 100 times that?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-09T17:00:54.534Z",
+          "tags": [
+            "Behavioural",
+            "Metrics",
+            "Performance",
+            "Project Scenarios"
+          ],
+          "related": [
+            "project-scenarios/interview-questions/application-is-slow-find-the-cause",
+            "project-scenarios/interview-questions/walk-me-through-your-project"
+          ]
+        },
+        {
+          "slug": "design-checkout-no-duplicate-orders-no-overselling",
+          "kind": "QUESTION",
+          "title": "Design a checkout flow. How do you avoid duplicate orders and overselling?",
+          "summary": "Use an idempotency key, an atomic stock reservation, a state machine, and a transaction or saga around payment.",
+          "body": "**Interview answer:** I make checkout safe with three tools: an idempotency key (a unique constraint) so a retry or double-click creates only one order, an atomic guarded stock update (UPDATE ... WHERE stock >= qty) so concurrent buyers cannot oversell, and an order state machine with a transaction around the steps, with payment confirmed by a webhook. Failures roll back or release the reservation, and every step is safe to retry.\n\n**Detailed explanation**\n\n**The two failures to prevent**\n1. **Duplicate orders:** the user double-clicks, the browser or a proxy retries, or the client times out and resends.\n2. **Overselling:** two buyers purchase the last item at the same moment.\n\n**Proof on a real database (50 parallel buyers, stock of 10)**\n| Approach | Orders placed | Stock left |\n|---|---|---|\n| **Naive:** read stock, check, write stock | **50** | 9 (oversold by 40) |\n| **Guarded atomic update:** `UPDATE stock SET qty = qty - 1 WHERE id = 1 AND qty >= 1` | **10** | 0 |\n| **Same idempotency key sent 5 times in parallel** (unique constraint, `ON CONFLICT DO NOTHING`) | **1 created, 4 duplicates** | n/a |\nThe naive version loses because many requests read the same stock before anyone writes. The guarded update checks and decrements in **one atomic statement**, so the database serialises them.\n\n**The flow**\n```text\n1. Client generates an Idempotency-Key (UUID) per checkout attempt and sends POST /orders with it.\n2. Server, in ONE transaction:\n     a. INSERT order (status = PENDING, idem_key UNIQUE)  -> if the key already exists, return the existing order (no duplicate)\n     b. For each item: UPDATE stock SET qty = qty - n WHERE id = ? AND qty >= n  -> 0 rows = out of stock, ROLLBACK\n     c. INSERT order items with the price at purchase time\n3. Create a payment intent with the provider (the provider's own idempotency key = our order id).\n4. The client pays; the PROVIDER WEBHOOK (signed, idempotent) confirms: PENDING -> PAID  (never trust the browser redirect alone).\n5. On failure or timeout: a job cancels PENDING orders after N minutes and RETURNS the stock.\n6. After PAID: fulfilment is queued (SQS), emails are sent via a queue, with idempotent workers.\n```\n\n**Key techniques**\n- **Idempotency keys:** a unique column or table; the same key returns the original result. Also disable the button after click for UX, but never rely on it.\n- **Atomic guarded updates** (above), **row locks** (`SELECT ... FOR UPDATE`) or **optimistic versions** for more complex rules.\n- **Reservation with expiry:** reserve stock for 10 to 15 minutes while the user pays; release if unpaid (scheduled job or TTL). Avoids holding stock forever and avoids selling what is being paid for.\n- **State machine:** `PENDING -> PAID -> FULFILLED`, plus `CANCELLED` and `REFUNDED`; only valid transitions are allowed, every transition is recorded (audit).\n- **Transactions:** keep them **short**; no network calls inside. For several services use a **saga** (a sequence of local transactions with compensating actions) and the **outbox pattern** (write the event in the same transaction, publish it afterwards) so you never lose or duplicate an event.\n- **Payments:** use the provider's idempotency keys, verify **webhook signatures**, handle **out-of-order and repeated webhooks**, reconcile daily.\n- **Prices and totals** are computed **on the server** from the database, never trusted from the client.\n- **Hot items (flash sales):** a Redis counter or queue in front, rate limiting, a waiting room, and the database as the final guard.\n\n**Edge cases to mention**\nPayment succeeded but the callback was lost (reconciliation job), payment failed after stock was reserved (release it), price changed during checkout (store the price at purchase time), partial fulfilment, coupons used twice (unique usage row), inventory in several warehouses.\n\n**Real-time example**\nA flash sale for 100 units: a Redis counter gates entry, each accepted request creates a `PENDING` order with an idempotency key and a guarded stock update; the payment webhook marks it `PAID`; a scheduler cancels unpaid orders after 10 minutes and returns stock; the stock never goes below zero and nobody is charged twice.\n\n**Common mistakes**\n- Read-then-write stock checks.\n- No idempotency (retries create duplicates).\n- Trusting the client for price or payment status.\n- Long transactions with external calls inside.\n- No timeout or compensation for abandoned reservations.\n\n**One-line answer:** idempotency key plus guarded atomic stock update plus an order state machine confirmed by the payment webhook, with expiry and compensation for failures.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Design and debugging scenarios",
+            "followUps": [
+              "Why is read-then-write unsafe for stock?",
+              "How does an idempotency key work?",
+              "What is a saga and when do you need one?",
+              "How do you handle a payment webhook that arrives twice?",
+              "How do you prevent selling the same item to two buyers in a flash sale?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-09T17:00:54.543Z",
+          "tags": [
+            "Checkout",
+            "Concurrency",
+            "Idempotency",
+            "Project Scenarios",
+            "System design"
+          ],
+          "related": [
+            "databases/interview-questions/acid-transactions-order-placement",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
+          "slug": "application-is-slow-find-the-cause",
+          "kind": "QUESTION",
+          "title": "The application is slow. How do you find the cause?",
+          "summary": "Measure, localise the layer (browser, network, server, database, third party), fix the biggest cost, and verify.",
+          "body": "**Interview answer:** I do not guess: I first define what is slow and for whom, then measure where the time goes across the layers (browser, network, API, database, external calls, infrastructure) using the right tool for each, fix the largest cost, and re-measure. Typical findings are missing indexes, N+1 queries, large payloads and bundles, blocking the event loop, no caching, and slow third-party calls.\n\n**Detailed explanation**\n\n**Step 1: define the problem**\nWhich page or endpoint? Slow for everyone or some users, always or at certain times? Since when (a deploy)? What is the target (p95 under 500 ms)? Reproduce it and capture a baseline.\n\n**Step 2: localise the layer (top-down)**\n| Layer | How to look | Typical findings |\n|---|---|---|\n| **Browser** | DevTools Network and Performance, Lighthouse, Web Vitals (LCP, INP, CLS), React Profiler | Huge JS bundles, render-blocking resources, unoptimised images, too many requests, re-render storms, long tasks |\n| **Network** | Waterfall, TTFB, compression, caching headers, CDN hit rate, HTTP version | No CDN or caching, big uncompressed payloads, many sequential requests, far-away servers |\n| **Server (API)** | APM and **tracing**, structured logs with request ids and timings, event-loop lag | CPU-bound work blocking the loop, sync calls, serial awaits, memory pressure and GC, cold starts |\n| **Database** | Slow query log, **pg_stat_statements**, **EXPLAIN ANALYZE**, connection pool metrics | Missing indexes, **N+1** queries, full table scans, deep OFFSET paging, lock waits, too many connections |\n| **External calls** | Spans around each dependency, timeouts, retry metrics | A slow payment or email API on the request path |\n| **Infrastructure** | CPU, memory, disk, network, autoscaling, container limits | Undersized instances, noisy neighbours, throttling, swapping |\n\n**Step 3: fix by impact, one change at a time**\n- Add or fix an **index**; remove **N+1**; paginate with a cursor.\n- **Cache** (CDN, HTTP caching, Redis, framework caching) what is expensive and stable.\n- Run **independent calls in parallel**; move slow work to a **queue**.\n- **Reduce payloads:** select fewer columns and fields, compress, paginate.\n- Front end: **code split**, lazy-load, optimise images, virtualise lists, memoise only what the profiler shows.\n- Scale or tune resources **after** removing waste.\n\n**Real measurements from this project**\n| Finding | Before | After |\n|---|---|---|\n| N+1 over 300 customers | 301 queries, 152 ms | 1 join query, 3 ms |\n| Deep page with OFFSET 150000 | 22.09 ms | 0.039 ms (keyset) |\n| Email lookup on 200,000 rows without an index | 17.8 ms (seq scan) | 0.031 ms (index scan) |\n| Slow page, no static shell | first byte 1509 ms | first byte 3 ms (the total time stayed the same) |\n| 100 concurrent requests with 20 ms of CPU work each | 2016 ms (the loop is blocked, work serialises) | offload CPU work to workers or a queue |\n| Server memory climbing per request | 563 MB after 300 requests (Next.js 16.3.4) | flat at 144 MB after upgrading to 16.3.5 |\n\n**Tools by layer**\nChrome DevTools, Lighthouse, WebPageTest (front end); APM (Datadog, New Relic, Elastic) and OpenTelemetry traces; **k6, autocannon, JMeter** for load; **EXPLAIN ANALYZE** and **pg_stat_statements** (PostgreSQL); **clinic.js** or **--inspect** and heap snapshots (Node); CloudWatch metrics and logs (AWS).\n\n**Step 4: verify and prevent**\nRe-run the baseline, compare percentiles, add a **performance budget** or alert, add a test (for example, a query-count assertion), and write down the cause for the team.\n\n**Real-time example**\n\"The orders page takes 8 seconds.\" A trace shows 7.2 s in the API: 180 database queries (an N+1 loading each order's items and customer). An eager load plus an index on `customer_id` cut it to 3 queries and 240 ms; the page then showed a 2 MB JavaScript chunk, which lazy loading and image optimisation trimmed. Measured at each step.\n\n**Common mistakes**\n- Optimising by guesswork or \"adding caching\" first.\n- Looking only at averages.\n- Testing with tiny data on a laptop.\n- Fixing the front end when the API is the bottleneck (or the reverse).\n- Making several changes at once, so you cannot tell what helped.\n\n**One-line answer:** measure, find the slow layer with the right tool, fix the biggest cost, verify with numbers, and prevent regressions.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Design and debugging scenarios",
+            "followUps": [
+              "How do you know if the slowness is front end or back end?",
+              "What would you check first in the database?",
+              "How do you find an N+1 problem?",
+              "What is event-loop lag and how do you detect it?",
+              "How do you stop the problem from coming back?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-09T17:00:54.552Z",
+          "tags": [
+            "Debugging",
+            "Observability",
+            "Performance",
+            "Project Scenarios"
+          ],
+          "related": [
+            "project-scenarios/interview-questions/defend-performance-numbers-30-percent-faster",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
+          "slug": "scale-system-to-10x-traffic",
+          "kind": "QUESTION",
+          "title": "How would you scale the system to 10 times more traffic?",
+          "summary": "Find the bottleneck first, then scale statelessly with caching, a tuned database, queues and autoscaling, and load test.",
+          "body": "**Interview answer:** I would not just add servers: I first load test to find the current bottleneck, then make the application stateless so it can scale horizontally behind a load balancer, add caching (CDN, HTTP caching and Redis), tune the database (indexes, pooling, read replicas, query fixes), move slow work to queues, add autoscaling and rate limiting, and prove the result with load tests and monitoring. The order matters: remove waste before adding capacity.\n\n**Detailed explanation**\n\n**Step 0: understand the current system**\n- Requests per second, peak versus average, **read/write ratio**, data size, latency percentiles, error rate.\n- **Load test** the current system (k6, autocannon, JMeter) to find where it breaks first: CPU, memory, event loop, database connections, locks, external APIs.\n\n**Step 1: make the application scale horizontally**\n- **Stateless services:** no sessions or files on the server's memory or disk; store sessions in Redis or use tokens; uploads in S3. Then any instance can serve any request.\n- **Load balancer** (ALB) in front of several instances (containers on ECS or Kubernetes), with **health checks** and **autoscaling** on CPU, memory or request count.\n- **Graceful shutdown** and fast start, so scaling in and out is safe.\n- One Node process uses one core; run several (containers or cluster), and keep CPU-heavy work off the event loop (workers or queues). A measured example: with 20 ms of CPU work per request, 100 concurrent requests took **2016 ms** on one thread, while 100 I/O-bound requests took **140 ms**.\n\n**Step 2: cache everything cacheable**\n| Layer | What |\n|---|---|\n| **Browser and CDN** | Static assets with long-lived hashed names; **CloudFront** caching for pages and API responses that are the same for everyone |\n| **HTTP caching** | `Cache-Control`, `ETag` / 304 |\n| **Application cache (Redis)** | Hot reads (cache-aside with TTL and stampede protection), sessions, rate-limit counters |\n| **Framework cache** | Next.js static shell and `\"use cache\"` with tags for on-demand purging |\n- With several instances, local in-memory caches are per instance: use a **shared cache** for consistency.\n\n**Step 3: the database (usually the real limit)**\n- **Query and index fixes first** (N+1, missing indexes, deep OFFSET pagination: a deep page took 22 ms with offset against 0.039 ms with a cursor).\n- **Connection pooling** (PgBouncer, RDS Proxy): many app instances can exhaust connections.\n- **Read replicas** for read-heavy traffic (watch replication lag); **vertical scaling** (a bigger instance) as a quick win.\n- **Partitioning** large tables, archiving old data, **sharding** only as a last resort.\n- Keep transactions short; avoid hot rows and lock contention (counters in Redis, batching).\n\n**Step 4: absorb spikes and slow work asynchronously**\n- **Queues (SQS, Kafka):** accept the request, enqueue the work, respond fast; **workers** scale on queue depth; **idempotent** consumers with retries and dead-letter queues.\n- **Rate limiting and backpressure** protect the system and fairness; **circuit breakers, timeouts and retries with backoff** isolate slow dependencies.\n\n**Step 5: reliability and operations**\n- **Multi-AZ** deployment, backups, graceful degradation (serve stale cache if the database is struggling).\n- **Observability:** metrics, structured logs, distributed tracing, SLOs and alerts (error rate, p95 latency, saturation).\n- **Infrastructure as code**, blue/green or rolling deploys, capacity limits and cost monitoring.\n\n**Step 6: prove it**\nRun a **load test at 10x with realistic data and traffic mix**, watch the dashboards, fix the next bottleneck, repeat. State the results as percentiles and a throughput number you measured.\n\n**Scaling a Next.js and API stack on AWS (example)**\nCloudFront in front; Next.js on ECS Fargate with autoscaling; the API on a separate service; RDS PostgreSQL Multi-AZ with a read replica and a pool; ElastiCache Redis; SQS with worker tasks for webhooks and delivery jobs; S3 for assets; CloudWatch alarms. Remember the Next.js server caches are **per instance** (a purge on one task does not reach another), so use a shared cache handler; and keep the framework version patched (a version of Next.js leaked memory per request).\n\n**Capacity thinking**\nEstimate: requests per second times work per request gives CPU and connections needed; check the **slowest** dependency; add 30 to 50 percent headroom; know the cost.\n\n**Common mistakes**\n- Scaling servers when the database is the bottleneck.\n- Stateful services (local sessions or files).\n- No load test, so the first test is production.\n- Caching without invalidation, or caching per-user data under a shared key.\n- Ignoring connection limits and downstream rate limits.\n- No autoscaling policy or alarms.\n\n**One-line answer:** load test to find the bottleneck, make services stateless and autoscaled, cache aggressively, tune the database, queue slow work, and verify with measurements.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Design and debugging scenarios",
+            "followUps": [
+              "What do you check before scaling?",
+              "Why must services be stateless to scale horizontally?",
+              "How do you scale the database?",
+              "Where do queues help?",
+              "How would you load test it and what would you measure?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-09T17:00:54.560Z",
+          "tags": [
+            "Project Scenarios",
+            "Scalability",
+            "System design"
+          ],
+          "related": [
+            "project-scenarios/interview-questions/application-is-slow-find-the-cause",
+            "project-scenarios/interview-questions/design-checkout-no-duplicate-orders-no-overselling"
+          ]
+        },
+        {
+          "slug": "detect-tab-switching-proctoring-violations-browser",
+          "kind": "QUESTION",
+          "title": "How do you detect tab switching and other proctoring violations in the browser?",
+          "summary": "Combine browser events (visibility, blur, fullscreen, clipboard), media streams and server-side logging, and accept that browsers can only detect, not enforce.",
+          "body": "**Interview answer:** I listen for browser events that indicate the candidate left the test: the Page Visibility API (visibilitychange), window blur and focus, fullscreen changes, copy, paste and context-menu events, and tab or window resizing, and I send each event with a timestamp to the server where the timeline is stored. The browser cannot prevent cheating, only report signals that can be bypassed or misfire, so I treat them as evidence for a human reviewer, add camera and audio checks with consent, and design for privacy.\n\n**Detailed explanation**\n\n**Signals available in the browser**\n| Violation | API or event | Notes |\n|---|---|---|\n| **Tab switch or minimise** | `document.addEventListener(\"visibilitychange\", ...)` and `document.visibilityState === \"hidden\"` | The most reliable signal for tab changes |\n| **Window loses focus** (another app, second monitor) | `window.addEventListener(\"blur\" / \"focus\")` | Also fires for harmless things (system dialogs, notification popups), so expect false positives |\n| **Leaving fullscreen** | `document.fullscreenElement` and the `fullscreenchange` event; start with `element.requestFullscreen()` (needs a user gesture) | Forces a clean single view |\n| **Copy, cut, paste** | `copy`, `cut`, `paste` events | Can be blocked with `preventDefault()` and logged |\n| **Right click and keyboard shortcuts** | `contextmenu`, `keydown` (F12, Ctrl+Shift+I, Ctrl+C) | Deterrents only; DevTools can still be opened from the menu |\n| **Resizing or splitting the window** | `resize` event, `ResizeObserver` | Detects window changes |\n| **Several monitors** | `screen.isExtended` and the Window Management API (permission) | Limited support |\n| **Page reload or close** | `beforeunload`, `pagehide` | Cannot reliably block; log with `navigator.sendBeacon` |\n| **Camera and microphone** | `navigator.mediaDevices.getUserMedia({ video: true, audio: true })`, track `ended` and `mute` events, `devicechange` | **Requires explicit permission**; detect when a stream stops |\n| **Multiple faces, looking away, voice** | Server or client ML analysis of frames and audio | Needs consent, careful bias and privacy handling |\n| **Copying questions out / pasting answers** | Clipboard and DOM events, plagiarism checks on answers | Server-side similarity checks too |\n\n**A small, safe event collector**\n```ts\nconst log = (type: string, detail: Record<string, unknown> = {}) =>\n  navigator.sendBeacon(\"/api/proctoring/events\", JSON.stringify({ attemptId, type, at: Date.now(), ...detail }));\n\ndocument.addEventListener(\"visibilitychange\", () => { if (document.visibilityState === \"hidden\") log(\"TAB_HIDDEN\"); else log(\"TAB_VISIBLE\"); });\nwindow.addEventListener(\"blur\", () => log(\"WINDOW_BLUR\"));\ndocument.addEventListener(\"fullscreenchange\", () => { if (!document.fullscreenElement) log(\"FULLSCREEN_EXIT\"); });\nfor (const e of [\"copy\", \"cut\", \"paste\"]) document.addEventListener(e, (ev) => { ev.preventDefault(); log(\"CLIPBOARD_\" + e.toUpperCase()); });\ndocument.addEventListener(\"contextmenu\", (ev) => { ev.preventDefault(); log(\"CONTEXT_MENU\"); });\n```\n(`sendBeacon` delivers reliably even while the page is hiding or closing; these are standard DOM APIs and were not executed in a browser test here.)\n\n**Server side (the part that makes it trustworthy)**\n- Store events with **server timestamps** and the attempt id; build a **timeline** for the reviewer.\n- **Heartbeat** every few seconds: a gap means the page was suspended, offline or tampered with.\n- Apply **rules**, not instant failure: for example three tab switches flags the attempt for review; the tab being hidden for more than 10 seconds is more serious than a 1-second blur.\n- **Rate-limit and validate** events (a malicious client can fake or drop them); sign events or tie them to the session.\n- **Auditability:** keep the evidence (and its retention limit) for appeals.\n\n**Limits you must acknowledge**\n- The browser sandbox **cannot see other applications**, a second device, or a phone; a determined candidate can bypass client-side code (DevTools, extensions, a virtual machine, modifying JavaScript).\n- **False positives** (a notification steals focus, a screen reader, accessibility tools, a flaky laptop) mean decisions need **human review**.\n- **Locked-down browsers** (Safe Exam Browser) or OS-level proctoring give stronger control, at the price of installation.\n- The only strong defence is a **well-designed assessment** (randomised questions, time limits, open-ended or live follow-ups) plus monitoring.\n\n**Privacy and ethics (a senior point)**\nCollect the **minimum**, explain it, get **explicit consent**, protect and **delete** recordings on schedule (GDPR and local laws), avoid biased automated decisions, give accessibility accommodations, and let candidates contest results. Camera and microphone access always needs the browser's permission prompt.\n\n**Real-time example**\nAn online coding interview platform: the candidate enters fullscreen, the page logs hidden-tab and blur events with timestamps, blocks paste into the answer editor but logs the attempt, keeps a webcam preview, and sends heartbeats; the reviewer sees a timeline (\"tab hidden 14:03:11 for 7 s\", \"fullscreen exit 14:10:02\") next to the recording and decides, instead of the system auto-failing anyone.\n\n**Common mistakes**\n- Treating client events as proof.\n- Auto-rejecting on a single event.\n- Collecting webcam or screen data without consent or a retention policy.\n- Relying on blocking shortcuts (easy to bypass).\n- No server-side timeline or heartbeat.\n\n**One-line answer:** log visibility, focus, fullscreen and clipboard events with server timestamps and heartbeats, add consented camera checks, and treat everything as evidence for human review, since the browser can only detect, not enforce.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Design and debugging scenarios",
+            "followUps": [
+              "Why are blur events unreliable on their own?",
+              "How do you make sure events were not faked by the client?",
+              "What can't a browser-based proctoring system detect?",
+              "How do you handle privacy and consent?",
+              "Why use sendBeacon for logging violations?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-09T17:00:54.568Z",
+          "tags": [
+            "Browser APIs",
+            "Proctoring",
+            "Project Scenarios",
+            "Web security"
+          ],
+          "related": [
+            "node-js/interview-questions/secure-a-node-express-api",
+            "node-js/interview-questions/websockets-vs-polling-vs-sse"
+          ]
+        }
+      ]
+    }
+  ]
+}

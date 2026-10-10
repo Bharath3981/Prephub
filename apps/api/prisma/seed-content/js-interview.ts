@@ -1,0 +1,539 @@
+import { iq, interviewSection } from "./interview.js";
+import type { CategoryDef } from "./types.js";
+
+/** JavaScript interview questions (rewritten, run and verified; replaces the earlier short set). */
+export const jsInterview: CategoryDef[] = [
+  {
+    slug: "javascript",
+    name: "JavaScript",
+    description: "",
+    sections: [
+      interviewSection("JavaScript interview questions with tested examples and answers you can say out loud.", [
+        iq("1. Language fundamentals", "what-is-a-closure", "What is a closure, and where would you use one?", "A function bundled with the variables of the scope where it was created, kept alive after that scope ends.", "MEDIUM", ["Closures", "Scope"],
+`A closure is a function together with the variables of the scope where it was created, so the function can still read and change those variables after the outer function has returned. I use closures for private state, callbacks and event handlers that need context, and for patterns like memoization, debounce and once; the traps are the var-in-a-loop bug and holding large objects alive.`,
+`**What it is**
+- Every function remembers the **lexical environment** (the variables visible where it was written) that existed when it was created. That remembered environment, plus the function, is the closure.
+- It is not special syntax: **every function in JavaScript is a closure**. It only becomes interesting when the function **outlives** the scope that created it.
+§§§js
+function createCart() {
+  let items = [];                  // private: nothing outside can touch it
+  return {
+    add: (item) => items.push(item),
+    count: () => items.length,
+  };
+}
+const cart = createCart();
+cart.add("shoe");
+cart.count();        // 1      cart.items is undefined: the array is only reachable through the closures
+§§§
+After §createCart()§ returns, its scope would normally be thrown away. But §add§ and §count§ still reference §items§, so the engine keeps it alive. Each call creates a **separate** environment, so two carts never share state.
+
+**Why it matters**
+- **Private state without classes** (encapsulation, the module pattern).
+- **Function factories:** configuration remembered by a returned function (partial application, currying, §withPrefix("[WARN] ")§).
+- The mechanism behind **callbacks, event handlers, timers, promise §.then§, memoization, debounce and throttle, and React hooks**.
+
+**How it works**
+1. A function stores a hidden reference to the scope it was defined in.
+2. A variable lookup goes from the function's own scope outwards along the **scope chain** to the global scope.
+3. Variables stay in memory as long as a function that references them is reachable; then they can be garbage collected.
+
+**Where to use it (all run and verified)**
+§§§js
+const once = (fn) => { let done = false, result; return (...a) => (done ? result : ((done = true), (result = fn(...a)))); };
+const init = once(() => { console.log("init ran"); return 42; });
+init(); init();                       // "init ran" printed once, both calls return 42
+
+const memoize = (fn) => { const cache = new Map(); return (x) => cache.has(x) ? cache.get(x) : (cache.set(x, fn(x)), cache.get(x)); };
+let computed = 0; const square = memoize((x) => (computed++, x * x));
+square(4); square(4); square(5);      // computed === 2: the repeat was served from the cache
+§§§
+- **Debounce** keeps a timer id in a closure (see the debounce question).
+- **React:** each render's functions close over that render's props and state, which is why §setInterval(() => console.log(count), 1000)§ inside §useEffect(..., [])§ keeps logging the first count (a **stale closure**). Fix with a functional update, correct dependencies, or a ref.
+
+**The classic loop bug**
+§§§js
+const withVar = []; for (var i = 0; i < 3; i++) withVar.push(() => i);
+const withLet = []; for (let j = 0; j < 3; j++) withLet.push(() => j);
+withVar.map((f) => f());   // [3, 3, 3]   one shared i, which is 3 when the callbacks finally run
+withLet.map((f) => f());   // [0, 1, 2]   let creates a new binding per iteration
+§§§
+The old fix was an IIFE capturing §i§ as a parameter; today use §let§.
+
+**Memory**
+- A closure keeps its captured variables alive. A long-lived closure that references a big array or DOM node keeps it in memory: forgotten listeners, timers that are never cleared and ever-growing caches are the usual leaks. Remove listeners, clear timers, use §WeakMap§ for object-keyed caches.
+
+**Common mistakes**
+- Expecting a closure to **copy** a value: it captures the **variable**, so later changes are visible.
+- The var loop bug; stale closures in React.
+- Thinking only returned functions are closures: a callback passed to §setTimeout§ is one too.
+
+**One-line answer:** a closure is a function bundled with its surrounding variables, used for private state, callbacks, factories and caching.`,
+          ["Can closures cause memory leaks? How do you avoid them?", "What is the output of the var loop example, and three ways to fix it?", "How would you implement debounce, once or memoize?", "How are React hooks related to closures?", "What is the difference between scope and closure?"], ["var-let-const", "debounce-vs-throttle"]),
+        iq("1. Language fundamentals", "var-let-const", "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?", "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.", "EASY", ["Variables", "Hoisting", "Scope"],
+`var is function-scoped, hoisted and initialised as undefined; let and const are block-scoped, hoisted but not initialised, so touching them before the declaration throws a ReferenceError (the Temporal Dead Zone). const prevents reassignment of the binding, not mutation of an object. I use const by default, let when I must reassign, and never var.`,
+`**Comparison**
+| | var | let | const |
+|---|---|---|---|
+| Scope | **Function** (ignores blocks) | **Block** | **Block** |
+| Hoisted | Yes, initialised as §undefined§ | Yes, but **uninitialised** (TDZ) | Yes, but **uninitialised** (TDZ) |
+| Re-declare in the same scope | Allowed | Error | Error |
+| Reassign | Yes | Yes | **No** |
+| Global object property (in scripts) | Yes (§window.x§) | No | No |
+
+**Hoisting**
+Declarations are processed before the code runs. The difference is what exists before the declaration line:
+§§§js
+console.log(typeof v);          // "undefined"   (var is hoisted and initialised)
+var v = 1;
+
+try { console.log(x); } catch (e) { console.log(e.name + ": " + e.message); }
+let x = 1;                       // ReferenceError: Cannot access 'x' before initialization  (the TDZ)
+§§§
+- **Temporal Dead Zone:** the time between entering the scope and executing the §let§ or §const§ line. Reading the name there throws, which turns silent bugs into visible errors.
+- **Function declarations** are hoisted **with their body** (callable before the line). **Function expressions** assigned to a variable are not: §var fe = function(){}§ called early throws §TypeError: fe is not a function§ (it is §undefined§).
+
+**const is not immutability**
+§§§js
+const c = 1;  c = 2;                       // TypeError: Assignment to constant variable.
+const obj = { a: 1 }; obj.a = 2;           // allowed: the binding is constant, the object is not
+Object.freeze(obj);                        // shallow freeze if you need immutability
+§§§
+
+**Why var causes bugs**
+§§§js
+if (true) { var leaked = "I escape the block"; }
+console.log(leaked);                        // works, which surprises people
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));   // 3 3 3 (one shared variable)
+§§§
+
+**Real-time example**
+A loop that attaches click handlers: with §var i§ every handler reads the last index; with §let i§ each handler gets its own. In a React component, §const [count, setCount] = useState(0)§ uses §const§ because the **binding** never changes (a new render creates a new one).
+
+**Rules of thumb**
+- Default to **§const§**; switch to §let§ only when you reassign; avoid §var§.
+- Declare variables **at first use**, in the smallest scope.
+
+**Common mistakes**
+- Thinking let and const are not hoisted (they are, but unusable in the TDZ).
+- Thinking const makes objects immutable.
+- Using var in loops with async callbacks.
+- Relying on global properties created by var.
+
+**One-line answer:** var is function-scoped and hoisted as undefined; let and const are block-scoped and throw in the TDZ; use const by default.`,
+          ["What is the output of the var loop with setTimeout, and why?", "Why does a function expression fail when called before its definition?", "Is const immutable?", "What is the TDZ and why does it exist?", "What happens to var declarations at global scope?"], ["what-is-a-closure", "equality-operators"]),
+        iq("1. Language fundamentals", "equality-operators", "== vs ===? Which values are falsy?", "=== compares without conversion; == converts types first; there are exactly eight falsy values.", "EASY", ["Equality", "Type coercion"],
+`=== (strict equality) compares value and type with no conversion, while == (loose equality) converts the operands to a common type first, which produces surprising results; I use === by default and == null only to check for null or undefined together. The falsy values are false, 0, -0, 0n, the empty string, null, undefined and NaN; everything else, including '0', 'false', [] and {}, is truthy.`,
+`**Strict vs loose**
+- **§===§** returns §true§ only if the type **and** value match. No conversion.
+- **§==§** applies the abstract equality algorithm: it converts types (strings to numbers, booleans to numbers, objects to primitives) and then compares.
+Results from running them:
+§§§js
+0 == ""            // true       0 == "0"      // true         "" == "0"       // false  (not transitive!)
+null == undefined  // true       null === undefined // false
+NaN == NaN         // false      Object.is(NaN, NaN) // true
+[] == false        // true       "1" == 1      // true         [1] == 1        // true
+§§§
+§0 == ""§ and §0 == "0"§ are true but §"" == "0"§ is false: loose equality is **not transitive**, which is why it is avoided.
+
+**The falsy values (exactly eight)**
+§false§, §0§, §-0§, §0n§ (BigInt zero), §""§ (empty string), §null§, §undefined§, §NaN§.
+**Surprisingly truthy:** §"0"§, §"false"§, §[]§, §{}§, §-1§, §new Boolean(false)§ (an object).
+
+**Other equality tools**
+- **§Object.is(a, b)§:** like §===§ but §Object.is(NaN, NaN)§ is §true§ and §Object.is(0, -0)§ is §false§.
+- **§==  null§** is the one accepted use of loose equality: §x == null§ is true for both §null§ and §undefined§.
+- **Objects compare by reference:** §{} === {}§ is §false§; compare fields or use a utility for deep equality.
+
+**Coercion gotchas worth knowing**
+§§§js
+typeof null          // "object"   (a historical bug)
+[] + []              // ""
+[] + {}              // "[object Object]"
+1 + "2"              // "12"       3 - "1" // 2    ("+" prefers strings, "-" converts to numbers)
+"5" * "2"            // 10
+§§§
+
+**Real-time example**
+A form field value is always a string. §if (age == 18)§ happens to work when §age§ is §"18"§, but §if (age === Number(age))§ style code and explicit conversion make the intent clear and avoid §"" == 0§ style bugs (an empty field equals zero loosely).
+
+**What to do in practice**
+- Use **§===§ and §!==§** everywhere (lint rule §eqeqeq§ with the "null" exception).
+- Convert explicitly (§Number(x)§, §String(x)§, §Boolean(x)§) instead of relying on coercion.
+- Check emptiness deliberately: §value === ""§, §value == null§, §Array.isArray(a) && a.length === 0§.
+- Beware truthiness checks on numbers: §if (count)§ treats §0§ as missing; use §count != null§ or §count !== undefined§.
+
+**Common mistakes**
+- §if (arr == false)§ or §if (str)§ where §"0"§ or §0§ is a valid value.
+- Comparing objects and arrays with §===§ and expecting equal contents.
+- §NaN === NaN§ (use §Number.isNaN§ or §Object.is§).
+
+**One-line answer:** use === to avoid coercion, know the eight falsy values, and compare objects by reference.`,
+          ["Why is == not transitive? Give an example.", "What are the falsy values?", "How do you compare two objects for equality?", "How is Object.is different from ===?", "When is x == null a good idea?"], ["var-let-const", "what-is-a-closure"]),
+        iq("2. Functions and this", "this-keyword", "How does this work? call vs apply vs bind? How do arrow functions differ?", "this is decided by how a function is called; arrows capture it from where they are written.", "MEDIUM", ["this", "call apply bind", "Arrow functions"],
+`For regular functions this is set at call time: the object before the dot for a method call, the new object for new, the value you pass to call, apply or bind, and undefined (strict mode) or the global object (sloppy mode) for a plain call. Arrow functions have no own this: they use the this of the surrounding scope where they were written, which cannot be changed by call, apply or bind.`,
+`**The binding rules (highest priority first)**
+1. **§new Fn()§:** §this§ is the newly created object.
+2. **Explicit binding:** §fn.call(obj, a, b)§, §fn.apply(obj, [a, b])§, §fn.bind(obj)§ set §this§ to §obj§.
+3. **Implicit binding:** §obj.method()§ sets §this§ to §obj§ (the object left of the dot **at the call site**).
+4. **Default binding:** a plain call §fn()§ gives §undefined§ in strict mode and modules, the global object in sloppy mode.
+5. **Arrow functions** ignore all of the above and use the **enclosing** §this§ (lexical).
+
+**call vs apply vs bind**
+| | Runs now? | Arguments | Returns |
+|---|---|---|---|
+| §fn.call(obj, a, b)§ | Yes | Listed | The result |
+| §fn.apply(obj, [a, b])§ | Yes | As an array | The result |
+| §fn.bind(obj, a)§ | **No** | Can pre-fill (partial application) | A **new function** with fixed §this§ |
+§§§js
+function greet(g, p) { return g + ", " + this.name + p; }
+greet.call({ name: "Ravi" }, "Hi", "!");        // "Hi, Ravi!"
+greet.apply({ name: "Ravi" }, ["Hello", "?"]);  // "Hello, Ravi?"
+greet.bind({ name: "Meera" }, "Hey")(".");      // "Hey, Meera."
+§§§
+
+**Losing this (the classic bug)**
+§§§js
+const user = { name: "Asha", hello() { return this.name; } };
+user.hello();                 // "Asha"
+const detached = user.hello;
+detached();                   // TypeError in strict mode / modules (this is undefined); undefined name in sloppy mode
+§§§
+Passing a method as a callback (§button.onclick = user.hello§, §setTimeout(user.hello)§, §arr.map(user.hello)§) detaches it. Fixes: §user.hello.bind(user)§, a wrapper arrow §() => user.hello()§, or define the method as an arrow class field.
+
+**Arrow functions**
+§§§js
+function Counter() {
+  this.n = 0;
+  setTimeout(() => { this.n++; }, 0);      // arrow: this is the Counter instance
+}
+new Counter();                              // n becomes 1; with a normal function callback, this would be wrong
+§§§
+- Arrows have **no own §this§, §arguments§, §super§ or §new.target§**, and cannot be used with §new§.
+- Great for callbacks and React class fields; **avoid them as object methods** (§this§ would not be the object) and as prototype methods.
+
+**Real-time example**
+In a React class component, §onClick={this.handleSave}§ lost §this§ until it was bound in the constructor or written as an arrow class field (§handleSave = () => {...}§). Function components and hooks avoid the problem because they do not use §this§.
+
+**Common mistakes**
+- Passing methods as callbacks without binding.
+- Using an arrow function as an object method.
+- Thinking §bind§ calls the function.
+- Forgetting that §bind§ cannot change an arrow function's §this§.
+
+**One-line answer:** this depends on how a function is called; call, apply and bind set it explicitly; arrow functions inherit it from where they are written.`,
+          ["What is this in a plain function call in strict mode?", "How do you fix a method that loses this when passed as a callback?", "Can bind change the this of an arrow function?", "How do call and apply differ?", "Why shouldn't you use arrow functions for object methods?"], ["what-is-a-closure", "debounce-vs-throttle"]),
+        iq("2. Functions and this", "debounce-vs-throttle", "Debounce vs throttle: when do you use each? Implement both", "Debounce waits for a pause then runs once; throttle runs at most once per interval.", "MEDIUM", ["Debounce", "Throttle", "Closures", "Performance"],
+`Debounce delays a function until the calls have stopped for a given time and then runs it once with the last arguments, which suits search-as-you-type and auto-save. Throttle lets the function run at most once per interval while events keep arriving, which suits scroll, resize and mousemove handlers. Both are closures that remember a timer or timestamp.`,
+`**The difference in one example**
+Five calls, 20 ms apart, with a 50 ms limit (measured by running the code below):
+- **Debounce(50):** runs **once**, after the last call, with the last value: §[5]§.
+- **Throttle(50):** runs on the first call and then again once 50 ms has passed: §[1, 4]§.
+
+| | Debounce | Throttle |
+|---|---|---|
+| Runs | After calls **stop** for N ms | At most **once per N ms** while calls continue |
+| Calls during a burst | Collapsed into one (the last) | Sampled at a steady rate |
+| Typical use | Search box, auto-save, validate on pause, window resize end | Scroll position, mousemove, drag, resize updates, rate-limited button |
+| Feels like | "Wait until they finish" | "Keep up, but not too fast" |
+
+**Implementation**
+§§§js
+function debounce(fn, ms) {
+  let timer;                                    // closure: remembered between calls
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+
+function throttle(fn, ms) {
+  let last = 0;                                 // closure: time of the last run
+  return (...args) => {
+    const now = Date.now();
+    if (now - last >= ms) { last = now; fn(...args); }
+  };
+}
+§§§
+**Variations interviewers ask for**
+- **Leading and trailing options** (run on the first call, the last, or both; Lodash §debounce§ and §throttle§ support them).
+- **§cancel()§ and §flush()§** methods; preserving §this§ with a regular function wrapper.
+- In **React**, create the debounced function once (§useMemo§/§useRef§) or debounce the **value** with a §useDebounce§ hook; recreating it each render breaks the timer.
+
+**Real-time example**
+A search box that calls the API on every keystroke sends many requests and shows results out of order. Debouncing the input by about 300 ms sends one request after typing pauses, and cancelling the previous request (§AbortController§) prevents stale results. A scroll listener that updates a progress bar is throttled (or uses §requestAnimationFrame§) so it runs a few times a second instead of hundreds.
+
+**Common mistakes**
+- Creating a new debounced function on every render or call (each has its own timer, so nothing is debounced).
+- Using debounce for scroll tracking (the update only appears after scrolling stops).
+- Throttling with §setInterval§ and forgetting to clear it.
+- Debouncing a click that must be handled immediately (use leading edge or disable the button).
+
+**One-line answer:** debounce waits for silence and runs once; throttle runs at a steady maximum rate; both rely on a closure holding a timer or timestamp.`,
+          ["How do you add leading and trailing options?", "Why does a debounced function created inside a React component often fail?", "When would you use requestAnimationFrame instead of throttle?", "How do you cancel a pending debounced call?", "How would you debounce an async search and ignore stale responses?"], ["what-is-a-closure", "this-keyword"]),
+        iq("3. Async JavaScript", "explain-the-event-loop", "Explain the event loop. What is the output of this code?", "One call stack plus task and microtask queues: sync code first, then all microtasks, then one task at a time.", "MEDIUM", ["Event loop", "Async", "Microtasks"],
+`JavaScript runs on one thread with a call stack; asynchronous work is handled by the runtime (browser or Node) and its callbacks wait in queues. The event loop takes a task from the macrotask queue only when the stack is empty, runs it, then drains the whole microtask queue (promise callbacks, queueMicrotask) before the next task, which is why promise callbacks run before setTimeout callbacks.`,
+`**The pieces**
+- **Call stack:** where synchronous code runs. One frame at a time.
+- **Web APIs / runtime (libuv in Node):** timers, network, file I/O and DOM events run **outside** the stack and, when ready, queue a callback.
+- **Macrotask (task) queue:** callbacks from §setTimeout§, §setInterval§, §setImmediate§ (Node), I/O and UI events.
+- **Microtask queue:** promise reactions (§.then§, §.catch§, code after §await§) and §queueMicrotask§.
+- **The loop:** run one task to completion -> **drain all microtasks** (including ones queued while draining) -> render if needed (browser) -> next task.
+
+**What is the output? (run and verified)**
+§§§js
+console.log("start");
+setTimeout(() => console.log("timeout"), 0);
+Promise.resolve().then(() => console.log("promise 1")).then(() => console.log("promise 2"));
+queueMicrotask(() => console.log("microtask"));
+(async () => { console.log("async body"); await null; console.log("after await"); })();
+console.log("end");
+§§§
+Output:
+§§§text
+start
+async body          (the async function runs synchronously until its first await)
+end
+promise 1
+microtask
+after await         (microtasks run in the order they were queued)
+promise 2           (queued when promise 1 finished, so it goes to the back of the microtask queue)
+timeout             (the macrotask runs last)
+§§§
+**How to reason:** 1) all synchronous code, top to bottom; 2) then every microtask in FIFO order, including new ones; 3) then the next macrotask.
+
+**Why §setTimeout(fn, 0)§ is not immediate**
+It queues a task for **after** the current stack and all microtasks, with a minimum delay (browsers clamp nested timers to about 4 ms). A long synchronous loop **blocks** timers, rendering and clicks, because nothing else can run until the stack is empty.
+
+**Node.js specifics**
+- Node's loop has **phases** (timers, pending, poll, check, close). §setImmediate§ runs in the check phase, after I/O.
+- **§process.nextTick§** has its own queue that runs **before** promise microtasks. Running a CommonJS script that schedules a nextTick, a promise and a timeout printed: §start, end, nextTick, promise, timeout§. (In an ES module the order of nextTick and promise can differ because module evaluation itself runs inside a microtask, so do not depend on it.) The order of §setTimeout(0)§ against §setImmediate§ in the main module is not guaranteed.
+- Starving the loop: endless microtasks or nextTicks prevent timers and I/O from ever running.
+
+**Real-time example**
+A page does §fetch§ and then updates the DOM: the response callback is a promise microtask, so UI updates happen right after the network result, while a heavy §for§ loop in a click handler freezes scrolling because it holds the stack. Fixes: split the work into chunks with §setTimeout§, use a Web Worker, or §requestIdleCallback§.
+
+**Common mistakes**
+- Thinking JavaScript is multi-threaded (workers are separate threads with message passing).
+- Believing §setTimeout(0)§ runs before promises.
+- Writing CPU-heavy code in the event loop thread.
+- Forgetting that §await§ splits a function: the rest becomes a microtask.
+
+**One-line answer:** sync code first, then all microtasks, then one macrotask, then repeat.`,
+          ["Why do promise callbacks run before setTimeout callbacks?", "What is the difference between a microtask and a macrotask?", "What does process.nextTick do and why can it starve the loop?", "How would you avoid freezing the UI with a heavy computation?", "What does await do to the rest of an async function?"], ["promises-vs-async-await", "what-is-a-closure"]),
+        iq("3. Async JavaScript", "promises-vs-async-await", "Promise vs async/await? Promise.all vs allSettled vs race vs any?", "async/await is syntax over promises; the combinators differ in how they treat failures and which result they return.", "MEDIUM", ["Promises", "async await", "Promise.all"],
+`A promise represents a value that will arrive later (pending, fulfilled or rejected); async/await is syntax over promises that lets you write asynchronous code in a sequential style with try/catch. Promise.all waits for all and fails fast on the first rejection, allSettled waits for all and reports each outcome, race settles with the first to settle, and any resolves with the first to succeed.`,
+`**Promise vs async/await**
+- A **promise** is an object with a state (pending, fulfilled, rejected) and a result; you attach §.then§, §.catch§, §.finally§.
+- **§async§ functions** always return a promise; **§await§** pauses that function until the promise settles (the rest runs as a microtask) and unwraps the value or throws the rejection.
+§§§js
+// promise chain
+fetch(url).then((r) => r.json()).then(render).catch(handle).finally(hideSpinner);
+
+// async/await: the same, sequential style
+async function load() {
+  try { const r = await fetch(url); render(await r.json()); }
+  catch (e) { handle(e); }
+  finally { hideSpinner(); }
+}
+§§§
+They compile to the same machinery. Use async/await for readability; use promise combinators for concurrency.
+
+**Sequential vs parallel (measured)**
+§§§js
+await wait(50); await wait(50);                  // about 100 ms: one after another
+await Promise.all([wait(50), wait(50)]);         // about 50 ms: concurrent
+§§§
+**The most common performance bug:** awaiting independent calls one after another (a request waterfall). Start them together, then await.
+
+**The combinators (results from running them)**
+| Method | Resolves when | Rejects when | Returns | Example result |
+|---|---|---|---|---|
+| **§Promise.all§** | **All** fulfil | **First** rejection (fail fast) | Array of values, in order | One rejected: rejects with that error |
+| **§Promise.allSettled§** | All **settle** | Never | Array of §{status, value or reason}§ | §["fulfilled","rejected"]§ |
+| **§Promise.race§** | The first **settles** (either way) | The first settles as rejected | First result | the fastest: §"fast"§ |
+| **§Promise.any§** | The first **fulfils** | All reject (§AggregateError§) | First success | §"y"§ after §x§ failed |
+- **all:** when you need every result (page needs user **and** orders). **allSettled:** when partial success is acceptable (batch uploads). **race:** timeouts (§Promise.race([fetch(), timeout(5000)])§). **any:** first successful mirror or fallback source.
+- A rejected promise inside §Promise.all§ does **not cancel** the others; they keep running. Cancel with §AbortController§.
+
+**Error handling**
+- §await§ inside §try/catch§; or §.catch§ on the chain. An **unhandled rejection** crashes Node by default (and logs a console error in browsers).
+- §async§ functions convert thrown errors into rejections; forgetting §await§ means a rejection escapes your §try/catch§.
+- §forEach§ with §async§ callbacks does **not** wait; use §for...of§ with §await§ for sequential, or §Promise.all(array.map(async ...))§ for parallel.
+
+**Real-time example**
+A dashboard needs profile, orders and notifications. §Promise.all([getProfile(), getOrders(), getNotifications()])§ loads in the time of the slowest call. If notifications are optional, use §allSettled§ and show the rest when notifications fail.
+
+**Common mistakes**
+- Serial awaits for independent calls.
+- §await§ in a loop where parallelism is safe, or parallel where order or rate limits matter.
+- Missing §return§ inside §.then§ chains.
+- Not handling rejections; swallowing errors with an empty §catch§.
+- Using §async§ in §forEach§.
+
+**One-line answer:** async/await is syntax over promises; all fails fast, allSettled reports everything, race takes the first to settle, any takes the first success.`,
+          ["What does an async function return?", "How do you run independent requests in parallel?", "Does Promise.all cancel the other promises when one rejects?", "How do you add a timeout to a fetch with Promise.race?", "Why doesn't forEach wait for async callbacks?"], ["explain-the-event-loop", "what-is-a-closure"]),
+        iq("4. Data and the DOM", "shallow-vs-deep-copy", "Shallow copy vs deep copy: what is the difference and how do you deep copy?", "A shallow copy duplicates the top level only and shares nested objects; a deep copy duplicates everything.", "MEDIUM", ["Copying", "Objects", "structuredClone"],
+`A shallow copy (spread, Object.assign, slice) copies only the top-level properties, so nested objects and arrays are still shared with the original; a deep copy duplicates the whole structure. structuredClone is the modern built-in deep copy; JSON.parse(JSON.stringify(x)) is a quick hack that loses dates, functions, undefined, Maps and Sets, and fails on circular references.`,
+`**Shallow copy**
+§§§js
+const src = { n: 1, nested: { x: 1 } };
+const copy = { ...src };            // also Object.assign({}, src), arr.slice(), [...arr]
+copy.nested.x = 99;
+src.nested.x;                       // 99: the nested object is the SAME object
+§§§
+Primitives are copied by value; objects are copied by **reference**. Changing a top-level field of the copy does not affect the original, but changing a nested field does.
+
+**Deep copy options (results from running them)**
+| Method | Dates | Map and Set | Functions | undefined | Circular refs | Notes |
+|---|---|---|---|---|---|---|
+| **§structuredClone(x)§** | Kept as Date | Kept | **Throws** (§DataCloneError§) | Kept | **Supported** | Built in (modern browsers, Node 17+); no class prototypes or getters |
+| **§JSON.parse(JSON.stringify(x))§** | Becomes a **string** | Lost | **Dropped** | **Dropped** | **Throws** | Fast hack for plain data only |
+| **Recursive function / Lodash §cloneDeep§** | Depends | Depends | Copied by reference | Depends | Needs care | Full control, or a library |
+§§§js
+structuredClone({ d: new Date(0), m: new Map([[1, 2]]) });     // keeps Date and Map instances
+JSON.parse(JSON.stringify({ d: new Date(0) })).d;             // "1970-01-01T00:00:00.000Z" (a string)
+const circular = {}; circular.self = circular;
+structuredClone(circular);                                    // works; JSON.stringify(circular) would throw
+§§§
+
+**A simple recursive deep clone (for interviews)**
+§§§js
+function deepClone(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== "object") return value;
+  if (seen.has(value)) return seen.get(value);                 // circular references
+  if (value instanceof Date) return new Date(value);
+  const out = Array.isArray(value) ? [] : {};
+  seen.set(value, out);
+  for (const key of Reflect.ownKeys(value)) out[key] = deepClone(value[key], seen);
+  return out;
+}
+§§§
+Discuss: Map/Set/RegExp/class instances need extra cases, and prototypes are not preserved here.
+
+**When copying matters**
+- **State updates in React and Redux:** never mutate; create a new top-level object (a shallow copy of the path you change is enough: §{ ...state, user: { ...state.user, name } }§). Deep copying everything is wasteful and breaks memoisation.
+- **Defensive copies** of configuration, test fixtures, undo history.
+- **Immer** gives immutable updates with mutable-looking code.
+
+**Real-time example**
+A form "reset to defaults" button copies the default values with §{ ...defaults }§; later edits to a nested address object changed the defaults too (shared nested object). §structuredClone(defaults)§ fixed it.
+
+**Common mistakes**
+- Assuming spread is a deep copy.
+- JSON round trip on data with dates, Maps or §undefined§.
+- Deep cloning large objects on every render.
+- Passing functions or DOM nodes to §structuredClone§.
+
+**One-line answer:** spread copies one level; structuredClone copies everything it supports; JSON is a lossy shortcut.`,
+          ["Why does changing a nested field of a spread copy change the original?", "What does JSON.parse(JSON.stringify(x)) lose?", "What can't structuredClone copy?", "How do you update nested state immutably in React?", "How do you handle circular references in a custom deep clone?"], ["what-is-a-closure", "map-filter-reduce"]),
+        iq("4. Data and the DOM", "map-filter-reduce", "Explain map, filter and reduce with an example", "Three array methods that return new values without mutating: transform, select and combine.", "EASY", ["Arrays", "map filter reduce", "Functional programming"],
+`map returns a new array by transforming each element, filter returns a new array with only the elements that pass a test, and reduce folds the array into a single value (a number, object or another array) using an accumulator. None of them mutate the original array, and they can be chained, which makes data transformations readable.`,
+`**The three at a glance**
+| Method | Callback returns | Result | Length |
+|---|---|---|---|
+| §map§ | The new value for each element | New array | Same as the input |
+| §filter§ | §true§ to keep, §false§ to drop | New array | Shorter or equal |
+| §reduce§ | The next accumulator | **Any single value** | n/a |
+
+**Example: orders (results from running it)**
+§§§js
+const orders = [
+  { id: 1, price: 50, paid: true },
+  { id: 2, price: 30, paid: false },
+  { id: 3, price: 20, paid: true },
+];
+orders.map((o) => o.id);                                   // [1, 2, 3]
+orders.filter((o) => o.paid).map((o) => o.id);             // [1, 3]
+orders.filter((o) => o.paid).reduce((sum, o) => sum + o.price, 0);   // 70
+§§§
+**Chaining** reads left to right: select what you want, transform it, then combine.
+
+**reduce is more than a sum**
+§§§js
+// group ids by paid status
+orders.reduce((acc, o) => ((acc[o.paid ? "paid" : "unpaid"] ??= []).push(o.id), acc), {});
+// { paid: [1, 3], unpaid: [2] }
+§§§
+Other uses: counting (frequency maps), building lookup objects, flattening, running pipelines, implementing §map§ or §filter§ yourself.
+
+**Important details**
+- **Always give §reduce§ an initial value.** Without it, an empty array throws a §TypeError§, and the first element is used as the accumulator, which has the wrong type for non-sum cases.
+- **They do not mutate** the original (§orders.map(...) !== orders§ is true). Do not mutate inside the callback.
+- **§map§ is not §forEach§:** use §forEach§ (or §for...of§) for side effects; use §map§ when you need the result.
+- **The §parseInt§ trap:** §["1","2","3"].map(parseInt)§ returns §[1, NaN, NaN]§ because §map§ passes (value, index, array) and §parseInt§ uses the index as the radix. Use §.map(Number)§ or §.map((s) => parseInt(s, 10))§.
+- Each chained call creates an intermediate array; for huge arrays use a single §reduce§ or a loop. Newer helpers: §flatMap§, §Array.prototype.toSorted§, §Object.groupBy§.
+
+**Implementing them (common interview task)**
+§§§js
+Array.prototype.myMap = function (fn, thisArg) {
+  const out = [];
+  for (let i = 0; i < this.length; i++) if (i in this) out[i] = fn.call(thisArg, this[i], i, this);
+  return out;
+};
+§§§
+
+**Real-time example**
+A cart page: §items.filter(i => i.inStock).map(i => ({...i, total: i.price * i.qty}))§ prepares the rows, and §rows.reduce((s, r) => s + r.total, 0)§ gives the order total; in React the result is rendered with §map§ and §key§.
+
+**Common mistakes**
+- Forgetting the initial value in §reduce§.
+- Using §map§ and ignoring the result.
+- Mutating the accumulator's source or the array being iterated.
+- §async§ callbacks in §map§ (returns an array of promises; wrap with §Promise.all§).
+
+**One-line answer:** map transforms, filter selects, reduce combines; all return new values and none mutate the original.`,
+          ["What does reduce do without an initial value on an empty array?", "Why does ['1','2','3'].map(parseInt) return [1, NaN, NaN]?", "How would you implement map or filter with reduce?", "map vs forEach: what is the difference?", "How do you use map with async functions?"], ["shallow-vs-deep-copy", "what-is-a-closure"]),
+        iq("4. Data and the DOM", "event-bubbling-capturing-delegation", "What are event bubbling, capturing and event delegation?", "Events travel down to the target (capture) and back up (bubble); delegation uses one listener on an ancestor.", "MEDIUM", ["DOM events", "Event delegation"],
+`When an event happens, the browser sends it through three phases: capturing (from the window down to the target), the target itself, and bubbling (back up through the ancestors). Event delegation uses bubbling: one listener on a parent handles events from many children by checking event.target, which saves memory and works for elements added later.`,
+`**The three phases**
+1. **Capturing:** window -> document -> ... -> parent of the target (top down).
+2. **Target:** the element that was clicked.
+3. **Bubbling:** the event travels back up: target -> parent -> ... -> document -> window.
+By default §addEventListener(type, handler)§ listens in the **bubbling** phase; pass §{ capture: true }§ (or §true§) to listen while it travels **down**.
+§§§html
+<div id="outer"><button id="btn">Click</button></div>
+§§§
+§§§js
+outer.addEventListener("click", () => log("outer capture"), { capture: true });
+btn.addEventListener("click",   () => log("button"));
+outer.addEventListener("click", () => log("outer bubble"));
+// click the button -> "outer capture", "button", "outer bubble"
+§§§
+
+**Useful properties and methods**
+- **§event.target§:** the element that triggered the event (the innermost). **§event.currentTarget§:** the element the running listener is attached to.
+- **§event.stopPropagation()§:** stop the event moving to further elements. **§stopImmediatePropagation()§:** also stop other listeners on the same element. **§preventDefault()§:** cancel the browser's default action (following a link, submitting a form); it does not stop propagation.
+- Options: §{ once: true }§ (auto-remove), §{ passive: true }§ (promise not to call preventDefault, which keeps scrolling smooth on touch and wheel events), §{ signal }§ (remove with an §AbortController§).
+- **Events that do not bubble:** §focus§, §blur§, §mouseenter§, §mouseleave§ (use §focusin§, §focusout§, §mouseover§, §mouseout§ if you need delegation).
+
+**Event delegation**
+§§§js
+document.querySelector("#todo-list").addEventListener("click", (e) => {
+  const item = e.target.closest("li[data-id]");        // find the list item, even if a child span was clicked
+  if (!item || !e.currentTarget.contains(item)) return;
+  deleteTodo(item.dataset.id);
+});
+§§§
+**Benefits:** one listener instead of thousands (less memory and setup), handles **elements added later** (dynamic lists), and simpler cleanup.
+**Cautions:** the event must bubble; deep handlers that call §stopPropagation§ break delegation; check §target§ carefully (§closest§); very frequent events (§mousemove§) are better handled directly or throttled.
+
+**Real-time example**
+A table with 1,000 rows each having Edit and Delete buttons: attach **one** click listener to the table body, read §data-action§ and §data-id§ from the clicked button. Rows added by pagination work with no extra code.
+
+**In React**
+React uses delegation internally: since React 17 it attaches listeners to the **root container** and dispatches its own synthetic events through the component tree, so §onClick§ handlers on many elements do not create many DOM listeners. React's §e.stopPropagation()§ stops React propagation; use §e.nativeEvent§ to reach the native event.
+
+**Common mistakes**
+- Mixing up §target§ and §currentTarget§.
+- Using §stopPropagation§ casually (breaks analytics and delegated handlers elsewhere).
+- Forgetting §closest()§ and missing clicks on child elements.
+- Not removing listeners attached to §window§ or §document§ in components (leaks).
+- Expecting §focus§ to bubble.
+
+**One-line answer:** events capture down, hit the target, then bubble up; delegation uses that bubbling to handle many children with one listener on a parent.`,
+          ["What is the difference between target and currentTarget?", "How do you listen during the capture phase?", "Which events don't bubble and what do you use instead?", "How does React handle events internally?", "What is the difference between stopPropagation and preventDefault?"], ["this-keyword", "map-filter-reduce"]),
+      ]),
+    ],
+  },
+];

@@ -13,24 +13,24 @@ Learn these first. "On site" means the question already has an answer in Next.js
 | # | Question | Status |
 |---|---|---|
 | 1 | App Router vs Pages Router: differences and how to migrate | On site |
-| 2 | Server Components vs Client Components: what runs where, and where does `"use client"` go? | To add |
+| 2 | Server Components vs Client Components: what runs where, and where does `"use client"` go? | On site |
 | 3 | SSR vs SSG vs ISR vs CSR: what, when, trade-offs | On site |
-| 4 | What is hydration, and what causes a hydration mismatch? | On site (mismatch to add) |
+| 4 | What is hydration, and what causes a hydration mismatch? | On site |
 | 5 | Streaming and Suspense: what does the user see and why does it help? | On site |
 | 6 | Partial Prerendering and Cache Components: what changed in Next.js 16? | On site |
 | 7 | Caching: `"use cache"`, `cacheLife`, `cacheTag` | On site |
 | 8 | `revalidateTag` vs `updateTag` vs `revalidatePath`: on-demand revalidation | On site (`revalidatePath` to add) |
-| 9 | "Why is my page showing stale data?" Walk through the layers | To add |
+| 9 | "Why is my page showing stale data?" Walk through the layers | On site |
 | 10 | Why does runtime data (`cookies`, `params`, `searchParams`) need Suspense? | On site |
 | 11 | `generateStaticParams`: what for and why one result at least | On site |
-| 12 | layout vs template vs page vs loading vs error vs not-found | Partly (lesson); question to add |
+| 12 | layout vs template vs page vs loading vs error vs not-found | On site |
 | 13 | Why must `error.tsx` be a Client Component? `retry` vs `reset`; `global-error` | On site |
 | 14 | `Link` vs `<a>` and how prefetching works | On site |
 | 15 | Route groups, private folders, parallel routes, intercepting routes | On site |
-| 16 | Server Actions: what they are and how to secure them | To add |
-| 17 | Route Handlers vs Server Actions: when to use which | To add |
-| 18 | `proxy.ts` (was middleware): what it does and what it should not do | To add |
-| 19 | Authentication and sessions in the App Router (JWT in httpOnly cookies, protecting routes) | To add |
+| 16 | Server Actions: what they are and how to secure them | On site |
+| 17 | Route Handlers vs Server Actions: when to use which | On site |
+| 18 | `proxy.ts` (was middleware): what it does and what it should not do | On site |
+| 19 | Authentication and sessions in the App Router (JWT in httpOnly cookies, protecting routes) | On site |
 | 20 | `next/image`, fonts and Core Web Vitals | To add |
 | 21 | Metadata API, SEO, `sitemap.ts`, `robots.ts` | To add |
 | 22 | Rewrites, redirects and headers in `next.config` (and the order they run) | To add (in notes) |
@@ -41,7 +41,7 @@ Learn these first. "On site" means the question already has an answer in Next.js
 The full list below is for later; this table is the shortlist.
 
 ## 1. Basics and routing
-- [ ] What is Next.js and what does it add on top of React?
+- [x] What is Next.js and what does it add on top of React? (on site)
 - [ ] App Router vs Pages Router: differences, and how to migrate gradually.
 - [ ] How does file-system routing work? Dynamic, catch-all and optional catch-all segments.
 - [ ] Route groups `(x)`, private folders `_x`, parallel routes `@slot`, intercepting routes: what for?
@@ -55,15 +55,15 @@ The full list below is for later; this table is the shortlist.
 - [ ] SSR vs SSG vs ISR vs CSR: what, when, trade-offs.
 - [ ] What is hydration? What causes a hydration mismatch and how do you debug it?
 - [ ] Streaming and Suspense: what does the user see, and why does it help TTFB/LCP?
-- [ ] Partial Prerendering (PPR) and the static shell: what problem does it solve?
-- [ ] Static vs dynamic rendering: what makes a route dynamic?
-- [ ] What is the RSC payload? How does it differ from HTML?
+- [x] Partial Prerendering (PPR) and the static shell: what problem does it solve? (on site)
+- [x] Static vs dynamic rendering: what makes a route dynamic? (on site)
+- [x] What is the RSC payload? How does it differ from HTML? (on site)
 - [ ] Request waterfalls: how do you find and avoid them (parallel fetching, preload)?
 
 ## 3. Server vs Client Components
 - [ ] Server vs Client Components: what runs where, what can each do?
 - [ ] What does `"use client"` really mark (a boundary, not a single file)? Where should you put it?
-- [ ] Can a Client Component import a Server Component? Passing Server Components as `children`.
+- [x] Can a Client Component import a Server Component? Passing Server Components as `children`. (on site)
 - [ ] Serialization rules for props crossing the boundary. Keeping secrets server-side (`server-only`).
 - [ ] Context and third-party providers in the App Router.
 - [ ] How do Server Components change bundle size and data exposure?

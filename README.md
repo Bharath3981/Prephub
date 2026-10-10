@@ -9,9 +9,9 @@ website with an admin console.
 - **Web** (`apps/web`): Next.js 15 (App Router), React 19, Tailwind CSS 4, TanStack Query.
 - The two apps are **independent** (own `package.json` and `yarn.lock`, nothing shared). Use **yarn**, not npm.
 
-The repository ships with **demo content**: 9 topics (JavaScript, Node.js, React, Next.js, REST APIs, JWT & Authentication,
-Caching/Redis/Rate Limits, AWS/Queues/Cron, Docker & Environment Configs), each with an ordered course and a set of
-interview questions (about 630 entries, 176 tags). It is created by a seed script, so a fresh database ends up with
+The repository ships with **demo content**: 13 topics (JavaScript, TypeScript, Node.js, React, Next.js, REST APIs, JWT & Authentication,
+Databases, Caching/Redis/Rate Limits, AWS/Queues/Cron, Docker & Environment Configs, Project and Scenario Questions, Coding
+Round and Machine Coding), each with interview questions and, for most, an ordered course (about 610 entries, 303 tags). It is created by a seed script, so a fresh database ends up with
 exactly the same data as the original.
 
 ---
@@ -96,11 +96,11 @@ yarn db:import        # load ALL the data from apps/api/prisma/data (plus roles 
 
 (`yarn db:setup` runs `db:deploy` and `db:import` together.)
 
-`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (9 topics, 23 sections, 654 entries, 176 tags, site
+`yarn db:import` loads the saved snapshot in `apps/api/prisma/data/` (13 topics, 28 sections, 613 entries, 303 tags, site
 settings) **and** the essentials a database needs before anyone can log in: the permissions, the ADMIN and EDITOR roles,
 and the first admin account from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`. So **migrate + import is all you need**; there
 is no separate seed step. It is **safe to run again** (rows are matched by slug and updated, never duplicated) and never
-touches other users, sessions or the audit log. You should see `{ categories: 9, sections: 23, entries: 654, tags: 176, settings: 0 }`.
+touches other users, sessions or the audit log. You should see `{ categories: 13, sections: 28, entries: 613, tags: 303, settings: 0 }`.
 
 > `yarn db:seed:demo` is an alternative that rebuilds the **starter content from code** (`prisma/seed-content/*.ts`). It resets
 > the entries it defines to their original text, so do not run it after you have edited content in the console.

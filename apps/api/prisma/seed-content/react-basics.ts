@@ -385,7 +385,7 @@ function Button() {
 
 Good for **rarely-changing, widely-needed** data: the signed-in user, the theme, the language. Every consumer re-renders when the value changes, so do not put fast-changing state in one big context (split contexts or memoise the value).
 
-Wrap §useContext§ in a small custom hook (§useAuth()§) that also throws a clear error if used outside the Provider.`, 4, ["context-performance"]),
+Wrap §useContext§ in a small custom hook (§useAuth()§) that also throws a clear error if used outside the Provider.`, 4, ["context-vs-redux-zustand-react-query"]),
           lesson(G4, "memoization-basics", "memo, useMemo and useCallback", "Skip work only when it is measurably slow.", ["Hooks", "Performance"],
 `- **§React.memo(Component)§**: skip re-rendering when its props are **shallowly equal** to last time.
 - **§useMemo(() => compute(a), [a])§**: remember an **expensive calculation** until its inputs change.
@@ -555,7 +555,7 @@ Guidelines:
 6. **A store** (Zustand, Redux Toolkit): complex client state that many distant parts read and write, with fine-grained updates.
 
 Most apps need far less global state than people expect once the server data lives in a query cache. Reach for a store when Context becomes awkward, not before.`, 4),
-          lesson(G6, "react-server-components", "Server Components and Client Components", "Run React on the server to send less JavaScript.", ["Server Components", "Next.js"],
+          lesson(G6, "server-vs-client-components-when-to-use", "Server Components and Client Components", "Run React on the server to send less JavaScript.", ["Server Components", "Next.js"],
 `**Server Components** (the default in the Next.js App Router) render **only on the server**: they can read a database or call an API directly, and their code is **never sent to the browser**. They cannot use state, effects or event handlers.
 
 **Client Components** (a file starting with §"use client"§) are also sent to the browser and hydrated, so they can be interactive.

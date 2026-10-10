@@ -87,7 +87,7 @@ export type CreateTag = z.infer<typeof CreateTagSchema>; // the type comes for f
 - An **asyncHandler** wrapper passes rejected promises to §next(err)§ (Express 4 does not do this itself).
 - The **global error handler** maps known errors to JSON like §{ success: false, error: { code, message, requestId } }§, and turns anything unexpected into a generic 500 while logging the real cause.
 
-A **request id** on each request and response lets you match a user's report to the exact log lines. Clients always get the same envelope, success or failure.`, ["operational-vs-programmer-errors", "express-error-middleware"]),
+A **request id** on each request and response lets you match a user's report to the exact log lines. Clients always get the same envelope, success or failure.`, ["express-error-middleware", "express-error-middleware"]),
           c("structured-logging-pino", "Structured logging with pino", "JSON log lines with a request id, and secrets removed.", ["Logging", "Observability"],
 `**pino** writes one JSON object per line: fast, and easy for tools to search. Each request gets a child logger carrying its **request id**, so every line from that request can be found together.
 
@@ -123,7 +123,7 @@ Rule of thumb: check and write in the same transaction, and lock when the check 
 - an **access token**: a JWT valid about 15 minutes, sent on every call,
 - a **refresh token**: an opaque random value, stored **hashed** in the database, sent only to the auth endpoints.
 
-When the access token expires, the browser calls §/auth/refresh§: the server issues a **new** pair and retires the old refresh token (**rotation**). If an old one is ever presented again, the whole session is revoked (**reuse detection**). A session row is checked on each request, which makes logging someone out immediate.`, ["access-and-refresh-tokens", "refresh-token-rotation"], 5),
+When the access token expires, the browser calls §/auth/refresh§: the server issues a **new** pair and retires the old refresh token (**rotation**). If an old one is ever presented again, the whole session is revoked (**reuse detection**). A session row is checked on each request, which makes logging someone out immediate.`, ["refresh-token-rotation", "refresh-token-rotation"], 5),
           c("password-security", "Password and reset-token security", "Slow hashes, lockout, and tokens that are useless if the database leaks.", ["Security", "Authentication"],
 `- Passwords are stored as **bcrypt** hashes: slow on purpose and salted.
 - Repeated failed logins **lock** the account for a while, and every attempt is audited.

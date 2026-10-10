@@ -4,7 +4,7 @@
   "description": "Sessions, tokens, cookies and the security questions that go with them.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 5,
+  "order": 6,
   "sections": [
     {
       "slug": "concepts",
@@ -426,7 +426,7 @@
             "Tokens"
           ],
           "related": [
-            "node-js/interview-questions/access-and-refresh-tokens"
+            "jwt-authentication/interview-questions/refresh-token-rotation"
           ]
         },
         {
@@ -848,6 +848,67 @@
       "order": 1,
       "entries": [
         {
+          "slug": "jwt-authentication-end-to-end",
+          "kind": "QUESTION",
+          "title": "Explain JWT authentication end to end. Where should the token be stored?",
+          "summary": "Login issues a short-lived signed access token and a revocable refresh token in httpOnly cookies; the server verifies every request and rotates refresh tokens.",
+          "body": "**Interview answer:** The user logs in with credentials; the server verifies the password hash and issues a short-lived signed access JWT and a long-lived opaque refresh token, both in httpOnly, Secure, SameSite cookies. On every request the server verifies the signature, algorithm, issuer and expiry; when the access token expires the client calls the refresh endpoint, which rotates the refresh token and detects reuse. I never store tokens in localStorage, because any XSS could read them.\n\n**Detailed explanation**\n\n**The flow**\n```text\n1. POST /auth/login {email, password}\n   server: find user, bcrypt.compare(password, hash), create a session row\n   server: set cookies  access_token (JWT, 15 min)  +  refresh_token (random, 7 days, path /auth)\n2. GET /api/orders   -> the browser sends the access cookie automatically\n   server: verify signature + alg + issuer + exp -> req.user -> check permissions -> respond\n3. access token expires -> API returns 401\n   client: POST /auth/refresh (refresh cookie) -> server rotates: new refresh token, old one marked used, new access JWT\n4. POST /auth/logout -> revoke the session, clear cookies\n```\n\n**What a JWT is (verified by running it)**\n- Three base64url parts, `header.payload.signature`. Header: `{\"alg\":\"HS256\",\"typ\":\"JWT\"}`. Payload (claims): `sub` (user id), `sid` (session id), `iat`, `exp` (expiry), `iss` (issuer), plus a role or permissions hint. **The payload is encoded, not encrypted: anyone can read it, so never put secrets in it.**\n- **HS256** (shared secret, 32-byte signature) vs **RS256** (private key signs, anyone verifies with the public key; the token is longer: 442 vs 200 characters in the test). Use RS256 or ES256 when many services only need to verify.\n\n**Verification must check all of these (each failure was tested)**\n| Attack or failure | Result with a correct verifier |\n|---|---|\n| **Tampered payload** (role changed to admin, old signature) | `JsonWebTokenError: invalid signature` |\n| **`alg: none` token** | Rejected (`jwt signature is required`) because the **algorithm is pinned** (`algorithms: [\"HS256\"]`) |\n| **Expired token** | `TokenExpiredError: jwt expired` |\n| **Wrong issuer** | `JsonWebTokenError: jwt issuer invalid` |\nAlways pass an explicit `algorithms` list (blocks `none` and HS/RS confusion), check `iss` (and `aud` when relevant), and keep secrets long and in the environment.\n\n**Access token plus refresh token**\n| | Access token | Refresh token |\n|---|---|---|\n| Form | JWT, self-contained | **Opaque random string** (PrepHub: 32 random bytes) |\n| Lifetime | **Short** (5 to 15 min) | Longer (days) |\n| Sent to | Every API request | Only the refresh endpoint (cookie path restricted) |\n| Server state | None (stateless verify) | **Stored hashed** (SHA-256) in the database; revocable |\n- **Why two:** a stolen access token is useful for minutes only; the refresh token can be revoked and is never sent to normal endpoints.\n- **Rotation and reuse detection (simulated):** each refresh issues a new token and marks the old one used. Replaying an old token (a thief or a client race) revoked the **whole token family** in the test. This is why the client must refresh **once** for parallel 401s (single-flight).\n\n**Where to store tokens**\n| Storage | XSS can read it? | CSRF risk | Verdict |\n|---|---|---|---|\n| **httpOnly + Secure + SameSite cookie** | **No** | Yes, mitigated by SameSite and same-origin requests | **Preferred** |\n| `localStorage` / `sessionStorage` | **Yes** | No | Avoid for tokens |\n| In-memory variable (SPA) | Harder, but lost on refresh | No | OK for the access token with a cookie refresh token |\nPrepHub sets `httpOnly`, `secure` (production), `sameSite: \"lax\"`, and restricts the refresh cookie to `/api/v1/auth`; the browser never sees a token.\n\n**Revoking and logging out**\nStateless JWTs cannot be revoked before `exp`. Options: short lifetime plus a revocable refresh session, a **session id (`sid`) check** against the database or cache on sensitive endpoints, or a denylist. PrepHub includes the session id in the token so a revoked session stops working.\n\n**Passwords**\nHash with a slow, salted algorithm (bcrypt, scrypt or argon2id). Measured: one bcrypt hash at cost 10 took about 110 ms, which is the point (it makes brute force expensive). PrepHub uses bcryptjs and limits password length (bcrypt only reads the first 72 bytes).\n\n**Real-time example**\nAn admin portal: login sets two cookies; the React app calls `/me` to learn the user and permissions; a 401 triggers one shared refresh; logout revokes the session in the database, so a copied refresh cookie is useless afterwards.\n\n**Common mistakes**\n- Tokens in `localStorage`; long-lived access tokens.\n- Not pinning the algorithm; not checking `exp` or `iss`.\n- Putting sensitive data in the payload.\n- Treating a JWT role claim as the only authorization (check permissions on the server and in the database for sensitive actions).\n- No rotation or reuse detection; no logout invalidation.\n\n**One-line answer:** short-lived signed access JWT plus a rotating, hashed, revocable refresh token in httpOnly cookies, with strict verification on every request.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Why is the algorithm pinned when verifying a JWT?",
+              "Why use a refresh token if you have an access token?",
+              "What is refresh token rotation and reuse detection?",
+              "How do you revoke a JWT?",
+              "HS256 vs RS256: when each?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:51:54.417Z",
+          "tags": [
+            "Authentication",
+            "JWT",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/refresh-token-rotation",
+            "jwt-authentication/interview-questions/session-vs-jwt"
+          ]
+        },
+        {
+          "slug": "authn-vs-authz",
+          "kind": "QUESTION",
+          "title": "Authentication vs authorization: how do you implement role-based access control?",
+          "summary": "Authentication proves who you are; authorization decides what you may do; RBAC maps roles to permissions and code checks permissions.",
+          "body": "**Interview answer:** Authentication verifies identity (login, token), and authorization decides whether that identity may perform a specific action on a specific resource. With role-based access control, users have roles, roles have permissions, and the code checks permissions rather than role names, on the server for every request, plus ownership checks for individual records.\n\n**Detailed explanation**\n\n**The difference**\n| | Authentication (AuthN) | Authorization (AuthZ) |\n|---|---|---|\n| Question | **Who are you?** | **What may you do?** |\n| Happens | At login and on each request (verify the token) | After identification, per action and per resource |\n| Failure status | **401 Unauthorized** (not authenticated) | **403 Forbidden** (authenticated but not allowed) |\n| Mechanisms | Passwords, MFA, tokens, SSO, OAuth/OIDC | Roles, permissions, policies, ownership |\n(Use **404** instead of 403 when even revealing that a resource exists would leak information.)\n\n**RBAC model**\n```text\nUser --has--> Role --grants--> Permission\nAlice        Editor           content.read, content.edit\nBob          Admin            content.*, users.manage\n```\n- **Permissions** are the unit the code checks (`content.edit`, `users.manage`); **roles** are just bundles stored in the database, so you can change them without a deploy.\n- **Check permissions, not role names:** `if (user.role === \"admin\")` spreads policy through the code; `requirePermission(\"users.manage\")` keeps it in one place.\n\n**Implementation in Express**\n```ts\nconst requirePermission = (perm: string): RequestHandler => (req, res, next) =>\n  req.user?.permissions.includes(perm) ? next() : res.status(403).json({ error: \"Forbidden\" });\n\nrouter.get(\"/users\", protect, requirePermission(\"users.manage\"), listUsers);\nrouter.patch(\"/entries/:id\", protect, requirePermission(\"content.edit\"), async (req, res) => {\n  const entry = await entries.find(req.params.id);\n  if (!entry) return res.status(404).end();\n  if (entry.ownerId !== req.user.id && !req.user.permissions.includes(\"content.edit.any\")) return res.status(403).end();   // ownership check\n  res.json(await entries.update(entry.id, req.body));\n});\n```\n1. **Authenticate:** verify the token, load the user and **their current permissions** (from the database or cache, not only from the token).\n2. **Authorize the action:** does the user hold the permission?\n3. **Authorize the object:** does this user own or have access to **this** record? (This prevents IDOR.)\n\n**Beyond roles**\n| Model | Idea | When |\n|---|---|---|\n| **RBAC** | Roles to permissions | Most business apps |\n| **ABAC** | Rules over attributes (department, region, time, amount) | Fine-grained rules (approve invoices under 1,000 in your region) |\n| **ReBAC** | Relationships (owner, member of team) | Sharing models (Google Docs style) |\n| **Policy engines** | OPA, Cedar, CASL | Complex or shared policy across services |\n\n**Frontend vs backend**\nThe UI hides buttons for UX; the **API enforces**. A route guard in React redirects, but anyone can call the API directly. Return both permissions in `/me` for the UI and enforce them again on the server.\n\n**PrepHub's rules (a real example)**\nPermissions are defined in code; roles and the role-to-permission mapping live in the database. Roles are Guest (no account), Editor and Admin. Admin safety rules: never hand out or edit permissions you do not hold, no acting on yourself or on someone with more permissions, built-in roles only gain permissions, and changes that could remove the last user manager run under a PostgreSQL advisory lock. Every change is written to an append-only audit log.\n\n**Common mistakes**\n- Only checking in the frontend.\n- Checking role names instead of permissions.\n- No ownership check (IDOR).\n- Trusting a role claim in a stale JWT for sensitive actions.\n- Returning 401 for forbidden actions (or 403 for missing login).\n- Letting users grant permissions they do not have (privilege escalation).\n\n**One-line answer:** authentication proves identity, authorization decides access; implement RBAC with permissions checked on the server, plus ownership checks per record.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "What is the difference between 401 and 403?",
+              "Why check permissions instead of role names?",
+              "What is IDOR and how do you prevent it?",
+              "RBAC vs ABAC: when would you need ABAC?",
+              "How do you prevent privilege escalation in an admin area?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-04T16:18:45.199Z",
+          "tags": [
+            "Authorization",
+            "JWT",
+            "RBAC",
+            "Security"
+          ],
+          "related": [
+            "jwt-authentication/interview-questions/jwt-authentication-end-to-end",
+            "jwt-authentication/interview-questions/refresh-token-rotation"
+          ]
+        },
+        {
           "slug": "what-is-a-jwt",
           "kind": "QUESTION",
           "title": "What is a JWT and how is it verified?",
@@ -861,7 +922,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 2,
           "publishedAt": "2026-10-04T16:18:45.168Z",
           "tags": [
             "JWT",
@@ -883,7 +944,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 3,
           "publishedAt": "2026-10-04T16:18:45.174Z",
           "tags": [
             "JWT",
@@ -900,14 +961,14 @@
           "difficulty": "HARD",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 4,
           "publishedAt": "2026-10-04T16:18:45.179Z",
           "tags": [
             "JWT",
             "Security"
           ],
           "related": [
-            "node-js/interview-questions/access-and-refresh-tokens"
+            "jwt-authentication/interview-questions/refresh-token-rotation"
           ]
         },
         {
@@ -919,14 +980,14 @@
           "difficulty": "HARD",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 5,
           "publishedAt": "2026-10-04T16:18:45.184Z",
           "tags": [
             "JWT",
             "Security"
           ],
           "related": [
-            "node-js/interview-questions/access-and-refresh-tokens"
+            "jwt-authentication/interview-questions/refresh-token-rotation"
           ]
         },
         {
@@ -938,7 +999,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:45.190Z",
           "tags": [
             "JWT",
@@ -955,28 +1016,10 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:45.194Z",
           "tags": [
             "JWT",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "authn-vs-authz",
-          "kind": "QUESTION",
-          "title": "Authentication vs authorization (and RBAC)",
-          "summary": "Who are you, versus what may you do.",
-          "body": "**Authentication** proves identity (login). **Authorization** decides access. **RBAC** assigns permissions to roles and roles to users. Check **permissions** in code (`can(\"entry.publish\")`), not role names, so roles can change without touching the code.",
-          "difficulty": "EASY",
-          "meta": null,
-          "status": "PUBLISHED",
-          "order": 6,
-          "publishedAt": "2026-10-04T16:18:45.199Z",
-          "tags": [
-            "JWT",
-            "RBAC",
             "Security"
           ],
           "related": []

@@ -74,7 +74,7 @@ single list (technologies, demos, numbered steps, which files to show); it drive
 `lib/example-source.ts` (`"use cache"`, read once at build). Rules: the area is `noindex` and not in the sitemap for now;
 `examples` is a reserved category slug (API `reserved-slugs.ts`); demos must work with Cache Components ON (flag-off or
 deliberately breaking demos stay in `labs/`); keep demo state in memory only, never write data, never run user-typed code.
-Add a demo: a folder with its pages, an entry in `lib/examples.ts`, done.
+Add a demo: a folder with its pages, an entry in `lib/examples.ts`, done. Technologies live today: Next.js (layout vs template, nested templates, parallel routes, hydration mismatch, Server/Client children) and React (autocomplete, infinite scroll); Node.js is still "soon". Demos that explain a question are linked from it with a "Try it live" line, and the registry's `lesson` points back to the question.
 
 ## Check before finishing
 `yarn typecheck && yarn lint && yarn build`, then look at the page in the browser.

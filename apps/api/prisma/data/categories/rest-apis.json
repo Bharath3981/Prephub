@@ -4,7 +4,7 @@
   "description": "Designing HTTP APIs that clients can rely on: methods, status codes, pagination and versioning.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 4,
+  "order": 5,
   "sections": [
     {
       "slug": "concepts",
@@ -820,6 +820,38 @@
       "order": 1,
       "entries": [
         {
+          "slug": "rest-api-design-methods-status-codes-idempotency",
+          "kind": "QUESTION",
+          "title": "REST API design: HTTP methods, status codes and idempotency",
+          "summary": "Resources as nouns, HTTP methods as verbs, correct status codes, and idempotent operations that are safe to retry.",
+          "body": "**Interview answer:** REST models the API as resources identified by URLs (nouns, plural) and uses HTTP methods as the verbs: GET reads, POST creates, PUT replaces, PATCH changes part, DELETE removes. Responses use accurate status codes, and operations are classified as safe (no change) and idempotent (repeating them has the same effect as once), which decides what clients and proxies may retry automatically.\n\n**Detailed explanation**\n\n**Resource design**\n- **Nouns, plural, hierarchical:** `GET /orders`, `GET /orders/42`, `GET /orders/42/items`. Not `/getOrder` or `/createOrder`.\n- **Filtering, sorting, paging** via query string: `/orders?status=paid&sort=-createdAt&limit=20`.\n- **Consistent JSON** shapes, field names (camelCase), ISO 8601 dates in UTC, and one error format.\n- **Versioning** (`/v1/` in the path or a header) so you can evolve without breaking clients.\n\n**Methods**\n| Method | Meaning | Safe | Idempotent | Typical success |\n|---|---|---|---|---|\n| **GET** | Read | Yes | Yes | 200 |\n| **POST** | Create / run an action | No | **No** | 201 with `Location`, or 202 |\n| **PUT** | **Replace** the whole resource | No | **Yes** | 200 or 204 |\n| **PATCH** | **Partially** update | No | Not guaranteed | 200 |\n| **DELETE** | Remove | No | **Yes** (second delete returns 404 or 204, the state is the same) | 204 |\n| HEAD, OPTIONS | Metadata, CORS preflight | Yes | Yes | 200/204 |\n- **Safe** means no side effects (crawlers and prefetchers may call it). **Idempotent** means the same request repeated leaves the server in the same state, so a client can retry after a timeout without fear.\n- **POST is not idempotent:** retrying a payment POST may charge twice. Use an **Idempotency-Key** header: the server stores the first result for the key and returns it for repeats.\n\n**Status codes you must know**\n| Code | Use |\n|---|---|\n| **200** OK | Successful read or update with a body |\n| **201** Created | New resource (include `Location`) |\n| **202** Accepted | Work queued for later |\n| **204** No Content | Success, nothing to return (delete, some updates) |\n| **301/302/304** | Redirect and \"not modified\" for caching |\n| **400** Bad Request | Malformed request |\n| **401** Unauthorized | **Not authenticated** (missing or invalid token) |\n| **403** Forbidden | Authenticated but **not allowed** |\n| **404** Not Found | No such resource (also to hide existence) |\n| **405** Method Not Allowed | Wrong method for this URL |\n| **409** Conflict | State conflict (duplicate, version mismatch) |\n| **422** Unprocessable Entity | Syntactically valid but **failed validation** |\n| **429** Too Many Requests | Rate limited (add `Retry-After`) |\n| **500** Internal Server Error | Bug |\n| **502/503/504** | Bad gateway, unavailable, gateway timeout |\nReturn the **right class**: 2xx success, 4xx client's fault, 5xx server's fault. Never send 200 with an error body.\n\n**Example: create an order safely**\n```http\nPOST /orders\nIdempotency-Key: 8b1f...      (client-generated, stored by the server)\nContent-Type: application/json\n\n{ \"items\": [{ \"sku\": \"SHOE-1\", \"qty\": 1 }] }\n\n201 Created\nLocation: /orders/42\n```\nA retry with the same key returns the same `201` and order, not a second order.\n\n**Other expected topics**\n- **Caching:** `ETag` / `If-None-Match` (304), `Cache-Control`.\n- **Concurrency:** `ETag` with `If-Match` (412) or a version field to avoid lost updates.\n- **Pagination:** offset vs cursor (see that question). **Errors:** a consistent body such as `{ \"error\": { \"code\": \"VALIDATION\", \"message\": \"...\", \"details\": [...], \"requestId\": \"...\" } }` (PrepHub returns `success`, `error.code`, `message`, `details` and `requestId`).\n- **HATEOAS** (links in responses) is part of the REST ideal but rarely used fully; most \"REST\" APIs are resource-oriented HTTP APIs.\n- **Documentation:** OpenAPI/Swagger generated from the same schemas that validate requests.\n\n**Real-time example**\nAn e-commerce checkout: `POST /orders` with an idempotency key (no duplicates after a network retry), `PATCH /orders/42` to change the address (returns 409 if the order already shipped), `DELETE /carts/7/items/3` (204), `GET /orders?status=paid&limit=20` with cursor pagination, and 429 with `Retry-After` if a client floods the API.\n\n**Common mistakes**\n- Verbs in URLs; using POST for everything.\n- 200 for errors; 500 for validation failures; 401 vs 403 confusion.\n- Retrying non-idempotent POSTs blindly.\n- Treating PUT like PATCH (PUT replaces the whole resource).\n- Inconsistent error formats and naming.\n\n**One-line answer:** resources as nouns, methods as verbs, accurate status codes, and idempotency (keys for POST) so retries are safe.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Which HTTP methods are idempotent and why does it matter?",
+              "PUT vs PATCH?",
+              "401 vs 403 vs 404?",
+              "How do you make POST safe to retry?",
+              "What is the difference between 400 and 422?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:51:54.142Z",
+          "tags": [
+            "HTTP",
+            "Idempotency",
+            "REST",
+            "REST APIs",
+            "Status codes"
+          ],
+          "related": [
+            "rest-apis/interview-questions/idempotency",
+            "rest-apis/interview-questions/put-vs-patch"
+          ]
+        },
+        {
           "slug": "put-vs-patch",
           "kind": "QUESTION",
           "title": "PUT vs PATCH",
@@ -828,7 +860,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 1,
           "publishedAt": "2026-10-04T16:18:45.130Z",
           "tags": [
             "HTTP",
@@ -845,7 +877,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-04T16:18:45.136Z",
           "tags": [
             "HTTP",
@@ -862,7 +894,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-04T16:18:45.141Z",
           "tags": [
             "HTTP",
@@ -879,7 +911,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-04T16:18:45.147Z",
           "tags": [
             "Database",
@@ -896,7 +928,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-04T16:18:45.152Z",
           "tags": [
             "REST APIs"
@@ -912,7 +944,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:45.157Z",
           "tags": [
             "REST APIs"
@@ -928,7 +960,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:45.162Z",
           "tags": [
             "REST APIs",

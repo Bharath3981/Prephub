@@ -4,12 +4,24 @@
     "slug": "accessibility"
   },
   {
+    "name": "ACID",
+    "slug": "acid"
+  },
+  {
     "name": "Advanced",
     "slug": "advanced"
   },
   {
+    "name": "Aggregation",
+    "slug": "aggregation"
+  },
+  {
     "name": "Algorithms",
     "slug": "algorithms"
+  },
+  {
+    "name": "any",
+    "slug": "any"
   },
   {
     "name": "API",
@@ -28,12 +40,24 @@
     "slug": "arrays"
   },
   {
+    "name": "Arrow functions",
+    "slug": "arrow-functions"
+  },
+  {
+    "name": "as const",
+    "slug": "as-const"
+  },
+  {
     "name": "Assets",
     "slug": "assets"
   },
   {
     "name": "Async",
     "slug": "async"
+  },
+  {
+    "name": "async await",
+    "slug": "async-await"
   },
   {
     "name": "Auditing",
@@ -48,16 +72,40 @@
     "slug": "authorization"
   },
   {
+    "name": "Autocomplete",
+    "slug": "autocomplete"
+  },
+  {
     "name": "AWS",
     "slug": "aws"
+  },
+  {
+    "name": "axios",
+    "slug": "axios"
   },
   {
     "name": "Basics",
     "slug": "basics"
   },
   {
+    "name": "Batching",
+    "slug": "batching"
+  },
+  {
+    "name": "Behavioural",
+    "slug": "behavioural"
+  },
+  {
     "name": "Browser",
     "slug": "browser"
+  },
+  {
+    "name": "Browser APIs",
+    "slug": "browser-apis"
+  },
+  {
+    "name": "Cache-aside",
+    "slug": "cache-aside"
   },
   {
     "name": "Cache Components",
@@ -68,8 +116,16 @@
     "slug": "caching"
   },
   {
+    "name": "call apply bind",
+    "slug": "call-apply-bind"
+  },
+  {
     "name": "CDN",
     "slug": "cdn"
+  },
+  {
+    "name": "Checkout",
+    "slug": "checkout"
   },
   {
     "name": "CI/CD",
@@ -92,8 +148,12 @@
     "slug": "closures"
   },
   {
-    "name": "Coding",
-    "slug": "coding"
+    "name": "Cloud",
+    "slug": "cloud"
+  },
+  {
+    "name": "Coding Round",
+    "slug": "coding-round"
   },
   {
     "name": "Collections",
@@ -106,6 +166,10 @@
   {
     "name": "Compose",
     "slug": "compose"
+  },
+  {
+    "name": "Composition",
+    "slug": "composition"
   },
   {
     "name": "Compute",
@@ -136,8 +200,16 @@
     "slug": "control-flow"
   },
   {
+    "name": "Controlled components",
+    "slug": "controlled-components"
+  },
+  {
     "name": "Cookies",
     "slug": "cookies"
+  },
+  {
+    "name": "Copying",
+    "slug": "copying"
   },
   {
     "name": "Core modules",
@@ -156,6 +228,10 @@
     "slug": "csrf"
   },
   {
+    "name": "Custom hooks",
+    "slug": "custom-hooks"
+  },
+  {
     "name": "Data",
     "slug": "data"
   },
@@ -164,8 +240,24 @@
     "slug": "database"
   },
   {
+    "name": "Database design",
+    "slug": "database-design"
+  },
+  {
+    "name": "Databases",
+    "slug": "databases"
+  },
+  {
     "name": "Data fetching",
     "slug": "data-fetching"
+  },
+  {
+    "name": "Data flow",
+    "slug": "data-flow"
+  },
+  {
+    "name": "Data modelling",
+    "slug": "data-modelling"
   },
   {
     "name": "Data types",
@@ -174,6 +266,10 @@
   {
     "name": "Dates",
     "slug": "dates"
+  },
+  {
+    "name": "Debounce",
+    "slug": "debounce"
   },
   {
     "name": "Debugging",
@@ -200,6 +296,10 @@
     "slug": "docker"
   },
   {
+    "name": "Docker Compose",
+    "slug": "docker-compose"
+  },
+  {
     "name": "Dockerfile",
     "slug": "dockerfile"
   },
@@ -210,6 +310,14 @@
   {
     "name": "DOM",
     "slug": "dom"
+  },
+  {
+    "name": "DOM events",
+    "slug": "dom-events"
+  },
+  {
+    "name": "Dynamic Rendering",
+    "slug": "dynamic-rendering"
   },
   {
     "name": "DynamoDB",
@@ -228,8 +336,20 @@
     "slug": "effects"
   },
   {
+    "name": "enum",
+    "slug": "enum"
+  },
+  {
     "name": "Environment Configs",
     "slug": "environment-configs"
+  },
+  {
+    "name": "Equality",
+    "slug": "equality"
+  },
+  {
+    "name": "Error boundaries",
+    "slug": "error-boundaries"
   },
   {
     "name": "Error Handling",
@@ -242,6 +362,10 @@
   {
     "name": "EventBridge",
     "slug": "eventbridge"
+  },
+  {
+    "name": "Event delegation",
+    "slug": "event-delegation"
   },
   {
     "name": "Event Loop",
@@ -260,6 +384,10 @@
     "slug": "files"
   },
   {
+    "name": "flat",
+    "slug": "flat"
+  },
+  {
     "name": "Forms",
     "slug": "forms"
   },
@@ -272,12 +400,44 @@
     "slug": "functional"
   },
   {
+    "name": "Functional programming",
+    "slug": "functional-programming"
+  },
+  {
     "name": "Functions",
     "slug": "functions"
   },
   {
+    "name": "generateStaticParams",
+    "slug": "generatestaticparams"
+  },
+  {
+    "name": "Generics",
+    "slug": "generics"
+  },
+  {
+    "name": "Git",
+    "slug": "git"
+  },
+  {
+    "name": "GitHub Actions",
+    "slug": "github-actions"
+  },
+  {
     "name": "Glossary",
     "slug": "glossary"
+  },
+  {
+    "name": "Grouping",
+    "slug": "grouping"
+  },
+  {
+    "name": "Hash map",
+    "slug": "hash-map"
+  },
+  {
+    "name": "Hoisting",
+    "slug": "hoisting"
   },
   {
     "name": "Hooks",
@@ -296,12 +456,44 @@
     "slug": "iam"
   },
   {
+    "name": "Idempotency",
+    "slug": "idempotency"
+  },
+  {
     "name": "Images",
     "slug": "images"
   },
   {
+    "name": "Indexes",
+    "slug": "indexes"
+  },
+  {
+    "name": "Infinite scroll",
+    "slug": "infinite-scroll"
+  },
+  {
     "name": "Integration",
     "slug": "integration"
+  },
+  {
+    "name": "Interceptors",
+    "slug": "interceptors"
+  },
+  {
+    "name": "interface",
+    "slug": "interface"
+  },
+  {
+    "name": "Internals",
+    "slug": "internals"
+  },
+  {
+    "name": "IntersectionObserver",
+    "slug": "intersectionobserver"
+  },
+  {
+    "name": "Interview coding",
+    "slug": "interview-coding"
   },
   {
     "name": "Invalidation",
@@ -320,6 +512,10 @@
     "slug": "javascript"
   },
   {
+    "name": "Joins",
+    "slug": "joins"
+  },
+  {
     "name": "JSON",
     "slug": "json"
   },
@@ -330,6 +526,10 @@
   {
     "name": "JWT",
     "slug": "jwt"
+  },
+  {
+    "name": "Keys",
+    "slug": "keys"
   },
   {
     "name": "Kubernetes",
@@ -356,6 +556,14 @@
     "slug": "learning-path"
   },
   {
+    "name": "libuv",
+    "slug": "libuv"
+  },
+  {
+    "name": "Lifecycle",
+    "slug": "lifecycle"
+  },
+  {
     "name": "Lists",
     "slug": "lists"
   },
@@ -364,12 +572,36 @@
     "slug": "logging"
   },
   {
+    "name": "Machine coding",
+    "slug": "machine-coding"
+  },
+  {
+    "name": "Map",
+    "slug": "map"
+  },
+  {
+    "name": "map filter reduce",
+    "slug": "map-filter-reduce"
+  },
+  {
     "name": "Memory",
     "slug": "memory"
   },
   {
+    "name": "Merge",
+    "slug": "merge"
+  },
+  {
     "name": "Messaging",
     "slug": "messaging"
+  },
+  {
+    "name": "Metrics",
+    "slug": "metrics"
+  },
+  {
+    "name": "Microtasks",
+    "slug": "microtasks"
   },
   {
     "name": "Middleware",
@@ -388,8 +620,24 @@
     "slug": "modules"
   },
   {
+    "name": "MongoDB",
+    "slug": "mongodb"
+  },
+  {
     "name": "Monitoring",
     "slug": "monitoring"
+  },
+  {
+    "name": "Mutations",
+    "slug": "mutations"
+  },
+  {
+    "name": "N+1",
+    "slug": "n-1"
+  },
+  {
+    "name": "Narrowing",
+    "slug": "narrowing"
   },
   {
     "name": "Navigation",
@@ -400,6 +648,10 @@
     "slug": "networking"
   },
   {
+    "name": "never",
+    "slug": "never"
+  },
+  {
     "name": "next.config",
     "slug": "next-config"
   },
@@ -408,8 +660,16 @@
     "slug": "next-js"
   },
   {
+    "name": "Next.js Issues",
+    "slug": "next-js-issues"
+  },
+  {
     "name": "Node.js",
     "slug": "node-js"
+  },
+  {
+    "name": "NoSQL",
+    "slug": "nosql"
   },
   {
     "name": "npm",
@@ -444,6 +704,26 @@
     "slug": "operators"
   },
   {
+    "name": "Optimisation",
+    "slug": "optimisation"
+  },
+  {
+    "name": "ORM",
+    "slug": "orm"
+  },
+  {
+    "name": "Output questions",
+    "slug": "output-questions"
+  },
+  {
+    "name": "OWASP",
+    "slug": "owasp"
+  },
+  {
+    "name": "Pagination",
+    "slug": "pagination"
+  },
+  {
     "name": "Passwords",
     "slug": "passwords"
   },
@@ -454,6 +734,22 @@
   {
     "name": "Performance",
     "slug": "performance"
+  },
+  {
+    "name": "Polling",
+    "slug": "polling"
+  },
+  {
+    "name": "Polyfill",
+    "slug": "polyfill"
+  },
+  {
+    "name": "PostgreSQL",
+    "slug": "postgresql"
+  },
+  {
+    "name": "PPR",
+    "slug": "ppr"
   },
   {
     "name": "Prefetching",
@@ -468,12 +764,28 @@
     "slug": "prisma"
   },
   {
+    "name": "Proctoring",
+    "slug": "proctoring"
+  },
+  {
     "name": "Production",
     "slug": "production"
   },
   {
+    "name": "Project Scenarios",
+    "slug": "project-scenarios"
+  },
+  {
     "name": "Project structure",
     "slug": "project-structure"
+  },
+  {
+    "name": "Project walkthrough",
+    "slug": "project-walkthrough"
+  },
+  {
+    "name": "Promise.all",
+    "slug": "promise-all"
   },
   {
     "name": "Promises",
@@ -486,6 +798,10 @@
   {
     "name": "Prototypes",
     "slug": "prototypes"
+  },
+  {
+    "name": "Proxy",
+    "slug": "proxy"
   },
   {
     "name": "Queues",
@@ -508,16 +824,44 @@
     "slug": "react"
   },
   {
+    "name": "React 18",
+    "slug": "react-18"
+  },
+  {
     "name": "React 19",
     "slug": "react-19"
+  },
+  {
+    "name": "React.memo",
+    "slug": "react-memo"
   },
   {
     "name": "Real-time",
     "slug": "real-time"
   },
   {
+    "name": "Rebase",
+    "slug": "rebase"
+  },
+  {
+    "name": "Reconciliation",
+    "slug": "reconciliation"
+  },
+  {
+    "name": "Recursion",
+    "slug": "recursion"
+  },
+  {
     "name": "Redis",
     "slug": "redis"
+  },
+  {
+    "name": "Reducers",
+    "slug": "reducers"
+  },
+  {
+    "name": "Redux",
+    "slug": "redux"
   },
   {
     "name": "Reference",
@@ -544,16 +888,40 @@
     "slug": "rest-apis"
   },
   {
+    "name": "Revalidation",
+    "slug": "revalidation"
+  },
+  {
     "name": "Roadmap",
     "slug": "roadmap"
+  },
+  {
+    "name": "Route Handlers",
+    "slug": "route-handlers"
   },
   {
     "name": "Routing",
     "slug": "routing"
   },
   {
+    "name": "RSC Payload",
+    "slug": "rsc-payload"
+  },
+  {
+    "name": "Rules of Hooks",
+    "slug": "rules-of-hooks"
+  },
+  {
     "name": "S3",
     "slug": "s3"
+  },
+  {
+    "name": "satisfies",
+    "slug": "satisfies"
+  },
+  {
+    "name": "Scalability",
+    "slug": "scalability"
   },
   {
     "name": "Scaling",
@@ -588,6 +956,14 @@
     "slug": "sessions"
   },
   {
+    "name": "Set",
+    "slug": "set"
+  },
+  {
+    "name": "Side effects",
+    "slug": "side-effects"
+  },
+  {
     "name": "SNS",
     "slug": "sns"
   },
@@ -596,8 +972,16 @@
     "slug": "special-files"
   },
   {
+    "name": "SQL",
+    "slug": "sql"
+  },
+  {
     "name": "SQS",
     "slug": "sqs"
+  },
+  {
+    "name": "SSE",
+    "slug": "sse"
   },
   {
     "name": "SSG",
@@ -616,8 +1000,24 @@
     "slug": "state"
   },
   {
+    "name": "State management",
+    "slug": "state-management"
+  },
+  {
     "name": "Static generation",
     "slug": "static-generation"
+  },
+  {
+    "name": "Static Rendering",
+    "slug": "static-rendering"
+  },
+  {
+    "name": "Static Shell",
+    "slug": "static-shell"
+  },
+  {
+    "name": "Status codes",
+    "slug": "status-codes"
   },
   {
     "name": "Storage",
@@ -632,8 +1032,16 @@
     "slug": "streams"
   },
   {
+    "name": "Strict mode",
+    "slug": "strict-mode"
+  },
+  {
     "name": "Strings",
     "slug": "strings"
+  },
+  {
+    "name": "structuredClone",
+    "slug": "structuredclone"
   },
   {
     "name": "Study plan",
@@ -652,6 +1060,10 @@
     "slug": "swagger"
   },
   {
+    "name": "System design",
+    "slug": "system-design"
+  },
+  {
     "name": "TanStack Query",
     "slug": "tanstack-query"
   },
@@ -662,6 +1074,14 @@
   {
     "name": "Testing",
     "slug": "testing"
+  },
+  {
+    "name": "this",
+    "slug": "this"
+  },
+  {
+    "name": "Throttle",
+    "slug": "throttle"
   },
   {
     "name": "Timers",
@@ -676,12 +1096,80 @@
     "slug": "tooling"
   },
   {
+    "name": "Transactions",
+    "slug": "transactions"
+  },
+  {
+    "name": "tsconfig",
+    "slug": "tsconfig"
+  },
+  {
+    "name": "Two Sum",
+    "slug": "two-sum"
+  },
+  {
+    "name": "type alias",
+    "slug": "type-alias"
+  },
+  {
+    "name": "Type coercion",
+    "slug": "type-coercion"
+  },
+  {
+    "name": "Type guards",
+    "slug": "type-guards"
+  },
+  {
     "name": "Types",
     "slug": "types"
   },
   {
+    "name": "Type safety",
+    "slug": "type-safety"
+  },
+  {
     "name": "TypeScript",
     "slug": "typescript"
+  },
+  {
+    "name": "Union types",
+    "slug": "union-types"
+  },
+  {
+    "name": "unknown",
+    "slug": "unknown"
+  },
+  {
+    "name": "useCallback",
+    "slug": "usecallback"
+  },
+  {
+    "name": "useEffect",
+    "slug": "useeffect"
+  },
+  {
+    "name": "useLayoutEffect",
+    "slug": "uselayouteffect"
+  },
+  {
+    "name": "useMemo",
+    "slug": "usememo"
+  },
+  {
+    "name": "useReducer",
+    "slug": "usereducer"
+  },
+  {
+    "name": "useRef",
+    "slug": "useref"
+  },
+  {
+    "name": "useState",
+    "slug": "usestate"
+  },
+  {
+    "name": "Utility types",
+    "slug": "utility-types"
   },
   {
     "name": "Validation",
@@ -692,8 +1180,24 @@
     "slug": "variables"
   },
   {
+    "name": "Virtual DOM",
+    "slug": "virtual-dom"
+  },
+  {
     "name": "VPC",
     "slug": "vpc"
+  },
+  {
+    "name": "Web security",
+    "slug": "web-security"
+  },
+  {
+    "name": "WebSockets",
+    "slug": "websockets"
+  },
+  {
+    "name": "Window functions",
+    "slug": "window-functions"
   },
   {
     "name": "XSS",
@@ -702,5 +1206,9 @@
   {
     "name": "Zod",
     "slug": "zod"
+  },
+  {
+    "name": "Zustand",
+    "slug": "zustand"
   }
 ]

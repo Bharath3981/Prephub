@@ -4,7 +4,7 @@
   "description": "Core AWS services, background workers with SQS, and scheduled jobs.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 7,
+  "order": 9,
   "sections": [
     {
       "slug": "concepts",
@@ -1073,11 +1073,42 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "AWS, Queues & Cron Jobs questions with practical answers.",
+      "description": "AWS services you are expected to know.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
       "entries": [
+        {
+          "slug": "aws-services-full-stack-developer-should-know",
+          "kind": "QUESTION",
+          "title": "Which AWS services should a full-stack developer know?",
+          "summary": "Compute, storage, network, data, messaging, security and observability services, and how they fit together for a typical web app.",
+          "body": "**Interview answer:** A full-stack developer should know the services that host and connect a typical web app: compute (EC2, ECS and Fargate, Lambda), storage and delivery (S3, CloudFront), networking (VPC, ALB, Route 53), data (RDS, DynamoDB, ElastiCache), messaging (SQS, SNS, EventBridge), security (IAM, Secrets Manager, ACM) and observability (CloudWatch), plus the container registry and CI/CD services. I can draw how they fit together and say why each is chosen.\n\n**Detailed explanation**\n\n**A typical architecture**\n```text\nBrowser -> Route 53 (DNS) -> CloudFront (CDN, HTTPS via ACM) -> S3 (static assets)\n                                   \\-> ALB (load balancer) -> ECS Fargate tasks (Next.js / API containers, images from ECR)\n                                                                  |-> RDS PostgreSQL (private subnet)\n                                                                  |-> ElastiCache Redis (cache, rate limits)\n                                                                  |-> SQS queue -> worker tasks / Lambda (background jobs, webhooks)\n                                                                  \\-> S3 (uploads via pre-signed URLs)\nSecrets Manager / SSM (config)    IAM roles (permissions)    CloudWatch (logs, metrics, alarms)\n```\n\n**Services by purpose**\n| Area | Services | What to know |\n|---|---|---|\n| **Compute** | **EC2** (servers), **ECS** with **Fargate** (containers without managing servers), **Lambda** (functions per event), Elastic Beanstalk / App Runner (simpler PaaS) | EC2 vs containers vs Lambda: control, cost model, cold starts, execution limits |\n| **Container registry** | **ECR** | Push images in CI, pull from ECS |\n| **Storage and CDN** | **S3**, **CloudFront**, EBS, EFS | S3 for uploads and static files; **pre-signed URLs** for direct browser uploads; CloudFront caching, invalidations and HTTPS |\n| **Networking** | **VPC**, subnets, security groups, **ALB**, **Route 53**, **ACM**, NAT gateway | Public vs private subnets, least-open security groups, health checks, TLS certificates |\n| **Databases** | **RDS** / Aurora (PostgreSQL, MySQL), **DynamoDB**, **ElastiCache** (Redis) | Multi-AZ, backups, read replicas, connection pooling; DynamoDB key design |\n| **Messaging and events** | **SQS** (queues), **SNS** (fan-out), **EventBridge** (events and schedules), Kinesis | Standard vs FIFO, visibility timeout, dead-letter queues, idempotent workers |\n| **API and auth** | API Gateway, **Cognito**, AppSync | Managed APIs and user pools |\n| **Security** | **IAM** (users, roles, policies), **Secrets Manager** and **SSM Parameter Store**, KMS, WAF, GuardDuty | **Least privilege**, roles for services (no keys in code), encryption at rest and in transit |\n| **Observability** | **CloudWatch** (logs, metrics, alarms), X-Ray, CloudTrail | Structured logs, alarms on errors and latency, audit |\n| **CI/CD and IaC** | CodeBuild, CodePipeline, CodeDeploy, **CloudFormation**, **CDK**, Terraform | Pipelines, blue/green deploys, infrastructure as code |\n\n**Choosing compute**\n| Option | Pick when |\n|---|---|\n| **ECS Fargate** | A containerised API or Next.js server, steady traffic, no server management (a common default) |\n| **Lambda** | Spiky or event-driven work, webhooks, cron jobs, glue code; watch cold starts, time limits and connection counts to databases |\n| **EC2** | Special hardware, full control, cost optimisation at scale |\n| **Amplify / Vercel** | Front-end hosting with Git-based deploys and previews |\n\n**Security basics (very commonly asked)**\n- **IAM least privilege**, one role per service, **no long-lived access keys** (instance and task roles, OIDC from CI).\n- Databases in **private subnets**, accessed only from the app's security group.\n- **S3 buckets private** by default; share through pre-signed URLs or CloudFront.\n- **Secrets** in Secrets Manager or SSM, rotated; environment variables injected at runtime.\n- **HTTPS** with ACM certificates; **WAF** for public endpoints.\n\n**Cost awareness**\nRight-size, use **Fargate Spot** or reserved capacity where possible, set **budgets and alarms**, delete unused resources, avoid cross-AZ and NAT data charges, expire S3 data with lifecycle rules.\n\n**Real-time example**\nA media platform: the API and Next.js run on ECS Fargate behind an ALB, uploads go straight to S3 with pre-signed URLs, a content-delivery job is queued in **SQS** and processed by a worker task that retries safely and sends failures to a dead-letter queue, a scheduled **EventBridge** rule runs nightly clean-ups, CloudWatch alarms notify on error rates, and CodePipeline or GitHub Actions deploys new image tags.\n\n**Common mistakes**\n- Wide-open security groups or public databases.\n- Long-lived access keys in code or CI.\n- Using Lambda for long, connection-heavy work without pooling (or RDS Proxy).\n- No alarms, no backups, no tags.\n- Ignoring costs until the bill arrives.\n\n**One-line answer:** know compute (ECS, Lambda, EC2), S3 and CloudFront, VPC and ALB, RDS and Redis, SQS and EventBridge, IAM and Secrets Manager, CloudWatch, and how they combine securely.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "ECS Fargate vs Lambda vs EC2: how do you choose?",
+              "How do browsers upload to S3 safely?",
+              "Why is a database in a private subnet?",
+              "What is the difference between SQS and SNS?",
+              "How do you avoid storing AWS keys in CI?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:58:11.367Z",
+          "tags": [
+            "Architecture",
+            "AWS",
+            "Cloud"
+          ],
+          "related": [
+            "aws-queues-cron/interview-questions/aws-core-services",
+            "aws-queues-cron/interview-questions/aws-iam",
+            "aws-queues-cron/interview-questions/ec2-vs-lambda"
+          ]
+        },
         {
           "slug": "aws-core-services",
           "kind": "QUESTION",
@@ -1089,7 +1120,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 1,
           "publishedAt": "2026-10-05T02:13:27.103Z",
           "tags": [
             "AWS"
@@ -1107,7 +1138,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-05T02:13:27.108Z",
           "tags": [
             "AWS",
@@ -1126,7 +1157,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-05T02:13:27.114Z",
           "tags": [
             "AWS"
@@ -1144,7 +1175,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.118Z",
           "tags": [
             "AWS"
@@ -1162,7 +1193,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.123Z",
           "tags": [
             "Queues",
@@ -1181,7 +1212,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.128Z",
           "tags": [
             "Queues",
@@ -1200,7 +1231,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.133Z",
           "tags": [
             "Queues",
@@ -1219,7 +1250,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.138Z",
           "tags": [
             "Queues",
@@ -1238,7 +1269,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.143Z",
           "tags": [
             "Cron"
@@ -1256,7 +1287,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.148Z",
           "tags": [
             "Cron",
@@ -1275,7 +1306,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.153Z",
           "tags": [
             "Cron"

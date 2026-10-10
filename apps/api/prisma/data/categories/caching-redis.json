@@ -4,7 +4,7 @@
   "description": "Making reads fast, keeping data fresh, and protecting an API from overload.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 6,
+  "order": 8,
   "sections": [
     {
       "slug": "concepts",
@@ -949,11 +949,42 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Caching, Redis & Rate Limits questions with practical answers.",
+      "description": "Caching strategies and the problems they create.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
       "entries": [
+        {
+          "slug": "redis-cache-aside-node-example",
+          "kind": "QUESTION",
+          "title": "How does Redis caching work? Explain cache-aside with a Node example",
+          "summary": "The application checks Redis first, loads from the database on a miss, stores the result with a TTL, and invalidates on change.",
+          "body": "**Interview answer:** In the cache-aside pattern the application asks Redis first; on a hit it returns the cached value, on a miss it reads the database, stores the result in Redis with a time-to-live, and returns it. Writes update the database and then delete or refresh the cached key. It keeps the cache simple and optional, but needs expiry, invalidation and protection against a cache stampede when a hot key expires.\n\n**Detailed explanation**\n\n**The flow**\n```text\nread:   GET key -> HIT: return it\n                -> MISS: read DB -> SET key value EX ttl -> return it\nwrite:  update DB -> DEL key   (or SET the new value)\n```\nThe app talks to **both** the cache and the database (the cache does not load data itself, unlike read-through).\n\n**Node example (run against a real Redis 7 container)**\n```ts\nasync function getProduct(id: string) {\n  const key = \"product:\" + id;\n  const hit = await redis.get(key);\n  if (hit) return JSON.parse(hit);                          // cache hit\n  const product = await db.product.findUnique({ where: { id } });   // miss: go to the database\n  if (product) await redis.set(key, JSON.stringify(product), \"EX\", 30);   // store with a 30 s TTL\n  return product;\n}\nasync function updateProduct(id: string, data: Partial<Product>) {\n  const updated = await db.product.update({ where: { id }, data });\n  await redis.del(\"product:\" + id);                          // invalidate so the next read refills\n  return updated;\n}\n```\nTest results: the first call was served from the **database** (1 DB call), the second from the **cache** (still 1 DB call), `TTL product:1` returned **30** seconds, and after `DEL` the next read went to the database again.\n\n**Cache stampede (thundering herd)**\nWhen a hot key expires, many requests miss at once and all hit the database. Test: **20 concurrent requests for one cold key caused 20 database calls**. Protect it:\n```ts\nconst got = await redis.set(\"lock:\" + key, \"1\", \"NX\", \"PX\", 5000);   // only one request gets \"OK\"\nif (got === \"OK\") { /* load from DB, SET the key, DEL the lock */ }\nelse { /* wait briefly and re-check the cache */ }\n```\nWith this lock, the same 20 concurrent requests made **1** database call. Other defences: **single-flight** in the app process, **TTL jitter** (random extra seconds so keys do not expire together), **stale-while-revalidate** (serve the old value while one request refreshes), and early refresh of hot keys.\n\n**Commands worth knowing (verified)**\n- `SET key value EX 30` (with expiry), `SET key v NX PX 5000` (set only if missing: the second attempt returned `nil`), `GET`, `DEL`, `EXPIRE`, `TTL`, `INCR` (atomic counter: returned 1 then 2), `MGET`.\n- Data types: strings, hashes (objects), lists (queues), sets, sorted sets (leaderboards), streams, pub/sub.\n- **Eviction:** when memory is full the policy decides (`allkeys-lru` is typical for caches). The default in the Redis 7 image I tested was **`noeviction`** (writes fail when full), so a cache must set a policy and `maxmemory`.\n\n**Other caching patterns**\n| Pattern | How it works |\n|---|---|\n| **Read-through** | The cache loads from the database itself on a miss |\n| **Write-through** | Writes go to the cache, which writes to the database (consistent, slower writes) |\n| **Write-behind** | Write to the cache, flush to the database later (fast, risk of loss) |\n| **Refresh-ahead** | Refresh hot keys before they expire |\n\n**What to cache (and not)**\nCache expensive or frequently read, rarely changing data (catalogues, configuration, computed reports, sessions). Do not cache highly personalised data under a shared key, or data that must always be exact (balances, stock at checkout).\n\n**Design details**\n- **Key design:** `entity:id:version`, include anything the value depends on (locale, user id when personal).\n- **TTL as a safety net** even when you invalidate explicitly; cache **negative results** briefly to stop repeated misses.\n- **Consistency:** between the DB update and the DEL there is a short window of stale data; accept it or use versioned keys. Never cache errors.\n- **Serialisation size** and compression; **monitoring** hit ratio, memory and latency.\n- Redis is a **single point of failure** unless you use replication or a managed service (ElastiCache) with Multi-AZ; the app must keep working if the cache is down (fall back to the database).\n\n**Real-time example**\nA product page reads from Redis with a 5-minute TTL and invalidates the key when an admin edits the product. A flash-sale page adds a lock and TTL jitter so that expiring keys do not flood the database. (PrepHub's Next.js layer caches with `\"use cache\"` in the web server's memory; Redis is the planned shared cache and rate-limit store.)\n\n**Common mistakes**\n- No TTL (stale forever, memory growth).\n- Caching before measuring a real bottleneck.\n- Forgetting invalidation on every write path.\n- No stampede protection on hot keys.\n- Treating the cache as the source of truth.\n\n**One-line answer:** check Redis, fall back to the database on a miss, store with a TTL, delete on write, and protect hot keys from stampedes.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "What is a cache stampede and how do you prevent it?",
+              "Cache-aside vs read-through vs write-through?",
+              "How do you keep the cache consistent with the database?",
+              "What eviction policy would you use for a cache?",
+              "What happens if Redis is down?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:58:10.966Z",
+          "tags": [
+            "Cache-aside",
+            "Caching",
+            "Redis"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-aside",
+            "caching-redis/interview-questions/cache-invalidation",
+            "caching-redis/interview-questions/cache-stampede"
+          ]
+        },
         {
           "slug": "cache-aside",
           "kind": "QUESTION",
@@ -965,7 +996,7 @@
             "group": "Caching"
           },
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 1,
           "publishedAt": "2026-10-05T02:13:27.033Z",
           "tags": [
             "Caching"
@@ -983,7 +1014,7 @@
             "group": "Caching"
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-05T02:13:27.037Z",
           "tags": [
             "Caching"
@@ -1001,7 +1032,7 @@
             "group": "Caching"
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-05T02:13:27.042Z",
           "tags": [
             "Caching",
@@ -1020,7 +1051,7 @@
             "group": "Caching"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.047Z",
           "tags": [
             "Caching",
@@ -1039,7 +1070,7 @@
             "group": "Caching"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.053Z",
           "tags": [
             "Caching"
@@ -1057,7 +1088,7 @@
             "group": "Redis"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.057Z",
           "tags": [
             "Redis"
@@ -1075,7 +1106,7 @@
             "group": "Redis"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.062Z",
           "tags": [
             "Redis"
@@ -1093,7 +1124,7 @@
             "group": "Redis"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.066Z",
           "tags": [
             "Caching",
@@ -1112,7 +1143,7 @@
             "group": "Redis"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.072Z",
           "tags": [
             "Redis"
@@ -1130,7 +1161,7 @@
             "group": "Redis"
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.077Z",
           "tags": [
             "Redis"
@@ -1148,7 +1179,7 @@
             "group": "Rate Limiting"
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.082Z",
           "tags": [
             "Rate Limiting"
@@ -1166,7 +1197,7 @@
             "group": "Rate Limiting"
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-05T02:13:27.087Z",
           "tags": [
             "Rate Limiting",
@@ -1185,7 +1216,7 @@
             "group": "Rate Limiting"
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-05T02:13:27.092Z",
           "tags": [
             "Rate Limiting"
@@ -1203,7 +1234,7 @@
             "group": "Rate Limiting"
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 14,
           "publishedAt": "2026-10-05T02:13:27.097Z",
           "tags": [
             "Rate Limiting",

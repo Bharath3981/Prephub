@@ -265,7 +265,7 @@ access expired   → POST /auth/refresh (with refresh) → new access + new refr
 Logout           → delete the refresh record
 §§§
 
-The user stays signed in for weeks, yet a stolen **access** token works for minutes, and a stolen **refresh** token can be detected and cut off. This is the core of modern token-based sign-in.`, 5, ["access-and-refresh-tokens"]),
+The user stays signed in for weeks, yet a stolen **access** token works for minutes, and a stolen **refresh** token can be detected and cut off. This is the core of modern token-based sign-in.`, 5, ["refresh-token-rotation"]),
           lesson(G5, "auth-refresh-rotation-and-reuse", "Refresh token rotation and reuse detection", "Every refresh replaces the token; replays reveal theft.", ["JWT", "Security"],
 `**Rotation**: each refresh returns a **new** refresh token and marks the old one as **used**. A refresh token is therefore valid **once**.
 

@@ -4,7 +4,7 @@
   "description": "Packaging apps in containers and configuring them per environment without leaking secrets.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 8,
+  "order": 10,
   "sections": [
     {
       "slug": "concepts",
@@ -991,11 +991,101 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Docker & Environment Configs questions with practical answers.",
+      "description": "Docker questions with practical answers.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
       "entries": [
+        {
+          "slug": "docker-image-vs-container-dockerfile-compose",
+          "kind": "QUESTION",
+          "title": "Docker: image vs container? Write a Dockerfile and a compose file",
+          "summary": "An image is a read-only template; a container is a running instance. A multi-stage Dockerfile builds small images and compose runs several services together.",
+          "body": "**Interview answer:** A Docker image is an immutable, layered template containing the app, its runtime and dependencies; a container is a running (or stopped) instance of an image with its own writable layer, process and network. I write multi-stage Dockerfiles that copy dependency manifests first for layer caching, run as a non-root user and ship only the built output, and I use Docker Compose to run the app with its database and other services locally.\n\n**Detailed explanation**\n\n**Image vs container**\n| | Image | Container |\n|---|---|---|\n| What | A **read-only, layered template** (filesystem plus metadata) | A **running instance** of an image |\n| Analogy | Class, or an installer | Object, or a running process |\n| State | Immutable | Has a writable layer; changes vanish when the container is removed unless a **volume** is used |\n| Created by | `docker build` (or pulled from a registry) | `docker run` / `docker compose up` |\n| Many from one? | One image | **Many containers** from the same image |\nContainers share the host kernel (unlike virtual machines), so they start in seconds and use less memory; isolation comes from namespaces and cgroups.\n\n**A production-style multi-stage Dockerfile (linted with BuildKit: no warnings)**\n```dockerfile\n# syntax=docker/dockerfile:1\nFROM node:22-alpine AS deps\nWORKDIR /app\n# copy the manifests first: this layer stays cached until the dependencies change\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\n\nFROM node:22-alpine AS build\nWORKDIR /app\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nRUN yarn build\n\n# final image: no dev tools and no source code\nFROM node:22-alpine AS runtime\nENV NODE_ENV=production\nWORKDIR /app\nRUN addgroup -S app && adduser -S app -G app\nCOPY --from=build --chown=app:app /app/dist ./dist\nCOPY --from=build --chown=app:app /app/node_modules ./node_modules\nCOPY --from=build --chown=app:app /app/package.json ./\n# never run as root\nUSER app\nEXPOSE 5001\nHEALTHCHECK --interval=30s --timeout=3s CMD wget -qO- http://localhost:5001/health || exit 1\nCMD [\"node\", \"dist/server.js\"]\n```\n**Best practices**\n- **Multi-stage builds** keep the runtime image small and free of build tools; prefer slim or alpine bases (and pin versions or digests).\n- **Order layers from least to most frequently changing** (manifests, install, then source) to use the build cache.\n- A **`.dockerignore`** (`node_modules`, `.git`, `.env`, logs) keeps the context small and secrets out.\n- **Non-root user**, minimal packages, **one process per container**, a **HEALTHCHECK**, and **exec-form** `CMD [\"node\", ...]` so signals (SIGTERM) reach Node for graceful shutdown.\n- **No secrets in images or build args**: inject at runtime (env vars, secrets manager).\n- Use `npm ci` / `yarn --frozen-lockfile` for reproducible installs; scan images (Trivy, Docker Scout).\n- Know **`ENTRYPOINT` vs `CMD`**, **`COPY` vs `ADD`** (prefer COPY), **`ARG` (build time) vs `ENV` (runtime)**.\n\n**Docker Compose (validated with `docker compose config`)**\n```yaml\nservices:\n  api:\n    build: .\n    ports: [\"5001:5001\"]\n    environment:\n      DATABASE_URL: postgresql://app:secret@db:5432/app\n    depends_on:\n      db:\n        condition: service_healthy              # wait until Postgres accepts connections\n  db:\n    image: postgres:16\n    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: secret, POSTGRES_DB: app }\n    volumes: [pgdata:/var/lib/postgresql/data]  # data survives container removal\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U app\"]\n      interval: 5s\n      retries: 10\nvolumes:\n  pgdata:\n```\n- Services reach each other by **service name** (`db`) on a default network. **Ports** map host to container; **volumes** persist data; **env files** hold configuration; **profiles** switch optional services on.\n- Compose is for **local development and small deployments**; production usually runs on ECS, Kubernetes or similar with images from a registry (ECR).\n\n**Everyday commands**\n```bash\ndocker build -t my-api:1.0 .         docker run -d -p 5001:5001 --name api my-api:1.0\ndocker ps -a        docker logs -f api        docker exec -it api sh        docker stop api && docker rm api\ndocker compose up -d        docker compose logs -f api        docker compose down -v\n```\n\n**Real-time example**\nThe API and web app are built into separate images by the CI pipeline, tagged with the Git commit SHA, pushed to **ECR**, and deployed to **ECS Fargate**; locally, `docker compose up` starts PostgreSQL (and Redis) so a new developer is running in minutes. PrepHub's own database runs as a Postgres container shared with other projects.\n\n**Common mistakes**\n- Running as root; baking secrets or the `.env` file into the image.\n- Copying the whole source before installing dependencies (cache busted on every change).\n- Using `latest` tags in production.\n- Storing data inside a container without a volume.\n- Using shell-form `CMD` so Node never receives SIGTERM.\n\n**One-line answer:** an image is the immutable template, a container is a running instance; build small, cached, non-root multi-stage images and use compose for multi-service environments.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Why copy package.json before the source?",
+              "What is a multi-stage build and why use it?",
+              "How do containers differ from virtual machines?",
+              "How do you persist database data with Docker?",
+              "ENTRYPOINT vs CMD, ARG vs ENV?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:58:11.728Z",
+          "tags": [
+            "Docker",
+            "Docker Compose",
+            "Dockerfile"
+          ],
+          "related": [
+            "docker-configs/interview-questions/docker-compose",
+            "docker-configs/interview-questions/dockerfile-best-practices",
+            "docker-configs/interview-questions/image-vs-container"
+          ]
+        },
+        {
+          "slug": "git-merge-vs-rebase-resolve-conflicts",
+          "kind": "QUESTION",
+          "title": "Git: merge vs rebase, and how do you resolve conflicts?",
+          "summary": "Merge joins histories with a merge commit; rebase replays your commits on top of another branch for a linear history.",
+          "body": "**Interview answer:** Merge combines two branches by creating a merge commit that preserves the real history, while rebase moves your branch's commits onto the tip of another branch, rewriting them into a straight line. I rebase my own local feature branches to keep a clean history and merge shared branches, and I never rebase commits that others already pulled; conflicts are resolved by editing the marked files, staging them and continuing.\n\n**Detailed explanation**\n\n**The same situation, two results (real output)**\nStarting point: `main` has commit M1 and `feature` has F1 and F2, both branched from A.\n```text\n* F2   * M1            (diverged)\n* F1   |\n \\   /\n   A\n```\n**Merge** (`git switch main && git merge feature`):\n```text\n*   Merge branch 'feature'         <- a new merge commit with two parents\n|\\\n| * F2: feature commit 2\n| * F1: feature commit 1\n* | M1: main commit\n|/\n* A: initial\n```\n**Rebase then fast-forward** (`git switch feature && git rebase main && git switch main && git merge --ff-only feature`):\n```text\n* F2: feature commit 2             <- same changes, NEW commit ids (rewritten)\n* F1: feature commit 1\n* M1: main commit\n* A: initial\n```\nIn the test the commit ids of F1 and F2 changed after the rebase (`d755643` became `7b6cfc0`), because rebase creates new commits.\n\n**Comparison**\n| | Merge | Rebase |\n|---|---|---|\n| History | **Non-linear**, true record with merge commits | **Linear** and tidy |\n| Rewrites commits | **No** | **Yes** (new ids) |\n| Safe on shared branches | **Yes** | **No** (rewrites history others may have) |\n| Conflicts | Resolve once | May resolve per replayed commit |\n| Undo | `git revert -m 1 <merge>` | Harder (`git reflog`) |\n| Best for | Integrating shared or long-lived branches, preserving context | Updating your private feature branch, cleaning up before a PR |\n- **Golden rule: never rebase commits that exist on a shared remote branch** (unless everyone agrees). Force-pushing rewritten history breaks collaborators; use `git push --force-with-lease` on your own branch only.\n- **Squash merge** (GitHub) turns a PR into one commit on main: simple history, loses individual commits.\n- **`git pull --rebase`** avoids pointless merge commits when updating.\n- **Interactive rebase** (`git rebase -i`) squashes, rewords and reorders local commits before opening a PR.\n\n**Resolving a conflict (real output)**\nTwo branches changed the same line (`price = 20` on one, `price = 30` on the other):\n```text\n$ git merge a\nCONFLICT (content): Merge conflict in c.txt\nAutomatic merge failed; fix conflicts and then commit the result.\n\nc.txt:\n<<<<<<< HEAD\nprice = 30\n=======\nprice = 20\n>>>>>>> a\n```\nSteps:\n1. **Understand** both sides: `git status`, `git diff`, `git log --merge` (or ask the author).\n2. **Edit** the file: keep one side or combine, **delete the markers** (`<<<<<<<`, `=======`, `>>>>>>>`).\n3. **Stage** (`git add c.txt`), then `git commit` (merge) or `git rebase --continue` (rebase).\n4. **Build and test** before pushing.\n5. Bail out any time: `git merge --abort` or `git rebase --abort` (the test returned to the previous tip cleanly).\n- Tools: a merge tool (`git mergetool`, VS Code), **`git rerere`** remembers resolutions, and **small, frequent merges** (keeping branches short-lived) avoid most conflicts.\n\n**Other commands interviewers ask about**\n- **`git reset`** (move the branch, `--soft`, `--mixed`, `--hard`) vs **`git revert`** (a new commit that undoes an earlier one; safe on shared branches).\n- **`git cherry-pick`** (apply one commit), **`git stash`**, **`git bisect`** (find the commit that broke something), **`git reflog`** (recover \"lost\" commits).\n- **Fetch vs pull:** fetch only downloads; pull is fetch plus merge or rebase.\n\n**Real-time example**\nA developer's feature branch is a week behind `main`. They run `git fetch` and `git rebase origin/main`, resolve one conflict, force-push with lease to their own branch, and the PR shows a clean linear set of commits; the team merges it with a squash.\n\n**Common mistakes**\n- Rebasing a shared branch and force-pushing over others' work.\n- Resolving conflicts by blindly taking \"ours\" or \"theirs\".\n- Leaving conflict markers in the code.\n- Not testing after a conflict resolution.\n- Using `reset --hard` on work that was not committed or pushed.\n\n**One-line answer:** merge preserves history with a merge commit; rebase rewrites your commits into a line (never on shared branches); resolve conflicts by editing, staging and continuing, then testing.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "When would you choose rebase over merge?",
+              "Why is rebasing a shared branch dangerous?",
+              "What is the difference between revert and reset?",
+              "How do you recover a commit you lost?",
+              "What does git pull --rebase do?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-09T16:58:11.736Z",
+          "tags": [
+            "Git",
+            "Merge",
+            "Rebase"
+          ],
+          "related": [
+            "docker-configs/interview-questions/ci-cd-pipeline-for-a-full-stack-app"
+          ]
+        },
+        {
+          "slug": "ci-cd-pipeline-for-a-full-stack-app",
+          "kind": "QUESTION",
+          "title": "What is CI/CD, and how would you set it up for a full-stack app?",
+          "summary": "CI runs checks on every change; CD delivers passing builds to environments automatically or with an approval.",
+          "body": "**Interview answer:** Continuous Integration runs automated checks (install, type-check, lint, tests, build) on every pull request so problems are found early, and Continuous Delivery or Deployment builds a versioned artifact (a Docker image) and releases it to staging and production, ideally automatically with a manual approval for production. For a full-stack app I would use GitHub Actions to test and build, push the image to a registry, deploy to the platform (ECS, Vercel), and keep the ability to roll back.\n\n**Detailed explanation**\n\n**Definitions**\n- **CI (continuous integration):** merge small changes often; every push or PR triggers an automated build and test run, giving fast feedback and a green main branch.\n- **Continuous delivery:** every passing change is **deployable** at the push of a button. **Continuous deployment:** it deploys **automatically**.\n- **Pipeline:** an ordered set of **stages and jobs** (build, test, scan, package, deploy, verify).\n\n**A pipeline for a full-stack app (workflow parsed and validated as YAML)**\n```yaml\nname: CI\non:\n  pull_request:\n  push:\n    branches: [main]\nconcurrency:\n  group: ci-${{ github.ref }}\n  cancel-in-progress: true                     # a newer push cancels the older run\n\njobs:\n  test:\n    runs-on: ubuntu-latest\n    services:\n      postgres:\n        image: postgres:16\n        env: { POSTGRES_USER: app, POSTGRES_PASSWORD: secret, POSTGRES_DB: app_test }\n        ports: [\"5432:5432\"]\n        options: >-\n          --health-cmd \"pg_isready -U app\" --health-interval 5s --health-retries 10\n    env:\n      DATABASE_URL: postgresql://app:secret@localhost:5432/app_test\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with: { node-version: 22, cache: yarn }\n      - run: yarn install --frozen-lockfile\n      - run: yarn typecheck\n      - run: yarn lint\n      - run: yarn test\n      - run: yarn build\n\n  deploy:\n    needs: test                                 # only after tests pass\n    if: github.ref == 'refs/heads/main' && github.event_name == 'push'\n    runs-on: ubuntu-latest\n    permissions:\n      id-token: write                           # OIDC: no long-lived AWS keys stored in GitHub\n      contents: read\n    steps:\n      - uses: actions/checkout@v4\n      - uses: aws-actions/configure-aws-credentials@v4\n        with:\n          role-to-assume: arn:aws:iam::123456789012:role/github-deploy\n          aws-region: us-east-1\n      - id: ecr\n        uses: aws-actions/amazon-ecr-login@v2\n      - run: |\n          IMAGE=${{ steps.ecr.outputs.registry }}/my-api:${{ github.sha }}\n          docker build -t \"$IMAGE\" .\n          docker push \"$IMAGE\"\n      - run: aws ecs update-service --cluster prod --service api --force-new-deployment\n```\n(The file parses as valid YAML with two jobs, `test` then `deploy`; the account id and role are placeholders.)\n\n**What a good pipeline contains**\n| Stage | Content |\n|---|---|\n| **Build** | Install with a frozen lockfile, cache dependencies, compile, build the image |\n| **Verify** | Type-check, lint, unit and integration tests (a Postgres service container), E2E tests (Playwright), coverage |\n| **Security** | Dependency audit (`yarn audit`, Dependabot), image scan (Trivy), secret scanning, SAST |\n| **Package** | One **immutable, versioned artifact** (image tagged with the commit SHA), pushed to ECR |\n| **Deploy** | Staging first, **manual approval** (GitHub Environments) for production, **rolling or blue/green** deployment with health checks |\n| **Verify and observe** | Smoke tests, monitoring, alerts, **fast rollback** (redeploy the previous image tag) |\n\n**Practices that matter**\n- **Build once, deploy the same artifact** to every environment; configuration comes from environment variables or a secret manager, never from the image.\n- **Branch protection:** required status checks and reviews on `main`.\n- **Secrets:** GitHub Secrets or OIDC federation to AWS (short-lived credentials), never in the repo or logs.\n- **Database migrations** run as a controlled step (`prisma migrate deploy`), written to be **backward compatible** (expand, then contract) so a rollback is possible.\n- **Monorepo:** path filters (`paths: apps/api/**`) so only the changed app builds and deploys; caches for speed; the apps stay independent.\n- **Feature flags** decouple deploy from release; **canary** releases limit the blast radius.\n- **Frontend options:** Vercel or Amplify deploy from Git automatically with preview URLs per PR; self-hosted builds run in a container on ECS.\n\n**Tools**\nGitHub Actions, GitLab CI, Jenkins, Azure DevOps, CircleCI, AWS CodePipeline and CodeBuild (the AWS-native route), plus Docker, Terraform or CDK for infrastructure as code.\n\n**Real-time example**\nOn a pull request: type-check, lint, tests with a Postgres service, build, and a preview deployment. On merge to main: build the image, tag it with the SHA, push to ECR, update the ECS service, wait for health checks, run a smoke test, and notify the team; if the health check fails the service rolls back to the previous task definition.\n\n**Common mistakes**\n- Slow pipelines with no caching or parallel jobs.\n- Flaky tests ignored or retried blindly.\n- Rebuilding different artifacts per environment.\n- Long-lived cloud keys in CI secrets.\n- Deploying without a rollback plan or migration strategy.\n\n**One-line answer:** CI tests and builds every change; CD ships one versioned artifact through environments with approvals, health checks and fast rollback.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "What is the difference between continuous delivery and continuous deployment?",
+              "Why build the artifact once and promote it?",
+              "How do you handle database migrations in a pipeline?",
+              "How do you avoid storing cloud keys in CI?",
+              "How would you speed up a slow pipeline?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-09T16:58:11.744Z",
+          "tags": [
+            "CI/CD",
+            "DevOps",
+            "GitHub Actions"
+          ],
+          "related": [
+            "docker-configs/interview-questions/docker-image-vs-container-dockerfile-compose",
+            "docker-configs/interview-questions/git-merge-vs-rebase-resolve-conflicts"
+          ]
+        },
         {
           "slug": "image-vs-container",
           "kind": "QUESTION",
@@ -1007,7 +1097,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 3,
           "publishedAt": "2026-10-05T02:13:27.159Z",
           "tags": [
             "Docker"
@@ -1025,7 +1115,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.164Z",
           "tags": [
             "Docker"
@@ -1043,7 +1133,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.169Z",
           "tags": [
             "Docker"
@@ -1061,7 +1151,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.174Z",
           "tags": [
             "Docker"
@@ -1079,7 +1169,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.178Z",
           "tags": [
             "Docker"
@@ -1097,7 +1187,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.183Z",
           "tags": [
             "Environment Configs"
@@ -1115,7 +1205,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.187Z",
           "tags": [
             "Environment Configs"
@@ -1133,7 +1223,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.192Z",
           "tags": [
             "AWS",
@@ -1153,7 +1243,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.198Z",
           "tags": [
             "Environment Configs"

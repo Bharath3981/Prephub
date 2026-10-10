@@ -1,0 +1,236 @@
+{
+  "slug": "databases",
+  "name": "Databases",
+  "description": "SQL, indexes, transactions and MongoDB, with e-commerce examples and query plans.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 7,
+  "sections": [
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "Database interview questions with tested SQL and measured query plans.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "sql-vs-nosql",
+          "kind": "QUESTION",
+          "title": "SQL vs NoSQL: how do you choose?",
+          "summary": "SQL gives structure, joins and strong guarantees; NoSQL trades some of that for flexible schemas, scale patterns or specialised access.",
+          "body": "**Interview answer:** Relational (SQL) databases store data in tables with a fixed schema, enforce relationships and constraints, support joins and ACID transactions, and suit structured, related data such as orders and payments. NoSQL covers several models (document, key-value, wide-column, graph) that favour flexible schemas, horizontal scaling or a specific access pattern. I default to PostgreSQL and choose NoSQL when the data shape or the access pattern clearly fits it.\n\n**Detailed explanation**\n\n**Comparison**\n| | SQL (PostgreSQL, MySQL) | NoSQL (MongoDB, Redis, DynamoDB, Cassandra, Neo4j) |\n|---|---|---|\n| Model | Tables, rows, columns | Documents, key-value, wide-column, graph |\n| Schema | **Fixed**, enforced (types, NOT NULL, foreign keys) | Flexible; validation optional |\n| Relationships | **Joins**, foreign keys | Embed or reference; joins are limited or manual |\n| Transactions | **ACID** across rows and tables | Varies (single document, or limited multi-document) |\n| Query language | SQL, very expressive (aggregations, window functions) | Per-database API |\n| Scaling | Vertical first; read replicas; sharding is harder | Often designed for horizontal scale |\n| Consistency | Strong by default | Often tunable, sometimes eventual |\n| Best for | Structured, related data, reporting, money | Flexible or nested data, huge scale, caching, specific patterns |\n\n**The NoSQL families**\n- **Document (MongoDB):** JSON-like documents, nested data, flexible fields (catalogues, content, user profiles).\n- **Key-value (Redis, DynamoDB):** fastest lookup by key (caching, sessions, counters, queues, rate limits).\n- **Wide-column (Cassandra):** massive write throughput and time-series style data.\n- **Graph (Neo4j):** relationship-heavy queries (recommendations, social graphs, fraud).\n- **Search (Elasticsearch):** full-text search and analytics.\n\n**How to decide**\n1. **Is the data relational with integrity rules** (customers, orders, payments, inventory)? **SQL.**\n2. **Do you need transactions across entities** (place an order and reduce stock together)? **SQL.**\n3. **Do you need ad hoc queries and reports?** **SQL.**\n4. **Is the shape nested and varies per record, read as a whole** (a CMS page, a product with many attributes)? **Document store** (or PostgreSQL `jsonb`).\n5. **Huge volume with simple access by key, or extreme write rates?** **DynamoDB, Cassandra, Redis.**\n6. **Need caching, sessions, leaderboards, queues?** **Redis.**\n- **Polyglot persistence is normal:** PostgreSQL as the system of record, Redis for cache and rate limits, a search index for text search. PrepHub uses PostgreSQL (with a GIN-indexed full-text column) and plans Redis for caching.\n\n**Modern PostgreSQL blurs the line**\n`jsonb` columns with indexes give document-style flexibility inside a relational model; full-text search, arrays and extensions (`pgvector`) cover many cases people reach for NoSQL for.\n\n**Real-time example**\nAn e-commerce platform: orders, payments, customers and stock in **PostgreSQL** (relationships and ACID), the product catalogue with highly variable attributes can stay in PostgreSQL `jsonb` or MongoDB, sessions and the cart cache in **Redis**, and search in **Elasticsearch** or PostgreSQL full-text.\n\n**Common mistakes**\n- Choosing NoSQL \"because it scales\" without a scaling problem.\n- Choosing NoSQL for relational data and re-implementing joins and integrity in application code.\n- Saying \"NoSQL has no schema\" (the schema just moves into your code).\n- Ignoring consistency requirements for money.\n\n**One-line answer:** use SQL for structured, related data and transactions; use a NoSQL type when the data shape or access pattern clearly fits it, and combine them when needed.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Choosing and modelling",
+            "followUps": [
+              "Which NoSQL type would you use for a cache and why?",
+              "When is MongoDB a better fit than PostgreSQL?",
+              "What can PostgreSQL jsonb do?",
+              "What does ACID guarantee and which NoSQL stores offer it?",
+              "What is polyglot persistence?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:54:47.713Z",
+          "tags": [
+            "Database design",
+            "Databases",
+            "NoSQL",
+            "SQL"
+          ],
+          "related": [
+            "databases/interview-questions/acid-transactions-order-placement",
+            "databases/interview-questions/mongodb-embed-vs-reference-aggregation"
+          ]
+        },
+        {
+          "slug": "mongodb-embed-vs-reference-aggregation",
+          "kind": "QUESTION",
+          "title": "MongoDB: embed or reference? Write an aggregation",
+          "summary": "Embed data read together and bounded in size; reference data that is shared, large or changes independently; use aggregation pipelines for analytics.",
+          "body": "**Interview answer:** In MongoDB I embed related data in the same document when it is read together, belongs to one parent and stays bounded in size (an order with its line items), and I reference by id when the data is shared, large, unbounded or updated independently (users, products). Aggregation pipelines transform and summarise data in stages such as $match, $group, $lookup and $sort, ideally with $match first so indexes are used.\n\n**Detailed explanation**\n\n(The Redis and MongoDB examples in this answer were not executed in this environment, since neither server is installed here; the syntax follows the MongoDB documentation, so try them in `mongosh` on sample data to see the output.)\n\n**Embed vs reference**\n| | Embed (denormalise) | Reference (normalise) |\n|---|---|---|\n| Shape | Nested objects or arrays inside one document | Separate collections linked by an id |\n| Read | **One query, no join** | Multiple queries or `$lookup` |\n| Write | Update one document **atomically** | Several documents (needs a transaction for atomicity) |\n| Duplication | Possible (a copy of the product name in each order line) | Single source of truth |\n| Limits | **16 MB document limit**; unbounded arrays grow forever | None of that |\n| Use when | **One-to-few**, data read together, the child has no life of its own | **One-to-many or many-to-many**, large or unbounded, shared, changes independently |\n- **Rule of thumb:** model for your **access patterns**: what do you read together, and what changes together?\n- **Order example:** embed the line items (with the product name and the price **at purchase time**, which should not change later) in the order; **reference** the customer and the product ids.\n```js\n{\n  _id: ObjectId(\"...\"),\n  customerId: ObjectId(\"...\"),                     // reference\n  status: \"paid\",\n  createdAt: ISODate(\"2026-01-05\"),\n  items: [                                         // embedded: bounded, read with the order\n    { productId: ObjectId(\"...\"), name: \"Shoe\", price: 50, qty: 2 },\n    { productId: ObjectId(\"...\"), name: \"Sock\", price: 5, qty: 5 }\n  ],\n  total: 125\n}\n```\n- **Avoid unbounded arrays** (comments on a popular post): use a separate collection or the **bucket pattern**.\n- **Extended reference pattern:** copy a few fields you display often (customer name) next to the reference.\n\n**Aggregation pipeline: revenue per customer for paid orders**\n```js\ndb.orders.aggregate([\n  { $match: { status: \"paid\", createdAt: { $gte: ISODate(\"2026-01-01\") } } },     // filter FIRST (uses an index)\n  { $group: { _id: \"$customerId\", orders: { $sum: 1 }, revenue: { $sum: \"$total\" } } },\n  { $sort: { revenue: -1 } },\n  { $limit: 5 },\n  { $lookup: { from: \"customers\", localField: \"_id\", foreignField: \"_id\", as: \"customer\" } },   // join the 5 winners\n  { $unwind: \"$customer\" },\n  { $project: { _id: 0, name: \"$customer.name\", orders: 1, revenue: 1 } }\n]);\n```\n- **Stages:** `$match` (filter), `$group` (aggregate), `$sort`, `$limit`, `$project` (shape), `$unwind` (flatten arrays), `$lookup` (left outer join), `$facet`, `$addFields`.\n- **Performance:** put `$match` and `$sort` early so indexes are used; project only needed fields; `$lookup` is costly (index the foreign field); use `explain(\"executionStats\")`.\n\n**Other things to mention**\n- **Indexes:** single, compound (order matters, as in SQL), text, TTL; every query pattern needs one.\n- **Transactions:** multi-document ACID transactions exist (replica sets) but cost more than single-document atomicity, which embedding gives for free.\n- **Schema validation** (JSON Schema validators) and an ODM such as **Mongoose** add structure.\n- **Scaling:** replica sets for availability, **sharding** (choose the shard key carefully) for scale.\n\n**Real-time example**\nA product catalogue with different attributes per category (shoes have sizes, laptops have specs): documents embed an `attributes` object and are read as a whole on the product page, while orders reference products by id and copy the price at purchase time.\n\n**Common mistakes**\n- Treating MongoDB like SQL with normalised collections and joins everywhere.\n- Embedding unbounded arrays.\n- Copying data that changes (and never updating the copies).\n- Aggregations without an early `$match` or supporting index.\n- Choosing a shard key that makes hot spots.\n\n**One-line answer:** embed what is read together and bounded, reference what is shared or unbounded, and build aggregations with an early $match.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Choosing and modelling",
+            "followUps": [
+              "What is the 16 MB document limit and how does it affect modelling?",
+              "When would you use $lookup?",
+              "Why put $match first in a pipeline?",
+              "How do you keep embedded copies consistent?",
+              "Does MongoDB support ACID transactions?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-09T16:54:47.722Z",
+          "tags": [
+            "Aggregation",
+            "Databases",
+            "Data modelling",
+            "MongoDB"
+          ],
+          "related": [
+            "databases/interview-questions/acid-transactions-order-placement",
+            "databases/interview-questions/sql-vs-nosql"
+          ]
+        },
+        {
+          "slug": "sql-joins-ecommerce-example",
+          "kind": "QUESTION",
+          "title": "Explain SQL joins with an e-commerce example",
+          "summary": "Joins combine rows from tables on a related column: INNER keeps matches, LEFT keeps all left rows, and the anti-join finds missing matches.",
+          "body": "**Interview answer:** A join combines rows from two or more tables using a related column such as customer_id. INNER JOIN returns only rows with a match on both sides, LEFT JOIN returns every row from the left table with NULLs where there is no match, and a LEFT JOIN with a WHERE ... IS NULL finds rows with no related record (customers who never ordered). Understanding which rows are kept is the whole point of the question.\n\n**Detailed explanation**\n\n**The sample data (customers, orders, products)**\n```sql\ncustomers: (1 Asha) (2 Ravi) (3 Meera)\norders:    (10, customer 1, 100) (11, customer 1, 50) (12, customer 2, 70)      -- Meera has no orders\norder_items: (order 10, product 1, qty 2) (10, 2, 5) (11, 1, 1) (12, 2, 10)\n```\n\n**INNER JOIN: only matching rows**\n```sql\nSELECT c.name, o.id AS order_id\nFROM customers c JOIN orders o ON o.customer_id = c.id;\n-- Asha 10, Asha 11, Ravi 12        (Meera is missing: no order)\n```\n\n**LEFT JOIN: every customer, orders if any**\n```sql\nSELECT c.name, count(o.id) AS orders\nFROM customers c LEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.name;\n-- Asha 2, Meera 0, Ravi 1\n```\nCounting `o.id` (not `*`) gives 0 for Meera, because `count(column)` ignores NULLs. The same data gave **3 rows with INNER and 4 rows with LEFT**.\n\n**Anti-join: customers with no orders**\n```sql\nSELECT c.name\nFROM customers c LEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.id IS NULL;\n-- Meera\n```\n(`NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)` is an equivalent form and is often clearer; avoid `NOT IN` with nullable columns.)\n\n**Joining several tables**\n```sql\nSELECT c.name, sum(oi.qty) AS items\nFROM customers c\nJOIN orders o ON o.customer_id = c.id\nJOIN order_items oi ON oi.order_id = o.id\nGROUP BY c.name;\n-- Asha 8, Ravi 10\n```\n\n**The join types at a glance**\n| Join | Keeps | Typical use |\n|---|---|---|\n| **INNER JOIN** | Rows matching in both tables | Orders with their customer |\n| **LEFT (OUTER) JOIN** | All left rows plus matches (NULLs otherwise) | All customers with order counts |\n| **RIGHT JOIN** | All right rows plus matches | Rare; swap the tables and use LEFT |\n| **FULL OUTER JOIN** | All rows from both sides | Reconciliation between two sources |\n| **CROSS JOIN** | Every combination | Generating combinations (sizes x colours) |\n| **SELF JOIN** | A table joined to itself | Employee to manager |\n| **SEMI (EXISTS) and ANTI (NOT EXISTS)** | Left rows with or without a match, without duplicating | \"Customers who have ordered\" |\n\n**Pitfalls**\n- **Row multiplication:** joining orders to items repeats the order's columns once per item; summing an order-level column after a join **double counts**. Aggregate in a subquery first.\n- **Filtering the right table of a LEFT JOIN in `WHERE`** turns it into an INNER JOIN; put the condition in the `ON` clause to keep the left rows.\n- **Join on indexed columns** (foreign keys need indexes in PostgreSQL; primary keys are indexed automatically).\n- `SELECT *` across joins returns duplicate column names and wastes data.\n\n**Real-time example**\nA support dashboard lists \"customers with their latest order total, and those who never ordered\": a LEFT JOIN from customers to a \"last order\" subquery, and a filter `WHERE last_order IS NULL` for the never-ordered segment.\n\n**In PrepHub (Prisma)**\nJoins are written as relations (`include` / `select`); Prisma issues the JOIN or batched queries, which is why you still need to understand the SQL (and N+1).\n\n**Common mistakes**\n- Using INNER JOIN and losing rows that have no match.\n- Double counting after joining one-to-many tables.\n- Missing join conditions (accidental CROSS JOIN, a huge result).\n- Using `NOT IN` with NULLs.\n\n**One-line answer:** INNER keeps matches, LEFT keeps all left rows, LEFT plus IS NULL finds missing relations, and beware duplicated rows from one-to-many joins.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "2. Querying",
+            "followUps": [
+              "What is the difference between INNER and LEFT JOIN?",
+              "How do you find customers with no orders?",
+              "Why does a WHERE on the right table break a LEFT JOIN?",
+              "How can a join double-count totals?",
+              "When would you use EXISTS instead of a join?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-09T16:54:47.730Z",
+          "tags": [
+            "Databases",
+            "Joins",
+            "SQL"
+          ],
+          "related": [
+            "databases/interview-questions/common-sql-coding-questions",
+            "databases/interview-questions/n-plus-one-query-problem"
+          ]
+        },
+        {
+          "slug": "common-sql-coding-questions",
+          "kind": "QUESTION",
+          "title": "What SQL coding questions are asked in interviews? (second highest, duplicates, top N per group, running total)",
+          "summary": "Aggregation, subqueries, window functions and anti-joins cover most SQL interview tasks.",
+          "body": "**Interview answer:** The recurring SQL tasks are: second highest salary, find and delete duplicates, top-N per group, running totals, customers with no orders, and departments with more than N employees. They test GROUP BY with HAVING, subqueries, anti-joins and window functions (ROW_NUMBER, RANK, SUM OVER), and I explain the approach and the edge cases (ties, NULLs) before writing the query.\n\n**Detailed explanation**\n\n**Sample data**\n```sql\nemp(id, name, dept, salary): (1 A eng 100) (2 B eng 200) (3 C eng 200) (4 D ops 150) (5 E ops 90) (6 F hr 120)\n```\nAll results below come from running the queries on PostgreSQL.\n\n**1. Second highest salary**\n```sql\nSELECT max(salary) AS second\nFROM emp\nWHERE salary < (SELECT max(salary) FROM emp);                 -- 150 (distinct values; ties on top handled)\n-- alternatives: ORDER BY salary DESC LIMIT 1 OFFSET 1 (after DISTINCT), or DENSE_RANK() = 2\n```\nDiscuss ties and an empty second value (returns NULL).\n\n**2. Top earner per department (top N per group)**\n```sql\nSELECT dept, name, salary FROM (\n  SELECT *, row_number() OVER (PARTITION BY dept ORDER BY salary DESC, id) AS rn FROM emp\n) t WHERE rn = 1;                                              -- eng B 200, hr F 120, ops D 150\n```\nChange `rn = 1` to `rn <= 3` for top 3.\n\n**3. ROW_NUMBER vs RANK vs DENSE_RANK**\n```sql\nSELECT name, salary,\n  rank()       OVER (ORDER BY salary DESC) AS r,\n  dense_rank() OVER (ORDER BY salary DESC) AS dr\nFROM emp WHERE dept = 'eng';\n-- B 200 r=1 dr=1 | C 200 r=1 dr=1 | A 100 r=3 dr=2\n```\n`row_number` never repeats; **`rank` leaves gaps after ties** (1,1,3); **`dense_rank` does not** (1,1,2). \"Nth highest\" uses `dense_rank`.\n\n**4. Running total**\n```sql\nSELECT id, total, sum(total) OVER (ORDER BY created_at, id) AS running FROM orders;   -- 100, 170, 220\n```\n\n**5. Duplicates: find and delete**\n```sql\nSELECT email, count(*) FROM users GROUP BY email HAVING count(*) > 1;           -- a@x 3\nDELETE FROM users WHERE id NOT IN (SELECT min(id) FROM users GROUP BY email);   -- keeps one row per email\n```\nTested: three copies of `a@x` became one. (For huge tables, use `ROW_NUMBER()` in a CTE and delete rows where `rn > 1`.)\n\n**6. Groups with more than N rows**\n```sql\nSELECT dept, count(*) FROM emp GROUP BY dept HAVING count(*) > 1;               -- eng 3, ops 2\n```\n`WHERE` filters rows **before** grouping; `HAVING` filters groups **after**.\n\n**7. Rows with no match**\n```sql\nSELECT c.name FROM customers c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL;   -- Meera\n```\n\n**More that appear often**\n- **Consecutive or gaps:** `id - row_number() OVER (ORDER BY id)` groups runs.\n- **Previous row:** `lag(salary) OVER (ORDER BY id)`; **next:** `lead`.\n- **Pivot with conditional aggregation:** `sum(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)`.\n- **Employees earning more than their manager:** self join.\n- **Median, percentiles:** `percentile_cont(0.5) WITHIN GROUP (ORDER BY salary)`.\n- **Date logic:** `date_trunc('month', created_at)`, last 7 days with `created_at >= now() - interval '7 days'`.\n\n**How to answer**\n1. Restate the problem and confirm edge cases (ties, NULLs, empty groups).\n2. State the approach (aggregate, subquery, window function), then write the query step by step (CTEs help readability).\n3. Check with the sample data and mention an index or complexity if asked.\n\n**Common mistakes**\n- Using `WHERE` instead of `HAVING` on aggregates.\n- `NOT IN` with NULLs returning nothing (use `NOT EXISTS`).\n- `rank` when `dense_rank` is needed.\n- `COUNT(*)` vs `COUNT(column)` with LEFT JOIN.\n- Forgetting a deterministic tiebreaker in `ORDER BY`.\n\n**One-line answer:** master GROUP BY with HAVING, anti-joins and window functions; clarify ties and NULLs before writing the query.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Querying",
+            "followUps": [
+              "What is the difference between WHERE and HAVING?",
+              "ROW_NUMBER vs RANK vs DENSE_RANK?",
+              "How do you delete duplicate rows keeping one?",
+              "How do you find the Nth highest salary?",
+              "Why is NOT IN dangerous with NULLs?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-09T16:54:47.738Z",
+          "tags": [
+            "Databases",
+            "Interview coding",
+            "SQL",
+            "Window functions"
+          ],
+          "related": [
+            "databases/interview-questions/database-indexes-when-they-hurt",
+            "databases/interview-questions/sql-joins-ecommerce-example"
+          ]
+        },
+        {
+          "slug": "database-indexes-when-they-hurt",
+          "kind": "QUESTION",
+          "title": "What are database indexes, and when do they hurt?",
+          "summary": "An index is a sorted lookup structure that speeds reads at the cost of writes and space; the planner uses it only when it helps.",
+          "body": "**Interview answer:** An index is an additional data structure (usually a B-tree) that lets the database find rows without scanning the whole table, making reads, joins and sorting much faster. It costs disk space and slows inserts, updates and deletes because every index must be maintained, and it is ignored when the query is not selective or does not match the index's columns, so I add indexes for measured query patterns and check them with EXPLAIN.\n\n**Detailed explanation**\n\n**What an index does**\nLike a book's index: instead of reading every page (a **sequential scan**), the database jumps to the matching entries. A **B-tree** supports equality, ranges (`<`, `>`, `BETWEEN`), sorting and prefix matches (under the right conditions).\n\n**Measured on 200,000 rows (PostgreSQL, EXPLAIN ANALYZE)**\n| Query | Plan | Time |\n|---|---|---|\n| `WHERE email = '...'`, **no index** | Seq Scan | **17.8 ms** |\n| the same, **with an index on email** | Index Scan | **0.031 ms** |\n| `WHERE email LIKE '%150000@x.com'` (leading wildcard) | **Seq Scan** (the index cannot be used) | 22.5 ms |\n| `WHERE email LIKE 'user1500%'` (prefix) | **Seq Scan** here: a normal B-tree is not used for prefix searches unless the column uses the C collation or the index is created with `text_pattern_ops` | 16.0 ms |\n| `WHERE status = 'paid'` (a third of all rows), index on status | Bitmap Heap Scan: little gain, because the condition is **not selective** | 14.1 ms |\n| `WHERE status = 'paid' ORDER BY created_at DESC LIMIT 10`, **composite index (status, created_at DESC)** | Index Scan (already sorted, stops after 10 rows) | **0.046 ms** |\n\n**Types of index**\n- **B-tree** (default), **hash** (equality only), **GIN** (full-text, arrays, `jsonb`; PrepHub's search column), **GiST / SP-GiST** (geometric, ranges), **BRIN** (huge, naturally ordered tables).\n- **Composite** (multi-column): column **order matters**. An index on `(status, created_at)` serves queries on `status` alone and `status` plus `created_at`, but a query on `created_at` alone cannot seek into it (in the test it scanned the whole index: 6.7 ms).\n- **Unique** (enforces uniqueness), **partial** (`WHERE active` only), **expression** (`lower(email)`), **covering** (`INCLUDE` columns so an index-only scan avoids the table).\n\n**When indexes hurt or do not help**\n- **Writes:** every `INSERT`, `UPDATE` and `DELETE` updates every index on the table; too many indexes slow writes and bloat storage.\n- **Low selectivity** columns (booleans, status with three values) on large result sets.\n- **Small tables** (a sequential scan is cheaper).\n- **Queries that cannot use the index:** functions on the column (`WHERE lower(email) = ...` without an expression index), leading wildcards, implicit type casts, `OR` across columns, wrong column order in a composite index.\n- **Stale statistics or bloat:** run `ANALYZE` (autovacuum normally does) and watch index bloat.\n- **Unused indexes** cost space and write time: find them with `pg_stat_user_indexes`.\n\n**How to work**\n1. Find slow queries (`pg_stat_statements`, logs, APM).\n2. Read **`EXPLAIN (ANALYZE)`**: Seq Scan vs Index Scan, estimated vs actual rows, time.\n3. Add the **narrowest index that serves the query** (consider the composite order: equality columns first, then range or sort).\n4. Re-run EXPLAIN, check write impact, and keep only what is used.\n5. In production create indexes with **`CREATE INDEX CONCURRENTLY`** to avoid locking writes.\n\n**Foreign keys**\nPostgreSQL does **not** index foreign key columns automatically; join and delete performance depends on adding them.\n\n**Real-time example**\nThe orders page \"my orders, newest first\" filters by `customer_id` and sorts by `created_at`: an index on `(customer_id, created_at DESC)` makes it constant-time per page. Adding an index on every column \"just in case\" slowed the checkout inserts and was removed after `pg_stat_user_indexes` showed they were never used.\n\n**Common mistakes**\n- Indexing everything, or nothing.\n- Wrong column order in composite indexes.\n- Expecting an index to help with `LIKE '%text'`.\n- Not looking at EXPLAIN.\n- Forgetting indexes on foreign keys and on sort columns.\n\n**One-line answer:** indexes speed selective reads and cost writes and space; design them from real queries and verify with EXPLAIN.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Performance and integrity",
+            "followUps": [
+              "Why can an index on a boolean column be useless?",
+              "How does the column order in a composite index matter?",
+              "Why can't LIKE '%x' use a B-tree index?",
+              "How do you find unused indexes?",
+              "What does CREATE INDEX CONCURRENTLY do?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-09T16:54:47.746Z",
+          "tags": [
+            "Databases",
+            "Indexes",
+            "Performance",
+            "PostgreSQL"
+          ],
+          "related": [
+            "databases/interview-questions/n-plus-one-query-problem",
+            "databases/interview-questions/sql-joins-ecommerce-example"
+          ]
+        },
+        {
+          "slug": "acid-transactions-order-placement",
+          "kind": "QUESTION",
+          "title": "Explain ACID and write an order-placement transaction",
+          "summary": "Atomicity, Consistency, Isolation, Durability: a transaction either fully happens or not at all, and stays correct under concurrency.",
+          "body": "**Interview answer:** ACID describes what a transaction guarantees: Atomicity (all steps commit or none do), Consistency (constraints hold before and after), Isolation (concurrent transactions do not see each other's half-done work) and Durability (committed data survives a crash). An order-placement transaction creates the order, inserts the items and reduces stock in one unit, using a guarded update so stock can never go negative even with concurrent buyers.\n\n**Detailed explanation**\n\n**ACID**\n| Letter | Guarantee | Example |\n|---|---|---|\n| **Atomicity** | All statements succeed or the whole transaction is rolled back | If reducing stock fails, the order row disappears too |\n| **Consistency** | Data moves from one valid state to another (constraints, foreign keys, checks hold) | Stock cannot be negative (`CHECK (stock >= 0)`) |\n| **Isolation** | Concurrent transactions behave as if run in some order (to the degree of the isolation level) | Two buyers of the last item cannot both succeed |\n| **Durability** | Once committed, the data survives crashes (write-ahead log) | The order is still there after a restart |\n\n**An order placement (SQL)**\n```sql\nBEGIN;\nINSERT INTO orders (id, customer_id, total) VALUES (42, 1, 150);\nINSERT INTO order_items (order_id, product_id, qty) VALUES (42, 1, 3);\n\n-- guarded update: only succeeds if enough stock remains\nUPDATE products SET stock = stock - 3 WHERE id = 1 AND stock >= 3;\n-- check the affected row count: if it is 0, ROLLBACK and tell the user \"out of stock\"\n\nCOMMIT;     -- or ROLLBACK on any error\n```\n**Tested:** with 5 in stock, ordering 3 returned **placed**, ordering 3 again returned **rejected: not enough stock**, and the stock was 2. The condition `stock >= qty` in the `UPDATE` makes the check-and-decrement **one atomic statement**, which avoids the classic race (read stock, then write it, while another buyer does the same).\n\n**In Node with Prisma**\n```ts\nawait prisma.$transaction(async (tx) => {\n  const updated = await tx.product.updateMany({\n    where: { id: productId, stock: { gte: qty } },\n    data: { stock: { decrement: qty } },\n  });\n  if (updated.count === 0) throw new OutOfStockError();      // throwing rolls everything back\n  const order = await tx.order.create({ data: { customerId, total, items: { create: [{ productId, qty }] } } });\n  return order;\n});\n```\nKeep transactions **short**: no HTTP calls or slow work inside; they hold locks.\n\n**Concurrency problems and isolation levels**\n| Problem | Description |\n|---|---|\n| **Dirty read** | Reading uncommitted data (PostgreSQL never allows it) |\n| **Non-repeatable read** | The same row read twice returns different values |\n| **Phantom read** | A repeated query returns new rows |\n| **Lost update** | Two writers overwrite each other (read-modify-write) |\n\n| Isolation level | Prevents |\n|---|---|\n| **READ COMMITTED** (PostgreSQL default) | Dirty reads |\n| **REPEATABLE READ** (snapshot) | + non-repeatable reads and phantoms (in PostgreSQL) |\n| **SERIALIZABLE** | Everything: transactions behave as if one at a time (may fail with a serialization error; **retry**) |\n\n**Tools to avoid races**\n- **Guarded updates** (above), **atomic increments** (`stock = stock - 1`) instead of read then write.\n- **Row locks:** `SELECT ... FOR UPDATE` (lock the rows you will change), `SKIP LOCKED` for job queues.\n- **Optimistic concurrency:** a `version` column (`UPDATE ... WHERE id = ? AND version = ?`).\n- **Unique constraints and idempotency keys** to prevent duplicate orders on retries.\n- **Advisory locks** for application-level exclusivity (PrepHub uses `pg_advisory_xact_lock` so that two admin changes cannot remove the last user manager).\n- Distributed systems across services: **saga** and outbox patterns instead of one big transaction.\n\n**Real-time example**\nFlash sale: thousands of buyers race for 100 items. The guarded update (or `FOR UPDATE`) gives exactly 100 successful orders; the others get \"out of stock\"; the idempotency key stops a user double-clicking from creating two orders; failed payment steps roll the order and stock back.\n\n**Common mistakes**\n- Read-then-write without a lock or guard (overselling).\n- Long transactions holding locks (deadlocks, timeouts).\n- Not handling deadlock and serialization errors with a retry.\n- Doing external calls inside a transaction.\n- Assuming an ORM call is transactional without `$transaction`.\n\n**One-line answer:** ACID makes a transaction all-or-nothing, valid, isolated and durable; place orders in one short transaction with a guarded stock update.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "3. Performance and integrity",
+            "followUps": [
+              "What does atomicity mean and how is it implemented?",
+              "How do you prevent overselling under concurrency?",
+              "What are the isolation levels and PostgreSQL's default?",
+              "Optimistic vs pessimistic locking?",
+              "Why should you keep transactions short?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-09T16:54:47.754Z",
+          "tags": [
+            "ACID",
+            "Databases",
+            "PostgreSQL",
+            "Transactions"
+          ],
+          "related": [
+            "databases/interview-questions/database-indexes-when-they-hurt",
+            "databases/interview-questions/n-plus-one-query-problem"
+          ]
+        },
+        {
+          "slug": "n-plus-one-query-problem",
+          "kind": "QUESTION",
+          "title": "What is the N+1 query problem and how do you fix it?",
+          "summary": "One query for a list plus one extra query per item; fix it with a join, eager loading or batching.",
+          "body": "**Interview answer:** The N+1 problem is running one query to fetch a list and then one additional query for each item to fetch related data, so 100 items cost 101 queries. It is usually hidden inside ORM code that lazily loads relations in a loop. The fix is to fetch the related data in one query with a join or eager loading (include in Prisma, joinedload or select_related), or in two batched queries using WHERE id IN (...).\n\n**Detailed explanation**\n\n**What it looks like**\n```ts\nconst customers = await prisma.customer.findMany();                  // 1 query\nfor (const c of customers) {\n  c.orders = await prisma.order.findMany({ where: { customerId: c.id } });   // N queries (one per customer)\n}\n```\nWith 300 customers that is **301 queries**.\n\n**Measured (PostgreSQL, 300 customers and 3,000 orders, local database)**\n| Approach | Queries | Time |\n|---|---|---|\n| N+1 loop | **301** | **152 ms** |\n| One `LEFT JOIN` | **1** | **3 ms** |\n| Batched `WHERE customer_id = ANY(...)` | **2** | about 3 ms |\nThis was on a local database where a round trip costs a fraction of a millisecond; across a network (1 to 5 ms per query) the N+1 cost multiplies, so the gap in production is far larger.\n\n**Fixes**\n1. **Eager loading with the ORM**\n```ts\nconst customers = await prisma.customer.findMany({ include: { orders: true } });     // Prisma issues batched queries (or a join)\n```\nAlso: Sequelize `include`, TypeORM `relations` / `leftJoinAndSelect`, SQLAlchemy `joinedload` / `selectinload`, Django `select_related` / `prefetch_related`, Rails `includes`.\n2. **A join in SQL** (one query; mind row multiplication for one-to-many).\n3. **Batching with IN:** fetch parents, collect ids, fetch all children with `WHERE customer_id IN (...)`, then group in memory (two queries). This is what a **DataLoader** does automatically in GraphQL (batches and caches per request).\n4. **Select only needed columns** (`select`) and **paginate** the parent list.\n\n**How to find it**\n- **Query logs:** enable Prisma `log: [\"query\"]` or the ORM's debug mode and look for repeated similar statements.\n- **APM and tracing** (Datadog, New Relic, OpenTelemetry) showing dozens of identical queries per request.\n- **`pg_stat_statements`:** one statement with a huge call count.\n- Tests that **assert the number of queries** for an endpoint.\n\n**Related traps**\n- N+1 in **GraphQL resolvers** (use DataLoader), in **React** (a component per row fetching its own data: use one list query), in **serializers** (accessing a relation on each object).\n- **Over-eager loading** pulls huge nested graphs; load only what the response needs.\n\n**Real-time example**\nAn orders list API returned each order with its customer name and item count. The first version looped over orders and queried customer and items for each (about 200 queries per page, slow under load). Switching to one query with a join (and an aggregate for the count) cut the endpoint to 2 queries and removed the slowness; a test now fails if the query count exceeds 3.\n\n**Common mistakes**\n- Lazy loading relations inside loops or serializers.\n- Fixing it with caching instead of removing the extra queries.\n- Eager loading everything everywhere (over-fetching).\n- Not measuring: guessing the slow part.\n\n**One-line answer:** one query for the list plus one per row; fetch relations together with a join, eager load or a batched IN query.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Performance and integrity",
+            "followUps": [
+              "How do you detect an N+1 problem?",
+              "What does DataLoader do?",
+              "Join vs batched IN query: when each?",
+              "How do you fix N+1 in Prisma?",
+              "Why is N+1 worse in production than on your laptop?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-09T16:54:47.762Z",
+          "tags": [
+            "Databases",
+            "N+1",
+            "ORM",
+            "Performance"
+          ],
+          "related": [
+            "databases/interview-questions/acid-transactions-order-placement",
+            "databases/interview-questions/sql-joins-ecommerce-example"
+          ]
+        }
+      ]
+    }
+  ]
+}

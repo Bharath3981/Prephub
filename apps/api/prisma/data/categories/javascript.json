@@ -75,7 +75,6 @@
             "Variables"
           ],
           "related": [
-            "javascript/interview-questions/hoisting-and-tdz",
             "javascript/interview-questions/var-let-const"
           ]
         },
@@ -182,7 +181,7 @@
             "Scope"
           ],
           "related": [
-            "javascript/interview-questions/hoisting-and-tdz"
+            "javascript/interview-questions/var-let-const"
           ]
         },
         {
@@ -390,7 +389,7 @@
             "Prototypes"
           ],
           "related": [
-            "javascript/interview-questions/prototypes"
+            "javascript/concepts/prototypes-lesson"
           ]
         },
         {
@@ -475,8 +474,7 @@
             "JavaScript"
           ],
           "related": [
-            "javascript/interview-questions/explain-the-event-loop",
-            "javascript/interview-questions/microtask-output-order"
+            "javascript/interview-questions/explain-the-event-loop"
           ]
         },
         {
@@ -520,7 +518,6 @@
             "Promises"
           ],
           "related": [
-            "javascript/interview-questions/promise-combinators",
             "javascript/interview-questions/promises-vs-async-await"
           ]
         },
@@ -886,7 +883,7 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Questions you are likely to be asked, with answers you can say out loud.",
+      "description": "JavaScript interview questions with tested examples and answers you can say out loud.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
@@ -895,13 +892,17 @@
           "slug": "what-is-a-closure",
           "kind": "QUESTION",
           "title": "What is a closure, and where would you use one?",
-          "summary": "A function plus the scope it was created in.",
-          "body": "**Short answer:** a closure is a function that keeps access to the variables of the scope where it was created, even after that scope has finished.\n\n**Where I would use it**\n\n- Private state (a counter, a cache) without exposing it.\n- Callbacks and event handlers that need context.\n- Partial application and memoization.\n\n**Watch out for:** holding a reference to something big keeps it alive, and `var` in a loop makes all callbacks share one variable (use `let`).",
+          "summary": "A function bundled with the variables of the scope where it was created, kept alive after that scope ends.",
+          "body": "**Interview answer:** A closure is a function together with the variables of the scope where it was created, so the function can still read and change those variables after the outer function has returned. I use closures for private state, callbacks and event handlers that need context, and for patterns like memoization, debounce and once; the traps are the var-in-a-loop bug and holding large objects alive.\n\n**Detailed explanation**\n\n**What it is**\n- Every function remembers the **lexical environment** (the variables visible where it was written) that existed when it was created. That remembered environment, plus the function, is the closure.\n- It is not special syntax: **every function in JavaScript is a closure**. It only becomes interesting when the function **outlives** the scope that created it.\n```js\nfunction createCart() {\n  let items = [];                  // private: nothing outside can touch it\n  return {\n    add: (item) => items.push(item),\n    count: () => items.length,\n  };\n}\nconst cart = createCart();\ncart.add(\"shoe\");\ncart.count();        // 1      cart.items is undefined: the array is only reachable through the closures\n```\nAfter `createCart()` returns, its scope would normally be thrown away. But `add` and `count` still reference `items`, so the engine keeps it alive. Each call creates a **separate** environment, so two carts never share state.\n\n**Why it matters**\n- **Private state without classes** (encapsulation, the module pattern).\n- **Function factories:** configuration remembered by a returned function (partial application, currying, `withPrefix(\"[WARN] \")`).\n- The mechanism behind **callbacks, event handlers, timers, promise `.then`, memoization, debounce and throttle, and React hooks**.\n\n**How it works**\n1. A function stores a hidden reference to the scope it was defined in.\n2. A variable lookup goes from the function's own scope outwards along the **scope chain** to the global scope.\n3. Variables stay in memory as long as a function that references them is reachable; then they can be garbage collected.\n\n**Where to use it (all run and verified)**\n```js\nconst once = (fn) => { let done = false, result; return (...a) => (done ? result : ((done = true), (result = fn(...a)))); };\nconst init = once(() => { console.log(\"init ran\"); return 42; });\ninit(); init();                       // \"init ran\" printed once, both calls return 42\n\nconst memoize = (fn) => { const cache = new Map(); return (x) => cache.has(x) ? cache.get(x) : (cache.set(x, fn(x)), cache.get(x)); };\nlet computed = 0; const square = memoize((x) => (computed++, x * x));\nsquare(4); square(4); square(5);      // computed === 2: the repeat was served from the cache\n```\n- **Debounce** keeps a timer id in a closure (see the debounce question).\n- **React:** each render's functions close over that render's props and state, which is why `setInterval(() => console.log(count), 1000)` inside `useEffect(..., [])` keeps logging the first count (a **stale closure**). Fix with a functional update, correct dependencies, or a ref.\n\n**The classic loop bug**\n```js\nconst withVar = []; for (var i = 0; i < 3; i++) withVar.push(() => i);\nconst withLet = []; for (let j = 0; j < 3; j++) withLet.push(() => j);\nwithVar.map((f) => f());   // [3, 3, 3]   one shared i, which is 3 when the callbacks finally run\nwithLet.map((f) => f());   // [0, 1, 2]   let creates a new binding per iteration\n```\nThe old fix was an IIFE capturing `i` as a parameter; today use `let`.\n\n**Memory**\n- A closure keeps its captured variables alive. A long-lived closure that references a big array or DOM node keeps it in memory: forgotten listeners, timers that are never cleared and ever-growing caches are the usual leaks. Remove listeners, clear timers, use `WeakMap` for object-keyed caches.\n\n**Common mistakes**\n- Expecting a closure to **copy** a value: it captures the **variable**, so later changes are visible.\n- The var loop bug; stale closures in React.\n- Thinking only returned functions are closures: a callback passed to `setTimeout` is one too.\n\n**One-line answer:** a closure is a function bundled with its surrounding variables, used for private state, callbacks, factories and caching.",
           "difficulty": "MEDIUM",
           "meta": {
+            "group": "1. Language fundamentals",
             "followUps": [
-              "Can closures cause memory leaks?",
-              "What does the classic loop-with-var bug look like?"
+              "Can closures cause memory leaks? How do you avoid them?",
+              "What is the output of the var loop example, and three ways to fix it?",
+              "How would you implement debounce, once or memoize?",
+              "How are React hooks related to closures?",
+              "What is the difference between scope and closure?"
             ]
           },
           "status": "PUBLISHED",
@@ -913,210 +914,286 @@
             "Scope"
           ],
           "related": [
-            "javascript/concepts/closures",
+            "javascript/interview-questions/debounce-vs-throttle",
             "javascript/interview-questions/var-let-const"
-          ]
-        },
-        {
-          "slug": "explain-the-event-loop",
-          "kind": "QUESTION",
-          "title": "Explain the event loop",
-          "summary": "Call stack, microtasks and macrotasks, in the order they run.",
-          "body": "JavaScript has one call stack. When it is empty the event loop first drains the **microtask queue** (promises), then takes one **macrotask** (timers, I/O) and repeats.\n\nSo a resolved promise callback always runs before a `setTimeout(…, 0)`.\n\n> Follow-up to expect: *what happens if a microtask schedules another microtask forever?* The macrotask queue starves and the page freezes.",
-          "difficulty": "HARD",
-          "meta": {
-            "followUps": [
-              "Microtask vs macrotask?",
-              "What happens if a microtask keeps queueing microtasks?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 1,
-          "publishedAt": "2026-10-04T14:53:36.830Z",
-          "tags": [
-            "Async",
-            "Event Loop",
-            "JavaScript"
-          ],
-          "related": [
-            "javascript/concepts/the-event-loop",
-            "javascript/interview-questions/promises-vs-async-await"
           ]
         },
         {
           "slug": "var-let-const",
           "kind": "QUESTION",
-          "title": "var vs let vs const",
-          "summary": "Scope, hoisting and reassignment.",
-          "body": "| | `var` | `let` | `const` |\n|---|---|---|---|\n| Scope | function | block | block |\n| Reassign | yes | yes | no |\n| Hoisted value | `undefined` | in the *temporal dead zone* | in the *temporal dead zone* |\n\nUse `const` by default, `let` when you must reassign, and avoid `var`.",
+          "title": "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?",
+          "summary": "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.",
+          "body": "**Interview answer:** var is function-scoped, hoisted and initialised as undefined; let and const are block-scoped, hoisted but not initialised, so touching them before the declaration throws a ReferenceError (the Temporal Dead Zone). const prevents reassignment of the binding, not mutation of an object. I use const by default, let when I must reassign, and never var.\n\n**Detailed explanation**\n\n**Comparison**\n| | var | let | const |\n|---|---|---|---|\n| Scope | **Function** (ignores blocks) | **Block** | **Block** |\n| Hoisted | Yes, initialised as `undefined` | Yes, but **uninitialised** (TDZ) | Yes, but **uninitialised** (TDZ) |\n| Re-declare in the same scope | Allowed | Error | Error |\n| Reassign | Yes | Yes | **No** |\n| Global object property (in scripts) | Yes (`window.x`) | No | No |\n\n**Hoisting**\nDeclarations are processed before the code runs. The difference is what exists before the declaration line:\n```js\nconsole.log(typeof v);          // \"undefined\"   (var is hoisted and initialised)\nvar v = 1;\n\ntry { console.log(x); } catch (e) { console.log(e.name + \": \" + e.message); }\nlet x = 1;                       // ReferenceError: Cannot access 'x' before initialization  (the TDZ)\n```\n- **Temporal Dead Zone:** the time between entering the scope and executing the `let` or `const` line. Reading the name there throws, which turns silent bugs into visible errors.\n- **Function declarations** are hoisted **with their body** (callable before the line). **Function expressions** assigned to a variable are not: `var fe = function(){}` called early throws `TypeError: fe is not a function` (it is `undefined`).\n\n**const is not immutability**\n```js\nconst c = 1;  c = 2;                       // TypeError: Assignment to constant variable.\nconst obj = { a: 1 }; obj.a = 2;           // allowed: the binding is constant, the object is not\nObject.freeze(obj);                        // shallow freeze if you need immutability\n```\n\n**Why var causes bugs**\n```js\nif (true) { var leaked = \"I escape the block\"; }\nconsole.log(leaked);                        // works, which surprises people\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i));   // 3 3 3 (one shared variable)\n```\n\n**Real-time example**\nA loop that attaches click handlers: with `var i` every handler reads the last index; with `let i` each handler gets its own. In a React component, `const [count, setCount] = useState(0)` uses `const` because the **binding** never changes (a new render creates a new one).\n\n**Rules of thumb**\n- Default to **`const`**; switch to `let` only when you reassign; avoid `var`.\n- Declare variables **at first use**, in the smallest scope.\n\n**Common mistakes**\n- Thinking let and const are not hoisted (they are, but unusable in the TDZ).\n- Thinking const makes objects immutable.\n- Using var in loops with async callbacks.\n- Relying on global properties created by var.\n\n**One-line answer:** var is function-scoped and hoisted as undefined; let and const are block-scoped and throw in the TDZ; use const by default.",
           "difficulty": "EASY",
-          "meta": null,
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What is the output of the var loop with setTimeout, and why?",
+              "Why does a function expression fail when called before its definition?",
+              "Is const immutable?",
+              "What is the TDZ and why does it exist?",
+              "What happens to var declarations at global scope?"
+            ]
+          },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 1,
           "publishedAt": "2026-10-04T14:53:36.836Z",
           "tags": [
+            "Hoisting",
             "JavaScript",
-            "Scope"
+            "Scope",
+            "Variables"
           ],
           "related": [
+            "javascript/interview-questions/equality-operators",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "equality-operators",
+          "kind": "QUESTION",
+          "title": "== vs ===? Which values are falsy?",
+          "summary": "=== compares without conversion; == converts types first; there are exactly eight falsy values.",
+          "body": "**Interview answer:** === (strict equality) compares value and type with no conversion, while == (loose equality) converts the operands to a common type first, which produces surprising results; I use === by default and == null only to check for null or undefined together. The falsy values are false, 0, -0, 0n, the empty string, null, undefined and NaN; everything else, including '0', 'false', [] and {}, is truthy.\n\n**Detailed explanation**\n\n**Strict vs loose**\n- **`===`** returns `true` only if the type **and** value match. No conversion.\n- **`==`** applies the abstract equality algorithm: it converts types (strings to numbers, booleans to numbers, objects to primitives) and then compares.\nResults from running them:\n```js\n0 == \"\"            // true       0 == \"0\"      // true         \"\" == \"0\"       // false  (not transitive!)\nnull == undefined  // true       null === undefined // false\nNaN == NaN         // false      Object.is(NaN, NaN) // true\n[] == false        // true       \"1\" == 1      // true         [1] == 1        // true\n```\n`0 == \"\"` and `0 == \"0\"` are true but `\"\" == \"0\"` is false: loose equality is **not transitive**, which is why it is avoided.\n\n**The falsy values (exactly eight)**\n`false`, `0`, `-0`, `0n` (BigInt zero), `\"\"` (empty string), `null`, `undefined`, `NaN`.\n**Surprisingly truthy:** `\"0\"`, `\"false\"`, `[]`, `{}`, `-1`, `new Boolean(false)` (an object).\n\n**Other equality tools**\n- **`Object.is(a, b)`:** like `===` but `Object.is(NaN, NaN)` is `true` and `Object.is(0, -0)` is `false`.\n- **`==  null`** is the one accepted use of loose equality: `x == null` is true for both `null` and `undefined`.\n- **Objects compare by reference:** `{} === {}` is `false`; compare fields or use a utility for deep equality.\n\n**Coercion gotchas worth knowing**\n```js\ntypeof null          // \"object\"   (a historical bug)\n[] + []              // \"\"\n[] + {}              // \"[object Object]\"\n1 + \"2\"              // \"12\"       3 - \"1\" // 2    (\"+\" prefers strings, \"-\" converts to numbers)\n\"5\" * \"2\"            // 10\n```\n\n**Real-time example**\nA form field value is always a string. `if (age == 18)` happens to work when `age` is `\"18\"`, but `if (age === Number(age))` style code and explicit conversion make the intent clear and avoid `\"\" == 0` style bugs (an empty field equals zero loosely).\n\n**What to do in practice**\n- Use **`===` and `!==`** everywhere (lint rule `eqeqeq` with the \"null\" exception).\n- Convert explicitly (`Number(x)`, `String(x)`, `Boolean(x)`) instead of relying on coercion.\n- Check emptiness deliberately: `value === \"\"`, `value == null`, `Array.isArray(a) && a.length === 0`.\n- Beware truthiness checks on numbers: `if (count)` treats `0` as missing; use `count != null` or `count !== undefined`.\n\n**Common mistakes**\n- `if (arr == false)` or `if (str)` where `\"0\"` or `0` is a valid value.\n- Comparing objects and arrays with `===` and expecting equal contents.\n- `NaN === NaN` (use `Number.isNaN` or `Object.is`).\n\n**One-line answer:** use === to avoid coercion, know the eight falsy values, and compare objects by reference.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "Why is == not transitive? Give an example.",
+              "What are the falsy values?",
+              "How do you compare two objects for equality?",
+              "How is Object.is different from ===?",
+              "When is x == null a good idea?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-04T16:18:44.880Z",
+          "tags": [
+            "Equality",
+            "JavaScript",
+            "Type coercion"
+          ],
+          "related": [
+            "javascript/interview-questions/var-let-const",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "this-keyword",
+          "kind": "QUESTION",
+          "title": "How does this work? call vs apply vs bind? How do arrow functions differ?",
+          "summary": "this is decided by how a function is called; arrows capture it from where they are written.",
+          "body": "**Interview answer:** For regular functions this is set at call time: the object before the dot for a method call, the new object for new, the value you pass to call, apply or bind, and undefined (strict mode) or the global object (sloppy mode) for a plain call. Arrow functions have no own this: they use the this of the surrounding scope where they were written, which cannot be changed by call, apply or bind.\n\n**Detailed explanation**\n\n**The binding rules (highest priority first)**\n1. **`new Fn()`:** `this` is the newly created object.\n2. **Explicit binding:** `fn.call(obj, a, b)`, `fn.apply(obj, [a, b])`, `fn.bind(obj)` set `this` to `obj`.\n3. **Implicit binding:** `obj.method()` sets `this` to `obj` (the object left of the dot **at the call site**).\n4. **Default binding:** a plain call `fn()` gives `undefined` in strict mode and modules, the global object in sloppy mode.\n5. **Arrow functions** ignore all of the above and use the **enclosing** `this` (lexical).\n\n**call vs apply vs bind**\n| | Runs now? | Arguments | Returns |\n|---|---|---|---|\n| `fn.call(obj, a, b)` | Yes | Listed | The result |\n| `fn.apply(obj, [a, b])` | Yes | As an array | The result |\n| `fn.bind(obj, a)` | **No** | Can pre-fill (partial application) | A **new function** with fixed `this` |\n```js\nfunction greet(g, p) { return g + \", \" + this.name + p; }\ngreet.call({ name: \"Ravi\" }, \"Hi\", \"!\");        // \"Hi, Ravi!\"\ngreet.apply({ name: \"Ravi\" }, [\"Hello\", \"?\"]);  // \"Hello, Ravi?\"\ngreet.bind({ name: \"Meera\" }, \"Hey\")(\".\");      // \"Hey, Meera.\"\n```\n\n**Losing this (the classic bug)**\n```js\nconst user = { name: \"Asha\", hello() { return this.name; } };\nuser.hello();                 // \"Asha\"\nconst detached = user.hello;\ndetached();                   // TypeError in strict mode / modules (this is undefined); undefined name in sloppy mode\n```\nPassing a method as a callback (`button.onclick = user.hello`, `setTimeout(user.hello)`, `arr.map(user.hello)`) detaches it. Fixes: `user.hello.bind(user)`, a wrapper arrow `() => user.hello()`, or define the method as an arrow class field.\n\n**Arrow functions**\n```js\nfunction Counter() {\n  this.n = 0;\n  setTimeout(() => { this.n++; }, 0);      // arrow: this is the Counter instance\n}\nnew Counter();                              // n becomes 1; with a normal function callback, this would be wrong\n```\n- Arrows have **no own `this`, `arguments`, `super` or `new.target`**, and cannot be used with `new`.\n- Great for callbacks and React class fields; **avoid them as object methods** (`this` would not be the object) and as prototype methods.\n\n**Real-time example**\nIn a React class component, `onClick={this.handleSave}` lost `this` until it was bound in the constructor or written as an arrow class field (`handleSave = () => {...}`). Function components and hooks avoid the problem because they do not use `this`.\n\n**Common mistakes**\n- Passing methods as callbacks without binding.\n- Using an arrow function as an object method.\n- Thinking `bind` calls the function.\n- Forgetting that `bind` cannot change an arrow function's `this`.\n\n**One-line answer:** this depends on how a function is called; call, apply and bind set it explicitly; arrow functions inherit it from where they are written.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Functions and this",
+            "followUps": [
+              "What is this in a plain function call in strict mode?",
+              "How do you fix a method that loses this when passed as a callback?",
+              "Can bind change the this of an arrow function?",
+              "How do call and apply differ?",
+              "Why shouldn't you use arrow functions for object methods?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-04T16:18:44.867Z",
+          "tags": [
+            "Arrow functions",
+            "call apply bind",
+            "JavaScript",
+            "this"
+          ],
+          "related": [
+            "javascript/interview-questions/debounce-vs-throttle",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "debounce-vs-throttle",
+          "kind": "QUESTION",
+          "title": "Debounce vs throttle: when do you use each? Implement both",
+          "summary": "Debounce waits for a pause then runs once; throttle runs at most once per interval.",
+          "body": "**Interview answer:** Debounce delays a function until the calls have stopped for a given time and then runs it once with the last arguments, which suits search-as-you-type and auto-save. Throttle lets the function run at most once per interval while events keep arriving, which suits scroll, resize and mousemove handlers. Both are closures that remember a timer or timestamp.\n\n**Detailed explanation**\n\n**The difference in one example**\nFive calls, 20 ms apart, with a 50 ms limit (measured by running the code below):\n- **Debounce(50):** runs **once**, after the last call, with the last value: `[5]`.\n- **Throttle(50):** runs on the first call and then again once 50 ms has passed: `[1, 4]`.\n\n| | Debounce | Throttle |\n|---|---|---|\n| Runs | After calls **stop** for N ms | At most **once per N ms** while calls continue |\n| Calls during a burst | Collapsed into one (the last) | Sampled at a steady rate |\n| Typical use | Search box, auto-save, validate on pause, window resize end | Scroll position, mousemove, drag, resize updates, rate-limited button |\n| Feels like | \"Wait until they finish\" | \"Keep up, but not too fast\" |\n\n**Implementation**\n```js\nfunction debounce(fn, ms) {\n  let timer;                                    // closure: remembered between calls\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), ms);\n  };\n}\n\nfunction throttle(fn, ms) {\n  let last = 0;                                 // closure: time of the last run\n  return (...args) => {\n    const now = Date.now();\n    if (now - last >= ms) { last = now; fn(...args); }\n  };\n}\n```\n**Variations interviewers ask for**\n- **Leading and trailing options** (run on the first call, the last, or both; Lodash `debounce` and `throttle` support them).\n- **`cancel()` and `flush()`** methods; preserving `this` with a regular function wrapper.\n- In **React**, create the debounced function once (`useMemo`/`useRef`) or debounce the **value** with a `useDebounce` hook; recreating it each render breaks the timer.\n\n**Real-time example**\nA search box that calls the API on every keystroke sends many requests and shows results out of order. Debouncing the input by about 300 ms sends one request after typing pauses, and cancelling the previous request (`AbortController`) prevents stale results. A scroll listener that updates a progress bar is throttled (or uses `requestAnimationFrame`) so it runs a few times a second instead of hundreds.\n\n**Common mistakes**\n- Creating a new debounced function on every render or call (each has its own timer, so nothing is debounced).\n- Using debounce for scroll tracking (the update only appears after scrolling stops).\n- Throttling with `setInterval` and forgetting to clear it.\n- Debouncing a click that must be handled immediately (use leading edge or disable the button).\n\n**One-line answer:** debounce waits for silence and runs once; throttle runs at a steady maximum rate; both rely on a closure holding a timer or timestamp.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Functions and this",
+            "followUps": [
+              "How do you add leading and trailing options?",
+              "Why does a debounced function created inside a React component often fail?",
+              "When would you use requestAnimationFrame instead of throttle?",
+              "How do you cancel a pending debounced call?",
+              "How would you debounce an async search and ignore stale responses?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-04T16:18:44.903Z",
+          "tags": [
+            "Closures",
+            "Debounce",
+            "JavaScript",
+            "Performance",
+            "Throttle"
+          ],
+          "related": [
+            "javascript/interview-questions/this-keyword",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "explain-the-event-loop",
+          "kind": "QUESTION",
+          "title": "Explain the event loop. What is the output of this code?",
+          "summary": "One call stack plus task and microtask queues: sync code first, then all microtasks, then one task at a time.",
+          "body": "**Interview answer:** JavaScript runs on one thread with a call stack; asynchronous work is handled by the runtime (browser or Node) and its callbacks wait in queues. The event loop takes a task from the macrotask queue only when the stack is empty, runs it, then drains the whole microtask queue (promise callbacks, queueMicrotask) before the next task, which is why promise callbacks run before setTimeout callbacks.\n\n**Detailed explanation**\n\n**The pieces**\n- **Call stack:** where synchronous code runs. One frame at a time.\n- **Web APIs / runtime (libuv in Node):** timers, network, file I/O and DOM events run **outside** the stack and, when ready, queue a callback.\n- **Macrotask (task) queue:** callbacks from `setTimeout`, `setInterval`, `setImmediate` (Node), I/O and UI events.\n- **Microtask queue:** promise reactions (`.then`, `.catch`, code after `await`) and `queueMicrotask`.\n- **The loop:** run one task to completion -> **drain all microtasks** (including ones queued while draining) -> render if needed (browser) -> next task.\n\n**What is the output? (run and verified)**\n```js\nconsole.log(\"start\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise 1\")).then(() => console.log(\"promise 2\"));\nqueueMicrotask(() => console.log(\"microtask\"));\n(async () => { console.log(\"async body\"); await null; console.log(\"after await\"); })();\nconsole.log(\"end\");\n```\nOutput:\n```text\nstart\nasync body          (the async function runs synchronously until its first await)\nend\npromise 1\nmicrotask\nafter await         (microtasks run in the order they were queued)\npromise 2           (queued when promise 1 finished, so it goes to the back of the microtask queue)\ntimeout             (the macrotask runs last)\n```\n**How to reason:** 1) all synchronous code, top to bottom; 2) then every microtask in FIFO order, including new ones; 3) then the next macrotask.\n\n**Why `setTimeout(fn, 0)` is not immediate**\nIt queues a task for **after** the current stack and all microtasks, with a minimum delay (browsers clamp nested timers to about 4 ms). A long synchronous loop **blocks** timers, rendering and clicks, because nothing else can run until the stack is empty.\n\n**Node.js specifics**\n- Node's loop has **phases** (timers, pending, poll, check, close). `setImmediate` runs in the check phase, after I/O.\n- **`process.nextTick`** has its own queue that runs **before** promise microtasks. Running a CommonJS script that schedules a nextTick, a promise and a timeout printed: `start, end, nextTick, promise, timeout`. (In an ES module the order of nextTick and promise can differ because module evaluation itself runs inside a microtask, so do not depend on it.) The order of `setTimeout(0)` against `setImmediate` in the main module is not guaranteed.\n- Starving the loop: endless microtasks or nextTicks prevent timers and I/O from ever running.\n\n**Real-time example**\nA page does `fetch` and then updates the DOM: the response callback is a promise microtask, so UI updates happen right after the network result, while a heavy `for` loop in a click handler freezes scrolling because it holds the stack. Fixes: split the work into chunks with `setTimeout`, use a Web Worker, or `requestIdleCallback`.\n\n**Common mistakes**\n- Thinking JavaScript is multi-threaded (workers are separate threads with message passing).\n- Believing `setTimeout(0)` runs before promises.\n- Writing CPU-heavy code in the event loop thread.\n- Forgetting that `await` splits a function: the rest becomes a microtask.\n\n**One-line answer:** sync code first, then all microtasks, then one macrotask, then repeat.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Async JavaScript",
+            "followUps": [
+              "Why do promise callbacks run before setTimeout callbacks?",
+              "What is the difference between a microtask and a macrotask?",
+              "What does process.nextTick do and why can it starve the loop?",
+              "How would you avoid freezing the UI with a heavy computation?",
+              "What does await do to the rest of an async function?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-04T14:53:36.830Z",
+          "tags": [
+            "Async",
+            "Event Loop",
+            "JavaScript",
+            "Microtasks"
+          ],
+          "related": [
+            "javascript/interview-questions/promises-vs-async-await",
             "javascript/interview-questions/what-is-a-closure"
           ]
         },
         {
           "slug": "promises-vs-async-await",
           "kind": "QUESTION",
-          "title": "Promises vs async/await",
-          "summary": "Same mechanism, nicer syntax.",
-          "body": "`async/await` is syntax on top of promises. An `async` function always returns a promise, and `await` pauses *that function* (not the thread) until the promise settles.\n\n```js\nasync function load() {\n  try {\n    const res = await fetch(\"/api/data\");\n    return await res.json();\n  } catch (err) {\n    // one place for network and parsing errors\n  }\n}\n```\n\nRun independent work in parallel with `Promise.all`, not with a chain of `await`s.",
-          "difficulty": "MEDIUM",
-          "meta": null,
-          "status": "PUBLISHED",
-          "order": 3,
-          "publishedAt": "2026-10-04T14:53:36.841Z",
-          "tags": [
-            "Async",
-            "JavaScript",
-            "Promises"
-          ],
-          "related": [
-            "javascript/interview-questions/explain-the-event-loop"
-          ]
-        },
-        {
-          "slug": "this-keyword",
-          "kind": "QUESTION",
-          "title": "How does the this keyword work?",
-          "summary": "It is decided by how a function is called, not where it is written.",
-          "body": "`this` is set **at call time**:\n\n- `obj.method()` → `this` is `obj`.\n- A plain call `fn()` → `undefined` in strict mode (global object otherwise).\n- `new Fn()` → the new object.\n- `fn.call(x)` / `apply` / `bind` → whatever you pass.\n- **Arrow functions** have no own `this`; they use the one from where they were defined, which is why they suit callbacks.\n\nClassic bug: passing `obj.method` as a callback loses `this`. Fix with `bind` or an arrow function.",
+          "title": "Promise vs async/await? Promise.all vs allSettled vs race vs any?",
+          "summary": "async/await is syntax over promises; the combinators differ in how they treat failures and which result they return.",
+          "body": "**Interview answer:** A promise represents a value that will arrive later (pending, fulfilled or rejected); async/await is syntax over promises that lets you write asynchronous code in a sequential style with try/catch. Promise.all waits for all and fails fast on the first rejection, allSettled waits for all and reports each outcome, race settles with the first to settle, and any resolves with the first to succeed.\n\n**Detailed explanation**\n\n**Promise vs async/await**\n- A **promise** is an object with a state (pending, fulfilled, rejected) and a result; you attach `.then`, `.catch`, `.finally`.\n- **`async` functions** always return a promise; **`await`** pauses that function until the promise settles (the rest runs as a microtask) and unwraps the value or throws the rejection.\n```js\n// promise chain\nfetch(url).then((r) => r.json()).then(render).catch(handle).finally(hideSpinner);\n\n// async/await: the same, sequential style\nasync function load() {\n  try { const r = await fetch(url); render(await r.json()); }\n  catch (e) { handle(e); }\n  finally { hideSpinner(); }\n}\n```\nThey compile to the same machinery. Use async/await for readability; use promise combinators for concurrency.\n\n**Sequential vs parallel (measured)**\n```js\nawait wait(50); await wait(50);                  // about 100 ms: one after another\nawait Promise.all([wait(50), wait(50)]);         // about 50 ms: concurrent\n```\n**The most common performance bug:** awaiting independent calls one after another (a request waterfall). Start them together, then await.\n\n**The combinators (results from running them)**\n| Method | Resolves when | Rejects when | Returns | Example result |\n|---|---|---|---|---|\n| **`Promise.all`** | **All** fulfil | **First** rejection (fail fast) | Array of values, in order | One rejected: rejects with that error |\n| **`Promise.allSettled`** | All **settle** | Never | Array of `{status, value or reason}` | `[\"fulfilled\",\"rejected\"]` |\n| **`Promise.race`** | The first **settles** (either way) | The first settles as rejected | First result | the fastest: `\"fast\"` |\n| **`Promise.any`** | The first **fulfils** | All reject (`AggregateError`) | First success | `\"y\"` after `x` failed |\n- **all:** when you need every result (page needs user **and** orders). **allSettled:** when partial success is acceptable (batch uploads). **race:** timeouts (`Promise.race([fetch(), timeout(5000)])`). **any:** first successful mirror or fallback source.\n- A rejected promise inside `Promise.all` does **not cancel** the others; they keep running. Cancel with `AbortController`.\n\n**Error handling**\n- `await` inside `try/catch`; or `.catch` on the chain. An **unhandled rejection** crashes Node by default (and logs a console error in browsers).\n- `async` functions convert thrown errors into rejections; forgetting `await` means a rejection escapes your `try/catch`.\n- `forEach` with `async` callbacks does **not** wait; use `for...of` with `await` for sequential, or `Promise.all(array.map(async ...))` for parallel.\n\n**Real-time example**\nA dashboard needs profile, orders and notifications. `Promise.all([getProfile(), getOrders(), getNotifications()])` loads in the time of the slowest call. If notifications are optional, use `allSettled` and show the rest when notifications fail.\n\n**Common mistakes**\n- Serial awaits for independent calls.\n- `await` in a loop where parallelism is safe, or parallel where order or rate limits matter.\n- Missing `return` inside `.then` chains.\n- Not handling rejections; swallowing errors with an empty `catch`.\n- Using `async` in `forEach`.\n\n**One-line answer:** async/await is syntax over promises; all fails fast, allSettled reports everything, race takes the first to settle, any takes the first success.",
           "difficulty": "MEDIUM",
           "meta": {
+            "group": "3. Async JavaScript",
             "followUps": [
-              "What do call, apply and bind do?",
-              "Why does an arrow function not work as an object method that needs this?"
+              "What does an async function return?",
+              "How do you run independent requests in parallel?",
+              "Does Promise.all cancel the other promises when one rejects?",
+              "How do you add a timeout to a fetch with Promise.race?",
+              "Why doesn't forEach wait for async callbacks?"
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
-          "publishedAt": "2026-10-04T16:18:44.867Z",
-          "tags": [
-            "Functions",
-            "JavaScript",
-            "Scope"
-          ],
-          "related": []
-        },
-        {
-          "slug": "hoisting-and-tdz",
-          "kind": "QUESTION",
-          "title": "What is hoisting, and what is the temporal dead zone?",
-          "summary": "Declarations are known before the code runs; let and const cannot be used until their line.",
-          "body": "Before running, JavaScript registers declarations in the scope.\n\n- `var` is hoisted and set to `undefined`.\n- Function declarations are hoisted **with their body**.\n- `let` / `const` are hoisted but uninitialised: touching them before the declaration throws a `ReferenceError`. That gap is the **temporal dead zone**.\n\nPrefer `const` by default, `let` when you reassign, and avoid `var`.",
-          "difficulty": "MEDIUM",
-          "meta": null,
-          "status": "PUBLISHED",
-          "order": 5,
-          "publishedAt": "2026-10-04T16:18:44.875Z",
-          "tags": [
-            "JavaScript",
-            "Scope"
-          ],
-          "related": []
-        },
-        {
-          "slug": "equality-operators",
-          "kind": "QUESTION",
-          "title": "== vs ===",
-          "summary": "Loose equality converts types first; strict equality does not.",
-          "body": "`===` compares value **and** type. `==` first converts types, giving surprises like `0 == \"\"` and `null == undefined` (both true).\n\nUse `===` everywhere. The one common exception: `x == null` checks for both `null` and `undefined` in one go.",
-          "difficulty": "EASY",
-          "meta": null,
-          "status": "PUBLISHED",
           "order": 6,
-          "publishedAt": "2026-10-04T16:18:44.880Z",
+          "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
-            "Basics",
-            "JavaScript"
+            "async await",
+            "JavaScript",
+            "Promise.all",
+            "Promises"
           ],
-          "related": []
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
         },
         {
-          "slug": "prototypes",
+          "slug": "shallow-vs-deep-copy",
           "kind": "QUESTION",
-          "title": "Explain prototypal inheritance",
-          "summary": "Objects delegate missing properties to another object, their prototype.",
-          "body": "Every object has a hidden link to another object, its **prototype**. When you read a property that is not on the object, JavaScript follows the link, then the next one, until it finds it or reaches `null`: the **prototype chain**.\n\n`class` is syntax on top of this: methods live on `Class.prototype` and instances link to it. That is why methods are shared, not copied per instance.\n\n`Object.create(proto)` makes an object with a chosen prototype; `Object.getPrototypeOf(obj)` reads it.",
-          "difficulty": "HARD",
+          "title": "Shallow copy vs deep copy: what is the difference and how do you deep copy?",
+          "summary": "A shallow copy duplicates the top level only and shares nested objects; a deep copy duplicates everything.",
+          "body": "**Interview answer:** A shallow copy (spread, Object.assign, slice) copies only the top-level properties, so nested objects and arrays are still shared with the original; a deep copy duplicates the whole structure. structuredClone is the modern built-in deep copy; JSON.parse(JSON.stringify(x)) is a quick hack that loses dates, functions, undefined, Maps and Sets, and fails on circular references.\n\n**Detailed explanation**\n\n**Shallow copy**\n```js\nconst src = { n: 1, nested: { x: 1 } };\nconst copy = { ...src };            // also Object.assign({}, src), arr.slice(), [...arr]\ncopy.nested.x = 99;\nsrc.nested.x;                       // 99: the nested object is the SAME object\n```\nPrimitives are copied by value; objects are copied by **reference**. Changing a top-level field of the copy does not affect the original, but changing a nested field does.\n\n**Deep copy options (results from running them)**\n| Method | Dates | Map and Set | Functions | undefined | Circular refs | Notes |\n|---|---|---|---|---|---|---|\n| **`structuredClone(x)`** | Kept as Date | Kept | **Throws** (`DataCloneError`) | Kept | **Supported** | Built in (modern browsers, Node 17+); no class prototypes or getters |\n| **`JSON.parse(JSON.stringify(x))`** | Becomes a **string** | Lost | **Dropped** | **Dropped** | **Throws** | Fast hack for plain data only |\n| **Recursive function / Lodash `cloneDeep`** | Depends | Depends | Copied by reference | Depends | Needs care | Full control, or a library |\n```js\nstructuredClone({ d: new Date(0), m: new Map([[1, 2]]) });     // keeps Date and Map instances\nJSON.parse(JSON.stringify({ d: new Date(0) })).d;             // \"1970-01-01T00:00:00.000Z\" (a string)\nconst circular = {}; circular.self = circular;\nstructuredClone(circular);                                    // works; JSON.stringify(circular) would throw\n```\n\n**A simple recursive deep clone (for interviews)**\n```js\nfunction deepClone(value, seen = new WeakMap()) {\n  if (value === null || typeof value !== \"object\") return value;\n  if (seen.has(value)) return seen.get(value);                 // circular references\n  if (value instanceof Date) return new Date(value);\n  const out = Array.isArray(value) ? [] : {};\n  seen.set(value, out);\n  for (const key of Reflect.ownKeys(value)) out[key] = deepClone(value[key], seen);\n  return out;\n}\n```\nDiscuss: Map/Set/RegExp/class instances need extra cases, and prototypes are not preserved here.\n\n**When copying matters**\n- **State updates in React and Redux:** never mutate; create a new top-level object (a shallow copy of the path you change is enough: `{ ...state, user: { ...state.user, name } }`). Deep copying everything is wasteful and breaks memoisation.\n- **Defensive copies** of configuration, test fixtures, undo history.\n- **Immer** gives immutable updates with mutable-looking code.\n\n**Real-time example**\nA form \"reset to defaults\" button copies the default values with `{ ...defaults }`; later edits to a nested address object changed the defaults too (shared nested object). `structuredClone(defaults)` fixed it.\n\n**Common mistakes**\n- Assuming spread is a deep copy.\n- JSON round trip on data with dates, Maps or `undefined`.\n- Deep cloning large objects on every render.\n- Passing functions or DOM nodes to `structuredClone`.\n\n**One-line answer:** spread copies one level; structuredClone copies everything it supports; JSON is a lossy shortcut.",
+          "difficulty": "MEDIUM",
           "meta": {
+            "group": "4. Data and the DOM",
             "followUps": [
-              "Difference between __proto__ and prototype?",
-              "How does instanceof work?"
+              "Why does changing a nested field of a spread copy change the original?",
+              "What does JSON.parse(JSON.stringify(x)) lose?",
+              "What can't structuredClone copy?",
+              "How do you update nested state immutably in React?",
+              "How do you handle circular references in a custom deep clone?"
             ]
           },
           "status": "PUBLISHED",
           "order": 7,
-          "publishedAt": "2026-10-04T16:18:44.885Z",
+          "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
+            "Copying",
             "JavaScript",
-            "Objects"
-          ],
-          "related": []
-        },
-        {
-          "slug": "promise-combinators",
-          "kind": "QUESTION",
-          "title": "Promise.all vs allSettled vs race vs any",
-          "summary": "Four ways to wait for several promises.",
-          "body": "- **all**: resolves with every result; **rejects at the first failure**.\n- **allSettled**: waits for all and reports each outcome; never rejects.\n- **race**: settles as soon as the first one settles (success or failure).\n- **any**: resolves with the first **success**; rejects only if all fail.\n\nUse `all` for things that must all work, `allSettled` for \"try everything and report\", `race` for timeouts.",
-          "difficulty": "MEDIUM",
-          "meta": null,
-          "status": "PUBLISHED",
-          "order": 8,
-          "publishedAt": "2026-10-04T16:18:44.892Z",
-          "tags": [
-            "Async",
-            "JavaScript",
-            "Promises"
-          ],
-          "related": []
-        },
-        {
-          "slug": "microtask-output-order",
-          "kind": "QUESTION",
-          "title": "What is the output order of setTimeout, a promise and sync code?",
-          "summary": "Sync first, then microtasks, then timers.",
-          "body": "```js\nconsole.log(\"1\");\nsetTimeout(() => console.log(\"2\"), 0);\nPromise.resolve().then(() => console.log(\"3\"));\nconsole.log(\"4\");\n```\n\nOutput: **1, 4, 3, 2**. The call stack runs the synchronous lines (1, 4). Then the **microtask queue** (promise callbacks) is emptied (3). Only then does the loop take a **macrotask** such as the timer (2).",
-          "difficulty": "HARD",
-          "meta": null,
-          "status": "PUBLISHED",
-          "order": 9,
-          "publishedAt": "2026-10-04T16:18:44.897Z",
-          "tags": [
-            "Async",
-            "Event Loop",
-            "JavaScript"
+            "Objects",
+            "structuredClone"
           ],
           "related": [
-            "javascript/interview-questions/explain-the-event-loop"
+            "javascript/interview-questions/map-filter-reduce",
+            "javascript/interview-questions/what-is-a-closure"
           ]
         },
         {
-          "slug": "debounce-vs-throttle",
+          "slug": "map-filter-reduce",
           "kind": "QUESTION",
-          "title": "Debounce vs throttle",
-          "summary": "Wait for a pause, or allow at most one call per interval.",
-          "body": "**Debounce** delays the call until the user has stopped for N ms (search-as-you-type). **Throttle** lets a call through at most once per N ms (scroll or resize handlers).\n\nBoth are small closures around a timer.",
+          "title": "Explain map, filter and reduce with an example",
+          "summary": "Three array methods that return new values without mutating: transform, select and combine.",
+          "body": "**Interview answer:** map returns a new array by transforming each element, filter returns a new array with only the elements that pass a test, and reduce folds the array into a single value (a number, object or another array) using an accumulator. None of them mutate the original array, and they can be chained, which makes data transformations readable.\n\n**Detailed explanation**\n\n**The three at a glance**\n| Method | Callback returns | Result | Length |\n|---|---|---|---|\n| `map` | The new value for each element | New array | Same as the input |\n| `filter` | `true` to keep, `false` to drop | New array | Shorter or equal |\n| `reduce` | The next accumulator | **Any single value** | n/a |\n\n**Example: orders (results from running it)**\n```js\nconst orders = [\n  { id: 1, price: 50, paid: true },\n  { id: 2, price: 30, paid: false },\n  { id: 3, price: 20, paid: true },\n];\norders.map((o) => o.id);                                   // [1, 2, 3]\norders.filter((o) => o.paid).map((o) => o.id);             // [1, 3]\norders.filter((o) => o.paid).reduce((sum, o) => sum + o.price, 0);   // 70\n```\n**Chaining** reads left to right: select what you want, transform it, then combine.\n\n**reduce is more than a sum**\n```js\n// group ids by paid status\norders.reduce((acc, o) => ((acc[o.paid ? \"paid\" : \"unpaid\"] ??= []).push(o.id), acc), {});\n// { paid: [1, 3], unpaid: [2] }\n```\nOther uses: counting (frequency maps), building lookup objects, flattening, running pipelines, implementing `map` or `filter` yourself.\n\n**Important details**\n- **Always give `reduce` an initial value.** Without it, an empty array throws a `TypeError`, and the first element is used as the accumulator, which has the wrong type for non-sum cases.\n- **They do not mutate** the original (`orders.map(...) !== orders` is true). Do not mutate inside the callback.\n- **`map` is not `forEach`:** use `forEach` (or `for...of`) for side effects; use `map` when you need the result.\n- **The `parseInt` trap:** `[\"1\",\"2\",\"3\"].map(parseInt)` returns `[1, NaN, NaN]` because `map` passes (value, index, array) and `parseInt` uses the index as the radix. Use `.map(Number)` or `.map((s) => parseInt(s, 10))`.\n- Each chained call creates an intermediate array; for huge arrays use a single `reduce` or a loop. Newer helpers: `flatMap`, `Array.prototype.toSorted`, `Object.groupBy`.\n\n**Implementing them (common interview task)**\n```js\nArray.prototype.myMap = function (fn, thisArg) {\n  const out = [];\n  for (let i = 0; i < this.length; i++) if (i in this) out[i] = fn.call(thisArg, this[i], i, this);\n  return out;\n};\n```\n\n**Real-time example**\nA cart page: `items.filter(i => i.inStock).map(i => ({...i, total: i.price * i.qty}))` prepares the rows, and `rows.reduce((s, r) => s + r.total, 0)` gives the order total; in React the result is rendered with `map` and `key`.\n\n**Common mistakes**\n- Forgetting the initial value in `reduce`.\n- Using `map` and ignoring the result.\n- Mutating the accumulator's source or the array being iterated.\n- `async` callbacks in `map` (returns an array of promises; wrap with `Promise.all`).\n\n**One-line answer:** map transforms, filter selects, reduce combines; all return new values and none mutate the original.",
           "difficulty": "EASY",
-          "meta": null,
+          "meta": {
+            "group": "4. Data and the DOM",
+            "followUps": [
+              "What does reduce do without an initial value on an empty array?",
+              "Why does ['1','2','3'].map(parseInt) return [1, NaN, NaN]?",
+              "How would you implement map or filter with reduce?",
+              "map vs forEach: what is the difference?",
+              "How do you use map with async functions?"
+            ]
+          },
           "status": "PUBLISHED",
-          "order": 10,
-          "publishedAt": "2026-10-04T16:18:44.903Z",
+          "order": 8,
+          "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
-            "Closures",
+            "Arrays",
+            "Functional programming",
             "JavaScript",
-            "Performance"
+            "map filter reduce"
           ],
           "related": [
-            "javascript/real-world-examples/debounce-a-search-box"
+            "javascript/interview-questions/shallow-vs-deep-copy",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "event-bubbling-capturing-delegation",
+          "kind": "QUESTION",
+          "title": "What are event bubbling, capturing and event delegation?",
+          "summary": "Events travel down to the target (capture) and back up (bubble); delegation uses one listener on an ancestor.",
+          "body": "**Interview answer:** When an event happens, the browser sends it through three phases: capturing (from the window down to the target), the target itself, and bubbling (back up through the ancestors). Event delegation uses bubbling: one listener on a parent handles events from many children by checking event.target, which saves memory and works for elements added later.\n\n**Detailed explanation**\n\n**The three phases**\n1. **Capturing:** window -> document -> ... -> parent of the target (top down).\n2. **Target:** the element that was clicked.\n3. **Bubbling:** the event travels back up: target -> parent -> ... -> document -> window.\nBy default `addEventListener(type, handler)` listens in the **bubbling** phase; pass `{ capture: true }` (or `true`) to listen while it travels **down**.\n```html\n<div id=\"outer\"><button id=\"btn\">Click</button></div>\n```\n```js\nouter.addEventListener(\"click\", () => log(\"outer capture\"), { capture: true });\nbtn.addEventListener(\"click\",   () => log(\"button\"));\nouter.addEventListener(\"click\", () => log(\"outer bubble\"));\n// click the button -> \"outer capture\", \"button\", \"outer bubble\"\n```\n\n**Useful properties and methods**\n- **`event.target`:** the element that triggered the event (the innermost). **`event.currentTarget`:** the element the running listener is attached to.\n- **`event.stopPropagation()`:** stop the event moving to further elements. **`stopImmediatePropagation()`:** also stop other listeners on the same element. **`preventDefault()`:** cancel the browser's default action (following a link, submitting a form); it does not stop propagation.\n- Options: `{ once: true }` (auto-remove), `{ passive: true }` (promise not to call preventDefault, which keeps scrolling smooth on touch and wheel events), `{ signal }` (remove with an `AbortController`).\n- **Events that do not bubble:** `focus`, `blur`, `mouseenter`, `mouseleave` (use `focusin`, `focusout`, `mouseover`, `mouseout` if you need delegation).\n\n**Event delegation**\n```js\ndocument.querySelector(\"#todo-list\").addEventListener(\"click\", (e) => {\n  const item = e.target.closest(\"li[data-id]\");        // find the list item, even if a child span was clicked\n  if (!item || !e.currentTarget.contains(item)) return;\n  deleteTodo(item.dataset.id);\n});\n```\n**Benefits:** one listener instead of thousands (less memory and setup), handles **elements added later** (dynamic lists), and simpler cleanup.\n**Cautions:** the event must bubble; deep handlers that call `stopPropagation` break delegation; check `target` carefully (`closest`); very frequent events (`mousemove`) are better handled directly or throttled.\n\n**Real-time example**\nA table with 1,000 rows each having Edit and Delete buttons: attach **one** click listener to the table body, read `data-action` and `data-id` from the clicked button. Rows added by pagination work with no extra code.\n\n**In React**\nReact uses delegation internally: since React 17 it attaches listeners to the **root container** and dispatches its own synthetic events through the component tree, so `onClick` handlers on many elements do not create many DOM listeners. React's `e.stopPropagation()` stops React propagation; use `e.nativeEvent` to reach the native event.\n\n**Common mistakes**\n- Mixing up `target` and `currentTarget`.\n- Using `stopPropagation` casually (breaks analytics and delegated handlers elsewhere).\n- Forgetting `closest()` and missing clicks on child elements.\n- Not removing listeners attached to `window` or `document` in components (leaks).\n- Expecting `focus` to bubble.\n\n**One-line answer:** events capture down, hit the target, then bubble up; delegation uses that bubbling to handle many children with one listener on a parent.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Data and the DOM",
+            "followUps": [
+              "What is the difference between target and currentTarget?",
+              "How do you listen during the capture phase?",
+              "Which events don't bubble and what do you use instead?",
+              "How does React handle events internally?",
+              "What is the difference between stopPropagation and preventDefault?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-09T16:44:11.251Z",
+          "tags": [
+            "DOM events",
+            "Event delegation",
+            "JavaScript"
+          ],
+          "related": [
+            "javascript/interview-questions/map-filter-reduce",
+            "javascript/interview-questions/this-keyword"
           ]
         }
       ]

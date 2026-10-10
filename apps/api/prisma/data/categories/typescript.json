@@ -1,0 +1,290 @@
+{
+  "slug": "typescript",
+  "name": "TypeScript",
+  "description": "Types, generics and utility types for React and Node code, with compiler-checked examples.",
+  "status": "PUBLISHED",
+  "visibility": "PUBLIC",
+  "order": 1,
+  "sections": [
+    {
+      "slug": "interview-questions",
+      "name": "Interview Questions",
+      "description": "TypeScript interview questions with examples checked against the compiler.",
+      "kind": "QUESTION",
+      "status": "PUBLISHED",
+      "order": 0,
+      "entries": [
+        {
+          "slug": "typescript-interface-vs-type",
+          "kind": "QUESTION",
+          "title": "interface vs type: what is the difference and which do you use?",
+          "summary": "Both describe object shapes; interfaces can merge and extend, type aliases can name any type, including unions and tuples.",
+          "body": "**Interview answer:** Both interface and type can describe the shape of an object, and for most object types they are interchangeable. Interfaces support declaration merging and extend cleanly, while type aliases can also name unions, intersections, tuples, primitives and mapped or conditional types. My rule: interface for public object shapes and class contracts, type for everything else, and consistency within the codebase matters more than the choice.\n\n**Detailed explanation**\n\n**What they share**\nBoth describe objects, functions, can be implemented by classes and extended:\n```ts\ninterface User { id: number; name: string }\ntype UserT = { id: number; name: string };\n```\n\n**Differences (verified with the compiler)**\n| | interface | type alias |\n|---|---|---|\n| Object shapes | Yes | Yes |\n| **Declaration merging** (same name declared twice is merged) | **Yes** | **No** (`Duplicate identifier` error) |\n| Extend | `interface B extends A` | Intersection `type B = A & {...}` |\n| **Unions, tuples, primitives, mapped and conditional types** | No | **Yes**: `type ID = string \\| number`, `type Pair = [string, number]` |\n| Error messages for conflicting extension | Reports a clear error at the `extends` | Intersection can silently produce `never` |\n| Performance on big hierarchies | Slightly better (cached relationships) | Fine |\n| Computed or mapped keys | No | Yes |\n```ts\ninterface User { id: number; name: string }\ninterface User { email: string }                         // merged: User now has id, name, email\ntype ID = string | number;                               // only a type alias can name a union\ntype Admin = User & { role: \"admin\" };\ninterface Staff extends User { team: string }\ntype Dup = { a: number };\ntype Dup = { b: number };                                // error TS2300: Duplicate identifier 'Dup'\n```\n**Declaration merging** is why libraries use interfaces: you can augment `Window`, Express's `Request` or a module's types from your own code.\n\n**Which to use**\n- **Public API of objects, class contracts, things consumers may extend or augment:** `interface`.\n- **Unions, tuples, function types, mapped or conditional types, utility-type results:** `type`.\n- Pick one default per project and enforce it with lint (`consistent-type-definitions`). Many teams use `type` for everything except augmentable shapes.\n\n**Real-time example**\nReact props are usually `type Props = {...}` (they never need merging, and you often combine them with unions such as variants). Express request augmentation uses `interface Request { user?: AuthUser }` in a `declare global` block so every handler sees `req.user`.\n\n**Other points**\n- Both are **erased at compile time**; they do not exist at runtime (see the runtime validation question).\n- Excess property checks, optional (`?`) and readonly modifiers work the same.\n- `implements` works with both for object-like types.\n\n**Common mistakes**\n- Thinking one is faster for everyday code (it rarely matters).\n- Trying to declare a union with `interface`.\n- Intersecting types with conflicting property types and getting `never`.\n- Relying on accidental merging (two files declaring the same interface name).\n\n**One-line answer:** interface is for extendable object shapes with declaration merging; type can name anything; be consistent.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Types and interfaces",
+            "followUps": [
+              "What is declaration merging and where is it useful?",
+              "Can an interface describe a union type?",
+              "How do you extend each of them?",
+              "Which would you use for React props and why?",
+              "What happens when you intersect two types with conflicting property types?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-09T16:47:00.236Z",
+          "tags": [
+            "interface",
+            "type alias",
+            "TypeScript"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-any-unknown-never"
+          ]
+        },
+        {
+          "slug": "typescript-any-unknown-never",
+          "kind": "QUESTION",
+          "title": "any vs unknown vs never: what are they for?",
+          "summary": "any switches checking off; unknown is the safe top type that must be narrowed; never is the type of values that cannot exist.",
+          "body": "**Interview answer:** any turns type checking off for a value, so anything is allowed and errors reach production; unknown is the type-safe alternative that accepts any value but forces you to narrow it before use; never is the type of values that cannot occur, such as the return type of a function that always throws and the leftover type in an exhaustive switch. I avoid any, use unknown at trust boundaries, and use never for exhaustiveness checks.\n\n**Detailed explanation**\n\n**any: the escape hatch (avoid)**\n```ts\nlet x: any = \"text\";\nx.foo.bar();            // compiles; throws at runtime\n```\n`any` disables checking and **spreads**: values derived from it become `any`. `noImplicitAny` (part of `strict`) stops accidental `any`. Use it only as a last resort or when migrating JavaScript.\n\n**unknown: the safe top type**\n```ts\nfunction parse(json: string): unknown { return JSON.parse(json); }\nconst v = parse('{\"a\":1}');\nv.a;                    // error TS18046: 'v' is of type 'unknown'\nif (typeof v === \"object\" && v !== null && \"a\" in v) { /* narrowed: now you may use it */ }\n```\nYou may assign **anything** to `unknown`, but you can do **nothing** with it until you narrow it (`typeof`, `instanceof`, `in`, a custom type guard, or schema validation). Use it for **untrusted input**: `JSON.parse`, API responses, `catch (e: unknown)`, message events.\n\n**never: values that cannot exist**\n- A function that **never returns**: `function fail(msg: string): never { throw new Error(msg); }`.\n- **Exhaustiveness checking** in a switch over a discriminated union:\n```ts\ntype Shape = { kind: \"circle\"; r: number } | { kind: \"square\"; s: number };\nfunction area(s: Shape): number {\n  switch (s.kind) {\n    case \"circle\": return Math.PI * s.r ** 2;\n    case \"square\": return s.s ** 2;\n    default: { const _exhaustive: never = s; return _exhaustive; }   // compile error if a new kind is added and not handled\n  }\n}\n// add { kind: \"tri\"; b: number } to Shape and area() no longer compiles:\n// error TS2322: Type '{ kind: \"tri\"; b: number; }' is not assignable to type 'never'.\n```\n- It is also the empty set in type operations (`Exclude` removes members by turning them into `never`; an impossible intersection becomes `never`).\n\n**Comparison**\n| | any | unknown | never |\n|---|---|---|---|\n| Assign **to** it | Anything | Anything | Nothing |\n| Assign **from** it | Anywhere (it is assignable to everything) | Only to `unknown` / `any` | Everywhere (it is the bottom type) |\n| Use it without checks | Yes (unsafe) | **No** (must narrow) | Never has a value |\n| Typical use | Legacy and quick hacks | Untrusted data | Exhaustiveness, impossible branches |\n\n**Real-time example**\nAn error handler: `catch (e: unknown)` then `if (e instanceof ApiError) show(e.message) else show(\"Something went wrong\")`. An API client returns `unknown` and the caller validates with a Zod schema before using the data.\n\n**Common mistakes**\n- `as any` to silence an error (fixes the symptom, not the cause).\n- `JSON.parse(...) as User`: it compiles but nothing checked it at runtime.\n- Forgetting the exhaustiveness `default` branch, so new union members slip through.\n- Confusing `never` with `void` (a function returning `void` returns, `never` does not).\n\n**One-line answer:** any is unchecked, unknown is checked before use, never is the impossible type used for exhaustiveness.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Safety and narrowing",
+            "followUps": [
+              "Why prefer unknown over any?",
+              "How do you narrow an unknown value?",
+              "What does never mean as a return type?",
+              "How does exhaustive checking with never work?",
+              "What is the difference between never and void?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-09T16:47:00.244Z",
+          "tags": [
+            "any",
+            "never",
+            "TypeScript",
+            "unknown"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-narrowing-discriminated-unions",
+            "typescript/interview-questions/typescript-runtime-validation-zod"
+          ]
+        },
+        {
+          "slug": "typescript-narrowing-discriminated-unions",
+          "kind": "QUESTION",
+          "title": "How does type narrowing work? What are discriminated unions and type guards?",
+          "summary": "The compiler refines a union to a more specific type inside branches that prove it, using typeof, instanceof, in, equality, discriminants and custom guards.",
+          "body": "**Interview answer:** Narrowing is the compiler refining a broad type (a union or unknown) to a specific one inside a branch where a check proves it: typeof, instanceof, in, equality, truthiness, a discriminant property, or a user-defined type guard (x is T). A discriminated union gives each member a literal tag such as kind, so a switch on the tag narrows to exactly one member and lets the compiler check that every case is handled.\n\n**Detailed explanation**\n\n**Built-in narrowing**\n```ts\nfunction len(x: string | string[] | null) {\n  if (x === null) return 0;                 // equality\n  if (typeof x === \"string\") return x.length;   // typeof\n  return x.length;                           // here x is string[]\n}\nif (err instanceof ApiError) err.status;     // instanceof\nif (\"meow\" in animal) animal.meow();         // the in operator\n```\nTruthiness, `Array.isArray`, `===` against literals and optional chaining also narrow.\n\n**Discriminated unions (the pattern to know)**\nGive every member a **literal tag** with the same name:\n```ts\ntype Result =\n  | { status: \"loading\" }\n  | { status: \"success\"; data: User[] }\n  | { status: \"error\"; message: string };\n\nfunction render(r: Result) {\n  switch (r.status) {\n    case \"loading\": return \"Loading…\";\n    case \"success\": return r.data.length + \" users\";     // r is narrowed: data exists\n    case \"error\":   return r.message;                    // message exists only here\n    default: { const _exhaustive: never = r; return _exhaustive; }   // new member = compile error\n  }\n}\n```\nThis models state machines (request state, reducer actions, API results) so impossible combinations (`loading` with `data`) cannot be written.\n\n**User-defined type guards and assertion functions**\n```ts\ntype Cat = { meow(): void }; type Dog = { bark(): void };\nconst isCat = (a: Cat | Dog): a is Cat => \"meow\" in a;       // a type predicate\nfunction speak(a: Cat | Dog) { if (isCat(a)) a.meow(); else a.bark(); }\n\nfunction assertString(x: unknown): asserts x is string {\n  if (typeof x !== \"string\") throw new TypeError(\"not a string\");\n}\nlet val: unknown = \"hi\"; assertString(val); val.length;       // narrowed after the call\n```\nBe careful: a type predicate is a **promise**; if the check inside is wrong, the compiler trusts you anyway. For data from outside, prefer a **schema validator** (Zod) to a hand-written guard.\n\n**Where narrowing is lost**\n- Inside callbacks that run later (a narrowed `let` may change); copy to a `const`.\n- After mutation or when TypeScript cannot track an alias.\n- Optional properties on objects with the wrong tag: put the tag on **every** member.\n\n**Real-time example**\nA TanStack Query result or a Redux action: `if (query.status === \"success\")` gives `query.data` as defined. An API error handler narrows `unknown` in `catch (e)` with `e instanceof AxiosError` before reading `e.response`.\n\n**Common mistakes**\n- `as` casts instead of narrowing.\n- Boolean flags (`isLoading`, `isError`) that can be true together, instead of one discriminated status.\n- Forgetting the exhaustiveness `never` check.\n- Writing a type guard that returns the wrong thing.\n\n**One-line answer:** narrowing refines types inside checked branches; discriminated unions plus an exhaustive switch make state handling safe.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Safety and narrowing",
+            "followUps": [
+              "What is a discriminated union and why use a literal tag?",
+              "How do you check exhaustiveness in a switch?",
+              "What is a type predicate (x is T)?",
+              "Why can a hand-written type guard be unsafe?",
+              "How do you model a loading, success and error state safely?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-09T16:47:00.252Z",
+          "tags": [
+            "Narrowing",
+            "Type guards",
+            "TypeScript",
+            "Union types"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-any-unknown-never",
+            "typescript/interview-questions/typescript-runtime-validation-zod"
+          ]
+        },
+        {
+          "slug": "typescript-generics",
+          "kind": "QUESTION",
+          "title": "What are generics? Give an API example",
+          "summary": "Type parameters that let one function or type work with many types while keeping the relationship between input and output.",
+          "body": "**Interview answer:** Generics are type parameters (like T) that let a function, interface or class work with many types without losing type information: the caller's type flows through to the result. A typical use is a reusable API helper such as fetchJson<T>(url): Promise<T> or an ApiResponse<T> wrapper. Constraints (T extends ...) and keyof let you require certain capabilities while staying generic.\n\n**Detailed explanation**\n\n**The problem they solve**\nWithout generics you choose between losing information (`any`) and copy-pasting a function per type. A generic keeps one implementation and **links types together**:\n```ts\nfunction first<T>(arr: T[]): T | undefined { return arr[0]; }\nconst n = first([1, 2, 3]);        // T is inferred as number, so n is number | undefined\nconst s = first([\"a\", \"b\"]);       // string | undefined\n```\n\n**An API example**\n```ts\ninterface ApiResponse<T> { data: T; error?: string }\ninterface User { id: number; name: string }\n\nasync function fetchJson<T>(url: string): Promise<T> {\n  const res = await fetch(url);\n  return (await res.json()) as T;          // note: this trusts the server (see the runtime validation question)\n}\n\nconst users = await fetchJson<ApiResponse<User[]>>(\"/api/users\");\nusers.data[0].name;                         // typed all the way down\n```\nThe same pattern appears in `useState<User | null>(null)`, `Promise<T>`, `Array<T>` and TanStack Query's `useQuery<Data, Error>`.\n\n**Constraints and keyof**\n```ts\nfunction getProp<T, K extends keyof T>(obj: T, key: K): T[K] { return obj[key]; }\ngetProp(user, \"name\");            // string\ngetProp(user, \"nope\");            // error TS2345: Argument of type '\"nope\"' is not assignable to parameter of type 'keyof User'\n\nfunction longest<T extends { length: number }>(a: T, b: T): T { return a.length >= b.length ? a : b; }\nlongest(\"ab\", \"abc\");             // works for strings and arrays\nlongest(1, 2);                    // error TS2345: Argument of type 'number' is not assignable to parameter of type '{ length: number; }'\n```\n- **`T extends X`** says \"any type that has at least X\".\n- **`K extends keyof T`** ties the key to the object, so the return type `T[K]` is exact.\n- **Default type parameters:** `interface Paged<T = unknown>`. **Several parameters:** `<TKey, TValue>`.\n\n**Real-time example**\nA reusable data table: `function Table<Row extends { id: string }>({ rows, columns }: TableProps<Row>)`. Column definitions are checked against the row type, so a typo in a field name fails at compile time, and the cell renderer receives the correctly typed row.\n\n**Generic components in React**\n```tsx\nfunction Select<T>({ options, onChange }: { options: T[]; onChange: (value: T) => void }) { /* ... */ }\n```\n(In a .tsx file an arrow function needs `<T,>` or `<T extends unknown>` to avoid being parsed as JSX.)\n\n**Common mistakes**\n- Generic parameters that appear only once (they add nothing: use the concrete type).\n- Unnecessary casts (`as T`) instead of constraints.\n- Over-engineering: deeply nested conditional generics nobody can read.\n- Believing generics exist at runtime (they are erased).\n\n**One-line answer:** generics are type parameters that keep input and output types connected, with constraints for the capabilities you need.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Generics and utility types",
+            "followUps": [
+              "How does TypeScript infer T in first([1, 2, 3])?",
+              "What does K extends keyof T guarantee?",
+              "How do you constrain a generic to types with a length?",
+              "Why does a generic arrow function in a .tsx file need <T,>?",
+              "What is a default type parameter?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-09T16:47:00.261Z",
+          "tags": [
+            "Generics",
+            "TypeScript"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-runtime-validation-zod",
+            "typescript/interview-questions/typescript-utility-types"
+          ]
+        },
+        {
+          "slug": "typescript-utility-types",
+          "kind": "QUESTION",
+          "title": "Name useful TypeScript utility types",
+          "summary": "Built-in generic helpers that derive new types: Partial, Required, Pick, Omit, Record, Readonly, ReturnType, Parameters, Awaited, NonNullable.",
+          "body": "**Interview answer:** Utility types transform existing types instead of rewriting them: Partial makes properties optional, Required makes them mandatory, Pick and Omit select or drop keys, Record builds a key-to-value map, Readonly freezes properties, and ReturnType, Parameters and Awaited extract types from functions and promises. They keep types in sync with a single source of truth.\n\n**Detailed explanation**\n\n**The common ones (all compiled and checked)**\n```ts\ninterface Product { id: number; name: string; price: number; tags?: string[] }\n\ntype Draft  = Partial<Product>;                    // every property optional (update payloads, forms)\ntype Full   = Required<Product>;                   // every property required (tags becomes mandatory)\ntype Card   = Pick<Product, \"id\" | \"name\">;        // only these keys\ntype NoId   = Omit<Product, \"id\">;                 // everything except id (create payloads)\ntype Prices = Record<string, number>;              // an object map: { [key: string]: number }\ntype Frozen = Readonly<Product>;                   // properties cannot be reassigned\n```\n```ts\nconst fz: Frozen = { id: 1, name: \"x\", price: 1 };\nfz.price = 2;      // error TS2540: Cannot assign to 'price' because it is a read-only property.\n```\n\n**Extracting from functions and promises**\n```ts\ndeclare function makeProduct(name: string, price: number): Product;\ntype MakeResult = ReturnType<typeof makeProduct>;    // Product\ntype MakeArgs   = Parameters<typeof makeProduct>;    // [name: string, price: number]\ntype Loaded     = Awaited<ReturnType<typeof fetchProduct>>;   // unwraps Promise<Product> to Product\ntype Defined    = NonNullable<string | null | undefined>;     // string\n```\n\n**More worth knowing**\n- **`Exclude<T, U>` / `Extract<T, U>`:** remove or keep union members. **`NonNullable<T>`:** drop null and undefined.\n- **`Record<Union, V>`:** a complete map keyed by a union (the compiler makes you fill every key).\n- **`keyof T` and `typeof value`:** build key unions from types and values; **`T[K]`** indexes a type.\n- **Mapped types** (`{ [K in keyof T]: ... }`) and **conditional types** (`T extends U ? X : Y`) are what these helpers are made from.\n- **`satisfies`** (checks a value against a type without widening) and **`as const`** (literal and readonly types) pair well with them.\n\n**Real-time example**\nAn update endpoint: `type UpdateUser = Partial<Omit<User, \"id\" | \"createdAt\">>`. The create form uses `Omit<User, \"id\" | \"createdAt\">`. When a field is added to `User` both types follow automatically, with no copy-paste drift. A status map: `const labels: Record<OrderStatus, string> = {...}` fails to compile if a new status is added without a label.\n\n**Common mistakes**\n- Re-declaring a similar interface by hand instead of deriving it.\n- `Partial` everywhere (validate required fields at runtime too).\n- Using `Omit` on a union (it collapses it; use a distributive helper).\n- Confusing `Readonly` (compile-time only) with `Object.freeze` (runtime).\n\n**One-line answer:** utility types derive new types from existing ones so that one definition drives create, update, display and map types.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Generics and utility types",
+            "followUps": [
+              "How would you type an update payload where all fields are optional except id?",
+              "What is the difference between Pick and Omit?",
+              "How does Record help with exhaustive maps?",
+              "What do ReturnType and Awaited do?",
+              "Is Readonly enforced at runtime?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-09T16:47:00.267Z",
+          "tags": [
+            "TypeScript",
+            "Utility types"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-generics",
+            "typescript/interview-questions/typescript-interface-vs-type"
+          ]
+        },
+        {
+          "slug": "typescript-satisfies-as-const-enums",
+          "kind": "QUESTION",
+          "title": "as const, satisfies and enums: how do you model constants and options?",
+          "summary": "as const freezes literals, satisfies checks a value against a type without widening it, and union types often replace enums.",
+          "body": "**Interview answer:** as const makes a literal deeply readonly with exact literal types, satisfies checks that a value fits a type while keeping its more specific inferred type, and a union of string literals (often derived from an as const array or object) is usually a lighter alternative to enum. Together they give exhaustive, autocompleted constants with no runtime cost.\n\n**Detailed explanation**\n\n**as const: literals, not wide types**\n```ts\nconst routes = { home: \"/\", about: \"/about\" } as const;       // readonly, with literal types\ntype Route = (typeof routes)[keyof typeof routes];            // \"/\" | \"/about\"\n\nconst status = [\"idle\", \"loading\", \"done\"] as const;\ntype Status = (typeof status)[number];                        // \"idle\" | \"loading\" | \"done\"\n```\nWithout `as const` the values would widen to `string`. Deriving the type from the **value** keeps one source of truth.\n\n**satisfies: check without widening**\n```ts\nconst palette = { red: [255, 0, 0], green: \"#0f0\" } satisfies Record<string, string | number[]>;\npalette.red.map((x) => x * 2);       // still number[] (an annotation would have widened it to string | number[])\n```\n- A type **annotation** (`: Type`) widens to that type and **loses** the specific shape.\n- **`satisfies`** only **validates** the value against the type and keeps the narrower inferred type. Typos in keys (`\"gren\"`) are caught.\n\n**enum vs union of literals**\n| | `enum` | Union of string literals |\n|---|---|---|\n| Runtime code emitted | Yes (an object) | **None** |\n| Works with `isolatedModules` / transpilers | `const enum` is problematic | Yes |\n| Interop (values are plain strings) | Awkward | **Natural** (JSON, APIs) |\n| Reverse mapping, iteration | Numeric enums have reverse mapping | Use an `as const` array |\n| Typical advice | Avoid in new code unless you need it | **Prefer** |\n```ts\nconst ORDER_STATUS = [\"pending\", \"paid\", \"shipped\"] as const;\ntype OrderStatus = (typeof ORDER_STATUS)[number];\nconst labels: Record<OrderStatus, string> = { pending: \"Pending\", paid: \"Paid\", shipped: \"Shipped\" };   // compile error if a status is missing\n```\n\n**Real-time example**\nA role and permission system: `const PERMISSIONS = [\"content.read\", \"content.edit\", \"users.manage\"] as const`, `type Permission = ...`. The same array drives the TypeScript type, a Zod `z.enum(PERMISSIONS)` validator, a dropdown and tests. PrepHub's RBAC checks permission strings defined in code, never role names.\n\n**Common mistakes**\n- Annotating a constant with a wide type and losing literal types.\n- Forgetting `as const` (values widen to `string`).\n- Using numeric enums and passing arbitrary numbers.\n- Duplicating the list as a type and as an array.\n\n**One-line answer:** as const keeps literals, satisfies validates without widening, and literal unions derived from a const array usually beat enums.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Generics and utility types",
+            "followUps": [
+              "What is the difference between a type annotation and satisfies?",
+              "Why prefer a union of string literals to an enum?",
+              "How do you derive a union type from an array?",
+              "What does as const do to an object?",
+              "How do you make sure a Record covers every union member?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-09T16:47:00.274Z",
+          "tags": [
+            "as const",
+            "enum",
+            "satisfies",
+            "TypeScript"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-narrowing-discriminated-unions",
+            "typescript/interview-questions/typescript-utility-types"
+          ]
+        },
+        {
+          "slug": "typescript-react-props-state-events-refs",
+          "kind": "QUESTION",
+          "title": "How do you type props, state, events and refs in React with TypeScript?",
+          "summary": "Type props with a type alias, state with useState<T>, events with the specific React event types, and refs with the element type.",
+          "body": "**Interview answer:** I type props with a type or interface (children as ReactNode), state with useState<T> when the initial value does not tell the whole story (for example User | null), events with React's specific types such as ChangeEvent<HTMLInputElement>, and refs with useRef<HTMLInputElement>(null). Function components are plain functions with typed parameters; I avoid React.FC and let the compiler infer the return type.\n\n**Detailed explanation**\n\n**Props**\n```tsx\ntype ButtonProps = {\n  label: string;\n  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;   // optional callback\n  children?: React.ReactNode;\n};\nfunction Button({ label, onClick, children }: ButtonProps) {\n  return <button onClick={onClick}>{label}{children}</button>;\n}\n<Button />;      // error TS2741: Property 'label' is missing in type '{}' but required in type 'ButtonProps'\n```\n- **`children`** is `React.ReactNode`. Extend native element props with `React.ComponentProps<\"button\">` or `React.ButtonHTMLAttributes<HTMLButtonElement>` for wrappers.\n- **Variants:** use a discriminated union for props that depend on each other (`{ variant: \"link\"; href: string } | { variant: \"button\"; onClick: () => void }`).\n- Prefer **plain function components** to `React.FC` (no implicit children issues, works better with generics and defaults).\n\n**State**\n```tsx\nconst [name, setName] = useState(\"\");                  // inferred string\nconst [user, setUser] = useState<User | null>(null);   // annotate when the initial value hides the real type\nconst [count, setCount] = useState(0);\nsetCount(\"x\");        // error TS2345: Argument of type 'string' is not assignable to parameter of type 'SetStateAction<number>'\n```\n\n**Events**\n```tsx\nconst onChange = (e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value);\nconst onSubmit = (e: React.FormEvent<HTMLFormElement>) => { e.preventDefault(); /* ... */ };\nconst onKey = (e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === \"Enter\") submit(); };\n```\nInline handlers (`onChange={(e) => ...}`) are inferred automatically; annotate only when you extract the handler.\n\n**Refs**\n```tsx\nconst inputRef = useRef<HTMLInputElement>(null);       // null until mounted, so use ?. \ninputRef.current?.focus();\nconst timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);   // a mutable value (not a DOM node)\n```\nIn **React 19**, `ref` is a normal prop of function components; type it as `ref?: React.Ref<HTMLInputElement>` instead of using `forwardRef`.\n\n**Other typing you will need**\n- **Context:** `createContext<AuthState | null>(null)` plus a `useAuth()` hook that throws if the value is `null` (so consumers get a non-null type).\n- **Reducers:** a discriminated union for actions (see the reducer question).\n- **Generic components:** `function Select<T>(props: SelectProps<T>)`.\n- **Custom hooks:** return tuples with `as const` (`return [value, setValue] as const`) or objects.\n- **API data:** derive types from a schema (`z.infer`) instead of hand-writing them, and validate at runtime.\n\n**Real-time example**\nA reusable `Input` wrapper that accepts every native input attribute plus a `label` and `error`: `type InputProps = React.ComponentProps<\"input\"> & { label: string; error?: string }`. Consumers get autocomplete for `placeholder`, `type`, `aria-*` and more without redefining them.\n\n**Common mistakes**\n- `any` for events (`e: any`).\n- `useState([])` without a type (infers `never[]`).\n- Typing `children` as `JSX.Element` (too narrow: strings and arrays fail).\n- Forgetting that `ref.current` can be `null`.\n- Using `as` to silence errors instead of fixing the model.\n\n**One-line answer:** type props with a type alias, state with useState<T>, events and refs with the specific React and DOM types.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "4. TypeScript with React and APIs",
+            "followUps": [
+              "Why avoid React.FC?",
+              "How do you type a component that wraps a native button?",
+              "How do you type a ref to an input?",
+              "How do you type useState for a value that starts as null?",
+              "How do you type a generic component?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-09T16:47:00.282Z",
+          "tags": [
+            "React",
+            "TypeScript"
+          ],
+          "related": [
+            "react/interview-questions/react-useref",
+            "typescript/interview-questions/typescript-generics"
+          ]
+        },
+        {
+          "slug": "typescript-runtime-validation-zod",
+          "kind": "QUESTION",
+          "title": "TypeScript types disappear at runtime. How do you validate API data (Zod and z.infer)?",
+          "summary": "Types are erased, so data from outside must be validated at runtime; Zod gives validation and the static type from one schema.",
+          "body": "**Interview answer:** TypeScript types exist only at compile time, so a cast like JSON.parse(text) as User tells the compiler something that nobody checked. At every trust boundary (request bodies, API responses, query strings, environment variables) I validate with a schema library such as Zod and derive the TypeScript type from the same schema with z.infer, so the runtime check and the static type cannot drift apart.\n\n**Detailed explanation**\n\n**The problem**\n```ts\ninterface User { name: string }\nconst user = JSON.parse('{\"name\":1}') as User;       // compiles\ntypeof user.name;                                    // \"number\": the type was a lie\n```\nTypes are **erased** at build time. Anything that arrives from outside (HTTP, `localStorage`, user input, files, other services) can have any shape.\n\n**Zod: one schema, two jobs (run and verified)**\n```ts\nimport { z } from \"zod\";\n\nconst CreateUser = z.object({\n  name: z.string().min(2),\n  age: z.number().int().min(18),\n  email: z.string().email(),\n}).strict();                                          // reject unknown keys\ntype CreateUser = z.infer<typeof CreateUser>;        // { name: string; age: number; email: string }\n\nCreateUser.safeParse({ name: \"Asha\", age: 30, email: \"a@x.com\" });   // { success: true, data: ... }\nCreateUser.safeParse({ name: \"A\", age: \"x\", email: \"nope\", extra: 1 });\n// success: false with issues:\n//   name: String must contain at least 2 character(s)\n//   age: Expected number, received string\n//   email: Invalid email\n//   (root): Unrecognized key(s) in object: 'extra'\n```\n- `parse` throws; **`safeParse`** returns a result you can branch on (a discriminated union).\n- **`z.infer`** removes the duplicated hand-written interface.\n- Also useful: `.transform`, `.refine`, `z.coerce.number()` for query strings, `z.enum`, `z.discriminatedUnion`, `.partial()`, `.pick()`.\n\n**Where to validate**\n| Boundary | How |\n|---|---|\n| **Request body, params and query on the server** | Zod in the controller or middleware, then pass the typed result on; respond 400 or 422 with the issues |\n| **API responses in the client** | Parse in the API layer; fail loudly or log, rather than letting bad data crash a component |\n| **Forms** | React Hook Form with `zodResolver`: one schema for client validation (UX); validate again on the server (security) |\n| **Environment variables** | Validate once at startup (`env.ts`) so the app refuses to boot with a bad config |\n| **`JSON.parse` and `localStorage` data** | Parse with a schema, with a fallback |\n\n**In PrepHub**\nThe API defines request and response types as **Zod schemas with `z.infer`** in the `dtos/` layer, and Swagger documentation is generated from the same schemas, so the validation, the TypeScript types and the API docs share one source. The web app keeps its own response types (apps are independent) and does not trust the network blindly.\n\n**Alternatives**\nValibot (smaller bundle), ArkType, io-ts, Yup, class-validator (decorators), TypeBox / JSON Schema with Ajv. OpenAPI-generated clients can also generate types and validators.\n\n**Common mistakes**\n- Using `as User` on external data.\n- Validating only on the client.\n- Hand-writing a type **and** a schema (they drift).\n- Swallowing validation errors, or exposing raw internal errors to users.\n- Using `z.any()` and defeating the purpose.\n\n**One-line answer:** types are erased at runtime, so validate untrusted data with a schema and derive the type from it with z.infer.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. TypeScript with React and APIs",
+            "followUps": [
+              "Why is JSON.parse(text) as User unsafe?",
+              "What does z.infer give you?",
+              "parse vs safeParse: when do you use each?",
+              "Where in an app do you validate?",
+              "Why validate on the server even if the client validates?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-09T16:47:00.288Z",
+          "tags": [
+            "Type safety",
+            "TypeScript",
+            "Validation",
+            "Zod"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-any-unknown-never",
+            "typescript/interview-questions/typescript-generics"
+          ]
+        },
+        {
+          "slug": "typescript-strict-mode-tsconfig",
+          "kind": "QUESTION",
+          "title": "What does strict mode enable, and which tsconfig options matter?",
+          "summary": "strict turns on a bundle of checks (null safety, no implicit any, and more); a few extra flags add further safety.",
+          "body": "**Interview answer:** strict is a switch that enables a family of safety checks, the most important being strictNullChecks (null and undefined are not assignable to other types) and noImplicitAny (no silent any). I turn it on in every project, add noUncheckedIndexedAccess for safer array and record access, and keep module and target settings aligned with the bundler or runtime.\n\n**Detailed explanation**\n\n**What `\"strict\": true` includes**\n- **`strictNullChecks`:** `null` and `undefined` are separate types; you must handle them (the single biggest bug-killer).\n- **`noImplicitAny`:** parameters and variables must have a type or be inferable; no silent `any`.\n- **`strictFunctionTypes`**, **`strictBindCallApply`**, **`strictPropertyInitialization`** (class fields must be initialised), **`noImplicitThis`**, **`useUnknownInCatchVariables`** (`catch (e)` is `unknown`), **`alwaysStrict`**, and newer iterator checks in recent versions.\n\n**Strongly recommended extras (not part of strict)**\n| Option | Effect |\n|---|---|\n| **`noUncheckedIndexedAccess`** | `arr[5]` and `record[key]` are typed as `T \\| undefined` (which matches reality: at runtime `[1,2,3][5]` is `undefined`) |\n| **`exactOptionalPropertyTypes`** | `{ a?: string }` cannot be set to `undefined` explicitly; only omitted |\n| **`noImplicitOverride`** | `override` keyword required when overriding |\n| **`noFallthroughCasesInSwitch`**, **`noUnusedLocals`**, **`noUnusedParameters`** | Catch mistakes in switch and dead code |\n| **`verbatimModuleSyntax` / `isolatedModules`** | Safe with single-file transpilers (SWC, esbuild, Babel); forces `import type` |\n\n**Options that cause confusion**\n- **`target` and `lib`:** the JavaScript version emitted and the built-in types available (`ES2023`, `DOM`).\n- **`module` and `moduleResolution`:** `Bundler` for apps built with Vite, webpack or Next.js; `NodeNext` for Node ESM libraries.\n- **`skipLibCheck`:** skip type-checking `.d.ts` files (faster, hides library conflicts).\n- **`paths` and `baseUrl`:** import aliases (`@/lib/x`); the bundler needs the same aliases.\n- **`noEmit`:** type-check only when another tool compiles the code (Next.js, Vite).\n- **`incremental`** for faster rebuilds; **project references** for monorepos.\n\n**Migrating a JavaScript or loose project**\n1. Enable `allowJs` and `checkJs` gradually, or rename files to `.ts` in small batches.\n2. Turn on `strict` flags **one at a time** (`noImplicitAny` first, then `strictNullChecks`), fixing errors per flag.\n3. Never leave behind a pile of `any` and `// @ts-ignore`; prefer `@ts-expect-error` with a reason (it fails when the error disappears).\n\n**Real-time example**\nWith `strictNullChecks`, `users.find(u => u.id === id).name` does not compile because `find` may return `undefined`. The compiler pushes you to write `users.find(...)?.name` or handle the missing case, which removes a whole class of \"cannot read properties of undefined\" production errors.\n\n**In PrepHub**\nBoth apps use strict TypeScript, exact (pinned) versions of `typescript` and `@types/node` (newer minors have broken builds before), ES module syntax, and a type-check script.\n\n**Common mistakes**\n- Starting a new project without strict.\n- Using `// @ts-ignore` and `any` as the default fix.\n- Mismatched `moduleResolution` between the compiler and the bundler.\n- Treating type-checking as the build step in frameworks that transpile separately (run `tsc --noEmit` in CI).\n\n**One-line answer:** enable strict (null safety and no implicit any), add noUncheckedIndexedAccess, and align module settings with your bundler.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. TypeScript with React and APIs",
+            "followUps": [
+              "What does strictNullChecks change?",
+              "What does noUncheckedIndexedAccess do and is it part of strict?",
+              "How do you migrate a JavaScript project to strict TypeScript gradually?",
+              "Why is @ts-expect-error better than @ts-ignore?",
+              "What is the difference between module and moduleResolution?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-09T16:47:00.296Z",
+          "tags": [
+            "Strict mode",
+            "tsconfig",
+            "TypeScript"
+          ],
+          "related": [
+            "typescript/interview-questions/typescript-any-unknown-never",
+            "typescript/interview-questions/typescript-narrowing-discriminated-unions"
+          ]
+        }
+      ]
+    }
+  ]
+}

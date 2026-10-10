@@ -4,7 +4,7 @@
   "description": "Server-side JavaScript: the runtime, streams, performance and building APIs.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
-  "order": 1,
+  "order": 2,
   "sections": [
     {
       "slug": "concepts",
@@ -204,7 +204,7 @@
             "Node.js"
           ],
           "related": [
-            "node-js/interview-questions/blocking-the-event-loop"
+            "node-js/concepts/event-loop-explained"
           ]
         },
         {
@@ -247,7 +247,7 @@
             "Promises"
           ],
           "related": [
-            "javascript/interview-questions/promise-combinators"
+            "javascript/interview-questions/promises-vs-async-await"
           ]
         },
         {
@@ -291,8 +291,8 @@
             "Node.js"
           ],
           "related": [
-            "javascript/interview-questions/microtask-output-order",
-            "node-js/interview-questions/nexttick-vs-setimmediate"
+            "javascript/interview-questions/explain-the-event-loop",
+            "node-js/concepts/event-loop-explained"
           ]
         },
         {
@@ -315,8 +315,7 @@
             "Node.js"
           ],
           "related": [
-            "node-js/interview-questions/event-loop-phases",
-            "node-js/interview-questions/microtasks-vs-macrotasks"
+            "node-js/concepts/event-loop-explained"
           ]
         },
         {
@@ -359,7 +358,7 @@
           ],
           "related": [
             "node-js/concepts/error-handling-strategy",
-            "node-js/interview-questions/operational-vs-programmer-errors"
+            "node-js/interview-questions/express-error-middleware"
           ]
         },
         {
@@ -446,8 +445,8 @@
             "Streams"
           ],
           "related": [
-            "node-js/interview-questions/blocking-the-event-loop",
-            "node-js/interview-questions/streams-and-backpressure"
+            "node-js/concepts/event-loop-explained",
+            "node-js/concepts/streams"
           ]
         },
         {
@@ -534,7 +533,7 @@
             "Performance"
           ],
           "related": [
-            "node-js/interview-questions/cluster-vs-worker-threads"
+            "node-js/concepts/child-processes-workers-cluster"
           ]
         },
         {
@@ -708,7 +707,7 @@
             "Performance"
           ],
           "related": [
-            "node-js/interview-questions/starving-the-event-loop"
+            "node-js/concepts/event-loop-explained"
           ]
         },
         {
@@ -867,8 +866,7 @@
             "Node.js"
           ],
           "related": [
-            "node-js/interview-questions/express-error-middleware",
-            "node-js/interview-questions/operational-vs-programmer-errors"
+            "node-js/interview-questions/express-error-middleware"
           ]
         },
         {
@@ -999,8 +997,7 @@
             "Security"
           ],
           "related": [
-            "jwt-authentication/interview-questions/refresh-token-rotation",
-            "node-js/interview-questions/access-and-refresh-tokens"
+            "jwt-authentication/interview-questions/refresh-token-rotation"
           ]
         },
         {
@@ -1237,1315 +1234,196 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Node.js interview questions from the basics to scenarios, with answers you can say out loud.",
+      "description": "Node.js interview questions with measured examples and answers you can say out loud.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 1,
       "entries": [
         {
-          "slug": "node-what-is-nodejs-interview",
+          "slug": "is-node-single-threaded",
           "kind": "QUESTION",
-          "title": "What is Node.js, and when would you use it?",
-          "summary": "A JavaScript runtime built on V8 and libuv, strong at I/O.",
-          "body": "**Node.js** is a **runtime** that runs JavaScript outside the browser. It is built on **V8** (Chrome's engine) and **libuv** (a C library providing the event loop, networking, file system and a thread pool).\n\nGood fits: **I/O-heavy** work: REST/GraphQL APIs, real-time apps (WebSockets), streaming, proxies and gateways, command-line tools, build tools, microservices. One language for front end and back end, and the **npm** ecosystem.\n\nPoor fits: **CPU-heavy** work on the main thread (video encoding, big number crunching, ML training) because a single thread running JavaScript would block everything; use **worker threads**, a separate service, or another language for that part.",
-          "difficulty": "EASY",
+          "title": "How does Node.js handle many requests with a single thread?",
+          "summary": "One JavaScript thread runs your code while the event loop and the OS handle waiting I/O; CPU-heavy work blocks everyone.",
+          "body": "**Interview answer:** Node runs your JavaScript on one thread, but I/O such as network, files and databases is handed to the operating system or libuv's thread pool, so while a request waits the thread serves other requests. The event loop picks up each callback when its I/O finishes. This scales for I/O-bound work, but any long synchronous or CPU-heavy code blocks every request until it finishes, so heavy work goes to worker threads, other processes or a queue.\n\n**Detailed explanation**\n\n**The model**\n- **One JavaScript thread** runs your code, the event loop and all callbacks.\n- **libuv** and the OS do the waiting: sockets use the OS's non-blocking mechanisms (epoll, kqueue, IOCP); file system, DNS lookups, crypto (`pbkdf2`, `scrypt`) and compression run on a **thread pool** (4 threads by default, `UV_THREADPOOL_SIZE` to change).\n- When the I/O finishes, a callback is queued; the event loop runs it when the stack is empty.\n```text\nrequest A arrives -> your handler starts a DB query (async) -> thread is free\nrequest B arrives -> handled while A waits\nDB answers A     -> callback runs -> response sent\n```\n\n**Measured (a plain `http` server, 100 concurrent requests)**\n| Handler | Time for all 100 | Why |\n|---|---|---|\n| **Waits 100 ms asynchronously** (like a DB call) | **about 140 ms** | The waits overlap; the thread is idle during them |\n| **20 ms of synchronous CPU work** | **about 2,016 ms** | The work runs one request at a time (100 x 20 ms) and each request waits for those before it |\nThe same machine, the same count of requests: **I/O-bound work scales, CPU-bound work serialises.**\n\n**What blocks the loop (avoid in request handlers)**\n- Heavy loops, large `JSON.parse` / `JSON.stringify`, synchronous APIs (`readFileSync`, `execSync`, `pbkdf2Sync`), catastrophic regular expressions (ReDoS), big sorts, image or PDF generation, long-running encryption.\n- **Symptoms:** high latency for every endpoint at once, health checks timing out, event-loop lag. Measure it with `perf_hooks.monitorEventLoopDelay()` or APM.\n\n**How to use more than one core, or move heavy work out**\n| Option | Use for |\n|---|---|\n| **Worker threads** (`worker_threads`) | CPU-bound tasks inside one process (image processing, parsing); share memory with `SharedArrayBuffer` |\n| **Cluster / PM2 / several containers** | Scale the whole app across cores or machines (each process has its own loop) behind a load balancer |\n| **Child processes** | Run another program or isolate risky work |\n| **Queue and worker** (SQS, BullMQ) | Slow or heavy jobs triggered by a request: respond fast, process in the background |\n| **Native add-ons, WASM, another service** | Genuinely compute-heavy components |\n\n**Real-time example**\nA report endpoint that builds a large PDF synchronously froze the whole API for several seconds. Fix: the endpoint enqueues a job (SQS) and returns `202 Accepted` with a job id; a separate worker process builds the PDF and uploads it to S3; the client polls or is notified. PrepHub's background work (webhooks, content delivery jobs) follows the queue-and-worker shape.\n\n**Is Node \"single-threaded\"? The precise answer**\nYour JavaScript is, the **runtime is not**: libuv's thread pool, V8's garbage collector threads and worker threads exist. \"Single-threaded event loop with a pool for blocking operations.\"\n\n**Common mistakes**\n- Doing CPU work or sync I/O inside handlers.\n- Assuming async means parallel CPU work (it only overlaps waiting).\n- One Node process on a 16-core machine with no clustering.\n- Not monitoring event-loop lag.\n- Forgetting the thread pool is shared (many parallel crypto or fs calls can queue behind each other).\n\n**One-line answer:** one JS thread plus non-blocking I/O handles many waiting requests; CPU-heavy work blocks everyone, so offload it.",
+          "difficulty": "MEDIUM",
           "meta": {
-            "group": "1. Fundamentals",
+            "group": "1. How Node.js works",
             "followUps": [
-              "Is Node a language or a framework?",
-              "What is libuv?"
+              "What blocks the event loop and how would you detect it?",
+              "What is the libuv thread pool and which operations use it?",
+              "Worker threads vs cluster vs child processes: when each?",
+              "How would you handle a CPU-heavy endpoint?",
+              "Why can Node handle 10,000 idle connections but not 100 heavy computations?"
             ]
           },
           "status": "PUBLISHED",
           "order": 0,
-          "publishedAt": "2026-10-05T03:23:01.875Z",
-          "tags": [
-            "Basics",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "is-node-single-threaded",
-          "kind": "QUESTION",
-          "title": "Is Node.js single-threaded?",
-          "summary": "Your JavaScript is; the runtime is not.",
-          "body": "Your JavaScript runs on **one main thread** (one call stack), but Node as a whole is not single-threaded:\n- **libuv's thread pool** (default 4 threads, size set by `UV_THREADPOOL_SIZE`) handles **file system, DNS lookup, crypto (pbkdf2, scrypt) and zlib**.\n- The **operating system** handles network I/O asynchronously (epoll/kqueue/IOCP) without a thread per connection.\n- V8 uses extra threads for **garbage collection and compilation**.\n\nFor CPU-bound JavaScript use **worker threads**; to use all cores for request handling use the **cluster** module, PM2 or several containers behind a load balancer.\n\nThat is why Node handles thousands of idle connections well but a **long synchronous loop** freezes every request.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "1. Fundamentals",
-            "followUps": [
-              "What runs in the thread pool?",
-              "How do you use multiple cores?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 1,
           "publishedAt": "2026-10-05T02:13:26.767Z",
           "tags": [
+            "Concurrency",
             "Event Loop",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-vs-browser-javascript",
-          "kind": "QUESTION",
-          "title": "How does Node.js differ from JavaScript in the browser?",
-          "summary": "Same language, different environment and APIs.",
-          "body": "The **language** is the same; the **environment** differs.\n\n- **Browser**: has `window`, `document` (DOM), `localStorage`, `fetch`, UI events; sandboxed; runs ES modules via script tags.\n- **Node**: has `process`, `Buffer`, `fs`, `http`, `path`, `os`, `child_process`, native modules; **no DOM**; full access to the machine (so security matters); supports **CommonJS and ES modules**; global object is `globalThis` (not `window`).\n\nShared now: `fetch`, `URL`, `AbortController`, `structuredClone`, Web Streams, `TextEncoder`. Code that touches the DOM does not run in Node, and code using `fs` does not run in the browser (isomorphic code must avoid both).",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Fundamentals"
-          },
-          "status": "PUBLISHED",
-          "order": 2,
-          "publishedAt": "2026-10-05T03:23:01.888Z",
-          "tags": [
-            "Basics",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-commonjs-vs-esm",
-          "kind": "QUESTION",
-          "title": "CommonJS vs ES modules in Node.js",
-          "summary": "require/module.exports versus import/export.",
-          "body": "**CommonJS** (the original): `const x = require(\"./x\")`, `module.exports = …`. **Synchronous**, dynamic (you can require conditionally), has `__dirname`/`__filename`, cached after first load.\n\n**ES modules**: `import x from \"./x.js\"`, `export …`. **Static** (analysable, tree-shakable), **asynchronous** loading, **live bindings**, **top-level await**, **file extensions required** in relative imports, no `__dirname` (use `import.meta.url` / `import.meta.dirname`). Enabled by `.mjs` or `\"type\": \"module\"` in `package.json`.\n\nInterop: ESM can import CJS (default export = `module.exports`); CJS cannot `require()` ESM synchronously (use dynamic `import()`; newer Node versions add limited support). New projects should use **ESM**. With TypeScript `NodeNext`, import paths still end in **`.js`** because the compiler does not rewrite them.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "1. Fundamentals",
-            "followUps": [
-              "Why are file extensions required in ESM?",
-              "How do you get __dirname in ESM?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 3,
-          "publishedAt": "2026-10-05T03:23:01.894Z",
-          "tags": [
-            "Modules",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/concepts/es-modules-and-typescript"
-          ]
-        },
-        {
-          "slug": "node-npm-package-json-semver",
-          "kind": "QUESTION",
-          "title": "package.json, npm and semantic versioning",
-          "summary": "Dependencies, lockfiles, scripts and version ranges.",
-          "body": "`package.json` describes the project: **dependencies** (needed at run time), **devDependencies** (build/test only), **scripts**, `\"type\"`, `\"engines\"`, `\"main\"`/`\"exports\"`.\n\nThe **lockfile** (`package-lock.json` / `yarn.lock`) pins the **exact** version of every package in the tree, so installs are reproducible: **commit it**, and use `npm ci` (or `yarn --frozen-lockfile`) in CI.\n\n**Semver** MAJOR.MINOR.PATCH: patch = bug fix, minor = backwards-compatible feature, major = breaking change. `^1.2.3` allows 1.x.y ≥ 1.2.3; `~1.2.3` allows 1.2.x; a bare `1.2.3` pins. Teams that want strict control **pin exact versions** and upgrade deliberately. Run `npm audit` for vulnerabilities, and avoid mixing package managers in one project.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Fundamentals"
-          },
-          "status": "PUBLISHED",
-          "order": 4,
-          "publishedAt": "2026-10-05T03:23:01.899Z",
-          "tags": [
-            "Node.js",
-            "Tooling"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-process-object-globals",
-          "kind": "QUESTION",
-          "title": "What is the process object, and what are other Node globals?",
-          "summary": "Information and control of the running program.",
-          "body": "`process` represents the running Node process:\n- `process.argv` (command-line arguments), `process.env` (environment variables, always strings), `process.cwd()`, `process.pid`, `process.platform`.\n- `process.exit(code)` (end now), `process.exitCode` (set the code but let work finish).\n- **Events**: `process.on(\"SIGTERM\")`, `\"SIGINT\"`, `\"uncaughtException\"`, `\"unhandledRejection\"`, `\"exit\"`.\n- `process.memoryUsage()`, `process.hrtime.bigint()` (precise timing), `process.nextTick`, `process.stdout/stderr`.\n\nOther globals: `console`, timers, `Buffer`, `URL`, `fetch`, `globalThis`, `queueMicrotask`, `structuredClone`. In CommonJS also `require`, `module`, `exports`, `__dirname`, `__filename`.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Fundamentals"
-          },
-          "status": "PUBLISHED",
-          "order": 5,
-          "publishedAt": "2026-10-05T03:23:01.904Z",
-          "tags": [
-            "Basics",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-explain-event-loop",
-          "kind": "QUESTION",
-          "title": "Explain the Node.js event loop",
-          "summary": "How one thread handles many tasks.",
-          "body": "Your code runs on one thread. The **event loop** is the mechanism that lets that thread stay busy while waiting is done elsewhere:\n1. Run the current script (call stack) until empty.\n2. When something async finishes (a timer, a file read, a network response), its **callback is queued**.\n3. The loop picks queued callbacks **one at a time**, in **phases**, and runs each to completion. Between callbacks, **microtasks** (nextTick queue, then promise callbacks) are drained.\n\nBecause a callback runs to completion, a **long synchronous task blocks everything**: no timers, no I/O, no other requests. Rules: keep callbacks short, use async APIs, move CPU work to **workers** or other processes, and **monitor event-loop lag**.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. Async and the event loop",
-            "followUps": [
-              "What are the phases?",
-              "What blocks the loop?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 6,
-          "publishedAt": "2026-10-05T03:23:01.910Z",
-          "tags": [
-            "Async",
-            "Event Loop",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/interview-questions/event-loop-phases",
-            "node-js/interview-questions/microtasks-vs-macrotasks"
-          ]
-        },
-        {
-          "slug": "event-loop-phases",
-          "kind": "QUESTION",
-          "title": "What are the phases of the Node event loop?",
-          "summary": "Timers, pending callbacks, poll, check, close.",
-          "body": "Each loop iteration visits phases in order:\n1. **Timers**: callbacks of expired `setTimeout`/`setInterval`.\n2. **Pending callbacks**: some deferred system callbacks (e.g. certain TCP errors).\n3. **Idle/prepare**: internal.\n4. **Poll**: retrieve and run **I/O callbacks**; if nothing is queued it may **wait** for I/O (unless timers or `setImmediate` are due).\n5. **Check**: **`setImmediate`** callbacks.\n6. **Close callbacks**: e.g. socket `close` events.\n\nBetween **every callback**, Node drains the **`process.nextTick` queue first, then promise microtasks**. That is why `Promise.resolve().then()` runs before `setTimeout(0)`.\n\nFun fact: from the **main module**, the order of `setTimeout(0)` vs `setImmediate` is **not guaranteed**; inside an **I/O callback**, `setImmediate` always runs first.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. Async and the event loop",
-            "followUps": [
-              "Why can setTimeout(0) and setImmediate vary?",
-              "Where does nextTick run?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 7,
-          "publishedAt": "2026-10-05T02:13:26.754Z",
-          "tags": [
-            "Event Loop",
+            "libuv",
             "Node.js"
           ],
           "related": [
             "javascript/interview-questions/explain-the-event-loop",
-            "node-js/interview-questions/nexttick-vs-setimmediate"
+            "node-js/interview-questions/express-middleware"
           ]
         },
         {
-          "slug": "nexttick-vs-setimmediate",
+          "slug": "express-middleware",
           "kind": "QUESTION",
-          "title": "process.nextTick vs setImmediate",
-          "summary": "Two ways to run something soon, at different moments.",
-          "body": "- **`process.nextTick(fn)`** runs **right after the current operation completes**, before the event loop continues and **before promise callbacks**.\n- **`setImmediate(fn)`** runs in the **check phase** of the **current/next loop iteration**, after I/O callbacks.\n- **`queueMicrotask`** / promise callbacks: microtasks, run after nextTick.\n\nOrder from a script: **sync code → nextTick → promises → timers/immediates**.\n\nOverusing `nextTick` (especially recursively) **starves I/O**, because the loop never gets to continue. Prefer `setImmediate` or `queueMicrotask` unless you specifically need \"before anything else\" (for example to emit an event after the caller attached its listener).",
+          "title": "What is middleware in Express? Show authentication and error middleware",
+          "summary": "Functions that run in order on the request, can end it or call next(), and four-argument functions handle errors.",
+          "body": "**Interview answer:** Express middleware is a function (req, res, next) that runs in the order it was registered: it can read or change the request and response, end the response, or call next() to pass control on. A middleware with four arguments (err, req, res, next) is an error handler. Authentication, parsing, logging, CORS, validation and rate limiting are all middleware, and the order is part of the design.\n\n**Detailed explanation**\n\n**How a request flows**\n```text\nrequest -> logger -> cors -> express.json() -> auth -> route handler -> response\n                                                   \\-> next(err) -> error middleware -> error response\n```\n- **`app.use(fn)`** applies to all requests (or a path prefix); **`app.get(path, mw1, mw2, handler)`** applies to one route; **`router.use(...)`** to a group of routes.\n- A middleware must either **send a response** or **call `next()`**; if it does neither the request hangs.\n- Calling **`next(err)`** (or throwing in sync code) skips to the next **error-handling** middleware.\n\n**Types**\n| Kind | Example |\n|---|---|\n| **Application and router level** | `app.use(requestId)` |\n| **Route level** | `app.get(\"/me\", requireAuth, handler)` |\n| **Built in** | `express.json()`, `express.urlencoded()`, `express.static()` |\n| **Third party** | `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `pino-http` |\n| **Error handling (4 arguments)** | `(err, req, res, next) => ...` |\n\n**Authentication middleware (run and verified)**\n```ts\nimport type { NextFunction, Request, Response } from \"express\";\n\nexport function requireAuth(req: Request, res: Response, next: NextFunction) {\n  const token = req.cookies?.access_token ?? req.headers.authorization?.replace(\"Bearer \", \"\");\n  if (!token) return res.status(401).json({ error: \"Unauthorized\" });\n  try {\n    req.user = verifyAccessToken(token);          // throws on a bad or expired token\n    next();                                       // continue to the next handler\n  } catch {\n    res.status(401).json({ error: \"Invalid or expired token\" });\n  }\n}\n\napp.get(\"/me\", requireAuth, (req, res) => res.json({ user: req.user }));\n```\nTested: the route returned **401** without the header and **200 with the user** when the header was valid, and the first middleware ran before it (`order` showed `[\"logger\"]`).\n\n**Authorization middleware (a factory)**\n```ts\nconst requirePermission = (perm: string) => (req: Request, res: Response, next: NextFunction) =>\n  req.user?.permissions.includes(perm) ? next() : res.status(403).json({ error: \"Forbidden\" });\napp.delete(\"/entries/:id\", requireAuth, requirePermission(\"content.delete\"), removeEntry);\n```\n\n**Error-handling middleware (registered last)**\n```ts\napp.use((req, res) => res.status(404).json({ error: \"Not found\" }));          // 404 after all routes\n\napp.use((err: Error & { status?: number }, req: Request, res: Response, _next: NextFunction) => {\n  const status = err.status ?? 500;\n  if (status >= 500) logger.error({ err, path: req.path });                    // log server errors with context\n  res.status(status).json({ error: status >= 500 ? \"Internal server error\" : err.message });   // never leak internals\n});\n```\n- It **must have four parameters** (Express recognises error handlers by arity) and be registered **after** the routes.\n- A sync `throw` inside a handler reaches it (tested: **500**); async errors need extra handling (see the next question).\n\n**Why order matters**\n`express.json()` before the routes that read `req.body`; CORS and security headers first; auth before protected routes; rate limiting early; the 404 and error handlers last. A common bug: registering a body parser after the route.\n\n**Real-time example (PrepHub's API, in order)**\n`requestId` (first, so everything after can use `req.id`) -> `httpLogger` -> the Swagger docs -> `securityHeaders` (helmet) -> `corsPolicy` (an allow-list of origins, with credentials) -> `express.json({ limit: \"100kb\" })` (rejects oversized bodies) -> `cookieParser()` -> the routes (each protected route adds `protect` and a permission check, and every handler is wrapped in `asyncHandler`) -> `notFoundHandler` -> `errorHandler` (last). Permissions, not role names, are checked.\n\n**Common mistakes**\n- Forgetting `next()` (request hangs) or calling it after sending a response (the \"headers already sent\" error).\n- Error handler with three arguments (treated as normal middleware).\n- Registering middleware in the wrong order.\n- Heavy synchronous work in middleware.\n- Putting business logic in middleware instead of services.\n\n**One-line answer:** middleware is a function in the request pipeline that handles, ends or forwards the request; four-argument middleware handles errors; order is the design.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "2. Async and the event loop"
-          },
-          "status": "PUBLISHED",
-          "order": 8,
-          "publishedAt": "2026-10-04T14:53:36.868Z",
-          "tags": [
-            "Async",
-            "Event Loop",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/concepts/timers-and-microtasks"
-          ]
-        },
-        {
-          "slug": "microtasks-vs-macrotasks",
-          "kind": "QUESTION",
-          "title": "Microtasks vs macrotasks",
-          "summary": "Promise callbacks jump the queue ahead of timers and I/O.",
-          "body": "**Macrotasks** (tasks): timers, I/O callbacks, `setImmediate`, UI events in browsers. One runs per loop step.\n**Microtasks**: promise callbacks, `queueMicrotask`, (Node adds **nextTick**). **All** microtasks run after the current task, **before the next macrotask**.\n\n```js\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"sync\");     // sync, promise, timeout\n```\n\nDanger: a microtask that **schedules another microtask forever** starves timers, I/O and (in browsers) rendering.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Async and the event loop"
-          },
-          "status": "PUBLISHED",
-          "order": 9,
-          "publishedAt": "2026-10-05T02:13:26.761Z",
-          "tags": [
-            "Async",
-            "Event Loop",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "blocking-the-event-loop",
-          "kind": "QUESTION",
-          "title": "What does it mean to block the event loop, and how do you avoid it?",
-          "summary": "One slow synchronous task freezes every request.",
-          "body": "Node runs your JavaScript on **one thread**. If a handler does heavy **synchronous** work (a huge `JSON.parse`, a CPU loop, `readFileSync`, catastrophic regex, `bcrypt` sync variants), **no other request is served** until it finishes.\n\nAvoid it by:\n- using **async APIs** for I/O (never `…Sync` in request handling);\n- **streaming** large payloads instead of buffering;\n- moving CPU work to **worker threads**, a **job queue**, or another service;\n- **chunking** long loops (yield with `setImmediate`);\n- guarding against **ReDoS** (regexes with exponential backtracking) and large JSON bodies (size limits);\n- measuring **event-loop lag** (`perf_hooks.monitorEventLoopDelay()`) and profiling.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. Async and the event loop",
+            "group": "2. Express and APIs",
             "followUps": [
-              "How do you spot it in production?",
-              "Worker threads or a queue?"
+              "What happens if middleware doesn't call next() or send a response?",
+              "How does Express know a function is an error handler?",
+              "Why does middleware order matter? Give an example.",
+              "How would you make a reusable permission-check middleware?",
+              "What is the difference between app.use and app.get?"
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
-          "publishedAt": "2026-10-04T14:53:36.863Z",
-          "tags": [
-            "Event Loop",
-            "Node.js",
-            "Performance"
-          ],
-          "related": [
-            "node-js/interview-questions/starving-the-event-loop"
-          ]
-        },
-        {
-          "slug": "starving-the-event-loop",
-          "kind": "QUESTION",
-          "title": "How would you detect that the event loop is blocked?",
-          "summary": "Measure the delay between when a timer should fire and when it does.",
-          "body": "Symptoms: **every** endpoint becomes slow at once, one CPU core at 100%, timeouts, health checks failing.\n\nMeasure **event-loop lag**: `monitorEventLoopDelay()` from `perf_hooks` (percentiles), or a timer that compares expected and actual firing time; export it as a **metric** and alert on high p99.\n\nFind the cause with a **CPU profile**: `node --cpu-prof`, `--inspect` with Chrome DevTools, **clinic.js flame graphs**, or an APM. Look for long synchronous functions, large JSON handling, regex, sync crypto/fs, or many promises resolving in a tight loop.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. Async and the event loop"
-          },
-          "status": "PUBLISHED",
-          "order": 11,
-          "publishedAt": "2026-10-05T02:13:26.772Z",
-          "tags": [
-            "Event Loop",
-            "Node.js",
-            "Performance"
-          ],
-          "related": [
-            "node-js/interview-questions/blocking-the-event-loop"
-          ]
-        },
-        {
-          "slug": "node-callbacks-promises-async-await",
-          "kind": "QUESTION",
-          "title": "Callbacks vs promises vs async/await",
-          "summary": "Three generations of asynchronous code.",
-          "body": "- **Callbacks** (error-first: `(err, data)`): the original; nesting becomes **callback hell**, and error handling is manual.\n- **Promises**: an object for a future value; chainable (`.then/.catch/.finally`), composable (`Promise.all/allSettled/race/any`), one place for errors.\n- **async/await**: syntax over promises that reads like synchronous code, with ordinary **try/catch**.\n\nTips: modern core modules offer promise versions (`node:fs/promises`, `timers/promises`); convert old callback APIs with **`util.promisify`**; run independent calls with **`Promise.all`** (not sequential awaits in a loop); always handle rejections; an `async` function always **returns a promise**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Async and the event loop",
-            "followUps": [
-              "How do you convert a callback API?",
-              "Why not await in a loop?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 12,
-          "publishedAt": "2026-10-05T03:23:01.947Z",
-          "tags": [
-            "Async",
-            "Node.js",
-            "Promises"
-          ],
-          "related": [
-            "javascript/interview-questions/promise-combinators"
-          ]
-        },
-        {
-          "slug": "node-eventemitter",
-          "kind": "QUESTION",
-          "title": "What is EventEmitter and how is it used?",
-          "summary": "Node's observer pattern.",
-          "body": "**`EventEmitter`** (`node:events`) lets objects **emit named events** that registered **listeners** handle. Servers, streams and processes are emitters.\n\n```js\nconst bus = new EventEmitter();\nbus.on(\"paid\", (id) => sendReceipt(id));\nbus.once(\"paid\", firstOrderBonus);\nbus.emit(\"paid\", 42);\n```\n\nKey points: emitting is **synchronous** (listeners run in order before `emit` returns); an **`\"error\"` event with no listener throws** and can crash the process; remove listeners (`off`) to avoid **leaks** (a warning appears after more than 10); `events.once()` returns a promise; use **AsyncLocalStorage** for request-scoped context rather than emitters.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. Async and the event loop"
-          },
-          "status": "PUBLISHED",
-          "order": 13,
-          "publishedAt": "2026-10-05T03:23:01.953Z",
-          "tags": [
-            "Events",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-fs-sync-vs-async",
-          "kind": "QUESTION",
-          "title": "fs: sync, callback and promise APIs",
-          "summary": "Why you avoid the Sync functions in servers.",
-          "body": "`fs` has three flavours: **`readFileSync`** (blocks the thread), **callback** (`fs.readFile(path, cb)`) and **promises** (`node:fs/promises`: `await readFile(path, \"utf8\")`).\n\nUse **promises** in application code. The **Sync** versions are acceptable only at **start-up** (reading config) or in CLI scripts, never inside request handling, because they block the event loop.\n\nFor **large files**, do not read everything into memory: use **streams** (`createReadStream`) with `pipeline`. Always handle errors (`ENOENT` missing file, `EACCES` permissions), use `path.join` for paths, and be careful with **user-supplied paths** (path traversal).",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "3. Core modules"
-          },
-          "status": "PUBLISHED",
-          "order": 14,
-          "publishedAt": "2026-10-05T03:23:01.959Z",
-          "tags": [
-            "Core modules",
-            "Files",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/interview-questions/streams-and-backpressure"
-          ]
-        },
-        {
-          "slug": "streams-and-backpressure",
-          "kind": "QUESTION",
-          "title": "Why use streams, and what is backpressure?",
-          "summary": "Process data piece by piece without loading all of it.",
-          "body": "Reading a 2 GB file with `readFile` needs **2 GB of memory**; a **stream** handles it in **small chunks**, so memory stays flat and processing can start immediately.\n\nTypes: **Readable**, **Writable**, **Duplex**, **Transform**. **Backpressure** is the signal that the **consumer is slower than the producer**: `writable.write()` returns `false`, the producer should **pause** until `\"drain\"`. Ignoring it makes buffers grow until memory runs out.\n\nUse **`stream.pipeline()`** (or `pipeline` from `node:stream/promises`): it **handles backpressure and errors and cleans up** all streams, unlike manual `.pipe()` chains. Streams power HTTP bodies, file uploads/downloads, compression, CSV parsing; **async iterators** (`for await (const chunk of stream)`) make them easy to consume.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "3. Core modules",
-            "followUps": [
-              "What does pipe() miss compared to pipeline()?",
-              "How do you stream an HTTP response?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 15,
-          "publishedAt": "2026-10-05T02:13:26.826Z",
-          "tags": [
-            "Node.js",
-            "Performance",
-            "Streams"
-          ],
-          "related": [
-            "node-js/concepts/streams"
-          ]
-        },
-        {
-          "slug": "node-buffers",
-          "kind": "QUESTION",
-          "title": "What is a Buffer?",
-          "summary": "A fixed-size chunk of raw bytes.",
-          "body": "A **Buffer** is Node's fixed-length array of **bytes** (a subclass of `Uint8Array`), used for binary data: files, network packets, images, crypto.\n\n```js\nconst buf = Buffer.from(\"héllo\", \"utf8\");   // 6 bytes (é = 2)\nbuf.toString(\"hex\");  buf.toString(\"base64\");\nBuffer.concat([a, b]);  Buffer.alloc(8);        // zero-filled (safe)\n```\n\nNotes: **characters are not bytes** (length in bytes ≠ number of letters); reading a file without an encoding returns a Buffer; `Buffer.allocUnsafe` is faster but **uninitialised** (may contain old memory: never expose it); large buffers live **outside the V8 heap**, so watch **external memory**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Core modules"
-          },
-          "status": "PUBLISHED",
-          "order": 16,
-          "publishedAt": "2026-10-05T03:23:01.972Z",
-          "tags": [
-            "Core modules",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-http-module-server",
-          "kind": "QUESTION",
-          "title": "How does a basic Node HTTP server work?",
-          "summary": "createServer with a request/response callback.",
-          "body": "```js\nimport { createServer } from \"node:http\";\nconst server = createServer((req, res) => {\n  if (req.method === \"GET\" && req.url === \"/health\") {\n    res.writeHead(200, { \"Content-Type\": \"application/json\" });\n    return res.end(JSON.stringify({ status: \"ok\" }));\n  }\n  res.writeHead(404).end();\n});\nserver.listen(5001);\n```\n\nThe callback gets an **IncomingMessage** (a readable stream: method, url, headers, body chunks) and a **ServerResponse** (a writable stream). You parse the URL, read and parse the body, route, set headers and status, and handle errors yourself, which is why people use **Express/Fastify**. Set **timeouts** (`server.requestTimeout`, `headersTimeout`, `keepAliveTimeout`) and handle `SIGTERM` with `server.close()`.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "3. Core modules"
-          },
-          "status": "PUBLISHED",
-          "order": 17,
-          "publishedAt": "2026-10-05T03:23:01.979Z",
-          "tags": [
-            "Core modules",
-            "HTTP",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "cluster-vs-worker-threads",
-          "kind": "QUESTION",
-          "title": "Cluster vs worker threads vs child processes",
-          "summary": "Three ways to use more than one thread or core.",
-          "body": "- **`cluster`** forks **several Node processes** that **share a server port**, so a multi-core machine handles more requests. Each worker has its **own memory** (no shared state). PM2 and containers do this for you.\n- **`worker_threads`** run extra **JavaScript threads inside one process**, which can **share memory** (`SharedArrayBuffer`) and pass messages. Best for **CPU-heavy** tasks (hashing, image/PDF processing, parsing) without blocking the main thread.\n- **`child_process`** (`spawn`, `exec`, `fork`) starts **another program** or Node script as a separate process: run shell commands, Python, FFmpeg.\n\nRule of thumb: waiting on I/O → async is enough; CPU crunching → **worker threads**; more request capacity → **more processes/containers**; calling other programs → **child_process**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Core modules",
-            "followUps": [
-              "Do workers share memory?",
-              "When is a queue better than a worker thread?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 18,
-          "publishedAt": "2026-10-05T02:13:26.820Z",
-          "tags": [
-            "Core modules",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-crypto-module",
-          "kind": "QUESTION",
-          "title": "What is the crypto module used for, and what mistakes do people make?",
-          "summary": "Hashing, HMAC, randomness and encryption.",
-          "body": "`node:crypto`: **hashes** (`createHash(\"sha256\")`), **HMAC** signatures, **random** values (`randomBytes`, `randomUUID`), key derivation (**scrypt**, **pbkdf2**), symmetric encryption (AES-GCM), asymmetric keys and signatures.\n\nCommon mistakes:\n- Using **`Math.random()`** for tokens (use `randomBytes`).\n- Storing passwords with **plain SHA-256** (use **bcrypt, scrypt or argon2** with a salt).\n- Comparing secrets with `===` (use **`timingSafeEqual`** to avoid timing leaks).\n- Rolling your own encryption schemes, reusing **IVs/nonces**, or using unauthenticated modes (ECB, CBC without MAC).\n- Putting secrets in code.\n\nNote: `scrypt`/`pbkdf2` run on the **thread pool** (async versions) and can saturate it under load.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "3. Core modules"
-          },
-          "status": "PUBLISHED",
-          "order": 19,
-          "publishedAt": "2026-10-05T03:23:01.991Z",
-          "tags": [
-            "Core modules",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "jwt-authentication/interview-questions/password-hashing"
-          ]
-        },
-        {
-          "slug": "node-express-middleware",
-          "kind": "QUESTION",
-          "title": "What is middleware in Express?",
-          "summary": "Functions that process a request in order.",
-          "body": "**Middleware** are functions `(req, res, next)` that Express runs **in the order registered**. Each can **read/modify** `req` and `res`, **end the response**, or call **`next()`** to pass control on (the **Chain of Responsibility** pattern).\n\nTypical order: request id → security headers (helmet) → CORS → body parsing (`express.json()`) → logging → routes (with validation/auth) → **404 handler** → **error handler**.\n\nTypes: application-level (`app.use`), router-level, **error-handling** (four arguments `(err, req, res, next)`), built-in, third-party. Order matters (body parser before routes that read `req.body`; error handler last).",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 20,
-          "publishedAt": "2026-10-05T03:23:01.996Z",
+          "order": 1,
+          "publishedAt": "2026-10-09T16:51:52.377Z",
           "tags": [
             "Express",
             "Middleware",
             "Node.js"
           ],
           "related": [
-            "node-js/concepts/express-middleware-chain"
+            "node-js/interview-questions/express-error-middleware",
+            "node-js/interview-questions/secure-a-node-express-api"
           ]
         },
         {
           "slug": "express-error-middleware",
           "kind": "QUESTION",
-          "title": "How do you handle errors in Express?",
-          "summary": "One error-handling middleware at the end, fed by next(err).",
-          "body": "An error middleware has **four parameters** (`err, req, res, next`) and is registered **last**. Routes pass errors to it with `next(err)`; synchronous throws are caught automatically; in **Express 4**, **rejected promises in async handlers are not**, so wrap handlers (an `asyncHandler`) or use **Express 5**, which forwards them.\n\nThe handler maps **known error classes** (`NotFoundError`, `ValidationError`) to status codes and returns a **consistent JSON body** with a **request id**; **unknown errors** become a generic 500 and are logged with detail.\n\nAlso add a **404 handler** before it, never leak stack traces to clients, and ensure the handler itself cannot throw.",
+          "title": "How do you handle errors in async Express routes?",
+          "summary": "In Express 4 a rejected promise is not caught: wrap handlers or forward with next(err); Express 5 forwards rejections itself.",
+          "body": "**Interview answer:** In Express 4 only synchronous throws reach the error middleware; a rejected promise in an async handler is not caught, so the request hangs and Node logs an unhandled rejection. I wrap async handlers so they call next(err), or use Express 5 which forwards rejected promises automatically, and I keep one central error handler that maps operational errors to responses and logs unexpected ones.\n\n**Detailed explanation**\n\n**The problem (run on Express 4.22)**\n```ts\napp.get(\"/async-bad\", async () => { throw new Error(\"boom\"); });   // rejected promise, nobody catches it\n```\nResult of the test: **no response after 1.5 seconds (the request hangs)** and Node reported an **unhandled rejection**. A synchronous `throw` in a normal handler returned **500** through the error middleware.\n\n**Fix 1: a wrapper**\n```ts\nconst asyncHandler = (fn: RequestHandler): RequestHandler => (req, res, next) =>\n  Promise.resolve(fn(req, res, next)).catch(next);\n\napp.get(\"/orders/:id\", asyncHandler(async (req, res) => {\n  const order = await orders.find(req.params.id);\n  if (!order) throw new NotFoundError(\"Order not found\");     // reaches the error middleware\n  res.json(order);\n}));\n```\nTested: the wrapped async route returned **500** through the central handler.\n\n**Fix 2: try/catch with next**\n```ts\napp.get(\"/x\", async (req, res, next) => { try { /* ... */ } catch (e) { next(e); } });\n```\nCorrect but repetitive.\n\n**Fix 3: Express 5 (or `express-async-errors` on 4)**\nExpress 5 forwards a rejected promise or thrown error from an async handler to the error middleware, so the wrapper is not needed. (Check which major version your project uses; PrepHub's API runs Express 4.22 and wraps its handlers.)\n\n**A central error strategy**\n```ts\nclass AppError extends Error { constructor(public status: number, message: string, public code?: string) { super(message); } }\nclass NotFoundError extends AppError { constructor(msg = \"Not found\") { super(404, msg, \"NOT_FOUND\"); } }\nclass ValidationError extends AppError { constructor(public issues: unknown) { super(422, \"Validation failed\", \"VALIDATION\"); } }\n\napp.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {\n  if (err instanceof AppError) return res.status(err.status).json({ error: { code: err.code, message: err.message } });\n  logger.error({ err, requestId: req.id }, \"unexpected error\");           // programmer error or outage\n  res.status(500).json({ error: { code: \"INTERNAL\", message: \"Something went wrong\" } });\n});\n```\n- **Operational errors** are expected runtime problems (validation failed, not found, upstream timeout): map to 4xx or 502/503 and return a clear message.\n- **Programmer errors** are bugs (a `TypeError` from `undefined`): log with context, return a generic 500, alert, and after an uncaught exception **restart the process** (state may be corrupt).\n- **Custom error classes** carry status and code, so handlers do not repeat that logic; the format is consistent for clients.\n\n**Process-level safety nets**\n```ts\nprocess.on(\"unhandledRejection\", (reason) => { logger.fatal({ reason }, \"unhandled rejection\"); process.exit(1); });\nprocess.on(\"uncaughtException\", (err) => { logger.fatal({ err }, \"uncaught exception\"); process.exit(1); });\n```\nLet the orchestrator (ECS, Kubernetes, PM2) restart the process; **never** keep running after an uncaught exception. Combine with **graceful shutdown** (stop accepting connections, finish in-flight requests, close the database).\n\n**Real-time example**\nA payments endpoint: a validation failure returns **422** with field issues, a missing order returns **404**, a timeout from the payment provider returns **502** and is logged with the request id and retried by a worker, and an unexpected bug returns a generic **500** while the full stack goes to the logs and the alerting system.\n\n**Common mistakes**\n- Async handlers with no catch (hung requests).\n- Swallowing errors with an empty `catch`.\n- Leaking stack traces or SQL errors to clients.\n- Returning 200 with an error body, or 500 for client mistakes.\n- Continuing after `uncaughtException`.\n\n**One-line answer:** forward async errors to next (wrapper, try/catch or Express 5), centralise handling, separate operational from programmer errors, and restart on uncaught ones.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "4. Express and APIs",
+            "group": "2. Express and APIs",
             "followUps": [
-              "Why do async handlers need a wrapper in Express 4?",
-              "What does a 4-argument function mean?"
+              "Why does an async error hang the request in Express 4?",
+              "What is the difference between operational and programmer errors?",
+              "How do you design custom error classes?",
+              "What should you do on uncaughtException?",
+              "How does Express 5 change error handling?"
             ]
           },
           "status": "PUBLISHED",
-          "order": 21,
+          "order": 2,
           "publishedAt": "2026-10-05T02:13:26.784Z",
           "tags": [
-            "Errors",
-            "Express",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-express-routing-structure",
-          "kind": "QUESTION",
-          "title": "How do you structure an Express application?",
-          "summary": "Routes, controllers, services and repositories.",
-          "body": "A layered structure keeps code testable:\n- **Route**: URL + method → controller; lists middleware (validation, auth).\n- **Controller**: reads the validated request, calls a service, builds the HTTP response/status.\n- **Service**: business rules; no HTTP knowledge.\n- **Repository**: all database access.\n- **DTOs/mappers**: request/response shapes; never return database entities directly.\n- **Middleware**, **config** (validated env), **errors**, **utils**.\n\nBenefits: swap the database, unit-test services without HTTP, find code by name (`route.tag.ts`, `service.tag.ts`). Avoid putting business logic in route handlers, and avoid circular imports between layers.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 22,
-          "publishedAt": "2026-10-05T03:23:02.009Z",
-          "tags": [
-            "Architecture",
-            "Express",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/concepts/layered-architecture"
-          ]
-        },
-        {
-          "slug": "node-validation-zod-express",
-          "kind": "QUESTION",
-          "title": "How do you validate request data in Node?",
-          "summary": "Schema validation at the edge.",
-          "body": "**Never trust input** (body, params, query, headers). Validate with a **schema library** (**Zod**, Joi, Yup, AJV) in a **middleware** before the controller:\n\n```ts\nconst CreateTag = z.object({ name: z.string().trim().min(1).max(40) }).strict();\nrouter.post(\"/tags\", validate({ body: CreateTag }), createTag);\n```\n\nReturn **422/400** with field-level messages; **coerce** query strings (they are all strings); use **`.strict()`** to reject unknown fields (prevents **mass assignment**); enforce **limits** (string length, array size, body size); validate **business rules** in the service (uniqueness, state transitions). A bonus of Zod: `z.infer` gives you the TypeScript type and the same schema can generate **OpenAPI** docs.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 23,
-          "publishedAt": "2026-10-05T03:23:02.015Z",
-          "tags": [
-            "Node.js",
-            "Security",
-            "Validation"
-          ],
-          "related": [
-            "node-js/concepts/validation-with-zod"
-          ]
-        },
-        {
-          "slug": "node-auth-in-express",
-          "kind": "QUESTION",
-          "title": "How do you implement authentication in an Express API?",
-          "summary": "Cookies or tokens, and middleware that checks them.",
-          "body": "Flow: **login** verifies the password (bcrypt), then issues a **session cookie** or **JWT access token (short-lived) + rotating refresh token**, in **httpOnly, Secure, SameSite** cookies.\n\nMiddleware:\n- **`protect`**: reads the cookie/header, **verifies** signature, expiry, issuer/audience and **algorithm**, loads the user/session, sets `req.user`, or throws **401**.\n- **`authorize(permission)`**: checks the permission and throws **403**.\n\nAlso: **hash passwords** with bcrypt/argon2, **rate limit and lock out** login attempts, generic error messages, **CSRF** protection for cookies, short-lived tokens with **rotation and reuse detection**, logout that revokes server-side state, and **audit** auth events. Check **object-level ownership** in services, not only roles.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 24,
-          "publishedAt": "2026-10-05T03:23:02.020Z",
-          "tags": [
-            "Authentication",
-            "Express",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "node-js/concepts/jwt-cookie-authentication"
-          ]
-        },
-        {
-          "slug": "node-cors-helmet-security-middleware",
-          "kind": "QUESTION",
-          "title": "What are CORS and helmet, and how do you set them up?",
-          "summary": "Browser cross-origin rules and secure default headers.",
-          "body": "**CORS**: a **browser** rule; a page from origin A may call your API on origin B only if the response carries `Access-Control-Allow-Origin` (and for complex requests the browser sends a **preflight `OPTIONS`**). Configure an **allowlist of origins**, never `*` when cookies/credentials are used, and minimal methods/headers. It does **not** protect from non-browser clients.\n\n**helmet** sets protective **HTTP headers**: no MIME sniffing, frame protection, strict transport security, a referrer policy, CSP (configurable), and hides `X-Powered-By`.\n\nAlso: **body size limits**, **rate limiting**, **HTTPS** (usually terminated at a proxy; set `trust proxy`), cookie flags, and never reveal internals in errors. A same-origin **proxy** (the website forwards `/api`) removes the need for CORS entirely.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 25,
-          "publishedAt": "2026-10-05T03:23:02.027Z",
-          "tags": [
-            "Express",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "node-js/concepts/security-hardening-basics"
-          ]
-        },
-        {
-          "slug": "node-file-uploads-multer",
-          "kind": "QUESTION",
-          "title": "How do you handle file uploads in Node?",
-          "summary": "multipart parsing, limits, and storage.",
-          "body": "Uploads arrive as **multipart/form-data**. Use **multer** (Express), **busboy** or **formidable** to parse them.\n\nPractices:\n- Set **limits**: max file size, count, field size.\n- **Validate** the MIME type **and** content (magic bytes), file extension allowlist; never trust the client's file name or Content-Type.\n- **Stream** to storage; do not buffer large files in memory (`multer.memoryStorage` is only for small files).\n- Store in **S3** (not the app disk), with **generated keys**; for big files let the browser upload **directly with a presigned URL**.\n- **Scan/process asynchronously** (virus scan, image resize) via a queue.\n- Serve through a CDN with safe headers (`Content-Disposition`, correct types), and watch for **path traversal** and **zip bombs**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 26,
-          "publishedAt": "2026-10-05T03:23:02.032Z",
-          "tags": [
-            "Express",
-            "Node.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-rate-limiting-express",
-          "kind": "QUESTION",
-          "title": "How do you rate limit an Express API?",
-          "summary": "Per-key counters in a shared store, answered with 429.",
-          "body": "Use **express-rate-limit** or **rate-limiter-flexible**. Count requests per **key** (IP, user id, API key) in a **window**; over the limit respond **`429 Too Many Requests`** with **`Retry-After`**.\n\nDesign: use a **shared store (Redis)** so limits hold across several servers; **stricter limits** on login, password reset and search; set `trust proxy` correctly so the real client IP is used (a spoofed `X-Forwarded-For` would bypass limits); combine an **IP limit** with an **account limit** on login; choose an algorithm (**fixed window, sliding window, token bucket**); decide **fail open vs closed** if Redis is down; log and alert on spikes.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 27,
-          "publishedAt": "2026-10-05T03:23:02.038Z",
-          "tags": [
-            "Express",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "caching-redis/interview-questions/rate-limit-redis"
-          ]
-        },
-        {
-          "slug": "node-rest-api-design-node",
-          "kind": "QUESTION",
-          "title": "How do you design a RESTful API in Node?",
-          "summary": "Resources, methods, status codes, validation and docs.",
-          "body": "- **Resources as nouns** (`/users/42/orders`), **HTTP methods** for actions, **plural** names, versioned base path (`/api/v1`).\n- Correct **status codes** (201 with `Location`, 204, 400/422, 401 vs 403, 404, 409, 429).\n- **Consistent JSON envelope** and **error format** with a request id.\n- **Validation** on every input; **DTOs** so entities are not leaked.\n- **Pagination** (offset or cursor), **filtering/sorting** with allowlists, **idempotency** for retried POSTs.\n- **Authentication/authorisation**, rate limits, CORS, HTTPS.\n- **Caching headers/ETags** where reads dominate.\n- **Docs** (OpenAPI/Swagger generated from the schemas) and tests.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Express and APIs"
-          },
-          "status": "PUBLISHED",
-          "order": 28,
-          "publishedAt": "2026-10-05T03:23:02.044Z",
-          "tags": [
-            "Express",
-            "Node.js",
-            "REST"
-          ],
-          "related": [
-            "rest-apis/concepts/rest-first-express-api"
-          ]
-        },
-        {
-          "slug": "operational-vs-programmer-errors",
-          "kind": "QUESTION",
-          "title": "Operational vs programmer errors",
-          "summary": "Expected failures are handled; bugs should crash.",
-          "body": "**Operational errors** occur in a **correct** program: invalid input, network down, file missing, timeout, a full disk. **Handle** them: return a 4xx/5xx, retry with backoff, fall back, tell the user.\n\n**Programmer errors** are **bugs**: reading a property of `undefined`, wrong argument types, forgetting `await`. You cannot recover safely because **state may be corrupt**: **log, finish or drop in-flight work, exit**, and let a supervisor (PM2, Docker, Kubernetes) restart the process.\n\nThis distinction drives design: custom error classes carry an **`isOperational`** flag; the global handler returns clean responses for operational errors and treats the rest as 500s that are logged (and may crash).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 29,
-          "publishedAt": "2026-10-05T02:13:26.778Z",
-          "tags": [
-            "Errors",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "unhandled-rejections",
-          "kind": "QUESTION",
-          "title": "What happens on an unhandled promise rejection or uncaught exception?",
-          "summary": "Modern Node crashes on both, and that is deliberate.",
-          "body": "Since **Node 15**, an **unhandled promise rejection terminates the process** (error code 1), like an **uncaught exception**. After either, application state may be inconsistent, so the safe pattern is: **log it, stop accepting work, finish or abandon in-flight requests (with a timeout), exit non-zero**, and let a supervisor restart.\n\n```js\nprocess.on(\"unhandledRejection\", (reason) => { logger.fatal({ reason }); shutdown(1); });\nprocess.on(\"uncaughtException\", (err) => { logger.fatal({ err }); shutdown(1); });\n```\n\nDo **not** swallow them and carry on. Prevent them by handling rejections (`await` in try/catch, `.catch`), never leaving **fire-and-forget** promises without a catch, and using lint rules (`no-floating-promises`).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 30,
-          "publishedAt": "2026-10-05T02:13:26.790Z",
-          "tags": [
-            "Errors",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "custom-error-classes",
-          "kind": "QUESTION",
-          "title": "Why create custom error classes?",
-          "summary": "So the handler can decide status and message from the type.",
-          "body": "A base **`AppError`** (status code, stable error **code**, `isOperational`) plus subclasses (`NotFoundError`, `ValidationError`, `ConflictError`, `UnauthorizedError`) let services **throw meaningful errors** without knowing HTTP, and let the **global handler** translate **any** thrown error into the right response with no chain of `if`s in every route.\n\n```js\nclass AppError extends Error {\n  constructor(public status: number, public code: string, message: string) { super(message); this.name = new.target.name; }\n}\nclass NotFoundError extends AppError { constructor(what: string) { super(404, \"NOT_FOUND\", what + \" not found\"); } }\n```\n\nPreserve the **stack trace** (`Error.captureStackTrace` / `cause` option), use stable **codes** for clients, and keep messages free of secrets.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 31,
-          "publishedAt": "2026-10-05T02:13:26.796Z",
-          "tags": [
-            "Errors",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "async-error-handling",
-          "kind": "QUESTION",
-          "title": "try/catch with async/await vs .catch()",
-          "summary": "Both work; the pitfall is the one you forget.",
-          "body": "`await` inside **`try/catch`** catches a rejection like a synchronous throw. **`.catch()`** handles it on the promise chain. Both are fine; be consistent.\n\nPitfalls:\n- **Forgetting `await`**: the rejection escapes the try block and becomes unhandled.\n- **Fire-and-forget** promises with no `.catch`.\n- **try/catch around callback-based code** does not catch errors thrown later inside callbacks.\n- **Swallowing** errors with an empty catch.\n- **`Promise.all`** rejects on the **first** failure (the others keep running): use `allSettled` when you need every outcome.\n- In **Express 4** an async handler's rejection is not forwarded to the error middleware unless wrapped.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 32,
-          "publishedAt": "2026-10-05T02:13:26.803Z",
-          "tags": [
             "Async",
-            "Errors",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-graceful-shutdown",
-          "kind": "QUESTION",
-          "title": "How do you implement graceful shutdown?",
-          "summary": "Finish in-flight work before exiting on SIGTERM.",
-          "body": "Platforms stop services with **SIGTERM**, wait a grace period, then **SIGKILL**. Use that window:\n\n```js\nfunction shutdown(signal) {\n  logger.info({ signal }, \"shutting down\");\n  server.close(async () => {            // 1. stop accepting NEW connections; wait for in-flight requests\n    await db.$disconnect();             // 2. close DB/Redis, flush logs, finish queue jobs\n    process.exit(0);\n  });\n  setTimeout(() => process.exit(1), 10_000).unref();    // 3. hard deadline\n}\nprocess.on(\"SIGTERM\", () => shutdown(\"SIGTERM\"));\nprocess.on(\"SIGINT\", () => shutdown(\"SIGINT\"));\n```\n\nDetails: fail the **readiness probe** first so the load balancer stops sending traffic; keep-alive connections may delay `server.close()` (close idle ones); stop **queue consumers** before closing DB connections; in Docker use the **exec form** of CMD so Node receives the signal; make the grace period longer than your slowest request.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 33,
-          "publishedAt": "2026-10-05T03:23:02.073Z",
-          "tags": [
-            "Node.js",
-            "Operations",
-            "Production"
-          ],
-          "related": [
-            "node-js/concepts/graceful-shutdown-and-signals"
-          ]
-        },
-        {
-          "slug": "node-logging-best-practices",
-          "kind": "QUESTION",
-          "title": "How should logging be done in a Node service?",
-          "summary": "Structured, leveled, with a request id and no secrets.",
-          "body": "- Use a fast **structured logger** (**pino**, winston): **JSON lines** to stdout; the platform collects them.\n- **Levels** used meaningfully (error, warn, info, debug), configurable per environment.\n- A **request id** (and user id) on every line, propagated with **AsyncLocalStorage** or child loggers; return it in error responses so a report maps to logs.\n- **Redact secrets** (authorization headers, cookies, passwords, tokens) and avoid logging full bodies or `process.env`.\n- Log **events and outcomes** (method, path, status, duration), not noise.\n- Never log inside tight loops; logging is I/O.\n- Pair logs with **metrics and tracing** (OpenTelemetry) and **alerts**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 34,
-          "publishedAt": "2026-10-05T03:23:02.079Z",
-          "tags": [
-            "Logging",
-            "Node.js",
-            "Operations"
-          ],
-          "related": [
-            "node-js/concepts/structured-logging-pino"
-          ]
-        },
-        {
-          "slug": "node-timeouts-retries-resilience",
-          "kind": "QUESTION",
-          "title": "How do you make a Node service resilient to failing dependencies?",
-          "summary": "Timeouts, retries, breakers and idempotency.",
-          "body": "Failures of databases, caches and other services are normal. Defences:\n- **Timeouts** on every outbound call (`AbortSignal.timeout()`); never wait forever.\n- **Retries with exponential backoff and jitter**, only for **idempotent** operations and **transient** errors, with a maximum.\n- **Circuit breaker** (opossum): after repeated failures stop calling for a while, fail fast, then probe.\n- **Bulkheads/concurrency limits** so one slow dependency cannot use all connections.\n- **Fallbacks** (cached data, degraded response) where acceptable.\n- **Idempotency keys** for retried writes.\n- **Health checks**: liveness vs readiness, and **graceful shutdown**.\n- **Queues** to absorb spikes and **dead-letter** failures.\n\nTest it: kill the dependency in staging and watch behaviour.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "5. Errors and reliability"
-          },
-          "status": "PUBLISHED",
-          "order": 35,
-          "publishedAt": "2026-10-05T03:23:02.085Z",
-          "tags": [
-            "Node.js",
-            "Reliability"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-performance-checklist",
-          "kind": "QUESTION",
-          "title": "How would you speed up a slow Node API?",
-          "summary": "Measure first, then remove the biggest cost.",
-          "body": "1. **Measure**: percentiles (p95/p99), tracing, a CPU profiler, slow-query logs. Do not guess.\n2. **Database**: add **indexes**, kill **N+1** queries, select only needed columns, **paginate**, use a connection pool.\n3. **Cache** repeated reads (HTTP cache headers, ETag, **Redis**).\n4. **Do less per request**: stream big responses, **compress**, avoid blocking work, cut payload sizes.\n5. **Concurrency**: parallelise independent I/O (`Promise.all`), avoid waterfalls.\n6. **Scale out**: several processes/containers behind a load balancer; keep servers **stateless**; use **queues** for slow work.\n7. **Runtime**: keep Node updated, set heap limits sensibly, avoid memory leaks.\n\nRe-measure after each change.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 36,
-          "publishedAt": "2026-10-05T02:13:26.809Z",
-          "tags": [
-            "Node.js",
-            "Performance"
-          ],
-          "related": [
-            "node-js/interview-questions/blocking-the-event-loop"
-          ]
-        },
-        {
-          "slug": "n-plus-one-query",
-          "kind": "QUESTION",
-          "title": "What is the N+1 query problem?",
-          "summary": "One query for a list, then one more for each item.",
-          "body": "Loading 50 posts and then fetching each post's author in a loop makes **51 queries** (1 + N), each with a network round trip: latency grows with the list size.\n\nFix by loading related rows **in bulk**: a SQL **join**, Prisma `include`/`select` with relations, a **batched** `WHERE id IN (…)` query, or **DataLoader** (batches and caches within a tick, popular in GraphQL).\n\nSpot it by **logging queries** or counting them per request in tests; ORMs make it easy to introduce accidentally by lazy-loading relations in a loop.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 37,
-          "publishedAt": "2026-10-05T02:13:26.815Z",
-          "tags": [
-            "Database",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "compression-and-keepalive",
-          "kind": "QUESTION",
-          "title": "Cheap wins for API performance",
-          "summary": "Compression, keep-alive and pagination.",
-          "body": "- **Compress** responses (gzip/brotli via `compression` middleware or, better, the reverse proxy).\n- **HTTP keep-alive** / HTTP/2 to avoid re-establishing connections; reuse **agents** for outbound calls.\n- **Paginate** and cap page size; return only the **fields** clients need.\n- **ETag / Cache-Control** so repeats cost a **304**.\n- **Connection pooling** for the database; **Redis** for hot reads.\n- **Avoid sync work** and large JSON bodies.\n- Serve **static assets from a CDN**, not from Node.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 38,
-          "publishedAt": "2026-10-05T02:13:26.832Z",
-          "tags": [
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-memory-leaks",
-          "kind": "QUESTION",
-          "title": "How do you find and fix a memory leak in Node?",
-          "summary": "Heap snapshots and the usual suspects.",
-          "body": "**Symptoms**: memory (RSS/heap) grows steadily, GC pauses increase, eventually an **out-of-memory crash** or container OOM kill (exit 137).\n\n**Usual causes**: **unbounded caches or arrays/Maps**, **event listeners** never removed, **timers/intervals** never cleared, **closures** retaining large objects, global variables, unclosed **streams/connections**, request-scoped data stored globally.\n\n**Diagnose**: monitor `process.memoryUsage()`; run with **`--inspect`** and take **heap snapshots** in Chrome DevTools (compare two snapshots: look at objects that keep growing and their **retainers**); use **allocation timelines**, **clinic heapprofiler**, or `--heapsnapshot-signal` in production.\n\n**Fix**: bound caches (LRU, TTL), remove listeners, clear timers, use **WeakMap/WeakRef** where suitable, stream instead of buffering; set `--max-old-space-size` **below** the container limit; restart policies are a safety net, not a cure.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 39,
-          "publishedAt": "2026-10-05T03:23:02.109Z",
-          "tags": [
-            "Debugging",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-garbage-collection-v8",
-          "kind": "QUESTION",
-          "title": "How does garbage collection work in Node?",
-          "summary": "V8's generational, mostly concurrent collector.",
-          "body": "V8 manages memory automatically. It splits the heap into a **young generation** (new objects, collected often and cheaply by the **scavenger**) and an **old generation** (survivors, collected by **mark-sweep-compact**, mostly **concurrently and incrementally**). Objects are **reachable** if referenced from roots (globals, the stack); unreachable ones are freed.\n\nImplications: allocating many **short-lived objects** is cheap, but **large or long-lived retained data** increases old-generation work and pause times; a **leak** is \"still referenced but unused\". Tune with `--max-old-space-size` (default depends on system memory and version), watch GC with `--trace-gc` or `perf_hooks`, and use **Buffers/streams** for big binary data (stored outside the heap).",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 40,
-          "publishedAt": "2026-10-05T03:23:02.115Z",
-          "tags": [
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-scaling-horizontally-stateless",
-          "kind": "QUESTION",
-          "title": "How do you scale a Node application horizontally?",
-          "summary": "Stateless processes behind a load balancer.",
-          "body": "Run **many identical instances** (processes/containers) behind a **load balancer**. Requirements:\n- **Stateless servers**: no in-memory sessions or uploads; use **Redis/JWT** for sessions, **S3** for files, the **database** for state.\n- **Shared caches** (Redis) instead of per-process memory caches (or accept per-instance copies for small data).\n- **Idempotent, queue-based background work** so any worker can process any job.\n- **Health checks** and **graceful shutdown** so instances can be added/removed safely.\n- **Sticky sessions** only for things like WebSockets without a shared adapter (Socket.IO Redis adapter fixes this).\n- **Autoscaling** on CPU, requests, or queue depth.\n- A database that can take the load: **pooling**, **read replicas**, caching.\n\nScale the bottleneck, which is often the **database**, not Node.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 41,
-          "publishedAt": "2026-10-05T03:23:02.120Z",
-          "tags": [
-            "Architecture",
-            "Node.js",
-            "Scaling"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-connection-pooling",
-          "kind": "QUESTION",
-          "title": "Why use connection pooling for databases?",
-          "summary": "Reuse connections instead of creating one per request.",
-          "body": "Opening a database connection (TCP + TLS + auth) is **slow and limited** (Postgres allows a few hundred). A **pool** keeps a set of open connections that requests **borrow and return**.\n\nPoints: set **pool size** sensibly (too large overwhelms the database across many instances: total = instances × pool), set **timeouts** for acquiring a connection, release connections in `finally`, and **close the pool on shutdown**. ORMs (Prisma, pg Pool, Knex) pool by default. In **serverless**, many short-lived instances can exhaust connections: use a **pooler** (PgBouncer, RDS Proxy, Prisma Accelerate).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "6. Performance and scaling"
-          },
-          "status": "PUBLISHED",
-          "order": 42,
-          "publishedAt": "2026-10-05T03:23:02.125Z",
-          "tags": [
-            "Database",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-orm-prisma-vs-raw-sql",
-          "kind": "QUESTION",
-          "title": "ORM vs query builder vs raw SQL in Node",
-          "summary": "Productivity versus control.",
-          "body": "- **ORM** (Prisma, TypeORM, Sequelize): models, relations, migrations, type safety; fast to build; risk of **inefficient queries** (N+1) and leaky abstractions.\n- **Query builder** (Knex, Kysely, Drizzle): composable, close to SQL, strong typing in some; you control the query shape.\n- **Raw SQL** (`pg`, `postgres`): maximum control and performance, but more boilerplate and you must **parameterise** everything.\n\nPractical stance: use an ORM for **CRUD and migrations**, drop to **raw/parameterised SQL** for complex reports or hot paths, and always check the **generated queries** and **indexes**. Keep database access in a **repository layer**.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Data, security and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 43,
-          "publishedAt": "2026-10-05T03:23:02.131Z",
-          "tags": [
-            "Database",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-sql-injection-prevention",
-          "kind": "QUESTION",
-          "title": "How do you prevent SQL injection?",
-          "summary": "Parameterised queries, never string concatenation.",
-          "body": "Injection happens when **user input becomes part of the SQL text**. Prevent it by passing values as **parameters**, so the driver sends them separately from the query:\n\n```js\nawait pool.query(\"SELECT * FROM users WHERE email = $1\", [email]);       // safe\nawait pool.query(\"SELECT * FROM users WHERE email = '\" + email + \"'\");   // injectable!\n```\n\nORMs parameterise by default (but beware **raw query helpers** with interpolation, e.g. Prisma `$queryRawUnsafe` vs the tagged `$queryRaw`). **Identifiers** (table/column names, ORDER BY) cannot be parameters: validate against an **allowlist**. Add **input validation**, **least-privilege database users**, and the same care for **NoSQL injection** (operator objects in Mongo queries).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Data, security and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 44,
-          "publishedAt": "2026-10-05T03:23:02.136Z",
-          "tags": [
-            "Database",
-            "Node.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-transactions-and-race-conditions",
-          "kind": "QUESTION",
-          "title": "How do transactions and race conditions work in a Node API?",
-          "summary": "Atomic multi-step changes and locking.",
-          "body": "A **transaction** makes several writes **succeed or fail together** (move money, merge tags: never half done). Use the ORM's `$transaction` or `BEGIN/COMMIT` with a **single connection**; keep them **short**.\n\n**Race conditions** appear when two requests read, decide and write: both pass a check (\"is there another manager?\") and break the rule. Fixes: do the **check and write in the same transaction**, use **atomic updates** (`UPDATE … SET stock = stock - 1 WHERE stock > 0`), **unique constraints**, **optimistic locking** (version column, retry on conflict), **row locks** (`SELECT … FOR UPDATE`) or **advisory locks** (`pg_advisory_xact_lock`) for rules spanning rows.\n\nNever rely on in-memory locks when running **several instances**.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "7. Data, security and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 45,
-          "publishedAt": "2026-10-05T03:23:02.142Z",
-          "tags": [
-            "Concurrency",
-            "Database",
+            "Error Handling",
+            "Express",
             "Node.js"
           ],
           "related": [
-            "node-js/concepts/transactions-and-locks"
+            "node-js/interview-questions/express-middleware",
+            "node-js/interview-questions/secure-a-node-express-api"
           ]
         },
         {
-          "slug": "node-environment-configuration-interview",
+          "slug": "pagination-offset-vs-cursor-node",
           "kind": "QUESTION",
-          "title": "How do you manage configuration in a Node app?",
-          "summary": "Environment variables, validated once.",
-          "body": "Follow the **twelve-factor** rule: **config in the environment**, not in code. Read `process.env` **once** in a config module and **validate it with a schema** (Zod) at start-up: required values, number/URL coercion, defaults, and **fail fast** with a clear message (never print secret values).\n\nUse **`.env` files locally** (git-ignored) with a committed **`.env.example`**; in production inject variables from the **platform/secrets manager** (ECS, Kubernetes, Secrets Manager). Keep **secrets separate** from plain config, use **different values per environment**, and prefer **one build, many environments**. Do not branch on environment names in business logic; use specific settings.",
+          "title": "Implement pagination in an API: offset vs cursor",
+          "summary": "Offset pagination is simple but slows down and shifts with data changes; cursor (keyset) pagination is fast and stable.",
+          "body": "**Interview answer:** Offset pagination uses limit and offset (page numbers): it is easy and lets users jump to a page, but the database must walk past all skipped rows, so deep pages get slow, and inserts between requests make rows repeat or vanish. Cursor (keyset) pagination asks for the rows after the last one you saw, using an indexed sort key, so every page costs the same and results are stable; the price is no jumping to an arbitrary page.\n\n**Detailed explanation**\n\n**Offset pagination**\n```sql\nSELECT * FROM items ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET 150000;\n```\n- API: `GET /items?page=7501&limit=20` (or `offset`). Response includes `total`, `page`, `pageSize` (the `count(*)` can itself be expensive).\n- **Pros:** trivial, page numbers, jump to any page, easy UI (page buttons).\n- **Cons:** cost grows with the offset (the database reads and discards 150,000 rows), and the data **shifts** while the user pages.\n\n**Cursor (keyset) pagination**\n```sql\nSELECT * FROM items\nWHERE (created_at, id) < ($1, $2)          -- the last row of the previous page\nORDER BY created_at DESC, id DESC\nLIMIT 20;\n```\n- API: `GET /items?limit=20&cursor=<opaque>`; the response returns `{ items, nextCursor }` (null on the last page). The cursor encodes the sort key of the last row (base64 JSON, **opaque to clients**).\n- The sort must be **deterministic**: add a **unique tiebreaker** (`id`) to the ordering, or equal timestamps skip or repeat rows.\n- **Pros:** constant cost per page with the right index, stable under inserts, ideal for infinite scroll and feeds. **Cons:** no random page access, no total pages, needs an index on the sort columns, harder for arbitrary sort orders.\n\n**Measured on 200,000 rows (PostgreSQL, index on `(created_at DESC, id DESC)`)**\n| Query | Execution time |\n|---|---|\n| Page 1 with offset | **0.044 ms** |\n| Page 7,500 with **offset 150,000** | **22.09 ms** |\n| The **same page** with keyset | **0.039 ms** |\nAfter inserting one new row between page 1 and page 2, the offset query returned page 2 starting with an id that had already been on page 1 (a **duplicate**); keyset would not.\n\n**Express and Prisma implementation**\n```ts\nconst encode = (c: { createdAt: Date; id: string }) => Buffer.from(JSON.stringify(c)).toString(\"base64url\");\nconst decode = (s: string) => JSON.parse(Buffer.from(s, \"base64url\").toString());\n\napp.get(\"/items\", asyncHandler(async (req, res) => {\n  const limit = Math.min(Number(req.query.limit ?? 20), 100);          // cap the page size\n  const cursor = req.query.cursor ? decode(String(req.query.cursor)) : null;\n  const rows = await prisma.item.findMany({\n    take: limit + 1,                                                   // one extra row tells us whether there is a next page\n    orderBy: [{ createdAt: \"desc\" }, { id: \"desc\" }],\n    ...(cursor && { cursor: { id: cursor.id }, skip: 1 }),             // Prisma cursor pagination\n  });\n  const hasMore = rows.length > limit;\n  const items = hasMore ? rows.slice(0, limit) : rows;\n  res.json({ items, nextCursor: hasMore ? encode(items.at(-1)!) : null });\n}));\n```\n(Prisma's `cursor` uses the unique field and skips the cursor row; keep the `orderBy` consistent. Validate `limit` and the cursor with Zod.)\n\n**Choosing**\n| Situation | Use |\n|---|---|\n| Admin tables, small data, \"page 3 of 10\" UI | Offset |\n| Feeds, timelines, infinite scroll, large or growing tables, APIs for mobile | **Cursor** |\n| Search results with relevance scores | Offset with a cap, or cursor on (score, id) |\n\n**Real-time example**\nAn orders list for support staff uses offset (they jump to a page and filter), while the public activity feed and the mobile app's \"load more\" use cursors. PrepHub's API offers both styles in different places and caps the page size.\n\n**Common mistakes**\n- Offset on big tables without limiting depth.\n- Cursor without a unique tiebreaker.\n- Exposing raw ids or timestamps as a cursor you cannot change later (use an opaque encoding).\n- Not capping `limit`.\n- Counting all rows on every request.\n\n**One-line answer:** offset is simple but slow and unstable at depth; cursor pagination is constant-cost and stable but cannot jump to a page.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "7. Data, security and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 46,
-          "publishedAt": "2026-10-05T03:23:02.147Z",
-          "tags": [
-            "Config",
-            "Node.js"
-          ],
-          "related": [
-            "node-js/concepts/environment-configuration"
-          ]
-        },
-        {
-          "slug": "node-common-vulnerabilities",
-          "kind": "QUESTION",
-          "title": "What are common Node.js security vulnerabilities?",
-          "summary": "Injection, prototype pollution, ReDoS, SSRF, dependency risks.",
-          "body": "- **Injection** (SQL/NoSQL/command): parameterise, avoid `child_process.exec` with user input (use `execFile`/`spawn` with arguments).\n- **XSS** when rendering HTML: escape/sanitise.\n- **Prototype pollution**: merging user JSON into objects (`__proto__`, `constructor`) → freeze prototypes, validate with schemas, use `Map` or `Object.create(null)`.\n- **ReDoS**: regexes with catastrophic backtracking freeze the event loop.\n- **Path traversal**: sanitising file paths from users (`path.resolve` + prefix check).\n- **SSRF**: fetching user-supplied URLs (block internal IPs and metadata endpoints).\n- **Insecure deserialisation** and **eval**.\n- **Broken auth/authorisation** (IDOR), **weak secrets**, missing rate limits.\n- **Dependencies**: malicious or vulnerable packages (typosquatting): `npm audit`, lockfile, pinned versions, minimal deps, **install scripts** review.\n- **Information leaks**: stack traces, `.env` in images, verbose errors.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "7. Data, security and configuration"
-          },
-          "status": "PUBLISHED",
-          "order": 47,
-          "publishedAt": "2026-10-05T03:23:02.152Z",
-          "tags": [
-            "Node.js",
-            "Security"
-          ],
-          "related": []
-        },
-        {
-          "slug": "access-and-refresh-tokens",
-          "kind": "QUESTION",
-          "title": "Why use both an access token and a refresh token?",
-          "summary": "A short-lived credential everywhere, a long-lived one almost nowhere.",
-          "body": "The **access token** (a JWT, ~15 minutes) is sent on **every request**, so it is exposed often; keeping it **short-lived** limits the damage if it leaks. The **refresh token** is **long-lived** but sent **only to the auth endpoints** and stored **hashed** on the server, so it can be **revoked** and **rotated** (every refresh issues a new one; reuse of an old one signals theft).\n\nStore both in **httpOnly, Secure, SameSite cookies**, not `localStorage`, so scripts cannot read them. Result: users stay signed in for weeks, yet a stolen access token works for minutes and a stolen refresh token can be detected and cut off.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "7. Data, security and configuration",
+            "group": "2. Express and APIs",
             "followUps": [
-              "Where do you store them?",
-              "What is refresh-token rotation?"
+              "Why does a deep OFFSET get slower?",
+              "Why does a cursor need a unique tiebreaker?",
+              "How do you know whether there is a next page without counting?",
+              "What are the downsides of cursor pagination?",
+              "How would you paginate sorted by a non-unique column?"
             ]
           },
           "status": "PUBLISHED",
-          "order": 48,
-          "publishedAt": "2026-10-04T14:53:36.873Z",
-          "tags": [
-            "JWT",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "jwt-authentication/concepts/auth-access-and-refresh-tokens"
-          ]
-        },
-        {
-          "slug": "node-testing-strategy",
-          "kind": "QUESTION",
-          "title": "How do you test a Node.js API?",
-          "summary": "Unit, integration and end-to-end layers.",
-          "body": "- **Unit tests** (node:test, Vitest or Jest) for services, validators, utilities: fast, no I/O (mock the repo layer).\n- **Integration tests**: drive the real Express app with **supertest** (no open port) against a **test database** (container or schema per run); check status codes, bodies, headers, auth and error paths.\n- **Contract/OpenAPI tests** to keep docs honest.\n- **End-to-end** for critical journeys; **load tests** (k6, autocannon) for limits.\n\nMock **external things** (email, payments, clock), not your own logic. Each test **sets up and cleans its own data**; run in CI against the production build. Cover **unhappy paths**: invalid input (422), missing auth (401), wrong role (403), unknown id (404), duplicates (409), idempotency.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Testing and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 49,
-          "publishedAt": "2026-10-05T03:23:02.164Z",
+          "order": 3,
+          "publishedAt": "2026-10-09T16:51:52.393Z",
           "tags": [
             "Node.js",
-            "Testing"
+            "Pagination",
+            "Performance",
+            "SQL"
           ],
           "related": [
-            "node-js/concepts/testing-node-apps"
+            "node-js/interview-questions/express-middleware",
+            "node-js/interview-questions/is-node-single-threaded"
           ]
         },
         {
-          "slug": "node-debugging-tools",
+          "slug": "secure-a-node-express-api",
           "kind": "QUESTION",
-          "title": "How do you debug a Node application?",
-          "summary": "Inspector, breakpoints and production diagnostics.",
-          "body": "- **Local**: `node --inspect` (or `--inspect-brk`) and attach **Chrome DevTools** or the **VS Code debugger**: breakpoints, watch expressions, step through async code; **source maps** for TypeScript.\n- **Logs** with request ids; **structured logging** beats scattered `console.log`.\n- **Profiling**: `--cpu-prof`, flame graphs, **heap snapshots**; `perf_hooks` for timing.\n- **Production**: **APM/tracing** (OpenTelemetry), **core dumps/diagnostic reports** (`--report-on-fatalerror`), metrics for event-loop lag and memory, feature-flagged verbose logging.\n- Reproduce with a **minimal test**, bisect with git, and use `NODE_DEBUG=…` for core module internals (e.g. `NODE_DEBUG=http`).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Testing and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 50,
-          "publishedAt": "2026-10-05T03:23:02.169Z",
-          "tags": [
-            "Debugging",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-docker-containerise",
-          "kind": "QUESTION",
-          "title": "How do you run a Node app in Docker?",
-          "summary": "Multi-stage image, non-root, exec-form CMD.",
-          "body": "```dockerfile\nFROM node:22-alpine AS build\nWORKDIR /app\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile\nCOPY . .\nRUN yarn build\n\nFROM node:22-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY package.json yarn.lock ./\nRUN yarn install --frozen-lockfile --production && yarn cache clean\nCOPY --from=build /app/dist ./dist\nUSER node\nCMD [\"node\", \"dist/server.js\"]\n```\n\nPoints: **multi-stage** (small image, no dev tools), **dependency layer cached** (copy manifests first), **non-root** user, **exec-form CMD** so Node receives SIGTERM, `.dockerignore`, **pinned Node version**, health check, set the heap limit below the container's memory limit, read config from **env** at run time.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Testing and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 51,
-          "publishedAt": "2026-10-05T03:23:02.174Z",
-          "tags": [
-            "Deployment",
-            "Docker",
-            "Node.js"
-          ],
-          "related": [
-            "docker-configs/concepts/docker-node-image"
-          ]
-        },
-        {
-          "slug": "node-pm2-vs-containers",
-          "kind": "QUESTION",
-          "title": "PM2 vs containers for running Node in production",
-          "summary": "Process manager or orchestrator?",
-          "body": "**PM2** is a Node **process manager**: keeps the app running (restart on crash), **cluster mode** (one process per core), log management, zero-downtime reload, startup scripts. Great on a **single VM or small server**.\n\n**Containers + an orchestrator** (ECS, Kubernetes) provide the same (restarts, health checks, rolling updates) **plus** scheduling across machines, autoscaling, service discovery, secrets and config, consistent environments. In a container, **run one Node process** (the orchestrator scales by replicas) rather than PM2 cluster mode, and let the platform restart it.\n\nChoose PM2 for a simple VM deployment; choose containers when you need scale, repeatable deployments and cloud-native tooling.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "8. Testing and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 52,
-          "publishedAt": "2026-10-05T03:23:02.180Z",
-          "tags": [
-            "Deployment",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-nodeenv-production",
-          "kind": "QUESTION",
-          "title": "What does NODE_ENV=production do?",
-          "summary": "A convention that libraries use to optimise.",
-          "body": "`NODE_ENV` is a **convention**: Node itself does not change behaviour, but **libraries and frameworks check it**. With `NODE_ENV=production`: Express caches view templates and emits less verbose errors; React uses the optimised build; many libraries disable debug output; `npm install` skips **devDependencies** (with `--omit=dev`).\n\nSet it in the **runtime environment** (container/process), not just in a file. Do not invent other values for behaviour switching: use **explicit settings** (`LOG_LEVEL`, `EMAIL_PROVIDER`). Never run production without it set.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "8. Testing and deployment"
-          },
-          "status": "PUBLISHED",
-          "order": 53,
-          "publishedAt": "2026-10-05T03:23:02.185Z",
-          "tags": [
-            "Config",
-            "Deployment",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-scenario-api-slow-under-load",
-          "kind": "QUESTION",
-          "title": "Your API is fast locally but slow under load. How do you investigate?",
-          "summary": "Find the bottleneck: CPU, I/O, database, or blocking.",
-          "body": "1. **Reproduce** with a load test (k6/autocannon) and watch **latency percentiles, error rate, CPU, memory, event-loop lag**.\n2. **CPU high, one core pegged?** Profile (`--cpu-prof`): a **blocking** function (sync crypto, JSON, regex). Fix, or move to workers.\n3. **Event-loop lag high but CPU moderate?** Thread-pool saturation (crypto/fs/DNS) → raise `UV_THREADPOOL_SIZE` or reduce use.\n4. **Database**: slow queries, missing **indexes**, **N+1**, exhausted **connection pool**; check slow-query logs and pool wait times.\n5. **Downstream calls**: no **timeouts**, sequential awaits, no **keep-alive**, missing cache.\n6. **Memory/GC** growth; **too many open connections/sockets**.\n7. **Infrastructure**: a single instance, no load balancer, container CPU limits (throttling), the load generator being the bottleneck.\n\nFix the largest cost, re-run the test, and add **alerts and a load test in CI** so it does not regress.",
+          "title": "How do you secure a Node/Express API?",
+          "summary": "Layered defences: transport, headers, CORS, authentication, authorization, validation, rate limiting, safe data access, secrets and dependencies.",
+          "body": "**Interview answer:** I secure an API in layers: HTTPS and security headers (helmet), a strict CORS allow-list, authentication with short-lived tokens in httpOnly cookies, authorization checks per resource, schema validation of every input, parameterised database queries, rate limiting and body size limits, safe error responses and logging, secrets in the environment, and regularly audited dependencies. No single layer is enough; the server must never trust the client.\n\n**Detailed explanation**\n\n**1. Transport and headers**\n- **HTTPS everywhere** (TLS at the load balancer or CDN) and **HSTS**.\n- **`helmet()`** sets protective headers. A test of `helmet()` returned: `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: no-referrer`, `Content-Security-Policy`, and the Cross-Origin policies. Remove `X-Powered-By` (helmet does).\n- A **Content-Security-Policy** limits where scripts can load from (the main XSS defence besides output encoding).\n\n**2. CORS**\n- Browsers enforce it; the server declares who may call it. Use an **allow-list of exact origins**, never `*` together with credentials. PrepHub allows only the origins in `CORS_ORIGINS` and enables credentials for its cookie login.\n- CORS is **not authentication**; non-browser clients ignore it.\n\n**3. Authentication**\n- **Passwords:** hash with **argon2id or bcrypt** (slow, salted), never encrypt or use fast hashes; rate-limit login; consider MFA.\n- **Tokens:** short-lived **access token** plus rotating **refresh token**; store in **httpOnly, Secure, SameSite cookies** (PrepHub: `httpOnly`, `secure` in production, `sameSite: \"lax\"`, refresh cookie restricted to the auth path). Verify signature, expiry, issuer and algorithm on **every** request.\n- **Session revocation** and refresh reuse detection (see the JWT question).\n\n**4. Authorization**\n- Check **permissions**, not just \"logged in\", on **every** endpoint, and check **ownership** of the specific object (prevents **IDOR**: changing an id in the URL to reach someone else's record).\n- Enforce on the **server**; hiding buttons is not security.\n\n**5. Validate every input**\n- Validate body, params, query and headers with a **schema** (Zod): types, ranges, lengths, allowed values, **strict** objects. Reject with **400 or 422**.\n- Limit the body size (`express.json({ limit: \"100kb\" })`), file upload size and type.\n- **Output encoding / sanitising** for HTML you render (PrepHub sanitises Markdown output).\n\n**6. Injection**\n- **SQL:** parameterised queries or an ORM (Prisma); never string-concatenate user input into SQL. **NoSQL:** reject objects where strings are expected (`{ \"$ne\": null }` operators).\n- **Command and path injection:** avoid `exec` with user input; normalise and restrict file paths.\n\n**7. Abuse protection**\n- **Rate limiting** per IP and per user (Redis-backed in production; stricter on login, signup, password reset), **timeouts**, request size limits, pagination limits (cap `limit`). (PrepHub's stack plans Redis rate limits; they are not implemented in this codebase yet.)\n- Account **lockout or delays** on repeated failures; same error for unknown user and wrong password (no enumeration).\n\n**8. Errors and logging**\n- **Never leak** stack traces, SQL or internals; return a generic 500 with a **request id**; log details server-side (PrepHub's central error handler does this).\n- Structured logs (pino), **no secrets or tokens in logs**, audit trail for sensitive actions.\n\n**9. Secrets and configuration**\n- Environment variables or a secret manager (AWS Secrets Manager or SSM); never commit `.env`; rotate keys; **validate env at startup**.\n- Least privilege for the database user and cloud roles.\n\n**10. Dependencies and operations**\n- `npm audit` / Dependabot, lockfiles, pinned versions, minimal Docker images and non-root users, patch Node regularly.\n- Cookies: `CSRF` defence with `SameSite`, same-origin requests (a proxy) and anti-CSRF tokens for cross-site cases.\n\n**Real-time example**\nA \"download invoice\" endpoint: it checks the token (authentication), checks the user may read **this** invoice (authorization and ownership), validates the id (UUID schema), queries with a parameterised statement, streams the file from private S3 using a short-lived signed URL, logs the access, and is rate limited. A missing ownership check is the classic IDOR breach.\n\n**What interviewers want to hear**\nDefence in depth, the OWASP Top 10 vocabulary (broken access control, injection, cryptographic failures, security misconfiguration), and a concrete example of each layer you implemented.\n\n**Common mistakes**\n- Trusting client data or client-side checks.\n- `cors({ origin: true, credentials: true })` (reflects any origin).\n- JWTs in `localStorage` with no CSP.\n- Detailed errors in production.\n- No rate limit on login or reset endpoints.\n- Secrets in the repository or logs.\n\n**One-line answer:** secure every layer (transport, headers, CORS, auth, authorization with ownership, validation, injection safety, rate limits, safe errors, secrets, dependencies) and never trust the client.",
           "difficulty": "HARD",
           "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 54,
-          "publishedAt": "2026-10-05T03:23:02.190Z",
-          "tags": [
-            "Debugging",
-            "Node.js",
-            "Performance"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-scenario-cpu-heavy-task",
-          "kind": "QUESTION",
-          "title": "An endpoint generates a big PDF and freezes the API. What do you do?",
-          "summary": "Get CPU work off the request path.",
-          "body": "The synchronous generation **blocks the event loop**, so every other request waits.\n\nOptions, from simplest:\n1. **Worker thread** (a pool such as **piscina**): offload the CPU work, return the result to the request. Good for **short** jobs.\n2. **Background job queue**: the endpoint **enqueues** a job and returns **202 Accepted** with a status URL; a **separate worker process** (same image, different command) generates the PDF and stores it in **S3**; the client polls or gets a webhook/notification. Best for **long** or heavy tasks and spikes.\n3. A **dedicated service** or **serverless function** (Lambda/Fargate task) for rendering.\n\nAlso: **limit concurrency**, add **timeouts**, **cache** results by input hash, stream the output, and monitor queue depth. The queue approach also gives retries and isolates failures.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 55,
-          "publishedAt": "2026-10-05T03:23:02.196Z",
-          "tags": [
-            "Architecture",
-            "Node.js",
-            "Performance"
-          ],
-          "related": [
-            "aws-queues-cron/concepts/queue-worker-architecture"
-          ]
-        },
-        {
-          "slug": "node-scenario-handle-many-connections",
-          "kind": "QUESTION",
-          "title": "How can Node handle 10,000 concurrent connections?",
-          "summary": "Non-blocking I/O, tuning and scale-out.",
-          "body": "Most connections are **idle most of the time**. Node uses **non-blocking I/O** with the OS's event notification, so it needs **no thread per connection**: an idle socket costs a little memory, not a thread.\n\nWhat you must still ensure:\n- **Do not block the loop**: keep per-request CPU small; offload heavy work.\n- **OS limits**: raise **file descriptor** limits (`ulimit -n`), tune backlog and ephemeral ports.\n- **Timeouts and limits** on slow clients (slowloris): `headersTimeout`, `requestTimeout`, body limits.\n- **Memory per connection** and backpressure on streams/WebSockets.\n- **Scale out**: multiple processes/instances behind a load balancer; **WebSockets** need sticky routing or a shared adapter (Redis).\n- **Downstream capacity**: connection pools and rate limits so 10k clients do not mean 10k database connections.\n- **Monitoring**: connections, lag, memory.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 56,
-          "publishedAt": "2026-10-05T03:23:02.202Z",
-          "tags": [
-            "Event Loop",
-            "Node.js",
-            "Scaling"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-scenario-callbacks-to-async",
-          "kind": "QUESTION",
-          "title": "Refactor nested callbacks into async/await",
-          "summary": "Promisify, flatten, centralise error handling.",
-          "body": "Before:\n\n```js\ngetUser(id, (err, user) => {\n  if (err) return cb(err);\n  getOrders(user.id, (err, orders) => {\n    if (err) return cb(err);\n    cb(null, { user, orders });\n  });\n});\n```\n\nAfter (promisify once, flat flow, one error path, parallel where independent):\n\n```js\nconst getUserP = promisify(getUser);\nconst getOrdersP = promisify(getOrders);\n\nasync function loadProfile(id) {\n  const user = await getUserP(id);\n  const orders = await getOrdersP(user.id);        // depends on user, so sequential\n  return { user, orders };\n}\n// independent calls: const [a, b] = await Promise.all([getA(), getB()]);\n```\n\nCallers use `try/catch` (or `.catch`) instead of the error-first convention. Check that **errors** still propagate, that **resource cleanup** uses `finally`, and avoid mixing styles in one function.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 57,
-          "publishedAt": "2026-10-05T03:23:02.208Z",
-          "tags": [
-            "Async",
-            "Coding",
-            "Node.js"
-          ],
-          "related": []
-        },
-        {
-          "slug": "node-scenario-design-job-queue",
-          "kind": "QUESTION",
-          "title": "Design a background job system for sending emails",
-          "summary": "Queue, worker, retries and idempotency.",
-          "body": "**Flow:** the API **enqueues** a small message (`{ type: \"send-email\", userId, template }`) and returns immediately. A **worker** consumes it, looks up current data, sends via **SES/SMTP**, records the result.\n\nDesign points:\n- **Durable queue**: **SQS** or **BullMQ (Redis with persistence)**, not an in-memory array (lost on restart).\n- **Idempotency**: a job id / \"already sent\" marker, since delivery is **at-least-once**.\n- **Retries with exponential backoff and jitter**, a **max attempts**, and a **dead-letter queue** with alarms.\n- **Rate limits** to the email provider; **concurrency control**.\n- **Validate** payloads; **never put secrets or whole records** in messages.\n- **Graceful shutdown** of the worker (finish in-flight jobs).\n- **Observability**: queue depth, age of oldest job, failures; an admin view of dead letters.\n- **Scale workers** by queue depth; keep API and worker deployable separately.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 58,
-          "publishedAt": "2026-10-05T03:23:02.214Z",
-          "tags": [
-            "Architecture",
-            "Node.js",
-            "Queues"
-          ],
-          "related": [
-            "node-js/concepts/background-jobs-and-queues"
-          ]
-        },
-        {
-          "slug": "node-scenario-implement-rate-limiter",
-          "kind": "QUESTION",
-          "title": "Implement a simple in-memory rate limiter (and say why it is not enough)",
-          "summary": "Fixed window counter in a Map, then the production caveats.",
-          "body": "```js\nconst hits = new Map();                         // key -> { count, resetAt }\nfunction rateLimit({ windowMs, limit }) {\n  return (req, res, next) => {\n    const key = req.ip, now = Date.now();\n    let entry = hits.get(key);\n    if (!entry || entry.resetAt <= now) { entry = { count: 0, resetAt: now + windowMs }; hits.set(key, entry); }\n    entry.count++;\n    if (entry.count > limit) {\n      res.set(\"Retry-After\", String(Math.ceil((entry.resetAt - now) / 1000)));\n      return res.status(429).json({ error: { code: \"RATE_LIMITED\" } });\n    }\n    next();\n  };\n}\n```\n\nWhy it is **not enough for production**: the Map is **per process** (several instances each allow the full limit), is **lost on restart**, **grows without bound** unless entries are purged, fixed windows allow **double bursts** at the boundary, and `req.ip` is wrong behind a proxy without `trust proxy`. Use **Redis** (atomic `INCR` + `EXPIRE` or a Lua script) with a library like **rate-limiter-flexible**, and consider token bucket.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "9. Scenarios and coding"
-          },
-          "status": "PUBLISHED",
-          "order": 59,
-          "publishedAt": "2026-10-05T03:23:02.220Z",
-          "tags": [
-            "Coding",
-            "Node.js",
-            "Security"
-          ],
-          "related": [
-            "caching-redis/concepts/rl-redis-implementation"
-          ]
-        },
-        {
-          "slug": "node-tell-me-about-your-project",
-          "kind": "QUESTION",
-          "title": "Tell me about a Node.js project you built",
-          "summary": "A structured answer using the PrepHub API.",
-          "body": "**A model answer (PrepHub API):** \"A **TypeScript Express** API (ES modules, strict mode) for an interview-prep content site, with PostgreSQL via **Prisma**.\n\n- **Layered code**: routes, controllers, services, repos, DTOs and mappers; **Zod schemas** validate input and generate the **Swagger** docs.\n- **Two APIs**: a public read-only **Delivery** API (cache headers, ETags, full-text search with a generated tsvector and GIN index) and an authenticated **Management** API.\n- **Auth**: bcrypt, a short-lived JWT in an httpOnly cookie plus a **rotating refresh token with reuse detection**, session check on each request, **RBAC by permissions** with escalation guards, advisory locks for races.\n- **Reliability**: global error handler with typed errors and request ids, **pino** structured logging with redaction, graceful shutdown, an **append-only audit log** (DB trigger) written through an **in-process job queue** with retries and a dead-letter list.\n- **Config**: Zod-validated environment.\n\nTrade-offs I would raise: the in-process queue loses jobs on crash (plan: SQS/BullMQ), and caching/rate limiting are planned with Redis.\"",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "9. Scenarios and coding",
+            "group": "3. Security, data and real time",
             "followUps": [
-              "What would you change at larger scale?",
-              "How do you test it?"
+              "What is IDOR and how do you prevent it?",
+              "Why is cors origin true with credentials dangerous?",
+              "How do you store passwords and why?",
+              "How do you prevent SQL injection?",
+              "Which headers does helmet set and what do they do?"
             ]
           },
           "status": "PUBLISHED",
-          "order": 60,
-          "publishedAt": "2026-10-05T03:23:02.225Z",
+          "order": 4,
+          "publishedAt": "2026-10-09T16:51:52.401Z",
           "tags": [
-            "Architecture",
-            "Node.js"
+            "Express",
+            "Node.js",
+            "OWASP",
+            "Security"
           ],
-          "related": []
+          "related": [
+            "jwt-authentication/interview-questions/jwt-authentication-end-to-end",
+            "node-js/interview-questions/express-middleware"
+          ]
+        },
+        {
+          "slug": "websockets-vs-polling-vs-sse",
+          "kind": "QUESTION",
+          "title": "WebSockets vs polling vs Server-Sent Events: how do you choose?",
+          "summary": "Polling asks repeatedly, SSE streams server-to-client over HTTP, WebSockets give a two-way persistent channel.",
+          "body": "**Interview answer:** Polling repeatedly asks the server for updates and is simplest but wasteful; long polling holds the request open until there is data; Server-Sent Events keep one HTTP connection open for one-way server-to-client updates with automatic reconnection; WebSockets upgrade to a persistent two-way channel for chat, collaboration and games. I choose the simplest one that fits the direction and frequency of the data.\n\n**Detailed explanation**\n\n**Comparison**\n| | Polling | Long polling | SSE | WebSocket |\n|---|---|---|---|---|\n| Direction | Client asks | Client asks, server delays reply | **Server to client** | **Both ways** |\n| Connection | New request each time | New request after each reply | One long-lived HTTP response | One persistent TCP connection (HTTP upgrade) |\n| Latency | Up to the interval | Low | Low | **Lowest** |\n| Overhead | High (headers, empty replies) | Medium | **Low** | Low per message |\n| Reconnection | Naturally | Manual | **Built in** (`EventSource`, `Last-Event-ID`) | Manual |\n| Works through proxies and HTTP/2 | Yes | Yes | Yes (plain HTTP) | Needs proxy support, sticky routing |\n| Data | Anything | Anything | **Text** events | Text and binary |\n| Browser API | `fetch` | `fetch` | `EventSource` | `WebSocket` |\n\n**Polling and long polling**\n```ts\nsetInterval(async () => { const r = await fetch(\"/api/jobs/42\"); render(await r.json()); }, 5000);   // simple, fine for a job status\n```\nGood for low-frequency updates and when infrastructure is simple; wasteful when most replies are empty.\n\n**Server-Sent Events (run and verified)**\n```ts\n// server (Express)\napp.get(\"/events\", (req, res) => {\n  res.set({ \"Content-Type\": \"text/event-stream\", \"Cache-Control\": \"no-cache\", Connection: \"keep-alive\" });\n  res.flushHeaders();\n  const timer = setInterval(() => res.write(`data: tick ${Date.now()}\\n\\n`), 1000);   // each event ends with a blank line\n  req.on(\"close\", () => clearInterval(timer));                          // clean up when the client leaves\n});\n// browser\nconst es = new EventSource(\"/events\");\nes.onmessage = (e) => console.log(e.data);\n```\nA test returned the body `data: tick 1 / data: tick 2 / data: tick 3` with `Content-Type: text/event-stream`. SSE is plain HTTP: it works with auth cookies, HTTP/2 multiplexing and most proxies; it is **one-way** (send client messages with normal `POST` requests). Perfect for notifications, live dashboards, progress bars, AI token streaming.\n\n**WebSockets**\n```ts\n// server with the \"ws\" library\nimport { WebSocketServer } from \"ws\";\nconst wss = new WebSocketServer({ server });\nwss.on(\"connection\", (socket) => {\n  socket.on(\"message\", (data) => { for (const c of wss.clients) if (c.readyState === 1) c.send(data.toString()); });   // broadcast\n});\n// browser\nconst ws = new WebSocket(\"wss://example.com/chat\");\nws.onmessage = (e) => addMessage(e.data);\nws.send(JSON.stringify({ text: \"hi\" }));\n```\nUse for **chat, multiplayer, collaborative editing, trading UIs**: frequent messages both ways.\n\n**Production concerns (the senior part)**\n- **Scaling:** connections are **stateful**. Behind several instances you need **sticky sessions** or a **pub/sub backplane** (Redis, SNS/SQS, NATS) so a message published on one server reaches clients on others.\n- **Authentication:** authenticate during the handshake (cookie or token in the first message); revalidate expiry; authorise each channel.\n- **Heartbeats** (ping and pong) to detect dead connections; **reconnection with backoff** and resumption; **idle timeouts** on load balancers (ALB defaults to 60 s, send keep-alives).\n- **Backpressure:** do not buffer unbounded data for slow clients.\n- **Managed options:** Socket.IO (fallbacks and rooms), AWS API Gateway WebSocket, Ably or Pusher when you do not want to run it.\n\n**How to choose**\n1. Updates only server to client, modest frequency: **SSE**.\n2. Frequent two-way messages: **WebSocket**.\n3. Rare updates or very simple infrastructure: **polling**.\n4. Need to cross strict proxies or old clients: long polling as a fallback.\n\n**Real-time example**\nAn interview platform's live proctoring dashboard (violation events pushed to a reviewer) uses **SSE**; the code-collaboration pad where two people type uses **WebSockets**; the \"your report is ready\" check on an export job uses **polling** every few seconds.\n\n**Common mistakes**\n- Using WebSockets for something SSE would do (extra infrastructure).\n- Forgetting cleanup on disconnect (memory and timer leaks).\n- No reconnection or heartbeat strategy.\n- Sending large payloads on every tick.\n- Scaling WebSockets without a shared message bus.\n\n**One-line answer:** polling for rare updates, SSE for one-way streams, WebSockets for frequent two-way messages; scaling needs a pub/sub backplane.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Security, data and real time",
+            "followUps": [
+              "Why is SSE often enough for notifications?",
+              "How do you scale WebSocket servers across several instances?",
+              "How does EventSource reconnect?",
+              "What is long polling?",
+              "How do you authenticate a WebSocket connection?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-09T16:51:52.410Z",
+          "tags": [
+            "Node.js",
+            "Polling",
+            "Real-time",
+            "SSE",
+            "WebSockets"
+          ],
+          "related": [
+            "node-js/interview-questions/is-node-single-threaded",
+            "node-js/interview-questions/secure-a-node-express-api"
+          ]
         }
       ]
     },

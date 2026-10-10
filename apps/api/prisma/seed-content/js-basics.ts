@@ -66,7 +66,7 @@ var old = "avoid";       // the old way
 
 Default to **§const§**, and use §let§ only when you reassign. §let§ and §const§ are **block-scoped** (they live inside the nearest §{ }§) and cannot be used before their declaration line (the **temporal dead zone**).
 
-Names: letters, digits, §_§ and §$§, not starting with a digit; use **camelCase** (§userName§), and UPPER_CASE for true constants.`, 4, ["var-let-const", "hoisting-and-tdz"]),
+Names: letters, digits, §_§ and §$§, not starting with a digit; use **camelCase** (§userName§), and UPPER_CASE for true constants.`, 4, ["var-let-const", "var-let-const"]),
           lesson(G1, "data-types", "Data types", "Primitives and objects.", ["Types"],
 `JavaScript has **seven primitive types** and **objects**.
 
@@ -154,7 +154,7 @@ console.log(a);  // undefined (var hoisted)
 var a = 1;
 console.log(b);  // ReferenceError (TDZ)
 let b = 2;
-§§§`, 4, ["hoisting-and-tdz"]),
+§§§`, 4, ["var-let-const"]),
           lesson(G2, "closures", "Closures", "A function that remembers the variables of the scope it was created in.", ["Closures", "Scope"],
 `A **closure** is a function bundled together with the variables from the place where it was defined.
 
@@ -318,7 +318,7 @@ dog.hasOwnProperty("eats");          // false (own properties only)
 
 Arrays get §map§ from §Array.prototype§; functions get §call§ from §Function.prototype§. Methods defined on a prototype are **shared**, not copied for every object, which is memory-efficient.
 
-§class§ syntax (next lesson) is a cleaner way to write the same mechanism.`, 5, ["prototypes"]),
+§class§ syntax (next lesson) is a cleaner way to write the same mechanism.`, 5, ["prototypes-lesson"]),
           lesson(G4, "classes", "Classes", "Blueprints for objects, with inheritance.", ["Classes", "OOP"],
 `§§§js
 class Animal {
@@ -388,7 +388,7 @@ console.log("D");
 // A D C B
 §§§
 
-Microtasks always run before the next macrotask, which is why §C§ beats §B§. A microtask that keeps scheduling microtasks **starves** timers and rendering. In a browser the page can only repaint when the stack is empty, so long synchronous work freezes the UI.`, 6, ["explain-the-event-loop", "microtask-output-order"]),
+Microtasks always run before the next macrotask, which is why §C§ beats §B§. A microtask that keeps scheduling microtasks **starves** timers and rendering. In a browser the page can only repaint when the stack is empty, so long synchronous work freezes the UI.`, 6, ["explain-the-event-loop", "explain-the-event-loop"]),
           lesson(G5, "js-callbacks", "Callbacks", "Passing a function to be called later.", ["Async", "Functions"],
 `A **callback** is a function passed to another function to be called when something happens.
 
@@ -422,7 +422,7 @@ wait(500)
 
 Combinators: §Promise.all§ (all succeed, or the first failure), §Promise.allSettled§ (every outcome), §Promise.race§ (first to settle), §Promise.any§ (first success).
 
-A promise starts working **as soon as it is created**. A rejection nobody handles becomes an **unhandled rejection**, which crashes modern Node.`, 5, ["promise-combinators", "promises-vs-async-await"]),
+A promise starts working **as soon as it is created**. A rejection nobody handles becomes an **unhandled rejection**, which crashes modern Node.`, 5, ["promises-vs-async-await", "promises-vs-async-await"]),
           lesson(G5, "js-async-await", "async and await", "Asynchronous code that reads like normal code.", ["Async", "Promises"],
 `§§§js
 async function showUser(id) {

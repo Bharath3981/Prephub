@@ -5,6 +5,10 @@
  */
 export const categoryTags: Record<string, string> = {
   javascript: "JavaScript",
+  typescript: "TypeScript",
+  databases: "Databases",
+  "project-scenarios": "Project Scenarios",
+  "coding-round": "Coding Round",
   react: "React",
   "next-js": "Next.js",
   "node-js": "Node.js",

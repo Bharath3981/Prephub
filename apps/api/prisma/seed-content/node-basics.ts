@@ -161,7 +161,7 @@ const a = readFileSync("big.txt");        // blocks: nothing else can run meanwh
 const b = await readFile("big.txt");      // does not block other work
 §§§
 
-Because Node runs your code on one thread, a **blocking** call in a request handler stops **every** request until it finishes. Rules of thumb: use async APIs for I/O, never use the §…Sync§ functions inside request handling (they are fine in start-up scripts), and move heavy computation off the main thread.`, 3, ["blocking-the-event-loop"]),
+Because Node runs your code on one thread, a **blocking** call in a request handler stops **every** request until it finishes. Rules of thumb: use async APIs for I/O, never use the §…Sync§ functions inside request handling (they are fine in start-up scripts), and move heavy computation off the main thread.`, 3, ["event-loop-explained"]),
           lesson(G3, "callbacks-error-first", "Callbacks and the error-first convention", "The original way Node reports an async result.", ["Async"],
 `A **callback** is a function you pass to be called when the work is done.
 
@@ -192,7 +192,7 @@ readFile("data.json", "utf8")
 
 Combine several: §Promise.all([a, b])§ (all must succeed), §Promise.allSettled§ (report every outcome), §Promise.race§ (first to finish), §Promise.any§ (first success).
 
-Older callback APIs convert with §util.promisify§; modern core modules already offer promise versions (§node:fs/promises§, §node:timers/promises§).`, 4, ["promise-combinators"]),
+Older callback APIs convert with §util.promisify§; modern core modules already offer promise versions (§node:fs/promises§, §node:timers/promises§).`, 4, ["promises-vs-async-await"]),
           lesson(G3, "async-await-basics", "async / await", "Write asynchronous code that reads like synchronous code.", ["Async", "Promises"],
 `§async§ marks a function that returns a promise; §await§ pauses **that function** until a promise settles, without blocking the thread.
 
@@ -230,7 +230,7 @@ console.log("sync");
 3. **Promise callbacks (microtasks)** follow.
 4. Then the loop moves on: **timers**, then **I/O**, then **§setImmediate§** (the "check" phase).
 
-The order of §setTimeout(0)§ versus §setImmediate§ from the main script is not guaranteed; inside an I/O callback §setImmediate§ always wins. Do not rely on either: use promises for sequencing.`, 4, ["nexttick-vs-setimmediate", "microtask-output-order"]),
+The order of §setTimeout(0)§ versus §setImmediate§ from the main script is not guaranteed; inside an I/O callback §setImmediate§ always wins. Do not rely on either: use promises for sequencing.`, 4, ["event-loop-explained", "explain-the-event-loop"]),
           lesson(G3, "event-loop-explained", "The event loop, step by step", "How Node decides what to run next.", ["Event Loop", "Async"],
 `The **event loop** is the loop that lets one thread juggle many tasks. Simplified, each turn goes through phases:
 
@@ -244,7 +244,7 @@ Between callbacks, Node empties the **nextTick queue and the promise (microtask)
 
 The key idea: the loop can only start the next callback when the current one **returns**. So keep callbacks short, never block them, and hand heavy work to workers or other processes.
 
-If the loop is busy for 200 ms, every request waits 200 ms: that delay is called **event-loop lag**, and it is what you monitor in production.`, 5, ["event-loop-phases", "microtasks-vs-macrotasks"]),
+If the loop is busy for 200 ms, every request waits 200 ms: that delay is called **event-loop lag**, and it is what you monitor in production.`, 5, ["event-loop-explained", "event-loop-explained"]),
           lesson(G3, "eventemitter", "Events and EventEmitter", "The observer pattern at the heart of Node.", ["Events"],
 `Many Node objects (servers, streams, processes) **emit events**. Your code listens with a handler. You can build your own with §EventEmitter§.
 
@@ -272,7 +272,7 @@ Things to know:
 
 Throw §Error§ objects (not strings) so you keep a **stack trace**, and add context with the §cause§ option: §new Error("Could not load user", { cause: err })§.
 
-Separate **expected failures** (bad input, a missing file: handle and report them) from **bugs** (an unexpected §TypeError§: log it and let the process restart). As a safety net, log and exit on §process.on("uncaughtException")§ and §"unhandledRejection"§; do not carry on as if nothing happened.`, 4, ["operational-vs-programmer-errors", "error-handling-strategy"]),
+Separate **expected failures** (bad input, a missing file: handle and report them) from **bugs** (an unexpected §TypeError§: log it and let the process restart). As a safety net, log and exit on §process.on("uncaughtException")§ and §"unhandledRejection"§; do not carry on as if nothing happened.`, 4, ["express-error-middleware", "error-handling-strategy"]),
 
           // ------------------------------------------------------------------ 4. Core modules
           lesson(G4, "path-module", "The path module", "Build file paths that work on every operating system.", ["Core modules"],
@@ -339,7 +339,7 @@ await pipeline(
 
 Use **§pipeline§** instead of chaining §.pipe()§: it forwards errors and cleans up properly. **Backpressure** is automatic: a slow writer tells the reader to pause, so memory stays flat.
 
-Streams are everywhere: HTTP bodies, uploads and downloads, compression, CSV parsing.`, 5, ["streams-and-backpressure", "blocking-the-event-loop"]),
+Streams are everywhere: HTTP bodies, uploads and downloads, compression, CSV parsing.`, 5, ["streams", "event-loop-explained"]),
           lesson(G4, "os-and-util-modules", "The os and util modules", "Facts about the machine, and small helpers.", ["Core modules"],
 `**§os§** describes the machine: §os.cpus().length§ (how many cores: useful for sizing a worker pool), §os.totalmem()§ / §os.freemem()§, §os.platform()§, §os.homedir()§, §os.EOL§.
 
@@ -390,7 +390,7 @@ randomUUID();                                                 // random id
 - **§worker_threads§** run extra **JavaScript threads in the same process**, which can share memory. Best for **CPU-heavy** work (image processing, parsing, hashing many items) so the main thread stays responsive.
 - **§cluster§** starts several copies of your server (one per core) that share a port. It uses all the cores for **handling more requests**. In practice, containers or PM2 do this for you.
 
-Rule of thumb: I/O waiting → async is enough. CPU crunching → worker threads. More request capacity → more processes.`, 5, ["cluster-vs-worker-threads"]),
+Rule of thumb: I/O waiting → async is enough. CPU crunching → worker threads. More request capacity → more processes.`, 5, ["child-processes-workers-cluster"]),
 
           // ------------------------------------------------------------------ 5. Building web servers
           lesson(G5, "http-basics-for-servers", "HTTP in 5 minutes", "Methods, status codes, headers and bodies: what a server must know.", ["HTTP", "REST"],
@@ -503,7 +503,7 @@ Mock **external things** (email, payment APIs, the clock), not your own logic. E
 - **Heap snapshots** show what is holding memory (leaks).
 - §perf_hooks.monitorEventLoopDelay()§ measures **event-loop lag**.
 
-Measure first, change one thing, measure again. Typical culprits: a slow database query, a blocking loop, a huge JSON, or listeners and caches that grow forever.`, 4, ["starving-the-event-loop"]),
+Measure first, change one thing, measure again. Typical culprits: a slow database query, a blocking loop, a huge JSON, or listeners and caches that grow forever.`, 4, ["event-loop-explained"]),
           lesson(G7, "graceful-shutdown-and-signals", "Graceful shutdown and process signals", "Stop without dropping requests.", ["Production", "Operations"],
 `Servers are stopped all the time (deploys, scaling). The platform sends **SIGTERM**, waits a few seconds, then kills the process. A graceful shutdown uses that window:
 

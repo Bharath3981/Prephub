@@ -7,9 +7,15 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { backend } from "./seed-content/backend.js";
-import { frontend } from "./seed-content/frontend.js";
+import { jsInterview } from "./seed-content/js-interview.js";
+import { tsInterview } from "./seed-content/ts-interview.js";
+import { dbInterview } from "./seed-content/db-interview.js";
+import { devopsInterview } from "./seed-content/devops-interview.js";
+import { projectInterview } from "./seed-content/project-interview.js";
+import { codingInterview } from "./seed-content/coding-interview.js";
 import { nodeBasics } from "./seed-content/node-basics.js";
-import { nodeQuestions } from "./seed-content/node-questions.js";
+import { nodeInterview } from "./seed-content/node-interview.js";
+import { authInterview } from "./seed-content/auth-interview.js";
 import { authBasics } from "./seed-content/auth-basics.js";
 import { awsBasics } from "./seed-content/aws-basics.js";
 import { cacheBasics } from "./seed-content/cache-basics.js";
@@ -19,12 +25,14 @@ import { nextBasics } from "./seed-content/next-basics.js";
 import { nextRoadmap } from "./seed-content/next-roadmap.js";
 import { nextLearningPath } from "./seed-content/next-learning-path.js";
 import { nextExamples } from "./seed-content/next-examples.js";
+import { nextIssues } from "./seed-content/next-issues.js";
 import { nextQuestions } from "./seed-content/next-questions.js";
 import { reactBasics } from "./seed-content/react-basics.js";
-import { reactQuestions } from "./seed-content/react-questions.js";
+import { reactInterview } from "./seed-content/react-interview.js";
 import { restBasics } from "./seed-content/rest-basics.js";
 import { nodeConcepts } from "./seed-content/node-concepts.js";
 import { infra } from "./seed-content/infra.js";
+import { retiredEntries, retiredEntryTags } from "./seed-content/retired.js";
 import { categoryTags, retiredSections, retiredTagSlugs, sectionTags } from "./seed-content/topics.js";
 import type { CategoryDef } from "./seed-content/types.js";
 
@@ -42,83 +50,6 @@ const baseCatalog: CategoryDef[] = [
         kind: "CONCEPT",
         description: "The ideas behind the language, explained simply.",
         entries: [
-        ],
-      },
-      {
-        slug: "interview-questions",
-        name: "Interview Questions",
-        kind: "QUESTION",
-        description: "Questions you are likely to be asked, with answers you can say out loud.",
-        entries: [
-          {
-            slug: "what-is-a-closure",
-            title: "What is a closure, and where would you use one?",
-            summary: "A function plus the scope it was created in.",
-            difficulty: "MEDIUM",
-            tags: ["Closures", "Scope"],
-            related: ["closures", "var-let-const"],
-            meta: { followUps: ["Can closures cause memory leaks?", "What does the classic loop-with-var bug look like?"] },
-            body: `**Short answer:** a closure is a function that keeps access to the variables of the scope where it was created, even after that scope has finished.
-
-**Where I would use it**
-
-- Private state (a counter, a cache) without exposing it.
-- Callbacks and event handlers that need context.
-- Partial application and memoization.
-
-**Watch out for:** holding a reference to something big keeps it alive, and \`var\` in a loop makes all callbacks share one variable (use \`let\`).`,
-          },
-          {
-            slug: "explain-the-event-loop",
-            title: "Explain the event loop",
-            summary: "Call stack, microtasks and macrotasks, in the order they run.",
-            difficulty: "HARD",
-            tags: ["Event Loop", "Async"],
-            related: ["the-event-loop", "promises-vs-async-await"],
-            meta: { followUps: ["Microtask vs macrotask?", "What happens if a microtask keeps queueing microtasks?"] },
-            body: `JavaScript has one call stack. When it is empty the event loop first drains the **microtask queue** (promises), then takes one **macrotask** (timers, I/O) and repeats.
-
-So a resolved promise callback always runs before a \`setTimeout(…, 0)\`.
-
-> Follow-up to expect: *what happens if a microtask schedules another microtask forever?* The macrotask queue starves and the page freezes.`,
-          },
-          {
-            slug: "var-let-const",
-            title: "var vs let vs const",
-            summary: "Scope, hoisting and reassignment.",
-            difficulty: "EASY",
-            tags: ["Scope"],
-            related: ["what-is-a-closure"],
-            body: `| | \`var\` | \`let\` | \`const\` |
-|---|---|---|---|
-| Scope | function | block | block |
-| Reassign | yes | yes | no |
-| Hoisted value | \`undefined\` | in the *temporal dead zone* | in the *temporal dead zone* |
-
-Use \`const\` by default, \`let\` when you must reassign, and avoid \`var\`.`,
-          },
-          {
-            slug: "promises-vs-async-await",
-            title: "Promises vs async/await",
-            summary: "Same mechanism, nicer syntax.",
-            difficulty: "MEDIUM",
-            tags: ["Promises", "Async"],
-            related: ["explain-the-event-loop"],
-            body: `\`async/await\` is syntax on top of promises. An \`async\` function always returns a promise, and \`await\` pauses *that function* (not the thread) until the promise settles.
-
-\`\`\`js
-async function load() {
-  try {
-    const res = await fetch("/api/data");
-    return await res.json();
-  } catch (err) {
-    // one place for network and parsing errors
-  }
-}
-\`\`\`
-
-Run independent work in parallel with \`Promise.all\`, not with a chain of \`await\`s.`,
-          },
         ],
       },
       {
@@ -164,14 +95,6 @@ function debounce<T extends unknown[]>(fn: (...args: T) => void, ms: number) {
         ],
       },
       {
-        slug: "interview-questions",
-        name: "Interview Questions",
-        kind: "QUESTION",
-        description: "Node.js questions with practical answers.",
-        entries: [
-        ],
-      },
-      {
         slug: "real-world-examples",
         name: "Real-world Examples",
         kind: "EXAMPLE",
@@ -202,16 +125,7 @@ process.on("SIGTERM", () => {
     slug: "react",
     name: "React",
     description: "Components, hooks, rendering and the questions that come with them.",
-    sections: [
-      {
-        slug: "interview-questions",
-        name: "Interview Questions",
-        kind: "QUESTION",
-        description: "React interview questions.",
-        entries: [
-        ],
-      },
-    ],
+    sections: [],
   },
   {
     slug: "next-js",
@@ -257,7 +171,7 @@ function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
   const rank: Record<string, number> = { CONCEPT: 0, QUESTION: 1, EXAMPLE: 2 };
   for (const category of categories.values()) category.sections.sort((x, y) => rank[x.kind] - rank[y.kind]);
   // Topic order on the home page does not depend on which source file mentions a topic first.
-  const order = ["javascript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "caching-redis", "aws-queues-cron", "docker-configs"];
+  const order = ["javascript", "typescript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "databases", "caching-redis", "aws-queues-cron", "docker-configs", "project-scenarios", "coding-round"];
   const rankOf = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : order.length);
   return [...categories.values()].sort((x, y) => rankOf(x.slug) - rankOf(y.slug));
 }
@@ -271,10 +185,11 @@ function topicTags(categorySlug: string, own: string[]): string[] {
   return all.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
 }
 
-const catalog = mergeCatalog([jsBasics, nodeBasics, nodeQuestions, reactBasics, reactQuestions, nextRoadmap, nextLearningPath, nextExamples, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, frontend, backend, nodeConcepts, infra]);
+const catalog = mergeCatalog([jsBasics, nodeBasics, nodeInterview, authInterview, reactBasics, reactInterview, tsInterview, dbInterview, devopsInterview, projectInterview, codingInterview, nextRoadmap, nextLearningPath, nextExamples, nextIssues, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, jsInterview, backend, nodeConcepts, infra]);
 
 async function main() {
   const entryIds = new Map<string, string>();
+  const ownedKeys = new Set<string>();
   const links: { slug: string; related: string[] }[] = [];
   let categoryOrder = 0;
 
@@ -327,6 +242,7 @@ async function main() {
           },
         });
         entryIds.set(entry.slug, row.id);
+        ownedKeys.add(`${category.slug}/${section.slug}/${entry.slug}`);
         if (entry.related) links.push({ slug: entry.slug, related: entry.related });
         entryOrder += 1;
       }
@@ -358,6 +274,18 @@ async function main() {
       await prisma.section.delete({ where: { id: sec.id } });
     }
   }
+
+  // Replaced interview questions: delete them by slug (the seed only upserts), unless the catalog still contains them.
+  for (const [sectionKey, slugs] of Object.entries(retiredEntries)) {
+    const [categorySlug, sectionSlug] = sectionKey.split("/");
+    const cat = await prisma.category.findUnique({ where: { slug: categorySlug } });
+    if (!cat) continue;
+    const sec = await prisma.section.findUnique({ where: { categoryId_slug: { categoryId: cat.id, slug: sectionSlug } } });
+    if (!sec) continue;
+    const doomed = slugs.filter((slug) => !ownedKeys.has(`${sectionKey}/${slug}`));
+    if (doomed.length > 0) await prisma.entry.deleteMany({ where: { sectionId: sec.id, slug: { in: doomed } } });
+  }
+  await prisma.tag.deleteMany({ where: { slug: { in: retiredEntryTags }, entries: { none: {} } } });
 
   // Tags this seed no longer uses (replaced by a topic tag): drop them when nothing else uses them.
   await prisma.tag.deleteMany({ where: { slug: { in: retiredTagSlugs }, entries: { none: {} } } });

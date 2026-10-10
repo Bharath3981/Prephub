@@ -31,6 +31,10 @@ export interface Technology {
 }
 
 const LVT = "app/(public)/examples/nextjs/layout-vs-template";
+const HM = "app/(public)/examples/nextjs/hydration-mismatch";
+const SC = "app/(public)/examples/nextjs/server-client-children";
+const AC = "app/(public)/examples/react/autocomplete";
+const IS = "app/(public)/examples/react/infinite-scroll";
 const PR = "app/(public)/examples/nextjs/parallel-routes";
 const NT = "app/(public)/examples/nextjs/nested-templates";
 
@@ -76,6 +80,39 @@ export const TECHNOLOGIES: Technology[] = [
         notes: ["Measured in a production build. The two delays are artificial (0.5 s and 2.5 s) so the independent loading is visible."],
       },
       {
+        slug: "hydration-mismatch",
+        title: "Hydration mismatch",
+        summary: "Three panels render the same idea: one breaks hydration, one fixes it with an effect, one only hides the warning.",
+        concept: "Hydration",
+        level: "Intermediate",
+        lesson: "/next-js/interview-questions/hydration-what-it-is-and-why-it-matters",
+        steps: [
+          { action: "Open your browser's developer console, then reload this page.", expect: "One error is logged per load, for panel A: in a production build it is \"Minified React error #418\" (a text content mismatch) with a link to react.dev/errors/418. In development the same error is readable and shows the difference between server and client." },
+          { action: "Look at panel A on screen after the page settles.", expect: "It shows \"browser\": the server HTML said \"server\", the first client render said \"browser\", so React discarded the server HTML for that part and rendered it again on the client." },
+          { action: "Compare with panel B.", expect: "It also ends as \"browser\", but it starts as \"server\" (the same as the server HTML) and changes after mount. No error, because the first client render matched." },
+          { action: "Look at panel C.", expect: "No error, but the text stays \"server\" even though the code says \"browser\": suppressHydrationWarning hides the warning, React does not patch the text. It does not fix the cause." },
+          { action: "Use View page source (not the Elements panel).", expect: "All three panels say \"server\" in the original HTML. Comparing the source with the Elements panel shows what changed during hydration." },
+        ],
+        files: [`${HM}/page.tsx`, `${HM}/panels.tsx`],
+        notes: ["The mismatch is created on purpose with a window check, and each panel sits in its own Suspense boundary: React re-renders only up to the nearest boundary, so a shared boundary would let A's recovery overwrite C. Real causes are listed in the hydration question."],
+      },
+      {
+        slug: "server-client-children",
+        title: "Server Components as children of a Client Component",
+        summary: "A Client Component cannot import a Server Component, but it can show one passed as children: see which one re-runs when the state changes.",
+        concept: "Server and Client Components",
+        level: "Intermediate",
+        lesson: "/next-js/interview-questions/client-component-import-server-component-children-pattern",
+        steps: [
+          { action: "In panel A, click \"Open server card\", then Close and Open again, about 5 clicks in total. Watch the token.", expect: "The modal opens and closes, and the token stays the same every time you open it: the Server Component ran once, on the server. The Modal's state changed, but the child is the same server-produced output." },
+          { action: "In panel B, click \"Open imported card\" and Close several times.", expect: "The \"browser renders so far\" number grows by one every time you open it (1, 2, 3, ...): this component was imported by a Client Component, so it is client code and runs again in the browser each time it appears." },
+          { action: "Reload the page, open panel A again.", expect: "A new token: the Server Component runs again on the new request, never in the browser." },
+          { action: "Read the source below.", expect: "modal.tsx never imports server-card.tsx: only page.tsx imports both and puts one inside the other. imported-modal.tsx does import its content, which is what makes the content client code." },
+        ],
+        files: [`${SC}/page.tsx`, `${SC}/modal.tsx`, `${SC}/server-card.tsx`, `${SC}/imported-modal.tsx`, `${SC}/client-card.tsx`],
+        notes: ["The token uses connection() so it is created per request; it is only there to prove that the Server Component did not run again."],
+      },
+      {
         slug: "nested-templates",
         title: "Nested templates",
         summary: "One layout and two templates, one inside the other: which template resets when only a deeper page changes?",
@@ -94,7 +131,46 @@ export const TECHNOLOGIES: Technology[] = [
       },
     ],
   },
-  { slug: "react", name: "React", description: "State, effects and rendering, shown live.", status: "soon", demos: [] },
+  {
+    slug: "react",
+    name: "React",
+    description: "Machine-coding tasks and hooks, built and running in the page.",
+    status: "live",
+    demos: [
+      {
+        slug: "autocomplete",
+        title: "Autocomplete with debounce",
+        summary: "A search box that waits for a pause in typing and ignores stale responses. Switch the protections off to see the bugs.",
+        concept: "Debounce, effects and race conditions",
+        level: "Intermediate",
+        lesson: "/coding-round/interview-questions/react-machine-coding-autocomplete-debounce",
+        steps: [
+          { action: "Type \"uni\" quickly with debounce and cancellation ON.", expect: "3 keystrokes, 1 request, 0 cancelled: the box waited 300 ms after the last key, then searched once." },
+          { action: "Untick \"Debounce\" and type \"unit\" quickly again (clear the box first).", expect: "One request per keystroke. With \"Cancel stale requests\" ON, the earlier ones are cancelled (the Cancelled count rises) and the results match what you typed." },
+          { action: "Untick both options and type \"uni\" quickly.", expect: "The slower request for \"u\" answers last and overwrites the newer result: the list shows results for the wrong text and a red \"stale\" badge appears. This is the race condition." },
+          { action: "Use the arrow keys, Enter and Escape; type \"error\".", expect: "Arrow keys move the highlight, Enter picks it, Escape closes the list; \"error\" shows an error row with a Retry button." },
+        ],
+        files: [`${AC}/autocomplete.tsx`, `${AC}/api.ts`, `${AC}/page.tsx`],
+        notes: ["The fake API answers faster for longer queries on purpose, so requests finish out of order when they are not cancelled. Counters show what happened."],
+      },
+      {
+        slug: "infinite-scroll",
+        title: "Infinite scroll",
+        summary: "A list that loads the next page when the end comes into view, with duplicate-request protection, error and retry.",
+        concept: "IntersectionObserver, pagination and loading states",
+        level: "Intermediate",
+        lesson: "/coding-round/interview-questions/react-machine-coding-infinite-scroll",
+        steps: [
+          { action: "Open the page and watch the counters.", expect: "20 items and 1 request after the first load (the sentinel at the end was already visible, so the first page loaded by itself)." },
+          { action: "Scroll the list to the bottom, repeatedly.", expect: "Each time the end enters view (100 px early) another 20 items load: 40, 60, 80, then the last 7 for 87 in total, and \"You have reached the end.\"" },
+          { action: "Tick \"Make the third page fail once\" and scroll down.", expect: "The third page fails: an error row with Retry appears and no more automatic requests are made. Retry loads it." },
+          { action: "Scroll up and down quickly around the end of a page.", expect: "The request counter does not jump by more than one per page: a loading guard stops duplicate requests." },
+        ],
+        files: [`${IS}/infinite-list.tsx`, `${IS}/api.ts`, `${IS}/page.tsx`],
+        notes: ["For thousands of rows, combine infinite loading with list virtualisation so the DOM does not grow without limit."],
+      },
+    ],
+  },
   { slug: "node", name: "Node.js", description: "The event loop, streams and servers, shown live.", status: "soon", demos: [] },
 ];
 
