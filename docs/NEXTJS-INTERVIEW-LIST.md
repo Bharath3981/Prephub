@@ -65,7 +65,7 @@ The full list below is for later; this table is the shortlist.
 - [ ] What does `"use client"` really mark (a boundary, not a single file)? Where should you put it?
 - [x] Can a Client Component import a Server Component? Passing Server Components as `children`. (on site)
 - [ ] Serialization rules for props crossing the boundary. Keeping secrets server-side (`server-only`).
-- [ ] Context and third-party providers in the App Router.
+- [x] Context and third-party providers in the App Router. (on site)
 - [ ] How do Server Components change bundle size and data exposure?
 
 ## 4. Data fetching and caching (version-sensitive!)

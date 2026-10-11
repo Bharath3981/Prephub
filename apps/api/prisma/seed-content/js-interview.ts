@@ -68,6 +68,12 @@ The old fix was an IIFE capturing §i§ as a parameter; today use §let§.
 - The var loop bug; stale closures in React.
 - Thinking only returned functions are closures: a callback passed to §setTimeout§ is one too.
 
+**In my own words (to remember it):** a closure is a function together with its scope. It happens when there is a function inside another function: the inner function keeps access to the outer function's variables, even after the outer function has finished. Code outside cannot read or change those variables; only the inner function can, so they are private.
+
+**Precision points:** the variables are private to the outside world, not "only inside the function" in the sense of one call: the inner function (and any sibling closures) keeps them alive and shares them between calls. A nested function is the usual way to *see* a closure, but every function is a closure over the scope it was written in (even a top-level one closes over module and global variables); it matters when the inner function **outlives** the outer call (returned, stored, or passed as a callback). And the closure holds the **variable**, not a copy of its value.
+
+**Common slips to avoid:** the word is *closure*, not "closer"; "inside a function inside a function" is how it is formed, not the definition (the definition is function + remembered scope); and privacy comes from the outside having no reference, not from a language keyword.
+
 **One-line answer:** a closure is a function bundled with its surrounding variables, used for private state, callbacks, factories and caching.`,
           ["Can closures cause memory leaks? How do you avoid them?", "What is the output of the var loop example, and three ways to fix it?", "How would you implement debounce, once or memoize?", "How are React hooks related to closures?", "What is the difference between scope and closure?"], ["var-let-const", "debounce-vs-throttle"]),
         iq("1. Language fundamentals", "var-let-const", "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?", "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.", "EASY", ["Variables", "Hoisting", "Scope"],

@@ -35,6 +35,7 @@ const HM = "app/(public)/examples/nextjs/hydration-mismatch";
 const SC = "app/(public)/examples/nextjs/server-client-children";
 const AC = "app/(public)/examples/react/autocomplete";
 const IS = "app/(public)/examples/react/infinite-scroll";
+const RV = "app/(public)/examples/nextjs/revalidation";
 const PR = "app/(public)/examples/nextjs/parallel-routes";
 const NT = "app/(public)/examples/nextjs/nested-templates";
 
@@ -113,6 +114,24 @@ export const TECHNOLOGIES: Technology[] = [
         notes: ["The token uses connection() so it is created per request; it is only there to prove that the Server Component did not run again."],
       },
       {
+        slug: "revalidation",
+        title: "Revalidation: revalidateTag, updateTag and revalidatePath",
+        summary: "A shop price is cached and shown on two pages. Change it in the \"database\" and refresh the cache five different ways to see exactly what each one does.",
+        concept: "Cache revalidation",
+        level: "Intermediate",
+        lesson: "/next-js/interview-questions/cache-components-revalidatetag-updatetag-cachetag",
+        steps: [
+          { action: "Open the shop page and then the dashboard page (the link under the title). Compare the two cards.", expect: "Both show the same price, the same version and the same \"cached at\" time: one cache entry, labelled with the tag \"menu\", is shared by both pages. The dashed card is the live database." },
+          { action: "Press button 1 (change the price, tell the cache nothing), then reload. Wait about 20 seconds and reload again.", expect: "The live number changes but the cached price does NOT, on either page. After about 20 seconds (the cacheLife window) the next reload shows the new price: that is time-based revalidation." },
+          { action: "Press button 2 (updateTag).", expect: "The page shows the new price and a new \"cached at\" time straight away, and the dashboard does too. updateTag expires the tag, so the next read waits for fresh data." },
+          { action: "Press button 3 (revalidateTag with \"max\"), look at the card, then reload once.", expect: "Right after the click the card still shows the OLD price while the live number is new; the next reload shows the new price. That is stale-while-revalidate: old once, then fresh." },
+          { action: "Press button 4 (revalidateTag with expire 0).", expect: "Fresh straight away, like updateTag, but this form is allowed in a Route Handler or webhook, where updateTag is not available." },
+          { action: "Go to the DASHBOARD page, press Reset, reload it, then press button 5 (revalidatePath of the SHOP page) there.", expect: "The dashboard keeps showing the old price (live is new): revalidatePath(shop) only expires the cache for readers of the shop path. Open the shop page: it is fresh. Reload the dashboard: now it is fresh too. Tags (buttons 2 to 4) refreshed every page that uses the data at once." },
+        ],
+        files: [`${RV}/shop/page.tsx`, `${RV}/controls.tsx`, `${RV}/actions.ts`, `${RV}/data.ts`, `${RV}/store.ts`, `${RV}/panels.tsx`, `${RV}/dashboard/page.tsx`],
+        notes: ["The \"database\" is a variable in the server's memory (one server, resets on restart). Measured in a production build; behaviour in development can differ."],
+      },
+      {
         slug: "nested-templates",
         title: "Nested templates",
         summary: "One layout and two templates, one inside the other: which template resets when only a deeper page changes?",
@@ -128,6 +147,29 @@ export const TECHNOLOGIES: Technology[] = [
         ],
         files: [`${NT}/layout.tsx`, `${NT}/template.tsx`, `${NT}/nested/template.tsx`, `${NT}/probe.tsx`],
         notes: ["Measured in a production build. In development the behaviour can differ a little."],
+      },
+    ],
+  },
+  {
+    slug: "javascript",
+    name: "JavaScript",
+    description: "Short programs you can read here and run in the playground with one click.",
+    status: "live",
+    demos: [
+      {
+        slug: "closures",
+        title: "Closures",
+        summary: "Ten small programs: private state, factories, once and memoize, the loop pitfall and its closure fix, stale closures, memory and debounce.",
+        concept: "Closures and lexical scope",
+        level: "Beginner",
+        lesson: "/javascript/interview-questions/what-is-a-closure",
+        steps: [
+          { action: "Read the code of an example and predict what it prints.", expect: "Compare your guess with the \"Prints\" box under the code." },
+          { action: "Press \"Open in playground\" on that example.", expect: "The playground opens in a new tab with the same program loaded in the editor." },
+          { action: "Press Run (or Ctrl/Cmd+Enter), then edit the code and run it again.", expect: "The console shows the output. Try changing var to let in example 5, or removing clearTimeout in example 10." },
+        ],
+        files: [],
+        notes: ["The playground is a separate app (apps/playground). Start it with `yarn playground:dev`; this site redirects /playground to it."],
       },
     ],
   },

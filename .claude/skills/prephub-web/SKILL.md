@@ -73,7 +73,7 @@ single list (technologies, demos, numbered steps, which files to show); it drive
 (`demo-header.tsx`). The "Source code" panel (`source-viewer.tsx`) shows the REAL files of a demo, read by
 `lib/example-source.ts` (`"use cache"`, read once at build). Rules: the area is `noindex` and not in the sitemap for now;
 `examples` is a reserved category slug (API `reserved-slugs.ts`); demos must work with Cache Components ON (flag-off or
-deliberately breaking demos stay in `labs/`); keep demo state in memory only, never write data, never run user-typed code.
+deliberately breaking demos stay in `labs/`); keep demo state in memory only and never write data. Code the visitor types is never run inside this app: the live code playground is a separate app (`apps/playground`, see docs/PROGRESS.md) and this site only links to it (`/playground` redirect).
 Add a demo: a folder with its pages, an entry in `lib/examples.ts`, done. Technologies live today: Next.js (layout vs template, nested templates, parallel routes, hydration mismatch, Server/Client children) and React (autocomplete, infinite scroll); Node.js is still "soon". Demos that explain a question are linked from it with a "Try it live" line, and the registry's `lesson` points back to the question.
 
 ## Check before finishing

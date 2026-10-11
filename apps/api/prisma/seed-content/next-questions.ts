@@ -1218,6 +1218,13 @@ In the UI: §<form action={createPost}>§ in a Server Component, or §useActionS
 
 **Real-time example in PrepHub:** §revalidatePublicSite§ in §src/app/actions.ts§ purges the cached public pages after an admin saves. Anyone can POST to it, so it first asks the API with the caller's own cookies who they are, and throws unless they have §admin.access§. Then it calls §revalidateTag("content", { expire: 0 })§.
 
+**What Next.js protects for you (and what it does not)**
+- **CSRF origin check:** an action is a POST, and Next.js compares the §Origin§ header with the §Host§ (or §X-Forwarded-Host§) header and aborts the request if they differ (§Invalid Server Actions request§). Together with §SameSite§ cookies this blocks most cross-site form posts.
+- **Behind a reverse proxy or another domain:** the check can fail for your own users; list the trusted domains in §serverActions.allowedOrigins§ (for example §["my-app.com", "*.my-app.com"]§) instead of turning anything off.
+- **Body size:** the action body is limited (1 MB by default per the docs); raise it with §serverActions.bodySizeLimit§ only for real upload needs, and prefer a signed upload straight to storage.
+- **Closed-over variables are encrypted:** an inline action in a Server Component can capture variables; Next.js encrypts them before sending them to the browser and decrypts them on the way back. With **several containers** every instance must use the **same key**: set §NEXT_SERVER_ACTIONS_ENCRYPTION_KEY§ at build time, otherwise an action posted to a different container fails.
+- **Not protected for you:** who the caller is, whether they may touch this record, the shape of the input, and abuse (rate limiting). Those stay your job in every action.
+
 **Limits and gotchas**
 - The client currently sends actions **one at a time**; for parallel reads use data fetching, not actions.
 - Actions are for **mutations**. Use Route Handlers for webhooks, public APIs and anything non-UI.
@@ -1230,7 +1237,7 @@ In the UI: §<form action={createPost}>§ in a Server Component, or §useActionS
 - Forgetting to revalidate, so the UI shows stale data after a successful mutation.
 
 **One-line answer:** a Server Action is a typed POST endpoint with no boilerplate, so authenticate, authorize, validate and minimise the response inside every one.`,
-            ["Why does a page-level auth check not protect a Server Action?", "How do you handle validation errors from an action in the UI?", "What is IDOR and how does it relate to actions?", "Can you define a Server Action inside a Client Component?", "Which HTTP method do actions use, and why does that matter?"], ["error-tsx-client-component-retry-reset-global-error", "cache-components-revalidatetag-updatetag-cachetag"]),
+            ["Why does a page-level auth check not protect a Server Action?", "How do you handle validation errors from an action in the UI?", "What is IDOR and how does it relate to actions?", "Can you define a Server Action inside a Client Component?", "Which HTTP method do actions use, and why does that matter?", "How does Next.js stop cross-site (CSRF) calls to an action, and what is allowedOrigins for?", "Why must every container share the same action encryption key?"], ["error-tsx-client-component-retry-reset-global-error", "cache-components-revalidatetag-updatetag-cachetag"]),
           nq(G4, "route-handlers-vs-server-actions", "Route Handlers vs Server Actions: when do you use which?", "Server Actions are for UI mutations called from your own app; Route Handlers (route.ts) are real HTTP endpoints for webhooks, public APIs and other clients.", "MEDIUM", ["Route Handlers", "Server Actions", "API"],
 `**Interview answer:** Use a Server Action for mutations triggered from your own UI (forms and buttons), because it needs no hand-written endpoint and returns the updated UI. Use a Route Handler (§route.ts§) when you need a real HTTP endpoint with your own URL, method and response: webhooks, public or mobile APIs, file downloads, streaming and anything other clients call.
 
@@ -1993,6 +2000,584 @@ modal.tsx  ("use client")
 
 **One-line answer:** a Client Component cannot import a Server Component, but it can render one passed to it as §children§, because the server renders it first.`,
             ["What happens if a Client Component file imports a Server Component?", "Why does a Server Component passed as children not re-run when the Client Component state changes?", "How do you add a Context provider to a Server Component layout?", "Can you pass a Server Component as a prop other than children?", "What can a Client Component not do with the children it receives?"], ["server-vs-client-components-when-to-use", "rsc-payload-what-is-it-vs-html", "hydration-what-it-is-and-why-it-matters"]),
+          nq(G4, "context-and-third-party-providers-app-router", "How do you use Context and third-party providers in the App Router?", "A provider is a Client Component that accepts children, placed deep in a Server layout; wrap client-only libraries in your own client file.", "MEDIUM", ["Context", "Providers", "Client Components", "App Router"],
+`**Interview answer:** React context does not work in Server Components, so a provider must live in a Client Component that accepts §children§, and you render it from a Server layout around §{children}§; Server Components passed through it stay server-rendered. Third-party libraries that use hooks or browser APIs but lack §"use client"§ are wrapped in your own small Client Component (or re-exported from one), and providers should sit as deep in the tree as possible so the static parts stay static.
+
+**Detailed explanation**
+
+**Why context needs a Client Component**
+- Context is built on React state and re-rendering when a value changes, which belongs to the client side of React. A Server Component renders once on the server and has no state, so §createContext§, §useContext§, §useState§ and providers cannot be used in it (the file must have §"use client"§).
+- A Server Component **can render** a provider; it just cannot **define** one.
+
+**The pattern (compiled in strict TypeScript)**
+§§§tsx
+// app/theme-provider.tsx
+"use client";
+import { createContext, useContext, useState, type ReactNode } from "react";
+
+type Theme = "light" | "dark";
+type ThemeValue = { theme: Theme; toggle: () => void };
+const ThemeContext = createContext<ThemeValue | null>(null);
+
+export function ThemeProvider({ children, initial = "light" }: { children: ReactNode; initial?: Theme }) {
+  const [theme, setTheme] = useState<Theme>(initial);
+  const value = { theme, toggle: () => setTheme((t) => (t === "light" ? "dark" : "light")) };
+  return <ThemeContext value={value}>{children}</ThemeContext>;     // React 19: the context is the provider
+}
+
+export function useTheme() {
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error("useTheme must be used inside <ThemeProvider>");   // a typed, non-null result for consumers
+  return ctx;
+}
+
+// app/layout.tsx  (a Server Component)
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <ThemeProvider>{children}</ThemeProvider>     {/* children are still Server Components, rendered on the server */}
+      </body>
+    </html>
+  );
+}
+§§§
+- **Why the pages stay on the server:** §children§ is already-rendered server output passed into the provider as a slot (see the children pattern question). Wrapping the whole app in a Client Component provider does **not** turn every page into client code.
+- **In React 19** §<Context value={...}>§ works directly; before that you wrote §<Context.Provider value={...}>§.
+
+**Several providers: compose them in one file**
+§§§tsx
+// app/providers.tsx
+"use client";
+export function Providers({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient());      // created once per browser tab
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <ToastProvider>{children}</ToastProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
+§§§
+PrepHub's §src/app/providers.tsx§ is exactly this: a Client Component holding a TanStack Query client (created inside §useState§ so the same client survives re-renders) and a toast provider, rendered in the root layout as §<Providers>{children}</Providers>§.
+
+**Rules and pitfalls**
+- **Render providers as deep as possible.** Wrap §{children}§, not the whole §<html>§ document. The docs note this makes it easier for Next.js to optimise the static parts of Server Components. If only the admin area needs a provider, put it in the admin layout, not the root.
+- **Create stateful clients inside the component** (§useState(() => new QueryClient())§). A client created at **module scope** on the server would be **shared between users' requests** (data leaking across visitors) and between renders.
+- **Memoise the context value** (§useMemo§) or keep it stable: a new object every render re-renders every consumer.
+- **Split contexts by update frequency** (state versus dispatch; theme versus user) so a fast-changing value does not re-render unrelated consumers.
+- **Context is for rarely changing values** (theme, locale, auth user, a query client). For fast-changing shared state use a store such as Zustand with selectors.
+- **Server data into context:** fetch on the server (a Server Component), pass the **promise** to the provider as a prop and read it in Client Components with §use(promise)§ inside Suspense; do not fetch in the provider with an effect if the server can do it.
+- **Do not read §cookies()§ or §headers()§ in a provider that wraps everything** without Suspense: with Cache Components it makes the whole tree wait. Read them lower in the tree, behind Suspense.
+- **Hydration:** values read from the browser (§localStorage§, §matchMedia§) differ from the server render; initialise the same on both and update in an effect (or use the inline-script pattern for the theme, as PrepHub does with §suppressHydrationWarning§ on §<html>§).
+
+**Third-party components**
+Many libraries (carousels, modals, charts, editors, UI kits) use hooks or browser APIs. If the package already has §"use client"§ in its entry, you can import it in a Server Component. If not, using it in a Server Component fails (it calls §useState§ on the server), so **wrap it in your own Client Component**:
+§§§tsx
+// app/ui/carousel.tsx
+"use client";
+import { Carousel } from "acme-carousel";      // the package has no "use client" directive
+export default Carousel;                        // re-export: now a Server Component can import this file safely
+§§§
+A Server Component then imports §@/app/ui/carousel§ normally. The same applies to providers from libraries (§next-themes§, MUI or Chakra theme providers, Redux §<Provider>§, Apollo): put them in your §providers.tsx§ Client Component.
+
+**The reverse: keep server-only code server-only**
+Use §import "server-only"§ in modules with secrets or database access, so an accidental import from a Client Component becomes a build error.
+
+**Real-time example**
+A dashboard needs a theme, a TanStack Query client, toasts and the signed-in user. §Providers§ (client) holds the first three and wraps §{children}§ in the root layout; the user is fetched in the dashboard's Server layout and passed as a promise to a §UserProvider§ placed in that layout only, so marketing pages never load it; a third-party chart library is wrapped in a one-line client file.
+
+**Common mistakes**
+- Adding §"use client"§ to the root layout "to use context" (the whole app loses server rendering benefits).
+- Calling §useContext§ in a Server Component.
+- A module-level §QueryClient§ (shared across requests).
+- Wrapping §<html>§ or putting every provider at the root when few pages need them.
+- A new context value object each render.
+- Forgetting the wrapper for a library without §"use client"§ and getting "useState only works in Client Components" errors.
+
+**One-line answer:** providers are Client Components that take §children§, rendered from a Server layout as deep as possible; wrap non-client third-party libraries in your own client file.`,
+            ["Why can't a Server Component create or read context?", "Does wrapping the app in a Client Component provider make all pages client-rendered?", "Why create the QueryClient inside useState?", "How do you wrap a third-party component that has no use client directive?", "How do you get server-fetched data into a context?"], ["client-component-import-server-component-children-pattern","server-vs-client-components-when-to-use","context-vs-redux-zustand-react-query"]),
+          nq(G1, "generate-static-params-dynamicparams-cache-components", "generateStaticParams and dynamicParams: what do they do, and what replaces them with Cache Components?", "generateStaticParams lists the pages to prebuild; dynamicParams (404 or on-demand) is gone with Cache Components, where unlisted values get the shell and you use notFound() for invalid ones.", "MEDIUM", ["generateStaticParams", "dynamicParams", "Cache Components", "ISR"],
+`**Interview answer:** §generateStaticParams§ returns the list of values for a dynamic segment (such as §[slug]§) that Next.js should prerender at build time, and §dynamicParams§ used to decide what happened to values not in that list: §true§ generated them on demand and §false§ returned a 404. With Cache Components §dynamicParams§ is not available: unlisted values get the static App Shell immediately and are filled in at request time, §generateStaticParams§ must return at least one value, and you reject invalid values yourself with §notFound()§.
+
+**Detailed explanation**
+
+**1. generateStaticParams**
+§§§tsx
+// app/blog/[slug]/page.tsx
+export async function generateStaticParams() {
+  const posts = await getPosts();
+  return posts.map((p) => ({ slug: p.slug }));      // [{ slug: "a" }, { slug: "b" }]
+}
+§§§
+- It runs **at build time**; each returned object becomes a prerendered page (§/blog/a§, §/blog/b§). It returns **parameter values**, not URLs.
+- **Benefits:** the first visitor gets ready-made HTML, crawlers see full content, and it is required for §output: "export"§ (plain static files).
+- **Cost:** build time and storage grow with the list, so list the **popular or predictable** pages, not every record.
+- It replaces §getStaticPaths§ from the Pages Router. Nested dynamic segments receive the parent params (§generateStaticParams({ params })§).
+
+**2. dynamicParams (the classic option)**
+§§§tsx
+export const dynamicParams = true;    // default: unlisted values are generated on the first request, then cached
+export const dynamicParams = false;   // unlisted values return 404
+§§§
+- It replaced §fallback: true | false | "blocking"§ from §getStaticPaths§.
+- **§false§** suited a fixed set of pages (a documentation site with known sections); **§true§** suited an open-ended set (millions of products where only the best sellers are prebuilt).
+
+**3. What changes with cacheComponents: true**
+| Classic | With Cache Components |
+|---|---|
+| §export const dynamicParams§ | **Not available**; the build rejects it |
+| An empty §generateStaticParams§ meant "build nothing now" | It **must return at least one value**, or the build fails |
+| §dynamicParams = true§ | The **default behaviour**: unlisted values are served the generic **App Shell** at once (Next.js 16.3 and later), then rendered in the background and cached for the next visitor |
+| §dynamicParams = false§ (404 for unknown values) | You call **§notFound()§** in the page when the value is not valid |
+| §fallback: true§ loading skeleton | Your §<Suspense>§ fallback inside the shell |
+
+**Why at least one value:** with the flag on, the build proves the route has no unguarded dynamic access by rendering it with real params. An empty list gives it nothing to render and check, so it fails. (If you truly do not know values at build time, the docs suggest a placeholder value that you handle with §notFound()§, at the cost of weaker build-time validation.)
+
+**The replacement for "404 on unknown values"**
+§§§tsx
+export default function Page({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense fallback={<Skeleton />}>
+      <Post params={params} />                  {/* pass the promise down; await it inside Suspense */}
+    </Suspense>
+  );
+}
+async function Post({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const post = await getPost(slug);             // a cached function
+  if (!post) notFound();                        // this is the old dynamicParams = false
+  return <article>{post.title}</article>;
+}
+§§§
+**A caveat:** when §notFound()§ fires inside a streamed (Suspense) part, the HTTP status can already be **200**, because the status line goes out with the shell. PrepHub saw this for unknown slugs.
+
+**How the unlisted case works at runtime (ISR with Cache Components)**
+1. A visitor opens an unlisted URL and immediately gets the **App Shell** (the generic part that does not depend on the URL), with the param-specific parts streaming in.
+2. Next.js **renders that URL in the background** with the real params and caches the result.
+3. The next visitor gets the upgraded page. A §<Link>§ prefetch counts as the first visit.
+4. Params are resolved in route order; a value not returned by §generateStaticParams§ stops deeper params from being upgraded.
+5. **Do not §await params§ at the top of a layout:** pass the promise down and await it inside §<Suspense>§, otherwise unknown values cannot produce a shell.
+- Requirements: §cacheComponents§ and §partialPrefetching§ enabled.
+
+**Real-time example (PrepHub)**
+The topic page returns the real topic slugs from the API in §generateStaticParams§ (it must not be empty). A mistyped topic slug is rejected with §notFound()§ instead of a route option. The topic data comes from a cached function with a tag, so an admin's save refreshes it.
+
+**In my own words (to remember it):** §generateStaticParams§ returns the list of parameter values, such as every slug, for a dynamic route, and Next.js builds those pages at build time. §dynamicParams§ decided what happens to a value that is not in that list: with true it was generated when a user requested it and then cached, with false it returned a 404. With Cache Components §dynamicParams§ is gone, so an unlisted value gets the static shell and is rendered on the first visit, and I use §notFound()§ to reject invalid values.
+
+**Common slips to avoid:** §dynamicParams§ is not a second list or a different way to generate pages, it is the **rule for values outside the list**; §generateStaticParams§ returns parameter values (§{ slug: "a" }§), not URLs; and "dynamic params" as an idea (values known only at request time) is not the same thing as the §dynamicParams§ option.
+
+**Common mistakes**
+- Returning §[]§ (a build error with Cache Components).
+- Keeping §export const dynamicParams§ after enabling the flag.
+- Prerendering every record, so builds become slow.
+- Forgetting §notFound()§ for invalid values, so an empty or erroring page shows.
+- Awaiting §params§ in a layout, which blocks the shell.
+- Expecting a 404 status when §notFound()§ runs inside a streamed part.
+
+**One-line answer:** generateStaticParams lists the pages to prebuild; dynamicParams (404 or on-demand) is gone with Cache Components, where unlisted values get the shell and you use notFound() for invalid ones.`,
+            ["What does generateStaticParams return, and when does it run?", "What did dynamicParams true and false do?", "Why must generateStaticParams return at least one value with Cache Components?", "How do you return a 404 for an unknown slug with Cache Components?", "What does a visitor get on the first visit to a URL that was not prebuilt?"], ["cache-components-generate-static-params-required","isr-incremental-static-regeneration-nextjs-16","partial-prerendering-static-shell-what-problem"]),
+          nq(G1, "use-cache-cachetag-updatetag-revalidatetag-revalidatepath", "How do use cache, cacheTag, updateTag, revalidateTag and revalidatePath work together, and when do you use each?", "use cache stores, cacheTag labels, updateTag expires now, revalidateTag marks stale, revalidatePath refreshes a route; cacheLife is the time fallback.", "HARD", ["Caching", "Cache Components", "Revalidation", "Server Actions"],
+`**Interview answer:** §"use cache"§ stores a function's result, §cacheTag§ puts a label on that stored copy, and then one of three calls refreshes it after a change: §updateTag§ expires the labelled data now so the next read waits for fresh data (Server Actions only), §revalidateTag§ marks it stale so the next visitor gets the old copy once while it refreshes (Server Actions and Route Handlers), and §revalidatePath§ refreshes what a particular page's route used. Tags follow the data across every page; a path follows one page; a §cacheLife§ time window is the safety net when no event tells you the data changed.
+
+**Detailed explanation**
+
+**The five pieces and their jobs**
+| Piece | Job | Where it goes |
+|---|---|---|
+| **§"use cache"§** | Stores the result of a function or component (the cached copy) | Top of the function or component |
+| **§cacheLife§** | The time rule: how long the copy stays fresh | Inside the cached function |
+| **§cacheTag("name")§** | **Labels** the copy so it can be found later; does nothing by itself | Inside the cached function |
+| **§updateTag("name")§** | **Expires** the labelled data now; the next read waits for fresh data | **Server Actions only** |
+| **§revalidateTag("name", profile)§** | Marks the labelled data **stale**; old copy served once while it refreshes | Server Actions and Route Handlers |
+| **§revalidatePath("/route")§** | Expires what that **page's route** used | Server Actions and Route Handlers |
+
+**The scenario used to learn it: a shop price on two pages**
+§§§ts
+// the cached read, used by BOTH the shop page and the dashboard page
+export async function getMenu() {
+  "use cache";
+  cacheTag("menu");                                   // the label
+  cacheLife({ stale: 30, revalidate: 20, expire: 120 });   // the time-based safety net
+  return db.menu.find();
+}
+
+// a Server Action: the owner saves a new price
+"use server";
+export async function savePrice(price: number) {
+  await db.menu.update({ price });
+  updateTag("menu");                                  // the next read gets the new price at once
+}
+§§§
+The owner changes the price from 100 to 110 in the database. The cache still holds 100 until something tells it otherwise.
+
+**What each call does (measured in a production build of the live demo)**
+| Call after the save | The next view |
+|---|---|
+| **Nothing** (time-based only) | Still **100** on both pages; after about 20 seconds (the §revalidate§ window) the next load shows **110** |
+| **§updateTag("menu")§** | **110 at once**, on the page and on every page using the tag |
+| **§revalidateTag("menu", "max")§** | Right after the action the page still showed the **old 100**; the next reload showed **110** (stale-while-revalidate) |
+| **§revalidateTag("menu", { expire: 0 })§** | **110 at once** (the old copy is never served); allowed in Route Handlers |
+| **§revalidatePath("/shop")§** pressed while viewing the **dashboard** | Dashboard stayed on the old price; opening the shop page showed **110**, and then the dashboard did too |
+
+**How it works inside**
+- The cache keeps, per tag, a **stale** time and an **expired** time. On every read the entry's creation time is compared with them: **expired** means the entry is treated as missing (the reader waits for a recompute); **stale** means the entry is served and a refresh starts in the background.
+- §updateTag§ sets expired to now. §revalidateTag§ sets stale to now and expired to now plus the profile's §expire§ (§"max"§ is a one-year window, so visitors are always served stale content while it refreshes; §{ expire: 0 }§ means expired at once).
+- Entries rendered by a page also carry an implicit tag for that page's path (and its parent paths). §revalidatePath§ expires that path tag, so the entry is treated as expired for **readers of that route**; a page that is not a descendant of that path keeps the old copy until a reader on that path refills the shared entry.
+- The refresh is **triggered by a visit**, not by the call; a page nobody opens is not recomputed.
+
+**Which one do you use?**
+1. **A user saved something and must see it on the next screen:** §updateTag§ in the Server Action.
+2. **A webhook or background job changed the data, a small delay is fine:** §revalidateTag(tag, "max")§ in a Route Handler.
+3. **It must disappear now (a takedown, a wrong price) from a webhook:** §revalidateTag(tag, { expire: 0 })§.
+4. **You know the page but did not tag the data:** §revalidatePath§ (and remember it is reader-based).
+5. **The data changes with no event:** a §cacheLife§ time window.
+6. **Most real apps combine** a time window (safety net) with a tag purge (instant). PrepHub caches public data for about a minute and its admin Server Action expires the §content§ and §settings§ tags with §{ expire: 0 }§ after every save.
+
+**Tag or path?**
+Tags follow the **data**: one call refreshes every page that uses it, so they are precise. A path follows a **page**: easier when the data is made of many pieces you did not tag, but less precise. Prefer tags for shared data.
+
+**Gotchas**
+- **No §cacheTag§ means nothing to revalidate**, and the tag name is case-sensitive (256 characters at most).
+- **Save first, then invalidate**; the reverse refills the cache with the old value.
+- §updateTag§ outside a Server Action throws; §revalidateTag§ with one argument is deprecated.
+- **Invalidate on every write path** (admin screen, import job, webhook), not just one.
+- **With several ECS tasks the default tag state is per instance**; a purge on one task does not reach the others, so use a shared cache handler.
+- §revalidatePath§ on a dynamic route needs the §type§ argument (§"page"§ or §"layout"§).
+- **The default in-memory handler treats an entry past its §revalidate§ time as missing** in production, so the time window refreshes with a short wait rather than a stale-then-fresh sequence.
+
+**Try it live:** the [revalidation demo](/examples/nextjs/revalidation) has a shop page and a dashboard page reading one tagged cache entry, the live database value next to it, and a button for each call above.
+
+**In my own words (to remember it):** §revalidateTag§ works on data: everything with that tag is refreshed, on every page that uses it. §revalidatePath§ works on a page: the cached data that route used is refreshed the next time that route renders. With §updateTag§ or §revalidateTag§ with §expire: 0§ the next visitor waits for fresh data, while §revalidateTag§ with §"max"§ shows the old copy once and refreshes in the background.
+
+**Common mistakes**
+- Saying "the next visitor always gets fresh data" (not with §"max"§).
+- Expecting §revalidatePath§ to refresh other pages that show the same data.
+- Forgetting the tag, or misspelling it.
+- Calling the revalidate function before the database save has finished.
+- Relying only on the time window when users must see their own changes.
+
+**One-line answer:** §"use cache"§ stores, §cacheTag§ labels, §updateTag§ expires now (Server Actions), §revalidateTag§ marks stale (webhooks too), §revalidatePath§ refreshes one page's route, and §cacheLife§ is the time-based fallback.`,
+            ["What does cacheTag do on its own?", "When do you use updateTag and when revalidateTag?", "What does a visitor see right after revalidateTag with max?", "Why is revalidatePath less precise than a tag?", "How do time-based and on-demand revalidation work together?", "Why is updateTag not available in a Route Handler?"], ["cache-components-use-cache-directive","cache-components-revalidatetag-updatetag-cachetag","cache-components-cachelife-vs-cachetag","how-caching-works-internally-nextjs-16","nextjs-page-showing-stale-data-debugging"]),
+          nq(G1, "runtime-data-cookies-headers-searchparams-need-suspense", "Why does runtime data (cookies, headers, searchParams) need Suspense?", "Runtime data exists only when a request arrives, so the part that reads it is a hole: the fallback is in the static shell and the content streams in per request.", "MEDIUM", ["Suspense", "Runtime data", "Cache Components", "Streaming"],
+`**Interview answer:** Runtime data (§cookies()§, §headers()§, §searchParams§, §params§ not known at build time) only exists when a real request arrives, so it cannot be known while Next.js prerenders the static shell at build time. A §<Suspense>§ boundary marks the hole: its fallback goes into the shell, and the real content is rendered per request and streamed in, so the rest of the page stays static and instant. Without a boundary, one runtime read would make the whole route wait for the request, and with Cache Components Next.js reports a "blocking route" error instead of silently making everything dynamic.
+
+**Detailed explanation**
+
+**What counts as runtime data**
+| Runtime API | Why it needs a request |
+|---|---|
+| §cookies()§ | The browser's cookies arrive with each request |
+| §headers()§ | Request headers (user agent, language, auth) |
+| §searchParams§ (the page prop) | The query string (§?q=shoes§) differs for every request |
+| §params§ for values **not** returned by §generateStaticParams§ | The URL segment is unknown at build time |
+| §connection()§, §draftMode()§ | Explicit "wait for a request" markers |
+| Client hooks §useSearchParams()§ and §usePathname()§ in a dynamic route | Same reason: URL data known only per request |
+(Uncached data such as a database query and non-deterministic values such as §Date.now()§ and §Math.random()§ behave the same way: they cannot be frozen into the build.)
+
+**Why Suspense: the build-time picture**
+1. At build time Next.js **prerenders** each route into a **static shell**: HTML and an RSC payload that can be served from a CDN.
+2. There is **no request** during the build: no user, no cookies, no query string. A component that reads one **cannot finish rendering**.
+3. React needs a place to **stop and put something else**. That place is the nearest **§<Suspense>§ boundary** above the component: the **fallback** is rendered into the shell, and the part below it becomes a **hole**.
+4. At request time the shell is sent immediately, then the server renders the holes with the real request data and **streams** them in.
+5. **If there is no boundary above the read**, there is no valid place to stop: the only options are to make the **entire route** wait for the request (so nothing is prerendered, the first byte is slow, and navigation is not instant) or to fail. With Cache Components Next.js chooses to **tell you**, so you decide on purpose.
+
+**The error you get without it (seen in this project)**
+§§§text
+Error: Route "/[category]/[section]/[entry]": Next.js encountered runtime data during prerendering or a navigation.
+§cookies()§, §headers()§, §params§, or §searchParams§ accessed outside of §<Suspense>§ prevents the route from being
+prerendered or the navigation from being instant, leading to a slower user experience.
+
+Ways to fix this:
+  - [stream] Provide a placeholder with §<Suspense fallback={...}>§ around the data access
+  - [block] Set §export const instant = false§ to allow a blocking route
+§§§
+The three ways out: **stream** it (Suspense), **cache** it (pass the runtime value into a §"use cache"§ function as an argument), or **block** on purpose (§export const instant = false§).
+
+**How to do it well**
+§§§tsx
+// BAD: reading cookies at the top of the page makes the whole page depend on the request
+export default async function Page() {
+  const user = await getUser((await cookies()).get("token")?.value);
+  return <Layout user={user}><ExpensiveStaticContent /></Layout>;
+}
+
+// GOOD: only the personal bit is a hole
+export default function Page() {
+  return (
+    <Layout>
+      <ExpensiveStaticContent />                  {/* in the static shell */}
+      <Suspense fallback={<GreetingSkeleton />}>
+        <Greeting />                              {/* reads cookies(): rendered per request, streamed in */}
+      </Suspense>
+    </Layout>
+  );
+}
+async function Greeting() {
+  const token = (await cookies()).get("token")?.value;
+  return <p>Hello, {token ? (await getUser(token)).name : "guest"}</p>;
+}
+§§§
+- **Read runtime data as low in the tree as possible**, and pass **promises** (not awaited values) down to the component that needs them. §await params§ in a layout makes everything below wait.
+- **Make the fallback the same size** as the content, to avoid layout shift.
+- **Caching with runtime values:** extract the value and pass it as an **argument** to a cached function (§getCart(sessionId)§ with §"use cache"§); the argument becomes part of the cache key. §"use cache: private"§ exists for cases where that is impossible.
+- **Client hooks:** a Client Component using §useSearchParams()§ also needs a Suspense boundary above it on a statically rendered route.
+
+**Consequences to know**
+- **Status codes:** the status line is sent with the shell, so a §notFound()§ raised inside a streamed hole can still return **200** (PrepHub saw this).
+- **Bots and crawlers** are given a fully rendered dynamic page rather than the shell.
+- **Caching:** cookies make the response personal: never put the result into a shared cache entry without the user id as an argument.
+- **Measured in this project:** a page with 1.5 s of server work had a first byte of **3 ms** with a static shell and **1509 ms** without one, while the total time stayed the same.
+
+**Real-time example (PrepHub)**
+Public entry pages are cached for everyone, but staff see an edit icon. The icon is a small server component that reads §cookies()§ and is rendered inside §<Suspense fallback={null}>§, so the article stays in the static shell and only the icon is a per-request hole. The search page reads §searchParams§ inside a Suspense boundary, so the header, footer and layout are prerendered and only the results stream in. Admin pages, which sit behind a client-side login guard, opt out with §export const instant = false§.
+
+**Common mistakes**
+- Reading §cookies()§ or §searchParams§ at the top of a layout or page.
+- Putting the boundary too high (a whole-page fallback), which hides most of the benefit.
+- Wrapping the **parent** of the boundary in the read, so the boundary has nothing to catch.
+- A fallback that is much smaller than the content (layout shift).
+- Using §instant = false§ everywhere to silence the error.
+- Expecting a correct 404 status from §notFound()§ inside a streamed part.
+
+**One-line answer:** runtime data does not exist at build time, so the part that reads it must sit behind Suspense; the fallback goes in the static shell and the real content streams in per request.`,
+            ["What is runtime data and what are examples?", "What happens at build time when a component reads cookies()?", "What are the three ways to fix the blocking route error?", "Why should you read cookies as low in the tree as possible?", "How can you cache something that depends on a cookie value?"], ["cache-components-why-suspense-required","static-vs-dynamic-rendering-what-makes-route-dynamic","partial-prerendering-static-shell-what-problem","cache-components-instant-export"]),
+          nq(G1, "instant-navigation-validation-export-instant", "What is instant navigation validation in Next.js 16, and what does export const instant do?", "A dev-time check that navigations can show content at once; export instant opts a segment in or out, and the fixes are caching or a Suspense boundary.", "HARD", ["Instant navigation", "Cache Components", "Suspense", "Validation"],
+`**Interview answer:** A navigation is instant when the browser can show something the moment the user clicks, because static, cached or fallback content is already available while the rest streams in. Instant navigation validation is a development-time check (Cache Components only) that reports where a navigation into a segment would block, for example a missing §<Suspense>§ boundary or uncached data, and §export const instant§ controls it per segment: §true§ opts in, §false§ says this segment is allowed to block, and §{ level }§ sets the severity. It only warns in development; the build and production are not affected.
+
+**Detailed explanation**
+
+**What "instant" means**
+- **Instant:** at the click, the page can start rendering immediately: static content, cached content and §<Suspense>§ fallbacks appear at once, and the server streams the remaining parts into the fallbacks. (This assumes warm caches; a cold cache still needs one computation.)
+- **Not instant (blocking):** the click does nothing visible until the server has finished rendering the new page, so the old page just sits there.
+
+**A direct visit and a client navigation are different**
+- **Direct visit (page load):** the whole tree renders from the document root. The static shell comes from the CDN, and the nearest §<Suspense>§ anywhere in the tree catches anything that suspends.
+- **Client navigation** between §/shop/shoes§ and §/shop/hats§: only the components **below the layout both routes share** re-render. A §<Suspense>§ in the **root layout** sits above that re-render scope and does **not** help.
+- So a page can pass the page-load check and still **block on client navigations**; the boundary must exist below the shared layout. (Client hooks also differ: §useSearchParams()§ suspends in a server render but resolves immediately on a client navigation.)
+
+**What the validation does**
+- For every validated route it simulates both the **page load** and **client navigations at different points of the route hierarchy**, and reports **which navigation would block, where a boundary is missing, and which data arrives uncached**.
+- It runs **only in development** and shows errors in the dev overlay and console. **The build and production are not affected.**
+- Next.js does not prefetch in development, so navigations may *feel* slower there; the validation reflects what will happen under §next start§, where prefetching is on.
+- The fix is nearly always one of: **cache** the data (§"use cache"§), or put a **§<Suspense>§ boundary** around the part that reads runtime or uncached data.
+
+**The §instant§ export**
+§§§tsx
+// layout.tsx or page.tsx (Server Components only)
+export const instant = true;                  // validate this segment (at the globally configured level)
+export const instant = false;                 // this segment is allowed to block: do not validate it
+export const instant = { level: "warning" };  // opt in with options (warning is the only level today)
+§§§
+- Works **only with §cacheComponents§**, and **cannot be used in Client Components**.
+- **§false§** is for a segment that cannot be instant (for example a page behind a client-side login guard) and for a **shared layout** you cannot make instant while deeper pages still must be. You do not need §false§ on ancestors of an instant page just because they block.
+- A §false§ **high in the tree** also turns off the **static shell validation** (each page must produce a non-empty prerendered shell) for everything below it; a §false§ on the root layout disables it for the whole app, so put it as low as possible.
+
+**Validation levels (global default)**
+| Level (§experimental.instantInsights.validationLevel§) | What is validated |
+|---|---|
+| **§"warning"§** (framework default) | **Every Page and Default segment**, in development |
+| **§"manual-warning"§** | Only segments that export §instant§ explicitly, in development |
+Framework error routes (§/_global-error§, §/_not-found§) are excluded from implicit validation. The default may change in future versions, so pin the level if you rely on it.
+
+**Tools**
+- **Navigation Inspector** (Next.js DevTools): freezes the page at its initial loading state (static shell on a direct visit, the prefetched destination on a client navigation) so you can see what is in the shell.
+- **React DevTools Suspense panel:** shows which boundary covers which part.
+- **§@next/playwright§ §instant()§ helper:** asserts in CI that the UI is available immediately on navigation, so regressions fail a test.
+- **Partial prefetching:** with §partialPrefetching: true§ each visible §<Link>§ prefetches the destination's **App Shell**, which is what makes client navigations instant; §prefetch={true}§ also resolves the link's URL data.
+
+**What happened in PrepHub (a real story)**
+- With Cache Components on, dev validated every page. Pages whose content sits behind a **client-side login guard** (the whole admin area) cannot show anything on the server, so validation reported "Could not validate that a segment in your UI has instant navigation" for each of them, and the public section and entry pages reported blocking runtime reads.
+- Putting §instant = false§ on the **layout** did **not** silence the page-level validation; the page that is validated needs its own export.
+- We tried §validationLevel: "manual-warning"§ (validate only opted-in segments), and later turned full validation back on and added §export const instant = false§ to the **14 pages** that report it (12 admin pages and the public section and entry pages), each with a comment saying why. Afterwards the dev server logged no instant errors for any route.
+- Public reading pages deliberately **block** (the old page stays until the next is ready, like turning a page), so §false§ states that intent explicitly.
+
+**Real-time example**
+A store has §/store/[slug]§. The product info is a cached function inside its own §<Suspense>§, the live inventory is a runtime read inside another, and the page uses §instant = true§. Validation then confirms that navigating from one product to another shows the cached shell and two fallbacks instantly; remove a boundary and the overlay names the component that would block.
+
+**In my own words (to remember it):** §instant§ is a segment setting for Next.js's development check on instant navigation. Setting it to §false§ tells Next.js that this page is allowed to block and should not be validated. I use it on pages like the admin pages, where the app must first check on the client whether the user is logged in, so nothing can be shown instantly from the server. It only controls the warnings; it does not make the page itself faster.
+
+**Common slips to avoid:** "instant navigation" is the goal and §instant§ is the setting that controls its validation; §false§ does not change how the page behaves, only whether it is checked; and it works only with Cache Components and only in development.
+
+**Common mistakes**
+- Thinking validation fails the build (it is dev-only warnings).
+- Putting §instant = false§ on a layout and expecting the pages to be exempt.
+- Using §false§ everywhere to silence warnings instead of adding a boundary or a cache.
+- A boundary only in the root layout (it does not cover client navigations).
+- Judging instant feel in development, where nothing is prefetched.
+- Using §instant§ in a Client Component (an error).
+
+**One-line answer:** instant navigation validation is a dev-time check that a navigation can show something at once; export instant opts a segment in or out, and the fixes are caching or a Suspense boundary below the shared layout.`,
+            ["What makes a navigation instant?", "Why can a page pass on page load but block on a client navigation?", "What do instant true and instant false mean?", "What is the difference between warning and manual-warning?", "Does instant validation run in production or fail the build?", "How would you test instant navigations in CI?"], ["cache-components-instant-export","runtime-data-cookies-headers-searchparams-need-suspense","partial-prerendering-static-shell-what-problem","nextjs-prefetching-how-it-works"]),
+          nq(G1, "instant-vs-suspense", "instant vs Suspense: what is the difference and when do you use each?", "Suspense changes behaviour (fallback plus streaming); instant only controls the dev validation, and false means this segment is allowed to block.", "MEDIUM", ["Suspense", "Instant navigation", "Cache Components"],
+`**Interview answer:** §<Suspense>§ is a React component that changes behaviour: it shows a fallback for the part that suspends and streams the real content in, so that part no longer blocks the page. §export const instant§ is a Next.js segment option that changes nothing at runtime: it controls the development validation that warns when a navigation would block, where §true§ asks for the check and §false§ says "this segment is allowed to block". They are two answers to the same warning: Suspense fixes the blocking, §instant = false§ accepts it on purpose.
+
+**Detailed explanation**
+
+**Side by side**
+| | §<Suspense>§ | §export const instant§ |
+|---|---|---|
+| **What it is** | A React component (the mechanism) | A route segment config export (a validation setting) |
+| **Where** | Around the part of the tree that suspends | In a §layout.tsx§ or §page.tsx§ (Server Component) |
+| **Effect at runtime** | **Yes:** the fallback goes in the static shell and the content streams in | **None:** the page behaves exactly the same |
+| **Effect in development** | Removes the warning because the problem is fixed | §true§ turns the check on for the segment; §false§ turns it off |
+| **Effect on the build and production** | Real: a faster first paint, a static shell | None (validation is development-only) |
+| **Needs Cache Components** | It works everywhere in React | Yes; only with §cacheComponents§ |
+| **Purpose** | Make the page load progressively | Say "check this" or "this one may block" |
+
+**The warning offers both as ways out**
+§§§text
+Ways to fix this:
+  - [stream] Provide a placeholder with <Suspense fallback={...}> around the data access
+  - [block] Set export const instant = false to allow a blocking route
+§§§
+- **[stream]** actually removes the blocking: users see the fallback at once.
+- **[block]** leaves the page blocking and tells the validator you know. Nothing becomes faster.
+
+**How they are used together**
+- A page with a boundary in the right place passes the check; no §instant§ export is needed (with the default level every Page segment is validated anyway).
+- §instant = true§ on a page **asserts** "this must stay instant", so a future change that removes a boundary or reads runtime data higher up shows up as a warning.
+- §instant = false§ is for a segment that **cannot** be made instant: for example a page behind a client-side login guard, or a shared layout that must load data before anything can show.
+
+**Examples from PrepHub**
+- **Suspense (real fix):** the staff edit icon reads §cookies()§ inside §<Suspense fallback={null}>§; the search results read §searchParams§ inside a boundary. The article and the layout stay in the static shell.
+- **instant = false (accepted blocking):** the 12 admin pages (a client-side login guard renders nothing on the server) and the reading pages that deliberately wait so the old page stays until the next one is ready.
+
+**How to decide**
+1. Can the slow or runtime part be isolated? **Wrap it in Suspense** (and cache what you can).
+2. Is the whole segment inherently dynamic or client-gated? Mark it **§instant = false§** with a comment saying why.
+3. Do you want a safety net against regressions? Add **§instant = true§** (and the Playwright §instant()§ helper in CI).
+4. Never use §false§ as a way to hide a problem you could fix with a boundary.
+
+**"If a page has Suspense, why do I need instant at all?"** Often you do not. Suspense is what makes the part non-blocking; a page with the right boundaries is already fast and passes the check. §instant§ is needed only in two cases:
+1. **§instant = true§ as a safety net:** today the boundaries are in the right place; later someone reads §cookies()§ higher up and the page quietly stops being instant. §true§ makes the development check warn, so the regression is caught. It is a guard, not the fix.
+2. **§instant = false§ where Suspense cannot help or is not wanted:** a client-gated page (the server renders nothing until the client login guard knows the user, so there is no server content to put a fallback around and nothing to validate), or a page that blocks **on purpose** so the old page stays until the next is ready instead of flashing a skeleton.
+Think of a car: Suspense is the brake and §instant§ is the warning light on the dashboard. You do not use the light instead of the brake; you mark it "not applicable" only for a vehicle that cannot have that brake.
+
+**In my own words (to remember it):** Suspense is a React component that shows a fallback while part of the page streams, so the user does not wait for the whole page and navigation feels faster. §instant§ is a Next.js setting for the development validation: §true§ checks that a navigation can show something at once, and §false§ says this segment is allowed to block, so it should not be checked. If a page already has the right Suspense boundaries, it is fast and does not need §instant§. I use §instant = false§ only where Suspense cannot help, such as admin pages that depend on a client-side login check.
+
+**Common mistakes**
+- Treating §instant = false§ as a performance fix (it only silences the check).
+- Thinking Suspense is "for the validator" (it is real UI behaviour).
+- Putting §instant = false§ on a layout and expecting the pages to be exempt.
+- Adding a boundary in the root layout and assuming client navigations are covered (it must be below the shared layout).
+- Using §instant§ in a Client Component, or without Cache Components.
+
+**One-line answer:** Suspense actually makes the part non-blocking; instant only controls whether the dev check runs, and false means "allowed to block".`,
+            ["Which one changes runtime behaviour?", "What does instant false do to the page?", "When would you use instant false instead of Suspense?", "Why is a Suspense boundary in the root layout not enough for client navigations?", "What does instant true add if the page already has boundaries?"], ["instant-navigation-validation-export-instant","cache-components-instant-export","runtime-data-cookies-headers-searchparams-need-suspense","cache-components-why-suspense-required"]),
+          nq(G1, "caching-multiple-instances-shared-cache-handler-redis", "How does caching behave with multiple instances or containers, and how do you share it (cache handler, Redis)?", "Each instance has its own in-memory cache and tag state; share both through a custom cache handler backed by Redis.", "HARD", ["Caching", "Cache Components", "Redis", "Production", "Deployment"],
+`**Interview answer:** By default every Next.js instance keeps its own cache in its own memory, so with several containers each one has its own copy, a purge on one container does not reach the others, and visitors can see different content depending on which container answers. To share the cache you plug in your own cache handler backed by Redis (§cacheHandlers§ for §"use cache"§, §cacheHandler§ for classic ISR and fetch data) and keep the tag-expiry information in Redis too, so that one §revalidateTag§ is seen by every container.
+
+**Detailed explanation**
+
+**What goes wrong without a shared cache**
+- Each ECS task or container has its **own in-memory LRU** (50 MB, §cacheMaxMemorySize§) and its own list of "tag X expired at time T".
+- A user clicks Save on container A, the Server Action calls §updateTag("entries")§ and **only A** forgets the entry. B and C still serve the old copy until its §revalidate§ / §expire§ time passes.
+- Worse, a load balancer sends the same visitor to A (fresh) then B (stale): content seems to flip back and forth.
+- Every container also warms its own cache, so the database gets N times the first-request load, and each deploy starts all N caches empty.
+
+**The two config keys (they are different things)**
+§§§ts
+// next.config.ts
+const nextConfig = {
+  cacheComponents: true,
+  // "use cache" entries (Cache Components)
+  cacheHandlers: {
+    default: require.resolve("./cache-handlers/redis.mjs"),
+    // remote: "..."  // optional: a different store for "use cache: remote"
+  },
+  // classic ISR pages, fetch Data Cache, revalidatePath
+  cacheHandler: require.resolve("./cache-handlers/isr-redis.mjs"),
+  cacheMaxMemorySize: 0, // 0 = no in-memory copy for the singular cacheHandler
+};
+§§§
+- **§cacheHandlers§ (plural)** is for §"use cache"§ output. It is an object: §default§, §remote§ (used by §"use cache: remote"§), §static§, or your own names.
+- **§cacheHandler§ (singular)** is for the older incremental cache (ISR, §fetch§ Data Cache, the Full Route Cache). Self-hosted multi-instance apps that use ISR need this one.
+- A page can use both, so a Redis setup often needs both files.
+
+**What a handler must implement (the §"use cache"§ interface)**
+§§§ts
+interface CacheHandler {
+  get(cacheKey, softTags): Promise<CacheEntry | undefined>;
+  set(cacheKey, pendingEntry: Promise<CacheEntry>): Promise<void>;
+  refreshTags(): Promise<void>;              // pull the latest tag state before a request
+  getExpiration(tags): Promise<Timestamp>;   // newest "this tag expired at" for these tags
+  updateTags(tags, durations?): Promise<void>; // write "tag expired now" for everyone
+}
+§§§
+- **§set§** receives a stream that may still be writing: await it, buffer it, store the bytes plus §tags§, §timestamp§, §revalidate§, §expire§.
+- **§get§** must return §undefined§ if the entry is past §expire§, or if one of its tags was expired **after** the entry's §timestamp§.
+- **§updateTags§ and §getExpiration§ are the part that makes a purge global:** write the expiry time to Redis, and read it from Redis (not from a local variable).
+- A **second store is needed for tags**: a Redis hash or sorted set mapping tag to "expired at" time, shared by every container. If the tags stay in process memory, the cache entries are shared but the purges are not.
+
+**A minimal Redis outline**
+§§§ts
+// cache-handlers/redis.mjs (outline, not production-ready)
+import { createClient } from "redis";
+const redis = createClient({ url: process.env.REDIS_URL });
+await redis.connect();
+const prefix = "next:" + process.env.NEXT_DEPLOYMENT_ID + ":"; // see "cache keys" below
+
+export default {
+  async get(key, softTags) {
+    const raw = await redis.getBuffer(prefix + "e:" + key);
+    if (!raw) return undefined;
+    const entry = decode(raw);                       // { value bytes, tags, timestamp, expire, ... }
+    const expired = await this.getExpiration([...entry.tags, ...softTags]);
+    if (expired > entry.timestamp) return undefined; // a tag was purged after it was written
+    return { ...entry, value: toStream(entry.bytes) };
+  },
+  async set(key, pending) {
+    const entry = await pending;
+    const bytes = await readAll(entry.value);
+    await redis.set(prefix + "e:" + key, encode(entry, bytes), { EX: entry.expire });
+  },
+  async refreshTags() {},                            // nothing local to refresh: Redis is the source
+  async getExpiration(tags) {
+    const times = await Promise.all(tags.map((t) => redis.hGet(prefix + "tags", t)));
+    return Math.max(0, ...times.map(Number));
+  },
+  async updateTags(tags) {
+    const now = Date.now();
+    await Promise.all(tags.map((t) => redis.hSet(prefix + "tags", t, String(now))));
+  },
+};
+§§§
+In practice most teams use a maintained package (for example the §@neshca/cache-handler§ family or a platform handler) instead of writing this, but you must know what it has to do.
+
+**Cache keys and deploys**
+- A key includes the **build id** (and the function arguments). A rolling deploy therefore has two groups of containers with different build ids sharing one Redis: they will not read each other's entries by accident, but they will both write, so set an expiry (§EX§) on everything and prefix keys with a deployment id so old entries age out.
+- Set §deploymentId§ / §NEXT_DEPLOYMENT_ID§ so all containers of **one** release agree on it; a random per-container build id would stop the cache from being shared at all.
+- Build the image **once** and run it N times. Building per container gives different build ids.
+
+**Other things you must decide**
+- **Redis down:** the handler should fail open (treat as a miss and render) with a short timeout, never fail the request.
+- **Size and cost:** a cache entry is a whole RSC payload; large pages mean large values and network time per read. Keep the small in-memory layer for the hottest entries if latency matters, and give Redis a memory limit with an eviction policy.
+- **Race on writes:** two containers may both fill the same missing key; that is fine (last write wins) but it is one reason to use §cacheLife§ with revalidate rather than relying on a single writer.
+- **Stampede:** after a purge every container asks the database at once; stale-while-revalidate (§revalidateTag(tag, "max")§) softens that.
+- **Not everything is in this cache:** the browser Router Cache and a CDN in front are separate; a purge of Redis does not clear them.
+
+**Real-time example (PrepHub)**
+PrepHub's public pages are cached with tag §content§. When an editor saves an entry, the admin app calls the Server Action §revalidatePublicSite§, which calls §revalidateTag("content", ...)§. With one container that is enough. With two ECS tasks and the default handler, only the task that ran the action forgets, so half of the readers keep seeing the old article until the revalidate time passes. The fix is a Redis handler with the tag table in Redis (and the web app deployed from one image with a fixed deployment id).
+
+**Common mistakes**
+- Sharing the entries in Redis but keeping the tag-expiry timestamps in memory: purges still reach only one container.
+- Configuring only §cacheHandler§ and expecting §"use cache"§ to use it (it needs §cacheHandlers§).
+- Leaving §cacheMaxMemorySize§ at 50 MB and thinking Redis replaced it: the in-memory layer still exists unless you set §0§ or your handler is the only store.
+- Different build ids per container (building inside each container), so nothing is shared.
+- No expiry on Redis keys, so every deploy leaves old entries forever.
+- Letting a Redis outage fail page renders.
+- Forgetting the CDN or browser cache in front, and then thinking the purge "did not work".
+
+**Follow-ups**
+- Why can't sticky sessions replace a shared cache?
+- Where does §revalidatePath§ store its information?
+- What does §"use cache: remote"§ change compared to §"use cache"§?
+- How would you test that a purge reaches all containers?
+
+**One-line answer:** a shared Redis cache handler plus tag-expiry data stored in Redis, so every container reads and purges the same cache.`,
+            ["Why do purges not reach other containers by default?", "What is the difference between cacheHandler and cacheHandlers?", "Why must the tag-expiry timestamps also be shared?", "Why must all containers share one build or deployment id?", "What should a handler do when Redis is down?"], ["how-caching-works-internally-nextjs-16", "cache-components-use-cache-directive", "cache-components-revalidatetag-updatetag-cachetag", "memory-growth-use-cache-16-3-0-to-16-3-4"]),
         ],
       },
     ],

@@ -7,6 +7,8 @@
     "api:dev": "yarn --cwd apps/api dev",
     "web:dev": "yarn --cwd apps/web dev",
     "web:build": "yarn --cwd apps/web build",
-    "web:start": "yarn --cwd apps/web start"
+    "web:start": "yarn --cwd apps/web start",
+    "playground:dev": "yarn --cwd apps/playground dev",
+    "playground:build": "yarn --cwd apps/playground build"
   }
 }

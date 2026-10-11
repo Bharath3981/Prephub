@@ -316,6 +316,10 @@
     "slug": "dom-events"
   },
   {
+    "name": "dynamicParams",
+    "slug": "dynamicparams"
+  },
+  {
     "name": "Dynamic Rendering",
     "slug": "dynamic-rendering"
   },
@@ -470,6 +474,10 @@
   {
     "name": "Infinite scroll",
     "slug": "infinite-scroll"
+  },
+  {
+    "name": "Instant navigation",
+    "slug": "instant-navigation"
   },
   {
     "name": "Integration",
@@ -800,6 +808,10 @@
     "slug": "prototypes"
   },
   {
+    "name": "Providers",
+    "slug": "providers"
+  },
+  {
     "name": "Proxy",
     "slug": "proxy"
   },
@@ -910,6 +922,10 @@
   {
     "name": "Rules of Hooks",
     "slug": "rules-of-hooks"
+  },
+  {
+    "name": "Runtime data",
+    "slug": "runtime-data"
   },
   {
     "name": "S3",

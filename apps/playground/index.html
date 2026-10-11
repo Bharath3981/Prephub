@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrepHub Playground</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="/">PrepHub <span>Playground</span></a>
+      <label class="field">
+        <span>Language</span>
+        <select id="language" aria-label="Language">
+          <option value="javascript" selected>JavaScript</option>
+          <option value="react" disabled>React (soon)</option>
+          <option value="node" disabled>Node.js (soon)</option>
+        </select>
+      </label>
+      <label class="field">
+        <span>Example</span>
+        <select id="preset" aria-label="Starter program"></select>
+      </label>
+      <span class="spacer"></span>
+      <span id="status" class="status" aria-live="polite"></span>
+      <button id="reset" class="btn" type="button">Reset</button>
+      <button id="stop" class="btn danger" type="button" hidden>Stop</button>
+      <button id="debug" class="btn" type="button" title="Runs with no time limit and pauses on the first line when the browser DevTools is open (F12, then Sources, then main.js)">Debug ⏸</button>
+      <button id="run" class="btn primary" type="button">Run ▶</button>
+    </header>
+
+    <main class="panes">
+      <section class="pane" aria-label="Code">
+        <div class="pane-head">main.js <span class="hint">Ctrl/Cmd + Enter to run</span></div>
+        <div id="editor" class="editor"></div>
+      </section>
+      <section class="pane" aria-label="Console">
+        <div class="pane-head">
+          Console
+          <span class="hint">to debug: open DevTools (F12) → Sources → main.js, then press Debug</span>
+          <button id="clear" class="btn small" type="button">Clear</button>
+        </div>
+        <div id="console" class="console" role="log" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
