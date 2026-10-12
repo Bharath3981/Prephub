@@ -347,6 +347,383 @@ typed.forEach(keystroke);
 `,
   },
   {
+    id: "scope-chain",
+    group: "Scope",
+    title: "1. The scope chain: inner, outer, global",
+    code: `const planet = "Earth";                  // outermost scope
+
+function outer() {
+  const country = "India";               // outer's scope
+
+  function inner() {
+    const city = "Hyderabad";            // inner's scope
+    // Each name is looked up in inner, then outer, then the outermost scope.
+    console.log(city);                   // found in inner
+    console.log(country);                // not in inner: found in outer
+    console.log(planet);                 // not in inner or outer: found outside
+  }
+
+  inner();
+}
+outer();
+
+// A name that exists in no scope on the chain is an error.
+try {
+  console.log(galaxy);
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+`,
+  },
+  {
+    id: "scope-shadow",
+    group: "Scope",
+    title: "2. Shadowing: the nearest name wins",
+    code: `const colour = "blue";                   // outer
+
+function paint() {
+  const colour = "red";                  // inner: hides (shadows) the outer one
+  console.log("inside paint:", colour);  // the search stops at the first match
+}
+
+paint();
+console.log("outside paint:", colour);   // the outer one was never changed
+`,
+  },
+  {
+    id: "scope-lexical",
+    group: "Scope",
+    title: "3. Lexical scope: where it is written, not where it is called",
+    code: `const name = "outer";
+
+function show() {
+  return name;                           // show is WRITTEN next to the outer name
+}
+
+function run() {
+  const name = "inner";
+  return show();                         // called from here, where name is "inner"
+}
+
+console.log(run());                      // predict first: "outer" or "inner"?
+`,
+  },
+  {
+    id: "scope-hoisting",
+    group: "Scope",
+    title: "4. Creation phase: what exists before the code runs",
+    code: `function demo() {
+  console.log("a:", a);                  // var exists already, but is undefined
+  console.log("hello:", hello());        // a function declaration is ready with its body
+
+  try {
+    console.log(b);                      // let exists but is not usable yet
+  } catch (error) {
+    console.log("b:", error.name);       // ReferenceError (temporal dead zone)
+  }
+
+  var a = 1;
+  let b = 2;
+
+  function hello() {
+    return "hi";
+  }
+}
+
+demo();
+`,
+  },
+  {
+    id: "scope-call-stack",
+    group: "Scope",
+    title: "5. The call stack: one context per call",
+    code: `function third() {
+  console.log("3 third: the innermost call");
+}
+
+function second() {
+  console.log("2 second: start");
+  third();
+  console.log("2 second: end");
+}
+
+function first() {
+  console.log("1 first: start");
+  second();
+  console.log("1 first: end");
+}
+
+console.log("global: start");
+first();
+console.log("global: end");
+
+// Press Debug, step into each call and watch the Call stack panel grow and shrink.
+`,
+  },
+  {
+    id: "proto-lookup",
+    group: "Prototypes",
+    title: "1. Default settings with a prototype",
+    code: `// App-wide defaults, and a user whose settings fall back to them.
+const defaultSettings = { theme: "light", pageSize: 20, language: "en" };
+
+const userSettings = Object.create(defaultSettings);   // the prototype is the defaults
+userSettings.theme = "dark";                           // the user's own choice
+
+console.log(userSettings.theme);                       // dark: found on userSettings itself
+console.log(userSettings.pageSize);                    // 20: not own, found on the defaults
+console.log(Object.hasOwn(userSettings, "pageSize"));  // false: inherited, not copied
+
+// Change a default later: users who did not override it see the new value at once.
+defaultSettings.pageSize = 50;
+console.log(userSettings.pageSize);                    // 50
+
+// Remove the user's own choice and the default shows again.
+delete userSettings.theme;
+console.log(userSettings.theme);                       // light
+`,
+  },
+  {
+    id: "proto-constructor",
+    group: "Prototypes",
+    title: "2. An API client: data per instance, methods shared",
+    code: `function ApiClient(baseUrl, token) {
+  this.baseUrl = baseUrl;                    // each client has its own data
+  this.token = token;
+}
+
+ApiClient.prototype.buildRequest = function buildRequest(path) {
+  return {                                   // stored ONCE, shared by every client
+    url: this.baseUrl + path,
+    headers: { Authorization: "Bearer " + this.token },
+  };
+};
+
+const publicApi = new ApiClient("https://api.example.com", "token-1");
+const adminApi = new ApiClient("https://admin.example.com", "token-2");
+
+console.log(publicApi.buildRequest("/entries"));
+console.log(adminApi.buildRequest("/users"));
+console.log(publicApi.buildRequest === adminApi.buildRequest);         // true: one shared function
+console.log(Object.getPrototypeOf(publicApi) === ApiClient.prototype); // true
+console.log(publicApi instanceof ApiClient);                           // true
+`,
+  },
+  {
+    id: "proto-new",
+    group: "Prototypes",
+    title: "3. What new does, step by step",
+    code: `function Logger(namespace) {
+  this.namespace = namespace;
+}
+
+Logger.prototype.info = function info(message) {
+  return "[" + this.namespace + "] " + message;
+};
+
+function myNew(Constructor, ...args) {
+  const object = {};                                      // 1. create an empty object
+  Object.setPrototypeOf(object, Constructor.prototype);   // 2. link it to Constructor.prototype
+  const result = Constructor.apply(object, args);         // 3. run the constructor with this = object
+  if (typeof result === "object" && result !== null) {    // 4. an object returned by the constructor wins
+    return result;
+  }
+  return object;                                          // 5. otherwise return the new object
+}
+
+const authLog = myNew(Logger, "auth");
+const dbLog = new Logger("db");
+
+console.log(authLog.info("user signed in"));
+console.log(dbLog.info("connected"));
+console.log(authLog instanceof Logger, dbLog instanceof Logger);
+`,
+  },
+  {
+    id: "proto-inheritance",
+    group: "Prototypes",
+    title: "4. Custom errors: a hierarchy with prototypes",
+    code: `function AppError(message, statusCode) {
+  this.name = "AppError";
+  this.message = message;
+  this.statusCode = statusCode;
+}
+AppError.prototype = Object.create(Error.prototype);   // an AppError is an Error
+AppError.prototype.constructor = AppError;
+
+function NotFoundError(resource) {
+  AppError.call(this, resource + " not found", 404);   // run the parent constructor
+  this.name = "NotFoundError";
+}
+NotFoundError.prototype = Object.create(AppError.prototype);   // a NotFoundError is an AppError
+NotFoundError.prototype.constructor = NotFoundError;
+
+// An error handler decides the status from the type, using the prototype chain.
+function toResponse(error) {
+  if (error instanceof AppError) {
+    return error.statusCode + " " + error.message;
+  }
+  return "500 Something went wrong";
+}
+
+console.log(toResponse(new NotFoundError("Entry")));    // 404 Entry not found
+console.log(toResponse(new Error("database is down"))); // 500 Something went wrong
+
+const missing = new NotFoundError("Entry");
+console.log(missing instanceof NotFoundError, missing instanceof AppError, missing instanceof Error);
+
+// The chain, link by link:
+console.log(Object.getPrototypeOf(missing) === NotFoundError.prototype);                  // true
+console.log(Object.getPrototypeOf(NotFoundError.prototype) === AppError.prototype);       // true
+console.log(Object.getPrototypeOf(AppError.prototype) === Error.prototype);               // true
+`,
+  },
+  {
+    id: "proto-class",
+    group: "Prototypes",
+    title: "5. class is syntax over prototypes: repositories",
+    code: `const userRows = [
+  { id: 1, name: "Asha", passwordHash: "x9f2..." },
+  { id: 2, name: "Ravi", passwordHash: "k4b8..." },
+];
+
+class Repository {
+  constructor(name, rows) {
+    this.name = name;
+    this.rows = rows;
+  }
+
+  findById(id) {
+    return this.rows.find(function match(row) {
+      return row.id === id;
+    });
+  }
+}
+
+class UserRepository extends Repository {
+  constructor(rows) {
+    super("users", rows);                    // run the parent constructor
+  }
+
+  findById(id) {
+    const user = super.findById(id);         // reuse the parent's method
+    return user ? { id: user.id, name: user.name } : null;   // never expose the hash
+  }
+}
+
+const users = new UserRepository(userRows);
+console.log(users.findById(1));                                           // { id: 1, name: 'Asha' }
+console.log(typeof Repository);                                           // "function": a class is a function
+console.log(Object.hasOwn(Repository.prototype, "findById"));             // true: methods live on the prototype
+console.log(Object.getPrototypeOf(users) === UserRepository.prototype);   // true
+console.log(Object.getPrototypeOf(UserRepository.prototype) === Repository.prototype);  // true
+
+try {
+  UserRepository(userRows);                  // a class needs new
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+`,
+  },
+  {
+    id: "proto-builtin",
+    group: "Prototypes",
+    title: "6. A real bug: {} as a dictionary",
+    code: `// Count how many times each word was typed. (Words come from users, so any word is possible.)
+const words = ["to", "be", "or", "not", "to", "be", "constructor"];
+
+const plainCounts = {};                      // inherits from Object.prototype
+for (const word of words) {
+  plainCounts[word] = (plainCounts[word] || 0) + 1;
+}
+console.log(plainCounts.to);                           // 2: fine
+console.log(typeof plainCounts.constructor);           // "string": the inherited function was used as a count!
+
+// Fix: an object with no prototype has no inherited keys.
+const safeCounts = Object.create(null);
+for (const word of words) {
+  safeCounts[word] = (safeCounts[word] || 0) + 1;
+}
+console.log(safeCounts.constructor);                   // 1: correct
+console.log("toString" in {}, "toString" in safeCounts);   // true false
+
+// A Map is the modern answer: no prototype keys, any key type.
+const mapCounts = new Map();
+for (const word of words) {
+  mapCounts.set(word, (mapCounts.get(word) || 0) + 1);
+}
+console.log(mapCounts.get("constructor"));             // 1
+`,
+  },
+  {
+    id: "proto-shared-pitfall",
+    group: "Prototypes",
+    title: "7. Pitfall: shared state on a prototype",
+    code: `// BUG: the array lives on the prototype, so every cart shares ONE array.
+function Cart() {}
+Cart.prototype.items = [];
+Cart.prototype.add = function add(item) {
+  this.items.push(item);
+};
+
+const asha = new Cart();
+const ravi = new Cart();
+asha.add("shoe");
+console.log("ravi sees:", ravi.items);              // ravi sees asha's item
+
+// FIX: methods on the prototype (shared), data in the constructor (per instance).
+function SafeCart() {
+  this.items = [];
+}
+SafeCart.prototype.add = function add(item) {
+  this.items.push(item);
+};
+
+const ashaCart = new SafeCart();
+const raviCart = new SafeCart();
+ashaCart.add("shoe");
+console.log("ravi sees:", raviCart.items);          // empty: its own array
+`,
+  },
+  {
+    id: "proto-mixin",
+    group: "Prototypes",
+    title: "8. Mixin: add events to a service",
+    code: `// Reusable behaviour kept in a plain object ...
+const Events = {
+  on: function on(name, handler) {
+    this.handlers = this.handlers || {};
+    this.handlers[name] = this.handlers[name] || [];
+    this.handlers[name].push(handler);
+  },
+  emit: function emit(name, data) {
+    const list = (this.handlers && this.handlers[name]) || [];
+    list.forEach(function call(handler) {
+      handler(data);
+    });
+  },
+};
+
+// ... copied onto the prototype of any class that needs it.
+function OrderService() {}
+OrderService.prototype.place = function place(order) {
+  this.emit("placed", order);
+};
+Object.assign(OrderService.prototype, Events);
+
+const service = new OrderService();
+service.on("placed", function sendEmail(order) {
+  console.log("email: order", order.id, "confirmed");
+});
+service.on("placed", function updateStock(order) {
+  console.log("stock: reduce", order.item);
+});
+
+service.place({ id: 101, item: "shoe" });
+console.log(Object.hasOwn(service, "emit"));       // false: shared from the prototype
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

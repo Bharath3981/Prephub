@@ -919,6 +919,68 @@
           ]
         },
         {
+          "slug": "execution-context-lexical-environment-scope-chain",
+          "kind": "QUESTION",
+          "title": "What are the execution context, the lexical environment and the scope chain?",
+          "summary": "An execution context is the environment a piece of code runs in; its lexical environment holds the variables and a link to the outer one; the scope chain is those links followed outwards.",
+          "body": "**Interview answer:** An execution context is the environment JavaScript creates to run code (one for the whole program and one for every function call), and it holds the variables, the value of this and a link to its outer environment. The lexical environment is that variable storage plus a reference to the environment where the code was written, and following those references from inner to outer is the scope chain used to look up every name.\n\n**Detailed explanation**\n\n**What each word means**\n| Term | Plain meaning | When it is created |\n|---|---|---|\n| **Execution context** | The \"room\" where code runs: its variables, `this`, and a link to the outside | Once for the program (global), then once **per function call** |\n| **Lexical environment** | The variables of one scope (name to value) **plus a reference to the outer scope**. \"Lexical\" means decided by **where the code is written** | One per execution context, and one per block that declares `let` or `const` |\n| **Scope chain** | The chain of lexical environments linked by their outer references. A name is searched from the inside outwards | Fixed when a function is **created**, not when it is called |\n\n**How they fit together**\n1. When a function is **called**, JavaScript creates an execution context for it and pushes it on the **call stack**; when the function returns, the context is popped.\n2. Creating it has two phases. **Creation:** the variables are set up (`var` starts as `undefined`, function declarations are ready with their body, `let` and `const` exist but cannot be used yet) and the outer link is set. **Execution:** the code runs line by line.\n3. The outer link of a function's environment points to the environment **where the function was written**. That is the scope chain.\n4. Looking up a name walks the chain: current scope, then the next one out, up to the global scope. The first match wins (**shadowing**); no match throws a `ReferenceError`.\n\n**The scope chain in code (run and verified)**\n```js\nconst planet = \"Earth\";                  // outermost scope\n\nfunction outer() {\n  const country = \"India\";               // outer's scope\n\n  function inner() {\n    const city = \"Hyderabad\";            // inner's scope\n    console.log(city);                   // found in inner\n    console.log(country);                // not in inner: found in outer\n    console.log(planet);                 // not in inner or outer: found outside\n  }\n\n  inner();\n}\nouter();                                 // Hyderabad, India, Earth\n\ntry { console.log(galaxy); } catch (error) { console.log(error.name + \": \" + error.message); }\n// ReferenceError: galaxy is not defined\n```\n\n**Lexical, not dynamic**\n```js\nconst name = \"outer\";\n\nfunction show() { return name; }         // written next to the outer name\n\nfunction run() {\n  const name = \"inner\";\n  return show();                         // called where name is \"inner\"\n}\n\nrun();                                   // \"outer\": the chain is decided by where show is WRITTEN\n```\nIf JavaScript used **dynamic scope** (looking where the function is called from) this would return `\"inner\"`. It does not; that is why a closure keeps working after the outer function has returned.\n\n**What exists before the code runs (the creation phase)**\n```js\nfunction demo() {\n  console.log(a);                        // undefined: var is created first, its value comes later\n  console.log(hello());                  // \"hi\": a function declaration is hoisted with its body\n  try { console.log(b); } catch (e) { console.log(e.name); }   // ReferenceError: let is in the temporal dead zone\n  var a = 1;\n  let b = 2;\n  function hello() { return \"hi\"; }\n}\ndemo();\n```\n\"Hoisting\" is just this creation phase: names are registered before execution, but only `var` and function declarations are usable early.\n\n**Where closures come from**\nA function keeps a hidden reference to the lexical environment where it was created. That reference is what keeps `items` alive in `createCart()`: the function is called later, in a new execution context whose outer link still points to the old environment. **A closure is a function plus its saved lexical environment.**\n\n**Real-time example**\nIn PrepHub's API, `authorize(\"entry.edit\")` is a function that returns a middleware. The returned function is called later, for each request, in its own execution context, but it finds `required` (the permission list) by walking the scope chain to the environment where it was created. Each route gets its own `required` list, and nothing global is shared.\n\n**Common mistakes**\n- Thinking scope is decided by where a function is **called**; it is decided by where it is **written**.\n- Confusing the **call stack** (who called whom, at run time) with the **scope chain** (who is written inside whom).\n- Believing `let` and `const` are not hoisted; they are created early but cannot be used until their line (the temporal dead zone).\n- Thinking a block does not create a scope: `let` and `const` are block-scoped, `var` is not.\n- Assuming a function's variables disappear when it returns; they stay if an inner function still references them.\n\n**One-line answer:** every call gets an execution context; its lexical environment holds the variables and points to the outer environment, and following those pointers outwards is the scope chain.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What is the difference between the call stack and the scope chain?",
+              "What does the creation phase do, and how does it explain hoisting and the temporal dead zone?",
+              "Why would this code return \"outer\" and not \"inner\"? (the lexical scope example)",
+              "How does a closure relate to the lexical environment?",
+              "What is shadowing, and how do you read the outer variable when it is shadowed?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-11T13:46:33.646Z",
+          "tags": [
+            "Closures",
+            "Execution context",
+            "JavaScript",
+            "Lexical environment",
+            "Scope"
+          ],
+          "related": []
+        },
+        {
+          "slug": "prototypes-and-the-prototype-chain",
+          "kind": "QUESTION",
+          "title": "What are prototypes and the prototype chain? How do new, Object.create and class relate to them?",
+          "summary": "Every object links to another object, its prototype, and a missing property is looked up along that chain; new, Object.create and class are three ways to set the link.",
+          "body": "**Interview answer:** Every JavaScript object has a hidden link to another object, its prototype. When a property is not found on the object itself, the engine looks on its prototype, then on that object's prototype, and so on up the prototype chain until it reaches null; that is how objects share methods and how inheritance works. new, Object.create and class are three ways to set that link, and class is only syntax over the same mechanism.\n\n**Detailed explanation**\n\n**What it is**\n- Every object has an internal link called **[[Prototype]]** that points to another object or to `null`. You read it with `Object.getPrototypeOf(obj)` (the older `obj.__proto__` does the same).\n- **Reading** a property: the engine checks the object itself, then its prototype, then the prototype's prototype, until it finds the name or reaches `null` (then the result is `undefined`). This walk is the **prototype chain**.\n- **Writing** a property always creates (or changes) an **own** property of the object. It never changes the prototype.\n\n**Why it exists**\nMethods can live in **one place** and be shared by every object linked to it, instead of copying them into each object. It is also how inheritance works without copying: a child object simply links to its parent object.\n\n**Lookup in code (run and verified): default settings**\n```js\nconst defaultSettings = { theme: \"light\", pageSize: 20, language: \"en\" };\n\nconst userSettings = Object.create(defaultSettings);   // the prototype is the defaults\nuserSettings.theme = \"dark\";                           // the user's own choice\n\nuserSettings.theme;                                    // \"dark\"   found on userSettings itself\nuserSettings.pageSize;                                 // 20       not own, found on the defaults\nObject.hasOwn(userSettings, \"pageSize\");               // false    inherited, not copied\n\ndefaultSettings.pageSize = 50;                         // change a default later ...\nuserSettings.pageSize;                                 // 50       ... everyone who did not override it sees it\ndelete userSettings.theme;                             // userSettings.theme is \"light\" again\n```\n\n**prototype versus __proto__ (the classic confusion)**\n| | What it is | Where it lives |\n|---|---|---|\n| **`[[Prototype]]`** (read with `Object.getPrototypeOf` or `__proto__`) | The link from an object to its prototype | On **every object** |\n| **`Constructor.prototype`** | The object that **new** will use as the link for instances | Only on **functions** |\n\n```js\nfunction ApiClient(baseUrl, token) {\n  this.baseUrl = baseUrl;                    // data: one copy per client\n  this.token = token;\n}\nApiClient.prototype.buildRequest = function buildRequest(path) {   // method: stored once, shared\n  return { url: this.baseUrl + path, headers: { Authorization: \"Bearer \" + this.token } };\n};\n\nconst publicApi = new ApiClient(\"https://api.example.com\", \"token-1\");\nconst adminApi = new ApiClient(\"https://admin.example.com\", \"token-2\");\n\nObject.getPrototypeOf(publicApi) === ApiClient.prototype;   // true\nApiClient.prototype.constructor === ApiClient;              // true\npublicApi.buildRequest === adminApi.buildRequest;           // true: one function, shared\n```\n\n**What new does, step by step**\n1. Create an empty object.\n2. Set its [[Prototype]] to `Constructor.prototype`.\n3. Call the constructor with `this` set to that object.\n4. If the constructor returns an object, use it; otherwise return the new object.\n```js\nfunction myNew(Constructor, ...args) {\n  const object = {};\n  Object.setPrototypeOf(object, Constructor.prototype);\n  const result = Constructor.apply(object, args);\n  return (typeof result === \"object\" && result !== null) ? result : object;\n}\n```\n\n**Inheritance with prototypes: custom errors**\n```js\nfunction AppError(message, statusCode) {\n  this.name = \"AppError\"; this.message = message; this.statusCode = statusCode;\n}\nAppError.prototype = Object.create(Error.prototype);       // an AppError is an Error\nAppError.prototype.constructor = AppError;                 // repair the constructor property\n\nfunction NotFoundError(resource) {\n  AppError.call(this, resource + \" not found\", 404);       // run the parent constructor\n  this.name = \"NotFoundError\";\n}\nNotFoundError.prototype = Object.create(AppError.prototype);\nNotFoundError.prototype.constructor = NotFoundError;\n\nfunction toResponse(error) {\n  return error instanceof AppError ? error.statusCode + \" \" + error.message : \"500 Something went wrong\";\n}\ntoResponse(new NotFoundError(\"Entry\"));                    // \"404 Entry not found\"\ntoResponse(new Error(\"database is down\"));                 // \"500 Something went wrong\"\n// chain: error -> NotFoundError.prototype -> AppError.prototype -> Error.prototype -> Object.prototype -> null\n```\n\n**class is syntax over the same thing: repositories**\n```js\nclass Repository {\n  constructor(name, rows) { this.name = name; this.rows = rows; }\n  findById(id) { return this.rows.find(function match(row) { return row.id === id; }); }\n}\nclass UserRepository extends Repository {\n  constructor(rows) { super(\"users\", rows); }\n  findById(id) {\n    const user = super.findById(id);                       // reuse the parent's method\n    return user ? { id: user.id, name: user.name } : null;  // never expose the password hash\n  }\n}\n\ntypeof Repository;                                                  // \"function\": a class is a function\nObject.hasOwn(Repository.prototype, \"findById\");                    // true: methods live on the prototype\nObject.getPrototypeOf(UserRepository.prototype) === Repository.prototype;   // true: extends links the prototypes\nObject.getPrototypeOf(UserRepository) === Repository;               // true: statics are inherited too\n```\nWhat `class` adds: methods are non-enumerable, the body is strict, calling the class without `new` throws, `super` works, and private fields (`#x`) are not on the prototype. The runtime model is still prototypes.\n\n**Built-ins use it everywhere**\n- An array is `arr -> Array.prototype -> Object.prototype -> null`. That is why `[1,2].map` and `[1,2].toString` both work.\n- A function is `fn -> Function.prototype -> Object.prototype -> null` (that is where `call`, `apply` and `bind` come from).\n- `Object.create(null)` gives an object with **no prototype**: no inherited keys, which makes it a safe dictionary.\n\n**Checking and listing**\n| Tool | Looks at |\n|---|---|\n| `obj.x` | Own **and** inherited (walks the chain) |\n| `\"x\" in obj` | Own **and** inherited |\n| `Object.hasOwn(obj, \"x\")` | **Own** only |\n| `Object.keys(obj)` | Own enumerable only |\n| `for (k in obj)` | Own **and** inherited enumerable |\n| `a instanceof F` | Whether `F.prototype` is somewhere on a's chain |\n| `F.prototype.isPrototypeOf(a)` | The same, without a constructor call |\n\n**Applications**\n- **Sharing methods** (memory): one function on the prototype instead of a copy per object.\n- **Inheritance** and **class hierarchies**, including custom errors (`class NotFoundError extends AppError`).\n- **Delegation:** an object that forwards what it does not know to another (`Object.create`).\n- **Polyfills and shims:** adding a missing method to a built-in prototype so older environments behave like newer ones (done carefully and only if absent).\n- **Mixins:** copying methods onto a prototype (`Object.assign(Class.prototype, mixin)`).\n- **Dictionaries and safe maps:** `Object.create(null)` (or a `Map`) so user-supplied keys like `\"constructor\"` or `\"toString\"` are plain data and not inherited functions.\n- **Libraries and frameworks:** plugin systems (jQuery's `$.fn` is a prototype), and the reason every object has `toString` and `hasOwnProperty`.\n\n**Real-time example (PrepHub)**\nThe API defines `AppError extends Error` and subclasses such as `NotFoundError` and `ForbiddenError`. When one is thrown, the error middleware checks `err instanceof AppError` and uses its status code. That check works because `instanceof` walks the prototype chain: `NotFoundError.prototype -> AppError.prototype -> Error.prototype`. The same is true of `err instanceof Error` for every error.\n\n**Common mistakes**\n- Putting **mutable data** (an array or object) on a prototype: every instance shares it. Methods go on the prototype, data goes in the constructor.\n- Confusing `__proto__` (an object's link) with `prototype` (the property of a function used by `new`).\n- Forgetting `new` with a constructor function: `this` becomes `undefined` (strict) or the global object.\n- Using arrow functions as prototype methods or constructors: they have no own `this` and no `.prototype`, so `new` fails.\n- Changing built-in prototypes carelessly (`Array.prototype.last = ...`): it can clash with future features and shows up in `for...in`.\n- Reassigning a prototype after creating instances: existing instances keep the old link.\n- Using `for...in` without `Object.hasOwn` and being surprised by inherited keys.\n- Replacing `Constructor.prototype` and forgetting to restore `constructor`.\n- Overusing `Object.setPrototypeOf` on hot objects: engines optimise objects by their shape, so changing it late is slow.\n\n**One-line answer:** every object has a hidden link to a prototype; lookups walk that chain, so objects share behaviour without copying, and `new`, `Object.create` and `class` are three ways to set the link.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What is the difference between __proto__ and prototype?",
+              "What exactly does the new operator do?",
+              "How does instanceof work, and when can it give a surprising answer?",
+              "What is the difference between Object.create(proto) and new Constructor()?",
+              "Why should methods go on the prototype and data in the constructor?",
+              "Is a JavaScript class the same as a class in Java? What does it compile down to?",
+              "What does Object.create(null) give you, and when is it useful?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-11T13:58:33.333Z",
+          "tags": [
+            "Classes",
+            "Inheritance",
+            "JavaScript",
+            "new",
+            "Object.create",
+            "Prototype chain",
+            "Prototypes"
+          ],
+          "related": []
+        },
+        {
           "slug": "var-let-const",
           "kind": "QUESTION",
           "title": "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?",
@@ -936,7 +998,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 3,
           "publishedAt": "2026-10-04T14:53:36.836Z",
           "tags": [
             "Hoisting",
@@ -967,7 +1029,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 4,
           "publishedAt": "2026-10-04T16:18:44.880Z",
           "tags": [
             "Equality",
@@ -997,7 +1059,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 5,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1028,7 +1090,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1060,7 +1122,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 7,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1091,7 +1153,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 8,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1122,7 +1184,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 9,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1153,7 +1215,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 10,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1184,7 +1246,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 11,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",

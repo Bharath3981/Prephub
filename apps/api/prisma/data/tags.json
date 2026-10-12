@@ -380,6 +380,10 @@
     "slug": "events"
   },
   {
+    "name": "Execution context",
+    "slug": "execution-context"
+  },
+  {
     "name": "Express",
     "slug": "express"
   },
@@ -476,6 +480,10 @@
     "slug": "infinite-scroll"
   },
   {
+    "name": "Inheritance",
+    "slug": "inheritance"
+  },
+  {
     "name": "Instant navigation",
     "slug": "instant-navigation"
   },
@@ -562,6 +570,10 @@
   {
     "name": "Learning path",
     "slug": "learning-path"
+  },
+  {
+    "name": "Lexical environment",
+    "slug": "lexical-environment"
   },
   {
     "name": "libuv",
@@ -660,6 +672,10 @@
     "slug": "never"
   },
   {
+    "name": "new",
+    "slug": "new"
+  },
+  {
     "name": "next.config",
     "slug": "next-config"
   },
@@ -690,6 +706,10 @@
   {
     "name": "OAuth",
     "slug": "oauth"
+  },
+  {
+    "name": "Object.create",
+    "slug": "object-create"
   },
   {
     "name": "Objects",
@@ -802,6 +822,10 @@
   {
     "name": "Props",
     "slug": "props"
+  },
+  {
+    "name": "Prototype chain",
+    "slug": "prototype-chain"
   },
   {
     "name": "Prototypes",

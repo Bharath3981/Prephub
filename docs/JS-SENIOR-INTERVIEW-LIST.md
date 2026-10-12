@@ -12,12 +12,12 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 |---|---|---|---|
 | [ ] | 1 | Closures: use cases, loop pitfalls, memory implications | On site |
 | [ ] | 2 | `var` / `let` / `const`, hoisting, Temporal Dead Zone | On site |
-| [ ] | 3 | Execution context, lexical environment, scope chain | To add |
+| [ ] | 3 | Execution context, lexical environment, scope chain | On site |
 | [ ] | 4 | `==` vs `===`, type coercion; `typeof`, `NaN`, `Object.is` | On site |
 | [ ] | 5 | Primitives vs references; pass by value vs by sharing | To add |
 | [ ] | 6 | `this` rules; `call` / `apply` / `bind`; arrow functions | On site |
-| [ ] | 7 | Prototypes and the prototype chain; `Object.create`; `new` step by step | To add |
-| [ ] | 8 | `class` as syntax over prototypes; `super`, private fields, static, getters/setters | To add |
+| [ ] | 7 | Prototypes and the prototype chain; `Object.create`; `new` step by step | On site |
+| [ ] | 8 | `class` as syntax over prototypes; `super`, private fields, static, getters/setters | On site (partly: getters/setters, private fields to deepen) |
 | [ ] | 9 | Property descriptors; `Object.freeze` vs `seal` vs `defineProperty` | To add |
 | [ ] | 10 | `Symbol`, `Proxy` and `Reflect`; practical uses (validation, reactivity) | To add |
 | [ ] | 11 | `Map` / `Set` / `WeakMap` / `WeakSet`: when to prefer them over objects and arrays | To add |
@@ -121,4 +121,4 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 | [ ] | 64 | Describe a performance or memory problem you diagnosed and fixed | To add |
 | [ ] | 65 | Keeping JS bundles small as a team scales | To add |
 
-**Total: 65 questions; 10 on site, 55 to add (one of the on-site ones is covered through the Coding Round topic).**
+**Total: 65 questions; 13 on site, 52 to add (one of the on-site ones is covered through the Coding Round topic).**
