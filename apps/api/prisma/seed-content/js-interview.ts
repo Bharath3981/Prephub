@@ -395,6 +395,101 @@ The API has §AppError extends Error§ and §NotFoundError§, §ForbiddenError§
 
 **One-line answer:** a child object delegates to its prototype, so it reuses and overrides behaviour without copying; use constructors with Object.create, class with extends, or plain delegation, and prefer composition when it is not a true is-a relationship.`,
           ["What is the difference between classical and prototypal inheritance?", "Why use Object.create(Parent.prototype) instead of new Parent() for the child prototype?", "How do you call a parent method from an overriding method, with and without class?", "What does super do, and why must it run before this in a derived constructor?", "Composition vs inheritance: when would you choose each?", "How does instanceof work with inheritance?", "How is a mixin different from inheritance?"]),
+        iq("1. Language fundamentals", "property-descriptors-freeze-seal-defineproperty", "What are property descriptors? What is the difference between Object.defineProperty, Object.freeze and Object.seal?", "A descriptor holds a property's settings (value, writable, enumerable, configurable); defineProperty sets them for one property, seal and freeze lock a whole object.", "MEDIUM", ["Property descriptors", "Object.defineProperty", "Object.freeze", "Object.seal", "Immutability"],
+`Every property has a descriptor, a small object with its value and three switches: writable (can the value change), enumerable (does it show in loops, Object.keys and JSON) and configurable (can it be deleted or redefined), or a getter and setter instead of a value. Object.defineProperty sets those switches on one property, Object.seal stops adding and deleting, and Object.freeze also stops changing values, all shallowly.`,
+`**What a descriptor is**
+Read it with §Object.getOwnPropertyDescriptor(obj, "name")§:
+§§§js
+const user = { name: "Asha" };
+Object.getOwnPropertyDescriptor(user, "name");
+// { value: 'Asha', writable: true, enumerable: true, configurable: true }
+§§§
+
+| Attribute | When it is off |
+|---|---|
+| **writable** | The value cannot be changed (assignment fails) |
+| **enumerable** | Skipped by §for...in§, §Object.keys§, spread and §JSON.stringify§ (still readable) |
+| **configurable** | Cannot be deleted, and its attributes cannot be changed (with one exception: a writable value can still be set, and §writable§ can be turned **off** once) |
+| **get / set** | Instead of §value§ and §writable§ an accessor runs functions on read and write |
+
+**Defaults matter**
+- A property created by **assignment or an object literal** has all three switches **on**.
+- A property created with **§Object.defineProperty§** has every switch you do not mention **off**.
+§§§js
+Object.defineProperty(user, "id", { value: 101 });
+Object.getOwnPropertyDescriptor(user, "id");
+// { value: 101, writable: false, enumerable: false, configurable: false }
+Object.keys(user);          // [ 'name' ]   id is hidden
+user.id = 202;              // TypeError in strict mode, silently ignored otherwise
+§§§
+
+**Hiding a field (enumerable: false)**
+§§§js
+const account = { id: 7, email: "asha@example.com" };
+Object.defineProperty(account, "passwordHash", { value: "x9f2c1...", enumerable: false, writable: true, configurable: true });
+
+account.passwordHash;               // still readable by our code
+JSON.stringify(account);            // {"id":7,"email":"asha@example.com"}   never leaks into a response
+{ ...account };                     // spread copies enumerable properties only
+Object.getOwnPropertyNames(account) // lists it: hidden, not private
+§§§
+
+**Getters and setters (accessor properties)**
+§§§js
+Object.defineProperty(item, "quantity", {
+  enumerable: true,
+  get: function getQuantity() { return this._quantity; },
+  set: function setQuantity(value) {
+    if (!Number.isInteger(value) || value < 1) throw new RangeError("quantity must be at least 1");
+    this._quantity = value;
+  },
+});
+§§§
+Leave out §set§ to make a computed, read-only property.
+
+**preventExtensions vs seal vs freeze**
+| | Add a property | Delete a property | Change a value | What it does |
+|---|---|---|---|---|
+| normal object | yes | yes | yes | |
+| §Object.preventExtensions§ | **no** | yes | yes | Stops new properties |
+| §Object.seal§ | **no** | **no** | yes | + every property becomes non-configurable |
+| §Object.freeze§ | **no** | **no** | **no** | + every data property becomes non-writable |
+
+- Check with §Object.isExtensible§, §Object.isSealed§, §Object.isFrozen§.
+- All three are **shallow**: nested objects and arrays stay changeable unless you freeze them too (a recursive §deepFreeze§).
+- Accessor properties are not made read-only by §freeze§ (a setter can still run and change other state).
+- A frozen object cannot be unfrozen.
+
+**Strict mode decides whether a blocked change throws**
+In sloppy mode a blocked write or delete is **silently ignored**. In strict mode (ES modules, classes, §"use strict"§) it throws a §TypeError§. Array methods such as §push§ on a frozen array throw in both. This is why a frozen object can look "broken" in old code and be caught in new code.
+
+**defineProperty vs freeze: which tool**
+- **§defineProperty§**: one property, any combination of switches, getters and setters.
+- **§freeze§ / §seal§**: the whole object in one call, for constants, configuration and state.
+
+**Where it is used (real work)**
+- **Constants and enums:** §Object.freeze({ PENDING: "pending", SHIPPED: "shipped" })§ so nobody changes them at run time.
+- **Configuration** loaded at start-up: freeze it so no module can modify shared settings.
+- **Immutable state** in React and Redux: a frozen state cannot be mutated in place, so you copy with spread and unchanged parts are shared.
+- **Hiding internals:** non-enumerable fields (hashes, tokens, caches) so they never reach §JSON.stringify§ or logs.
+- **Computed and validated properties** with getters and setters.
+- **Library internals:** class methods are non-enumerable for exactly this reason.
+
+**Real-time example (PrepHub)**
+The list of permissions in §config/permissions.ts§ is a fixed object. TypeScript's §as const§ makes it read-only at **compile time** only; the compiled JavaScript can still be changed at run time. §Object.freeze§ is the run-time guard. Likewise, an Express error response must not include internal fields, and a non-enumerable property is one way to keep them out of §JSON.stringify§.
+
+**Common mistakes**
+- Believing §freeze§ is deep.
+- Using §const§ to mean immutable: it protects the variable, not the object.
+- Forgetting that §defineProperty§ defaults are **false** (the property comes out hidden and read-only).
+- Relying on a non-enumerable property for secrecy: §Object.getOwnPropertyNames§ and direct access still see it.
+- Not testing in strict mode and missing silent failures.
+- Expecting a copy (§{...frozen}§ or §Object.assign§) to be frozen: copies are normal objects.
+- Freezing an object inside a hot loop or freezing huge structures at every update.
+- Trying to freeze a class instance and then having its constructor or methods set fields later.
+
+**One-line answer:** a descriptor holds a property's value and its writable, enumerable and configurable switches; defineProperty sets them on one property, seal blocks adding and deleting, and freeze also blocks changing, all shallowly.`,
+          ["What are the defaults when you use defineProperty, and why does that surprise people?", "What is the difference between const, Object.freeze and Object.seal?", "How do you make an object deeply immutable?", "What happens when you change a frozen object in strict and non-strict mode?", "What is an accessor property, and when would you use one?", "How does enumerable: false affect JSON.stringify, Object.keys and spread?", "How would you make the PrepHub permissions list safe from changes at run time?"]),
         iq("1. Language fundamentals", "var-let-const", "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?", "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.", "EASY", ["Variables", "Hoisting", "Scope"],
 `var is function-scoped, hoisted and initialised as undefined; let and const are block-scoped, hoisted but not initialised, so touching them before the declaration throws a ReferenceError (the Temporal Dead Zone). const prevents reassignment of the binding, not mutation of an object. I use const by default, let when I must reassign, and never var.`,
 `**Comparison**
@@ -638,6 +733,9 @@ It queues a task for **after** the current stack and all microtasks, with a mini
 **Real-time example**
 A page does §fetch§ and then updates the DOM: the response callback is a promise microtask, so UI updates happen right after the network result, while a heavy §for§ loop in a click handler freezes scrolling because it holds the stack. Fixes: split the work into chunks with §setTimeout§, use a Web Worker, or §requestIdleCallback§.
 
+**Try it live**
+Five real-work examples you can run, change and debug (request order, a long task blocking timers, fixing it with chunks, how §await§ splits a function, and the async §forEach§ bug) are on the Examples page: JavaScript, The event loop (§/examples/javascript/event-loop§).
+
 **Common mistakes**
 - Thinking JavaScript is multi-threaded (workers are separate threads with message passing).
 - Believing §setTimeout(0)§ runs before promises.
@@ -646,6 +744,62 @@ A page does §fetch§ and then updates the DOM: the response callback is a promi
 
 **One-line answer:** sync code first, then all microtasks, then one macrotask, then repeat.`,
           ["Why do promise callbacks run before setTimeout callbacks?", "What is the difference between a microtask and a macrotask?", "What does process.nextTick do and why can it starve the loop?", "How would you avoid freezing the UI with a heavy computation?", "What does await do to the rest of an async function?"], ["promises-vs-async-await", "what-is-a-closure"]),
+        iq("3. Async JavaScript", "javascript-web-apis", "What are Web APIs in JavaScript? How are they different from the language itself, and how do they connect to the event loop?", "Web APIs are features the browser provides for JavaScript to call (DOM, timers, fetch, storage); they run outside the JavaScript engine and return results through the event loop.", "EASY", ["Web APIs", "Browser", "Event loop", "DOM", "fetch"],
+`Web APIs are features provided by the browser, not by the JavaScript language itself, that your JavaScript can call: the DOM, timers like setTimeout, fetch, storage, geolocation and more. They do their work outside the JavaScript engine, which is why slow things do not block the page, and when they finish their callbacks come back through the event loop queues.`,
+`**Language vs Web API**
+| | The language (ECMAScript) | Web APIs (provided by the browser, the "host") |
+|---|---|---|
+| Examples | §Array§, §Map§, §Promise§, §JSON§, §Math§, §class§ | §document§, §window§, §setTimeout§, §fetch§, §localStorage§ |
+| Defined by | The ECMAScript specification | WHATWG / W3C web standards |
+| Available in Node.js | Yes | Only some (§fetch§, §URL§, §AbortController§, timers); no §document§ or §window§ |
+
+In Node 22 §typeof setTimeout§, §typeof fetch§, §typeof URL§ are §"function"§ while §typeof document§, §typeof window§ and §typeof localStorage§ are §"undefined"§ (run and verified).
+
+**The main groups**
+| Group | Examples | Used for |
+|---|---|---|
+| DOM and events | §document.querySelector§, §addEventListener§ | Reading and changing the page, handling clicks |
+| Timers and frames | §setTimeout§, §setInterval§, §requestAnimationFrame§ | Delays, animations |
+| Network | §fetch§, §WebSocket§, §EventSource§ | Calling servers, live data |
+| Storage | §localStorage§, §sessionStorage§, §IndexedDB§, cookies | Saving data in the browser |
+| Observers | §IntersectionObserver§, §MutationObserver§, §ResizeObserver§ | Reacting to visibility, DOM changes, size |
+| Workers and messaging | §Web Worker§, §postMessage§, §BroadcastChannel§ | Work off the main thread, talking between tabs |
+| Utilities | §URL§, §URLSearchParams§, §AbortController§, §structuredClone§, §crypto§, §performance§ | Everyday helpers |
+| Device and browser | §navigator.geolocation§, §Clipboard§, §history§, §location§ | Hardware and navigation |
+
+**How they connect to the event loop**
+1. Your code calls a Web API, for example §setTimeout(fn, 1000)§ or §fetch(url)§.
+2. JavaScript does **not** wait. The browser does the timing or the network work **outside** the JavaScript engine (other threads in the browser).
+3. When it finishes, the browser puts the callback in a queue: a **macrotask** for timers and events, a **microtask** for promise results.
+4. The **event loop** moves it to the call stack when the stack is empty.
+§§§js
+console.log("1 start");
+setTimeout(function afterTimer() { console.log("3 timer callback"); }, 0);   // handed to the browser's timer
+console.log("2 end");                                                       // keeps going: nothing is blocked
+§§§
+
+**Why it matters**
+- It is how a single-threaded language does network calls, timers and animations **without freezing the page**.
+- Knowing the boundary explains errors such as §ReferenceError: window is not defined§ when browser code runs on a server (for example in a Next.js Server Component).
+
+**Real-time example (PrepHub)**
+The site uses several of them: §fetch§ through the §/api§ proxy for data, §localStorage§ to remember study-checklist ticks and the theme, §IntersectionObserver§ in the infinite-scroll demo, §AbortController§ to cancel stale searches in the autocomplete demo, and §setTimeout§ for the debounce. None of these are JavaScript itself; they are the browser's.
+
+**Common mistakes**
+- Thinking §setTimeout§, §fetch§ or §console§ are part of the language: they are host features.
+- Using §window§, §document§ or §localStorage§ in code that runs on the server or in a worker (they do not exist there).
+- Treating §localStorage§ as fast: it is **synchronous** and blocks the main thread; do not store large data in it.
+- Not checking for support or permission (geolocation and notifications need the user's consent).
+- Forgetting to clean up: event listeners, observers and timers keep their callbacks (and what they close over) alive.
+
+**In my own words (to remember it):** Web APIs are features that come from the browser, not from the JavaScript language. JavaScript calls them to fetch data from a server, use timers, work with the DOM and more, and that is what makes JavaScript so much more powerful. The slow ones run in the background, so JavaScript can look as if it does many things at the same time.
+
+**Precision points:** JavaScript still runs **one thing at a time**; the browser does the waiting (timer, network) outside the engine and the event loop hands each callback back when the stack is free, so it is concurrency, not parallel JavaScript. DOM calls such as §querySelector§ are **synchronous**; only things like §fetch§ and timers work in the background. The browser **exposes** these features and JavaScript **calls** them; nothing "goes into" the language.
+
+**Common slips to avoid:** saying the Web APIs are "part of JavaScript" or "inside the engine"; saying JavaScript "multi-tasks" (it interleaves, one task at a time); and forgetting that the same features are not all available in Node.js or in a Web Worker.
+
+**One-line answer:** Web APIs are the browser's features (timers, network, DOM, storage) that JavaScript can call; they run outside the engine and send their callbacks back through the event loop.`,
+          ["Is setTimeout part of JavaScript?", "Why does window is not defined appear in server-side rendering?", "How does fetch work with the event loop?", "Which Web APIs are available in a Web Worker, and which are not?", "What is the difference between a Web API and a Node.js API?", "What are the downsides of localStorage?"]),
         iq("3. Async JavaScript", "promises-vs-async-await", "Promise vs async/await? Promise.all vs allSettled vs race vs any?", "async/await is syntax over promises; the combinators differ in how they treat failures and which result they return.", "MEDIUM", ["Promises", "async await", "Promise.all"],
 `A promise represents a value that will arrive later (pending, fulfilled or rejected); async/await is syntax over promises that lets you write asynchronous code in a sequential style with try/catch. Promise.all waits for all and fails fast on the first rejection, allSettled waits for all and reports each outcome, race settles with the first to settle, and any resolves with the first to succeed.`,
 `**Promise vs async/await**

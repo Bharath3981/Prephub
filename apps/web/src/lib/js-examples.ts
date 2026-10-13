@@ -220,3 +220,86 @@ export const INHERITANCE_EXAMPLES: PlaygroundExample[] = [
     "output": "orders2 history: [ 'order 1 created' ]\nTypeError: Cannot read properties of undefined (reading 'push')\nr1: [ 'report 1 built' ] r2: []"
   }
 ];
+
+export const DESCRIPTOR_EXAMPLES: PlaygroundExample[] = [
+  {
+    "id": "desc-basics",
+    "title": "A property has hidden settings",
+    "summary": "Every property has attributes: writable, enumerable and configurable. Properties made by assignment have all three on; defineProperty turns off every switch you leave out.",
+    "code": "\"use strict\";   // without this, blocked changes fail silently instead of throwing\n\nconst user = { name: \"Asha\" };\n\n// A normal property has all three switches on.\nconsole.log(Object.getOwnPropertyDescriptor(user, \"name\"));\n\n// defineProperty: any switch you leave out is OFF.\nObject.defineProperty(user, \"id\", { value: 101 });\nconsole.log(Object.getOwnPropertyDescriptor(user, \"id\"));\n\nconsole.log(user.id);                        // 101: readable\nconsole.log(Object.keys(user));              // [ 'name' ]: not enumerable, so hidden here\nconsole.log(JSON.stringify(user));           // {\"name\":\"Asha\"}: and here\n\ntry {\n  user.id = 202;                             // writable: false\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}\n\ntry {\n  delete user.id;                            // configurable: false\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}",
+    "output": "{ value: 'Asha', writable: true, enumerable: true, configurable: true }\n{ value: 101, writable: false, enumerable: false, configurable: false }\n101\n[ 'name' ]\n{\"name\":\"Asha\"}\nTypeError: Cannot assign to read only property 'id' of object '#<Object>'\nTypeError: Cannot delete property 'id' of #<Object>"
+  },
+  {
+    "id": "desc-enumerable",
+    "title": "Hide a field from JSON and loops (enumerable)",
+    "summary": "A non-enumerable property is still readable but is skipped by Object.keys, for...in, spread and JSON.stringify. It is hidden, not private.",
+    "code": "const account = { id: 7, email: \"asha@example.com\" };\n\n// The hash must stay readable by our code but never leak into JSON, logs or copies.\nObject.defineProperty(account, \"passwordHash\", {\n  value: \"x9f2c1...\",\n  enumerable: false,\n  writable: true,\n  configurable: true,\n});\n\nconsole.log(account.passwordHash);                    // our code can still read it\nconsole.log(Object.keys(account));                    // [ 'id', 'email' ]\nconsole.log(JSON.stringify(account));                 // no passwordHash in the response\nconsole.log({ ...account });                          // spread copies enumerable props only\n\nconst seen = [];\nfor (const key in account) {\n  seen.push(key);\n}\nconsole.log(seen);                                    // [ 'id', 'email' ]\n\nconsole.log(Object.getOwnPropertyNames(account));     // lists it: hidden, not private\nconsole.log(Object.hasOwn(account, \"passwordHash\"));  // true",
+    "output": "x9f2c1...\n[ 'id', 'email' ]\n{\"id\":7,\"email\":\"asha@example.com\"}\n{ id: 7, email: 'asha@example.com' }\n[ 'id', 'email' ]\n[ 'id', 'email', 'passwordHash' ]\ntrue"
+  },
+  {
+    "id": "desc-getter",
+    "title": "A computed property with validation (get and set)",
+    "summary": "An accessor property runs a function on read (get) or write (set). Use set to validate, and leave out set to make a value read-only.",
+    "code": "\"use strict\";\n\nfunction createCartItem(name, price) {\n  const item = { name: name, price: price, _quantity: 1 };\n\n  Object.defineProperty(item, \"quantity\", {\n    enumerable: true,\n    get: function getQuantity() {\n      return this._quantity;\n    },\n    set: function setQuantity(value) {\n      if (!Number.isInteger(value) || value < 1) {\n        throw new RangeError(\"quantity must be a whole number of at least 1\");\n      }\n      this._quantity = value;\n    },\n  });\n\n  Object.defineProperty(item, \"total\", {            // read-only computed value\n    enumerable: true,\n    get: function getTotal() {\n      return this.price * this._quantity;\n    },\n  });\n\n  return item;\n}\n\nconst shoe = createCartItem(\"shoe\", 40);\nshoe.quantity = 3;\nconsole.log(shoe.total);                            // 120: computed when read\n\ntry {\n  shoe.quantity = 0;                                // the setter rejects it\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}\n\ntry {\n  shoe.total = 1;                                   // no setter: read-only\n} catch (error) {\n  console.log(error.name + \": \" + error.message);\n}\nconsole.log(shoe.quantity, shoe.total);",
+    "output": "120\nRangeError: quantity must be a whole number of at least 1\nTypeError: Cannot set property total of #<Object> which has only a getter\n3 120"
+  },
+  {
+    "id": "desc-freeze-seal",
+    "title": "preventExtensions vs seal vs freeze",
+    "summary": "Each level adds a restriction: preventExtensions stops adding, seal also stops deleting, freeze also stops changing values.",
+    "code": "\"use strict\";\n\nfunction createConfig() {\n  return { apiUrl: \"https://api.example.com\", retries: 3 };\n}\n\nfunction attempt(label, work) {\n  try {\n    work();\n    return \"allowed\";\n  } catch (error) {\n    return \"blocked\";\n  }\n}\n\nfunction report(label, config) {\n  const added = attempt(\"add\", function add() { config.timeout = 5000; });\n  const changed = attempt(\"change\", function change() { config.retries = 5; });\n  const removed = attempt(\"delete\", function remove() { delete config.apiUrl; });\n  console.log(label.padEnd(18), \"add:\", added, \"| change:\", changed, \"| delete:\", removed);\n}\n\nreport(\"normal\", createConfig());\nreport(\"preventExtensions\", Object.preventExtensions(createConfig()));\nreport(\"seal\", Object.seal(createConfig()));\nreport(\"freeze\", Object.freeze(createConfig()));\n\nconst frozen = Object.freeze(createConfig());\nconsole.log(Object.isFrozen(frozen), Object.isSealed(frozen), Object.isExtensible(frozen));",
+    "output": "normal             add: allowed | change: allowed | delete: allowed\npreventExtensions  add: blocked | change: allowed | delete: allowed\nseal               add: blocked | change: allowed | delete: blocked\nfreeze             add: blocked | change: blocked | delete: blocked\ntrue true false"
+  },
+  {
+    "id": "desc-shallow",
+    "title": "freeze is shallow: deepFreeze",
+    "summary": "Object.freeze only locks the top level. Nested objects and arrays stay changeable until you freeze them too, for example with a recursive deepFreeze.",
+    "code": "\"use strict\";\n\nconst settings = Object.freeze({\n  appName: \"PrepHub\",\n  database: { host: \"localhost\", port: 5432 },   // nested object\n  features: [\"search\", \"tags\"],                  // nested array\n});\n\ntry {\n  settings.appName = \"Other\";\n} catch (error) {\n  console.log(\"top level:\", error.name);         // blocked\n}\n\nsettings.database.host = \"evil.example.com\";     // allowed: the nested object is not frozen\nsettings.features.push(\"beta\");\nconsole.log(settings.database.host, settings.features);\n\n// A recursive freeze closes the gap.\nfunction deepFreeze(value) {\n  Object.getOwnPropertyNames(value).forEach(function freezeChild(name) {\n    const child = value[name];\n    if (typeof child === \"object\" && child !== null && !Object.isFrozen(child)) {\n      deepFreeze(child);\n    }\n  });\n  return Object.freeze(value);\n}\n\nconst safe = deepFreeze({\n  database: { host: \"localhost\", port: 5432 },\n  features: [\"search\", \"tags\"],\n});\n\ntry {\n  safe.database.host = \"evil.example.com\";\n} catch (error) {\n  console.log(\"nested:\", error.name);\n}\n\ntry {\n  safe.features.push(\"beta\");\n} catch (error) {\n  console.log(\"array:\", error.name);\n}",
+    "output": "top level: TypeError\nevil.example.com [ 'search', 'tags', 'beta' ]\nnested: TypeError\narray: TypeError"
+  },
+  {
+    "id": "desc-immutable-state",
+    "title": "Immutable state: copy instead of changing",
+    "summary": "Frozen state cannot be changed in place, so every update builds a new object with spread; unchanged parts are shared with the old one.",
+    "code": "\"use strict\";\n\n// State that must never be changed in place (React and Redux rely on this).\nconst state = Object.freeze({\n  count: 1,\n  user: Object.freeze({ name: \"Asha\", role: \"editor\" }),\n});\n\ntry {\n  state.count = 2;                               // mutation is blocked\n} catch (error) {\n  console.log(error.name);\n}\n\n// The right way: build a NEW object with the change.\nfunction increment(current) {\n  return Object.freeze({ ...current, count: current.count + 1 });\n}\n\nfunction promote(current) {\n  return Object.freeze({ ...current, user: Object.freeze({ ...current.user, role: \"admin\" }) });\n}\n\nconst next = increment(state);\nconst promoted = promote(next);\n\nconsole.log(state.count, next.count);                 // 1 2: the old state is untouched\nconsole.log(state.user.role, promoted.user.role);     // editor admin\nconsole.log(state === next, state.user === next.user); // false true: unchanged parts are shared\nconsole.log(Object.isFrozen({ ...state }));           // false: a copy is not frozen by itself",
+    "output": "TypeError\n1 2\neditor admin\nfalse true\nfalse"
+  }
+];
+
+export const EVENT_LOOP_EXAMPLES: PlaygroundExample[] = [
+  {
+    "id": "loop-order",
+    "title": "Order: sync code, promises, then timers",
+    "summary": "All synchronous code runs first, then every queued promise callback (microtasks), and only then the timer (a macrotask), even with a delay of 0.",
+    "code": "// A request handler: what runs first? Predict the numbers, then run it.\nconsole.log(\"1 request received (sync)\");\n\nsetTimeout(function writeAuditLog() {\n  console.log(\"5 audit log written (timer, runs last)\");\n}, 0);\n\nPromise.resolve()\n  .then(function validate() {\n    console.log(\"3 payload validated (promise)\");\n  })\n  .then(function save() {\n    console.log(\"4 saved to the database (promise)\");\n  });\n\nconsole.log(\"2 response queued (sync)\");",
+    "output": "1 request received (sync)\n2 response queued (sync)\n3 payload validated (promise)\n4 saved to the database (promise)\n5 audit log written (timer, runs last)"
+  },
+  {
+    "id": "loop-blocking",
+    "title": "A long task blocks everything (timers, clicks, rendering)",
+    "summary": "JavaScript runs on one thread. A synchronous loop that takes 300 ms keeps every timer, click and repaint waiting until it finishes.",
+    "code": "// A heartbeat timer should fire after 10 ms ...\nconst start = Date.now();\n\nsetTimeout(function heartbeat() {\n  const waited = Date.now() - start;\n  console.log(\"heartbeat asked for 10 ms, waited at least 300 ms:\", waited >= 300);\n}, 10);\n\n// ... but a synchronous report keeps the single thread busy for 300 ms.\nfunction buildReport() {\n  const end = Date.now() + 300;\n  while (Date.now() < end) {\n    // busy: nothing else can run on this thread\n  }\n  return \"report ready\";\n}\n\nconsole.log(buildReport());\nconsole.log(\"sync code finished; only now can the timer run\");",
+    "output": "report ready\nsync code finished; only now can the timer run\nheartbeat asked for 10 ms, waited at least 300 ms: true"
+  },
+  {
+    "id": "loop-chunking",
+    "title": "Fix a long task: process in chunks",
+    "summary": "Splitting the work into chunks and scheduling the next one with setTimeout gives the event loop a turn between chunks, so a click is handled in the middle of the work.",
+    "code": "const items = [];\nfor (let i = 1; i <= 1000; i++) {\n  items.push(i);\n}\n\n// A user click arrives while the work is running.\nsetTimeout(function userClick() {\n  console.log(\"user click handled between chunks\");\n}, 0);\n\nfunction processInChunks(list, chunkSize, onDone) {\n  let index = 0;\n  let total = 0;\n\n  function runChunk() {\n    const end = Math.min(index + chunkSize, list.length);\n    for (; index < end; index++) {\n      total = total + list[index];\n    }\n    console.log(\"chunk done, processed\", index);\n\n    if (index < list.length) {\n      setTimeout(runChunk, 0);      // give the event loop a turn, then continue\n    } else {\n      onDone(total);\n    }\n  }\n\n  runChunk();\n}\n\nprocessInChunks(items, 250, function finished(total) {\n  console.log(\"sum:\", total);\n});",
+    "output": "chunk done, processed 250\nuser click handled between chunks\nchunk done, processed 500\nchunk done, processed 750\nchunk done, processed 1000\nsum: 500500"
+  },
+  {
+    "id": "loop-await",
+    "title": "await splits a function in two",
+    "summary": "Code before await runs now. The rest is scheduled as a microtask after the awaited promise settles, so the caller continues first.",
+    "code": "function fetchUser(id) {\n  return new Promise(function executor(resolve) {\n    setTimeout(function respond() {\n      resolve({ id: id, name: \"Asha\" });\n    }, 50);\n  });\n}\n\nasync function showProfile(id) {\n  console.log(\"1 loading profile ...\");\n  const user = await fetchUser(id);            // the function pauses here and returns a promise\n  console.log(\"3 profile ready for\", user.name);   // this part runs later, as a microtask\n}\n\nshowProfile(1);                                // returns immediately\nconsole.log(\"2 the page keeps rendering\");     // runs before the profile is ready",
+    "output": "1 loading profile ...\n2 the page keeps rendering\n3 profile ready for Asha"
+  },
+  {
+    "id": "loop-foreach",
+    "title": "A classic bug: async inside forEach",
+    "summary": "forEach does not wait for the promises its callback returns, so the code after it runs too early. Use Promise.all with map, or a for...of loop with await.",
+    "code": "function wait(ms) {\n  return new Promise(function executor(resolve) {\n    setTimeout(resolve, ms);\n  });\n}\n\nfunction saveItem(name) {\n  return wait(20).then(function done() {\n    console.log(\"  saved\", name);\n  });\n}\n\nasync function saveAllBroken(names) {\n  names.forEach(async function each(name) {   // forEach ignores the promises it gets back\n    await saveItem(name);\n  });\n  console.log(\"broken: reports 'all saved' too early\");\n}\n\nasync function saveAllFixed(names) {\n  await Promise.all(names.map(saveItem));     // wait for every promise\n  console.log(\"fixed: reports 'all saved' after they finished\");\n}\n\nasync function main() {\n  await saveAllBroken([\"cart\", \"profile\"]);\n  await wait(100);                            // let the broken run finish its saves\n  await saveAllFixed([\"cart\", \"profile\"]);\n}\n\nmain();",
+    "output": "broken: reports 'all saved' too early\n  saved cart\n  saved profile\n  saved cart\n  saved profile\nfixed: reports 'all saved' after they finished"
+  }
+];

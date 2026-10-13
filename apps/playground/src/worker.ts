@@ -182,8 +182,12 @@ self.onmessage = async (e: MessageEvent<{ code: string; debug: boolean }>) => {
     // SAME line as the user's first line, so line numbers match the editor. Top-level await works (async arrow).
     // Debug mode adds a `debugger;` statement first: with DevTools open the program pauses before the first line.
     userLines = e.data.code.split("\n").length;
-    const prefix = e.data.debug ? "debugger; " : "";
-    const program = `(async () => {${prefix}${e.data.code}\n})()\n//# sourceURL=main.js`;
+    // A leading "use strict" must stay the first statement or it stops being a directive, so the debugger statement
+    // goes after it.
+    const directive = /^(\s*(?:\/\/[^\n]*\n\s*)*["']use strict["'];?)/.exec(e.data.code);
+    const head = directive ? directive[1] : "";
+    const body = e.data.code.slice(head.length);
+    const program = `(async () => {${head}${e.data.debug ? " debugger; " : ""}${body}\n})()\n//# sourceURL=main.js`;
     await (0, eval)(program);
   } catch (err) {
     fail("Uncaught ", err);

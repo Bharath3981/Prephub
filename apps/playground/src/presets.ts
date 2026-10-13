@@ -941,6 +941,385 @@ console.log("r1:", r1.history, "r2:", r2.history);
 `,
   },
   {
+    id: "desc-basics",
+    group: "Descriptors",
+    title: "1. A property has hidden settings",
+    code: `"use strict";   // without this, blocked changes fail silently instead of throwing
+
+const user = { name: "Asha" };
+
+// A normal property has all three switches on.
+console.log(Object.getOwnPropertyDescriptor(user, "name"));
+
+// defineProperty: any switch you leave out is OFF.
+Object.defineProperty(user, "id", { value: 101 });
+console.log(Object.getOwnPropertyDescriptor(user, "id"));
+
+console.log(user.id);                        // 101: readable
+console.log(Object.keys(user));              // [ 'name' ]: not enumerable, so hidden here
+console.log(JSON.stringify(user));           // {"name":"Asha"}: and here
+
+try {
+  user.id = 202;                             // writable: false
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+
+try {
+  delete user.id;                            // configurable: false
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+`,
+  },
+  {
+    id: "desc-enumerable",
+    group: "Descriptors",
+    title: "2. Hide a field from JSON and loops (enumerable)",
+    code: `const account = { id: 7, email: "asha@example.com" };
+
+// The hash must stay readable by our code but never leak into JSON, logs or copies.
+Object.defineProperty(account, "passwordHash", {
+  value: "x9f2c1...",
+  enumerable: false,
+  writable: true,
+  configurable: true,
+});
+
+console.log(account.passwordHash);                    // our code can still read it
+console.log(Object.keys(account));                    // [ 'id', 'email' ]
+console.log(JSON.stringify(account));                 // no passwordHash in the response
+console.log({ ...account });                          // spread copies enumerable props only
+
+const seen = [];
+for (const key in account) {
+  seen.push(key);
+}
+console.log(seen);                                    // [ 'id', 'email' ]
+
+console.log(Object.getOwnPropertyNames(account));     // lists it: hidden, not private
+console.log(Object.hasOwn(account, "passwordHash"));  // true
+`,
+  },
+  {
+    id: "desc-getter",
+    group: "Descriptors",
+    title: "3. A computed property with validation (get and set)",
+    code: `"use strict";
+
+function createCartItem(name, price) {
+  const item = { name: name, price: price, _quantity: 1 };
+
+  Object.defineProperty(item, "quantity", {
+    enumerable: true,
+    get: function getQuantity() {
+      return this._quantity;
+    },
+    set: function setQuantity(value) {
+      if (!Number.isInteger(value) || value < 1) {
+        throw new RangeError("quantity must be a whole number of at least 1");
+      }
+      this._quantity = value;
+    },
+  });
+
+  Object.defineProperty(item, "total", {            // read-only computed value
+    enumerable: true,
+    get: function getTotal() {
+      return this.price * this._quantity;
+    },
+  });
+
+  return item;
+}
+
+const shoe = createCartItem("shoe", 40);
+shoe.quantity = 3;
+console.log(shoe.total);                            // 120: computed when read
+
+try {
+  shoe.quantity = 0;                                // the setter rejects it
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+
+try {
+  shoe.total = 1;                                   // no setter: read-only
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+console.log(shoe.quantity, shoe.total);
+`,
+  },
+  {
+    id: "desc-freeze-seal",
+    group: "Descriptors",
+    title: "4. preventExtensions vs seal vs freeze",
+    code: `"use strict";
+
+function createConfig() {
+  return { apiUrl: "https://api.example.com", retries: 3 };
+}
+
+function attempt(label, work) {
+  try {
+    work();
+    return "allowed";
+  } catch (error) {
+    return "blocked";
+  }
+}
+
+function report(label, config) {
+  const added = attempt("add", function add() { config.timeout = 5000; });
+  const changed = attempt("change", function change() { config.retries = 5; });
+  const removed = attempt("delete", function remove() { delete config.apiUrl; });
+  console.log(label.padEnd(18), "add:", added, "| change:", changed, "| delete:", removed);
+}
+
+report("normal", createConfig());
+report("preventExtensions", Object.preventExtensions(createConfig()));
+report("seal", Object.seal(createConfig()));
+report("freeze", Object.freeze(createConfig()));
+
+const frozen = Object.freeze(createConfig());
+console.log(Object.isFrozen(frozen), Object.isSealed(frozen), Object.isExtensible(frozen));
+`,
+  },
+  {
+    id: "desc-shallow",
+    group: "Descriptors",
+    title: "5. freeze is shallow: deepFreeze",
+    code: `"use strict";
+
+const settings = Object.freeze({
+  appName: "PrepHub",
+  database: { host: "localhost", port: 5432 },   // nested object
+  features: ["search", "tags"],                  // nested array
+});
+
+try {
+  settings.appName = "Other";
+} catch (error) {
+  console.log("top level:", error.name);         // blocked
+}
+
+settings.database.host = "evil.example.com";     // allowed: the nested object is not frozen
+settings.features.push("beta");
+console.log(settings.database.host, settings.features);
+
+// A recursive freeze closes the gap.
+function deepFreeze(value) {
+  Object.getOwnPropertyNames(value).forEach(function freezeChild(name) {
+    const child = value[name];
+    if (typeof child === "object" && child !== null && !Object.isFrozen(child)) {
+      deepFreeze(child);
+    }
+  });
+  return Object.freeze(value);
+}
+
+const safe = deepFreeze({
+  database: { host: "localhost", port: 5432 },
+  features: ["search", "tags"],
+});
+
+try {
+  safe.database.host = "evil.example.com";
+} catch (error) {
+  console.log("nested:", error.name);
+}
+
+try {
+  safe.features.push("beta");
+} catch (error) {
+  console.log("array:", error.name);
+}
+`,
+  },
+  {
+    id: "desc-immutable-state",
+    group: "Descriptors",
+    title: "6. Immutable state: copy instead of changing",
+    code: `"use strict";
+
+// State that must never be changed in place (React and Redux rely on this).
+const state = Object.freeze({
+  count: 1,
+  user: Object.freeze({ name: "Asha", role: "editor" }),
+});
+
+try {
+  state.count = 2;                               // mutation is blocked
+} catch (error) {
+  console.log(error.name);
+}
+
+// The right way: build a NEW object with the change.
+function increment(current) {
+  return Object.freeze({ ...current, count: current.count + 1 });
+}
+
+function promote(current) {
+  return Object.freeze({ ...current, user: Object.freeze({ ...current.user, role: "admin" }) });
+}
+
+const next = increment(state);
+const promoted = promote(next);
+
+console.log(state.count, next.count);                 // 1 2: the old state is untouched
+console.log(state.user.role, promoted.user.role);     // editor admin
+console.log(state === next, state.user === next.user); // false true: unchanged parts are shared
+console.log(Object.isFrozen({ ...state }));           // false: a copy is not frozen by itself
+`,
+  },
+  {
+    id: "loop-order",
+    group: "Event loop",
+    title: "1. Order: sync code, promises, then timers",
+    code: `// A request handler: what runs first? Predict the numbers, then run it.
+console.log("1 request received (sync)");
+
+setTimeout(function writeAuditLog() {
+  console.log("5 audit log written (timer, runs last)");
+}, 0);
+
+Promise.resolve()
+  .then(function validate() {
+    console.log("3 payload validated (promise)");
+  })
+  .then(function save() {
+    console.log("4 saved to the database (promise)");
+  });
+
+console.log("2 response queued (sync)");
+`,
+  },
+  {
+    id: "loop-blocking",
+    group: "Event loop",
+    title: "2. A long task blocks everything (timers, clicks, rendering)",
+    code: `// A heartbeat timer should fire after 10 ms ...
+const start = Date.now();
+
+setTimeout(function heartbeat() {
+  const waited = Date.now() - start;
+  console.log("heartbeat asked for 10 ms, waited at least 300 ms:", waited >= 300);
+}, 10);
+
+// ... but a synchronous report keeps the single thread busy for 300 ms.
+function buildReport() {
+  const end = Date.now() + 300;
+  while (Date.now() < end) {
+    // busy: nothing else can run on this thread
+  }
+  return "report ready";
+}
+
+console.log(buildReport());
+console.log("sync code finished; only now can the timer run");
+`,
+  },
+  {
+    id: "loop-chunking",
+    group: "Event loop",
+    title: "3. Fix a long task: process in chunks",
+    code: `const items = [];
+for (let i = 1; i <= 1000; i++) {
+  items.push(i);
+}
+
+// A user click arrives while the work is running.
+setTimeout(function userClick() {
+  console.log("user click handled between chunks");
+}, 0);
+
+function processInChunks(list, chunkSize, onDone) {
+  let index = 0;
+  let total = 0;
+
+  function runChunk() {
+    const end = Math.min(index + chunkSize, list.length);
+    for (; index < end; index++) {
+      total = total + list[index];
+    }
+    console.log("chunk done, processed", index);
+
+    if (index < list.length) {
+      setTimeout(runChunk, 0);      // give the event loop a turn, then continue
+    } else {
+      onDone(total);
+    }
+  }
+
+  runChunk();
+}
+
+processInChunks(items, 250, function finished(total) {
+  console.log("sum:", total);
+});
+`,
+  },
+  {
+    id: "loop-await",
+    group: "Event loop",
+    title: "4. await splits a function in two",
+    code: `function fetchUser(id) {
+  return new Promise(function executor(resolve) {
+    setTimeout(function respond() {
+      resolve({ id: id, name: "Asha" });
+    }, 50);
+  });
+}
+
+async function showProfile(id) {
+  console.log("1 loading profile ...");
+  const user = await fetchUser(id);            // the function pauses here and returns a promise
+  console.log("3 profile ready for", user.name);   // this part runs later, as a microtask
+}
+
+showProfile(1);                                // returns immediately
+console.log("2 the page keeps rendering");     // runs before the profile is ready
+`,
+  },
+  {
+    id: "loop-foreach",
+    group: "Event loop",
+    title: "5. A classic bug: async inside forEach",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function saveItem(name) {
+  return wait(20).then(function done() {
+    console.log("  saved", name);
+  });
+}
+
+async function saveAllBroken(names) {
+  names.forEach(async function each(name) {   // forEach ignores the promises it gets back
+    await saveItem(name);
+  });
+  console.log("broken: reports 'all saved' too early");
+}
+
+async function saveAllFixed(names) {
+  await Promise.all(names.map(saveItem));     // wait for every promise
+  console.log("fixed: reports 'all saved' after they finished");
+}
+
+async function main() {
+  await saveAllBroken(["cart", "profile"]);
+  await wait(100);                            // let the broken run finish its saves
+  await saveAllFixed(["cart", "profile"]);
+}
+
+main();
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

@@ -1014,6 +1014,38 @@
           "related": []
         },
         {
+          "slug": "property-descriptors-freeze-seal-defineproperty",
+          "kind": "QUESTION",
+          "title": "What are property descriptors? What is the difference between Object.defineProperty, Object.freeze and Object.seal?",
+          "summary": "A descriptor holds a property's settings (value, writable, enumerable, configurable); defineProperty sets them for one property, seal and freeze lock a whole object.",
+          "body": "**Interview answer:** Every property has a descriptor, a small object with its value and three switches: writable (can the value change), enumerable (does it show in loops, Object.keys and JSON) and configurable (can it be deleted or redefined), or a getter and setter instead of a value. Object.defineProperty sets those switches on one property, Object.seal stops adding and deleting, and Object.freeze also stops changing values, all shallowly.\n\n**Detailed explanation**\n\n**What a descriptor is**\nRead it with `Object.getOwnPropertyDescriptor(obj, \"name\")`:\n```js\nconst user = { name: \"Asha\" };\nObject.getOwnPropertyDescriptor(user, \"name\");\n// { value: 'Asha', writable: true, enumerable: true, configurable: true }\n```\n\n| Attribute | When it is off |\n|---|---|\n| **writable** | The value cannot be changed (assignment fails) |\n| **enumerable** | Skipped by `for...in`, `Object.keys`, spread and `JSON.stringify` (still readable) |\n| **configurable** | Cannot be deleted, and its attributes cannot be changed (with one exception: a writable value can still be set, and `writable` can be turned **off** once) |\n| **get / set** | Instead of `value` and `writable` an accessor runs functions on read and write |\n\n**Defaults matter**\n- A property created by **assignment or an object literal** has all three switches **on**.\n- A property created with **`Object.defineProperty`** has every switch you do not mention **off**.\n```js\nObject.defineProperty(user, \"id\", { value: 101 });\nObject.getOwnPropertyDescriptor(user, \"id\");\n// { value: 101, writable: false, enumerable: false, configurable: false }\nObject.keys(user);          // [ 'name' ]   id is hidden\nuser.id = 202;              // TypeError in strict mode, silently ignored otherwise\n```\n\n**Hiding a field (enumerable: false)**\n```js\nconst account = { id: 7, email: \"asha@example.com\" };\nObject.defineProperty(account, \"passwordHash\", { value: \"x9f2c1...\", enumerable: false, writable: true, configurable: true });\n\naccount.passwordHash;               // still readable by our code\nJSON.stringify(account);            // {\"id\":7,\"email\":\"asha@example.com\"}   never leaks into a response\n{ ...account };                     // spread copies enumerable properties only\nObject.getOwnPropertyNames(account) // lists it: hidden, not private\n```\n\n**Getters and setters (accessor properties)**\n```js\nObject.defineProperty(item, \"quantity\", {\n  enumerable: true,\n  get: function getQuantity() { return this._quantity; },\n  set: function setQuantity(value) {\n    if (!Number.isInteger(value) || value < 1) throw new RangeError(\"quantity must be at least 1\");\n    this._quantity = value;\n  },\n});\n```\nLeave out `set` to make a computed, read-only property.\n\n**preventExtensions vs seal vs freeze**\n| | Add a property | Delete a property | Change a value | What it does |\n|---|---|---|---|---|\n| normal object | yes | yes | yes | |\n| `Object.preventExtensions` | **no** | yes | yes | Stops new properties |\n| `Object.seal` | **no** | **no** | yes | + every property becomes non-configurable |\n| `Object.freeze` | **no** | **no** | **no** | + every data property becomes non-writable |\n\n- Check with `Object.isExtensible`, `Object.isSealed`, `Object.isFrozen`.\n- All three are **shallow**: nested objects and arrays stay changeable unless you freeze them too (a recursive `deepFreeze`).\n- Accessor properties are not made read-only by `freeze` (a setter can still run and change other state).\n- A frozen object cannot be unfrozen.\n\n**Strict mode decides whether a blocked change throws**\nIn sloppy mode a blocked write or delete is **silently ignored**. In strict mode (ES modules, classes, `\"use strict\"`) it throws a `TypeError`. Array methods such as `push` on a frozen array throw in both. This is why a frozen object can look \"broken\" in old code and be caught in new code.\n\n**defineProperty vs freeze: which tool**\n- **`defineProperty`**: one property, any combination of switches, getters and setters.\n- **`freeze` / `seal`**: the whole object in one call, for constants, configuration and state.\n\n**Where it is used (real work)**\n- **Constants and enums:** `Object.freeze({ PENDING: \"pending\", SHIPPED: \"shipped\" })` so nobody changes them at run time.\n- **Configuration** loaded at start-up: freeze it so no module can modify shared settings.\n- **Immutable state** in React and Redux: a frozen state cannot be mutated in place, so you copy with spread and unchanged parts are shared.\n- **Hiding internals:** non-enumerable fields (hashes, tokens, caches) so they never reach `JSON.stringify` or logs.\n- **Computed and validated properties** with getters and setters.\n- **Library internals:** class methods are non-enumerable for exactly this reason.\n\n**Real-time example (PrepHub)**\nThe list of permissions in `config/permissions.ts` is a fixed object. TypeScript's `as const` makes it read-only at **compile time** only; the compiled JavaScript can still be changed at run time. `Object.freeze` is the run-time guard. Likewise, an Express error response must not include internal fields, and a non-enumerable property is one way to keep them out of `JSON.stringify`.\n\n**Common mistakes**\n- Believing `freeze` is deep.\n- Using `const` to mean immutable: it protects the variable, not the object.\n- Forgetting that `defineProperty` defaults are **false** (the property comes out hidden and read-only).\n- Relying on a non-enumerable property for secrecy: `Object.getOwnPropertyNames` and direct access still see it.\n- Not testing in strict mode and missing silent failures.\n- Expecting a copy (`{...frozen}` or `Object.assign`) to be frozen: copies are normal objects.\n- Freezing an object inside a hot loop or freezing huge structures at every update.\n- Trying to freeze a class instance and then having its constructor or methods set fields later.\n\n**One-line answer:** a descriptor holds a property's value and its writable, enumerable and configurable switches; defineProperty sets them on one property, seal blocks adding and deleting, and freeze also blocks changing, all shallowly.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What are the defaults when you use defineProperty, and why does that surprise people?",
+              "What is the difference between const, Object.freeze and Object.seal?",
+              "How do you make an object deeply immutable?",
+              "What happens when you change a frozen object in strict and non-strict mode?",
+              "What is an accessor property, and when would you use one?",
+              "How does enumerable: false affect JSON.stringify, Object.keys and spread?",
+              "How would you make the PrepHub permissions list safe from changes at run time?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-13T00:15:13.486Z",
+          "tags": [
+            "Immutability",
+            "JavaScript",
+            "Object.defineProperty",
+            "Object.freeze",
+            "Object.seal",
+            "Property descriptors"
+          ],
+          "related": []
+        },
+        {
           "slug": "var-let-const",
           "kind": "QUESTION",
           "title": "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?",
@@ -1031,7 +1063,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-04T14:53:36.836Z",
           "tags": [
             "Hoisting",
@@ -1062,7 +1094,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:44.880Z",
           "tags": [
             "Equality",
@@ -1092,7 +1124,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1123,7 +1155,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1142,7 +1174,7 @@
           "kind": "QUESTION",
           "title": "Explain the event loop. What is the output of this code?",
           "summary": "One call stack plus task and microtask queues: sync code first, then all microtasks, then one task at a time.",
-          "body": "**Interview answer:** JavaScript runs on one thread with a call stack; asynchronous work is handled by the runtime (browser or Node) and its callbacks wait in queues. The event loop takes a task from the macrotask queue only when the stack is empty, runs it, then drains the whole microtask queue (promise callbacks, queueMicrotask) before the next task, which is why promise callbacks run before setTimeout callbacks.\n\n**Detailed explanation**\n\n**The pieces**\n- **Call stack:** where synchronous code runs. One frame at a time.\n- **Web APIs / runtime (libuv in Node):** timers, network, file I/O and DOM events run **outside** the stack and, when ready, queue a callback.\n- **Macrotask (task) queue:** callbacks from `setTimeout`, `setInterval`, `setImmediate` (Node), I/O and UI events.\n- **Microtask queue:** promise reactions (`.then`, `.catch`, code after `await`) and `queueMicrotask`.\n- **The loop:** run one task to completion -> **drain all microtasks** (including ones queued while draining) -> render if needed (browser) -> next task.\n\n**What is the output? (run and verified)**\n```js\nconsole.log(\"start\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise 1\")).then(() => console.log(\"promise 2\"));\nqueueMicrotask(() => console.log(\"microtask\"));\n(async () => { console.log(\"async body\"); await null; console.log(\"after await\"); })();\nconsole.log(\"end\");\n```\nOutput:\n```text\nstart\nasync body          (the async function runs synchronously until its first await)\nend\npromise 1\nmicrotask\nafter await         (microtasks run in the order they were queued)\npromise 2           (queued when promise 1 finished, so it goes to the back of the microtask queue)\ntimeout             (the macrotask runs last)\n```\n**How to reason:** 1) all synchronous code, top to bottom; 2) then every microtask in FIFO order, including new ones; 3) then the next macrotask.\n\n**Why `setTimeout(fn, 0)` is not immediate**\nIt queues a task for **after** the current stack and all microtasks, with a minimum delay (browsers clamp nested timers to about 4 ms). A long synchronous loop **blocks** timers, rendering and clicks, because nothing else can run until the stack is empty.\n\n**Node.js specifics**\n- Node's loop has **phases** (timers, pending, poll, check, close). `setImmediate` runs in the check phase, after I/O.\n- **`process.nextTick`** has its own queue that runs **before** promise microtasks. Running a CommonJS script that schedules a nextTick, a promise and a timeout printed: `start, end, nextTick, promise, timeout`. (In an ES module the order of nextTick and promise can differ because module evaluation itself runs inside a microtask, so do not depend on it.) The order of `setTimeout(0)` against `setImmediate` in the main module is not guaranteed.\n- Starving the loop: endless microtasks or nextTicks prevent timers and I/O from ever running.\n\n**Real-time example**\nA page does `fetch` and then updates the DOM: the response callback is a promise microtask, so UI updates happen right after the network result, while a heavy `for` loop in a click handler freezes scrolling because it holds the stack. Fixes: split the work into chunks with `setTimeout`, use a Web Worker, or `requestIdleCallback`.\n\n**Common mistakes**\n- Thinking JavaScript is multi-threaded (workers are separate threads with message passing).\n- Believing `setTimeout(0)` runs before promises.\n- Writing CPU-heavy code in the event loop thread.\n- Forgetting that `await` splits a function: the rest becomes a microtask.\n\n**One-line answer:** sync code first, then all microtasks, then one macrotask, then repeat.",
+          "body": "**Interview answer:** JavaScript runs on one thread with a call stack; asynchronous work is handled by the runtime (browser or Node) and its callbacks wait in queues. The event loop takes a task from the macrotask queue only when the stack is empty, runs it, then drains the whole microtask queue (promise callbacks, queueMicrotask) before the next task, which is why promise callbacks run before setTimeout callbacks.\n\n**Detailed explanation**\n\n**The pieces**\n- **Call stack:** where synchronous code runs. One frame at a time.\n- **Web APIs / runtime (libuv in Node):** timers, network, file I/O and DOM events run **outside** the stack and, when ready, queue a callback.\n- **Macrotask (task) queue:** callbacks from `setTimeout`, `setInterval`, `setImmediate` (Node), I/O and UI events.\n- **Microtask queue:** promise reactions (`.then`, `.catch`, code after `await`) and `queueMicrotask`.\n- **The loop:** run one task to completion -> **drain all microtasks** (including ones queued while draining) -> render if needed (browser) -> next task.\n\n**What is the output? (run and verified)**\n```js\nconsole.log(\"start\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nPromise.resolve().then(() => console.log(\"promise 1\")).then(() => console.log(\"promise 2\"));\nqueueMicrotask(() => console.log(\"microtask\"));\n(async () => { console.log(\"async body\"); await null; console.log(\"after await\"); })();\nconsole.log(\"end\");\n```\nOutput:\n```text\nstart\nasync body          (the async function runs synchronously until its first await)\nend\npromise 1\nmicrotask\nafter await         (microtasks run in the order they were queued)\npromise 2           (queued when promise 1 finished, so it goes to the back of the microtask queue)\ntimeout             (the macrotask runs last)\n```\n**How to reason:** 1) all synchronous code, top to bottom; 2) then every microtask in FIFO order, including new ones; 3) then the next macrotask.\n\n**Why `setTimeout(fn, 0)` is not immediate**\nIt queues a task for **after** the current stack and all microtasks, with a minimum delay (browsers clamp nested timers to about 4 ms). A long synchronous loop **blocks** timers, rendering and clicks, because nothing else can run until the stack is empty.\n\n**Node.js specifics**\n- Node's loop has **phases** (timers, pending, poll, check, close). `setImmediate` runs in the check phase, after I/O.\n- **`process.nextTick`** has its own queue that runs **before** promise microtasks. Running a CommonJS script that schedules a nextTick, a promise and a timeout printed: `start, end, nextTick, promise, timeout`. (In an ES module the order of nextTick and promise can differ because module evaluation itself runs inside a microtask, so do not depend on it.) The order of `setTimeout(0)` against `setImmediate` in the main module is not guaranteed.\n- Starving the loop: endless microtasks or nextTicks prevent timers and I/O from ever running.\n\n**Real-time example**\nA page does `fetch` and then updates the DOM: the response callback is a promise microtask, so UI updates happen right after the network result, while a heavy `for` loop in a click handler freezes scrolling because it holds the stack. Fixes: split the work into chunks with `setTimeout`, use a Web Worker, or `requestIdleCallback`.\n\n**Try it live**\nFive real-work examples you can run, change and debug (request order, a long task blocking timers, fixing it with chunks, how `await` splits a function, and the async `forEach` bug) are on the Examples page: JavaScript, The event loop (`/examples/javascript/event-loop`).\n\n**Common mistakes**\n- Thinking JavaScript is multi-threaded (workers are separate threads with message passing).\n- Believing `setTimeout(0)` runs before promises.\n- Writing CPU-heavy code in the event loop thread.\n- Forgetting that `await` splits a function: the rest becomes a microtask.\n\n**One-line answer:** sync code first, then all microtasks, then one macrotask, then repeat.",
           "difficulty": "MEDIUM",
           "meta": {
             "group": "3. Async JavaScript",
@@ -1155,7 +1187,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1167,6 +1199,37 @@
             "javascript/interview-questions/promises-vs-async-await",
             "javascript/interview-questions/what-is-a-closure"
           ]
+        },
+        {
+          "slug": "javascript-web-apis",
+          "kind": "QUESTION",
+          "title": "What are Web APIs in JavaScript? How are they different from the language itself, and how do they connect to the event loop?",
+          "summary": "Web APIs are features the browser provides for JavaScript to call (DOM, timers, fetch, storage); they run outside the JavaScript engine and return results through the event loop.",
+          "body": "**Interview answer:** Web APIs are features provided by the browser, not by the JavaScript language itself, that your JavaScript can call: the DOM, timers like setTimeout, fetch, storage, geolocation and more. They do their work outside the JavaScript engine, which is why slow things do not block the page, and when they finish their callbacks come back through the event loop queues.\n\n**Detailed explanation**\n\n**Language vs Web API**\n| | The language (ECMAScript) | Web APIs (provided by the browser, the \"host\") |\n|---|---|---|\n| Examples | `Array`, `Map`, `Promise`, `JSON`, `Math`, `class` | `document`, `window`, `setTimeout`, `fetch`, `localStorage` |\n| Defined by | The ECMAScript specification | WHATWG / W3C web standards |\n| Available in Node.js | Yes | Only some (`fetch`, `URL`, `AbortController`, timers); no `document` or `window` |\n\nIn Node 22 `typeof setTimeout`, `typeof fetch`, `typeof URL` are `\"function\"` while `typeof document`, `typeof window` and `typeof localStorage` are `\"undefined\"` (run and verified).\n\n**The main groups**\n| Group | Examples | Used for |\n|---|---|---|\n| DOM and events | `document.querySelector`, `addEventListener` | Reading and changing the page, handling clicks |\n| Timers and frames | `setTimeout`, `setInterval`, `requestAnimationFrame` | Delays, animations |\n| Network | `fetch`, `WebSocket`, `EventSource` | Calling servers, live data |\n| Storage | `localStorage`, `sessionStorage`, `IndexedDB`, cookies | Saving data in the browser |\n| Observers | `IntersectionObserver`, `MutationObserver`, `ResizeObserver` | Reacting to visibility, DOM changes, size |\n| Workers and messaging | `Web Worker`, `postMessage`, `BroadcastChannel` | Work off the main thread, talking between tabs |\n| Utilities | `URL`, `URLSearchParams`, `AbortController`, `structuredClone`, `crypto`, `performance` | Everyday helpers |\n| Device and browser | `navigator.geolocation`, `Clipboard`, `history`, `location` | Hardware and navigation |\n\n**How they connect to the event loop**\n1. Your code calls a Web API, for example `setTimeout(fn, 1000)` or `fetch(url)`.\n2. JavaScript does **not** wait. The browser does the timing or the network work **outside** the JavaScript engine (other threads in the browser).\n3. When it finishes, the browser puts the callback in a queue: a **macrotask** for timers and events, a **microtask** for promise results.\n4. The **event loop** moves it to the call stack when the stack is empty.\n```js\nconsole.log(\"1 start\");\nsetTimeout(function afterTimer() { console.log(\"3 timer callback\"); }, 0);   // handed to the browser's timer\nconsole.log(\"2 end\");                                                       // keeps going: nothing is blocked\n```\n\n**Why it matters**\n- It is how a single-threaded language does network calls, timers and animations **without freezing the page**.\n- Knowing the boundary explains errors such as `ReferenceError: window is not defined` when browser code runs on a server (for example in a Next.js Server Component).\n\n**Real-time example (PrepHub)**\nThe site uses several of them: `fetch` through the `/api` proxy for data, `localStorage` to remember study-checklist ticks and the theme, `IntersectionObserver` in the infinite-scroll demo, `AbortController` to cancel stale searches in the autocomplete demo, and `setTimeout` for the debounce. None of these are JavaScript itself; they are the browser's.\n\n**Common mistakes**\n- Thinking `setTimeout`, `fetch` or `console` are part of the language: they are host features.\n- Using `window`, `document` or `localStorage` in code that runs on the server or in a worker (they do not exist there).\n- Treating `localStorage` as fast: it is **synchronous** and blocks the main thread; do not store large data in it.\n- Not checking for support or permission (geolocation and notifications need the user's consent).\n- Forgetting to clean up: event listeners, observers and timers keep their callbacks (and what they close over) alive.\n\n**In my own words (to remember it):** Web APIs are features that come from the browser, not from the JavaScript language. JavaScript calls them to fetch data from a server, use timers, work with the DOM and more, and that is what makes JavaScript so much more powerful. The slow ones run in the background, so JavaScript can look as if it does many things at the same time.\n\n**Precision points:** JavaScript still runs **one thing at a time**; the browser does the waiting (timer, network) outside the engine and the event loop hands each callback back when the stack is free, so it is concurrency, not parallel JavaScript. DOM calls such as `querySelector` are **synchronous**; only things like `fetch` and timers work in the background. The browser **exposes** these features and JavaScript **calls** them; nothing \"goes into\" the language.\n\n**Common slips to avoid:** saying the Web APIs are \"part of JavaScript\" or \"inside the engine\"; saying JavaScript \"multi-tasks\" (it interleaves, one task at a time); and forgetting that the same features are not all available in Node.js or in a Web Worker.\n\n**One-line answer:** Web APIs are the browser's features (timers, network, DOM, storage) that JavaScript can call; they run outside the engine and send their callbacks back through the event loop.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. Async JavaScript",
+            "followUps": [
+              "Is setTimeout part of JavaScript?",
+              "Why does window is not defined appear in server-side rendering?",
+              "How does fetch work with the event loop?",
+              "Which Web APIs are available in a Web Worker, and which are not?",
+              "What is the difference between a Web API and a Node.js API?",
+              "What are the downsides of localStorage?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 10,
+          "publishedAt": "2026-10-13T14:35:45.813Z",
+          "tags": [
+            "Browser",
+            "DOM",
+            "Event Loop",
+            "fetch",
+            "JavaScript",
+            "Web APIs"
+          ],
+          "related": []
         },
         {
           "slug": "promises-vs-async-await",
@@ -1186,7 +1249,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 11,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1217,7 +1280,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 12,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1248,7 +1311,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 13,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1279,7 +1342,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 14,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",

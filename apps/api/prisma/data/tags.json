@@ -396,6 +396,10 @@
     "slug": "express"
   },
   {
+    "name": "fetch",
+    "slug": "fetch"
+  },
+  {
     "name": "Files",
     "slug": "files"
   },
@@ -478,6 +482,10 @@
   {
     "name": "Images",
     "slug": "images"
+  },
+  {
+    "name": "Immutability",
+    "slug": "immutability"
   },
   {
     "name": "Indexes",
@@ -736,8 +744,20 @@
     "slug": "object-create"
   },
   {
+    "name": "Object.defineProperty",
+    "slug": "object-defineproperty"
+  },
+  {
+    "name": "Object.freeze",
+    "slug": "object-freeze"
+  },
+  {
     "name": "Objects",
     "slug": "objects"
+  },
+  {
+    "name": "Object.seal",
+    "slug": "object-seal"
   },
   {
     "name": "Observability",
@@ -850,6 +870,10 @@
   {
     "name": "Promises",
     "slug": "promises"
+  },
+  {
+    "name": "Property descriptors",
+    "slug": "property-descriptors"
   },
   {
     "name": "Props",
@@ -1270,6 +1294,10 @@
   {
     "name": "VPC",
     "slug": "vpc"
+  },
+  {
+    "name": "Web APIs",
+    "slug": "web-apis"
   },
   {
     "name": "Web security",

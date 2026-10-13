@@ -18,7 +18,7 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 | [ ] | 6 | `this` rules; `call` / `apply` / `bind`; arrow functions | On site |
 | [ ] | 7 | Prototypes and the prototype chain; `Object.create`; `new` step by step | On site |
 | [ ] | 8 | `class` as syntax over prototypes; `super`, private fields, static, getters/setters | On site (partly: getters/setters, private fields to deepen) |
-| [ ] | 9 | Property descriptors; `Object.freeze` vs `seal` vs `defineProperty` | To add |
+| [ ] | 9 | Property descriptors; `Object.freeze` vs `seal` vs `defineProperty` | On site |
 | [ ] | 10 | `Symbol`, `Proxy` and `Reflect`; practical uses (validation, reactivity) | To add |
 | [ ] | 11 | `Map` / `Set` / `WeakMap` / `WeakSet`: when to prefer them over objects and arrays | To add |
 | [ ] | 12 | Iterators, generators, `for...of` vs `for...in`, async iterators | To add |
