@@ -325,6 +325,79 @@ An online coding interview platform: the candidate enters fullscreen, the page l
 
 **One-line answer:** log visibility, focus, fullscreen and clipboard events with server timestamps and heartbeats, add consented camera checks, and treat everything as evidence for human review, since the browser can only detect, not enforce.`,
           ["Why are blur events unreliable on their own?", "How do you make sure events were not faked by the client?", "What can't a browser-based proctoring system detect?", "How do you handle privacy and consent?", "Why use sendBeacon for logging violations?"], ["secure-a-node-express-api", "websockets-vs-polling-vs-sse"]),
+        iq("3. Interview conversation", "rate-yourself-and-describe-your-experience-javascript-react-node", "The interviewer asks: rate yourself out of 5 in JavaScript, and describe how much Node.js you have worked with", "Give an honest number with a reason, show depth with two concrete examples, and name what you are still learning.", "MEDIUM", ["Interview tips", "Communication", "JavaScript", "Node.js"],
+`I give a number I can defend, usually 4 out of 5, and immediately back it with what I can do (closures, async behaviour, the event loop, performance) and one thing I am still improving. For Node.js I describe the scope in terms of what I built: the APIs, the data layer, authentication, and how it ran in production, rather than only the years.`,
+`**Why they ask**
+They are not checking the number. They want to see **calibration** (do you know your level), **specific evidence**, and whether you are honest about gaps. A 5 out of 5 invites a hard question; a 2 without a reason sounds unsure.
+
+**A formula that works: number, evidence, edge**
+1. **Number:** "About 4 out of 5."
+2. **Evidence (two or three specifics):** "I am comfortable with closures and scope, the event loop and promises, and I have debugged memory leaks and race conditions in real code."
+3. **Edge (what you are still improving):** "I am still sharpening the finer points of the language spec and advanced typing."
+Then stop, and let them choose the topic.
+
+**Example for JavaScript**
+"I would say 4 out of 5. I use closures, async and await, and the event loop daily; for example I wrote a debounced search with request cancellation, and I have tracked down a stale-closure bug in a React effect. The area I am still deepening is the edge cases of the language itself, like some prototype and coercion corners."
+- Be ready to **demonstrate** the claim: closures with an example, §this§ rules, promise ordering, microtask vs macrotask.
+
+**Example for Node.js (the scope)**
+"I have used Node.js for about N years, mostly for REST APIs with Express and TypeScript: layered structure (routes, controllers, services, repositories), request validation with Zod, PostgreSQL through Prisma, JWT authentication with refresh-token rotation, role-based permissions, an audit log written through a queue, and Redis for caching and rate limits. I have also handled production topics: error handling middleware, structured logging, graceful shutdown, and Docker."
+- Name **what you built**, then **how you ran it**, then **one problem you solved** (a slow query, a duplicate order, a token race).
+- If a part is light, say so: "I have used worker queues in one project; I would call that moderate experience."
+
+**Real-time example (PrepHub)**
+PrepHub's API is a real answer to "to what extent": Express, Zod DTOs, Prisma, JWT with rotating refresh tokens and reuse detection, RBAC by permission, and an append-only audit log. You can open it and show it.
+
+**What not to do**
+- Say 5 out of 5, or say "I do not know, maybe 3" with no follow-up.
+- List technologies with no project attached.
+- Claim experience you cannot explain one level down.
+- Compare yourself with others.
+
+**One-line answer:** a defensible number, two concrete pieces of evidence, and one honest area you are improving.`,
+          ["How would you answer if asked to rate yourself 1 to 10 in React?", "What do you say when you have little experience in a topic they ask about?", "How do you show Node.js depth without years?", "Which project would you open to prove your answer?", "How do you answer if they say 'you rated 4, then explain this'?"], ["walk-me-through-your-project", "defend-performance-numbers-30-percent-faster"]),
+        iq("3. Interview conversation", "using-github-copilot-and-ai-coding-tools-in-real-work", "Have you used GitHub Copilot or other AI tools in your work? How do you use them responsibly?", "Use AI as a fast assistant for drafts, tests and exploration, and stay the owner: review everything, verify with tests, and never paste secrets.", "EASY", ["AI tools", "Interview tips", "Productivity"],
+`Yes, I use AI assistants such as Copilot and Claude for boilerplate, tests, explanations and exploring unfamiliar code, and I treat the output like a pull request from a junior developer: I read it, run it, and test it before it goes in. I do not paste secrets or customer data, and I stay accountable for the design and the result.`,
+`**What interviewers want to hear**
+Not "I do not use it" and not "it writes my code". They want **productivity with judgement**: you know where it helps, where it fails, and how you keep quality and security.
+
+**Where it helps (give examples)**
+- **Boilerplate and repetitive code:** DTOs, mappers, form schemas, CRUD scaffolding.
+- **Tests:** a first draft of unit and component tests, edge cases I may have missed.
+- **Understanding:** explain an unfamiliar file or an error message, summarise a diff.
+- **Refactoring and migration:** rename patterns, convert a class component, upgrade steps.
+- **Documentation and commit messages.**
+- **Exploration:** compare two approaches, then I decide.
+
+**Where it fails (show you know)**
+- **Confident but wrong:** invented APIs or options, outdated library versions.
+- **Misses context:** your architecture, conventions and constraints.
+- **Subtle bugs:** race conditions, security checks, off-by-one, performance.
+- **Over-complication** and code that nobody can explain.
+
+**How I use it responsibly**
+1. **Give context and constraints** (stack, conventions, "no new dependency").
+2. **Read every line** and be able to explain it; do not commit what I cannot explain.
+3. **Run it and test it**; for important code write or review the tests myself.
+4. **Check facts** against the official docs, especially versions and security.
+5. **No secrets, tokens, customer data or proprietary code** in prompts unless the company tool is approved for it.
+6. **Follow company policy** on tools, licences and data.
+7. **Keep my own skills sharp:** I solve the core problem myself when I am learning something.
+
+**A short story to tell**
+"For a form-heavy admin screen I had the assistant draft the Zod schemas and the first tests. It used an option that did not exist in our version, which the type checker caught; I fixed it, and added a test for the case it missed. It saved me about an hour, and I still reviewed every line."
+
+**Real-time example (PrepHub)**
+This project is built with an AI assistant, and the rules above are applied: every code sample in the interview entries is executed before it is published, builds and tests run after changes, and nothing is committed without a human reading the diff.
+
+**Common mistakes**
+- Pasting code with secrets or customer data.
+- Accepting a suggestion because it compiles.
+- Letting AI write tests that only confirm its own code.
+- Saying you never use it (sounds out of date) or that it does everything (sounds irresponsible).
+
+**One-line answer:** AI is my fast assistant for drafts and exploration; I review, test and own every line, and I keep secrets out.`,
+          ["What would you never paste into an AI tool?", "How do you verify AI-generated code?", "Give an example where the AI was wrong and how you found out.", "How would you set team rules for using AI assistants?", "Does AI change how you review pull requests?"], ["rate-yourself-and-describe-your-experience-javascript-react-node", "react-machine-coding-usefetch-custom-hook"]),
       ]),
     ],
   },

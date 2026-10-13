@@ -199,6 +199,20 @@ export const TECHNOLOGIES: Technology[] = [
         ],
         files: [],
       },
+      {
+        slug: "inheritance",
+        title: "Prototype inheritance",
+        summary: "Five real-world programs: constructor inheritance, class inheritance, delegation with Object.create, composition, and the classic mistakes.",
+        concept: "Prototypal inheritance, overriding, super, composition",
+        level: "Intermediate",
+        lesson: "/javascript/interview-questions/prototypal-inheritance-in-javascript",
+        steps: [
+          { action: "Read the code of an example and predict what it prints.", expect: "Compare your guess with the \"Prints\" box under the code." },
+          { action: "In example 1 delete the fee method from CardPayment.prototype and run it.", expect: "The card total becomes 100: the lookup now finds Payment's fee. Overriding is just finding the method earlier in the chain." },
+          { action: "In example 5 change OrderService.prototype to Object.create(BaseService.prototype) and add BaseService.call(this) to its constructor.", expect: "orders2 history is empty: each instance has its own array." },
+        ],
+        files: [],
+      },
     ],
   },
   {

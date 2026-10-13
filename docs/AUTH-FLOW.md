@@ -1,0 +1,278 @@
+# PrepHub login, session and token flow
+
+Everything below was read from the code (not from memory). Mermaid diagrams render on GitHub and in VS Code.
+
+## The three things that exist
+
+| | Access token | Refresh token | Session (database row) |
+|---|---|---|---|
+| **What it is** | JWT, HS256, issuer `prephub`, payload `sub` (user id), `sid` (session id), `role` | 32 random bytes (base64url), **opaque**, not a JWT | `Session` row plus `RefreshToken` rows |
+| **Lifetime** | **15 min** (`ACCESS_TOKEN_TTL_MINUTES`) | **7 days** (`REFRESH_TOKEN_TTL_DAYS`) | `expiresAt` = login time + 7 days, **never extended** |
+| **Cookie** | `access_token`, path `/` | `refresh_token`, path `/api/v1/auth` (sent only to auth endpoints) | none |
+| **Stored on server** | no (stateless signature) | only its **SHA-256 hash** | yes, with `revokedAt`, `lastUsedAt`, IP, user agent |
+| **Sent** | with every request | only to `/api/v1/auth/*` | |
+| **Cookie flags** | `httpOnly`, `SameSite=Lax`, `Secure` in production | same | |
+
+Files: [service.auth.ts](../apps/api/src/services/service.auth.ts), [middleware.auth.ts](../apps/api/src/middlewares/middleware.auth.ts),
+[util.tokens.ts](../apps/api/src/utils/util.tokens.ts), [util.cookies.ts](../apps/api/src/utils/util.cookies.ts),
+[repo.session.ts](../apps/api/src/repos/repo.session.ts), [client.ts](../apps/web/src/lib/api/client.ts),
+[proxy.ts](../apps/web/src/proxy.ts), [session-gate.tsx](../apps/web/src/components/auth/session-gate.tsx).
+
+## 1. Login
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant B as Browser (login form)
+    participant W as Next.js web app (/api/* rewrite)
+    participant A as Express API
+    participant D as PostgreSQL
+
+    B->>W: POST /api/v1/auth/login {email, password}
+    W->>A: forwarded (same origin for the browser, no CORS)
+    A->>A: validate(LoginRequestSchema) with Zod
+    A->>D: find user by email (with role)
+    alt unknown email
+        A->>A: bcrypt.compare against a dummy hash (same timing)
+        A-->>B: 401 "Invalid email or password" + audit auth.login_failed
+    else account locked (5 fails, 15 min)
+        A-->>B: 429 "Too many failed attempts"
+    else wrong password or disabled account
+        A->>D: failedLoginCount + 1 (lock at 5)
+        A-->>B: 401 "Invalid email or password" (same text always)
+    else password ok and ACTIVE
+        A->>A: refreshToken = randomBytes(32)
+        A->>D: one transaction: reset failures, create Session (expiresAt = now + 7d) + RefreshToken(hash)
+        A->>A: accessToken = JWT{sub, sid, role} signed, exp 15 min
+        A-->>B: 200 {user} + Set-Cookie access_token (15 min) + Set-Cookie refresh_token (7 d, path /api/v1/auth)
+        B->>B: queryClient.setQueryData(session) then router.replace(next)
+    end
+```
+
+## 2. Every normal request (how the request is validated)
+
+The `protect` middleware runs before the controller on every protected route.
+
+```mermaid
+flowchart TD
+    R[Request arrives with cookies] --> C{access_token cookie present?}
+    C -- no --> E1[401 Authentication required]
+    C -- yes --> V["verifyAccessToken: signature, alg pinned to HS256, issuer, exp"]
+    V -- expired --> E2[401 TOKEN_EXPIRED]
+    V -- bad signature / issuer / alg --> E3[401 Invalid access token]
+    V -- valid --> S["DB: session where id = sid, revokedAt is null, expiresAt in the future, with user, role, permissions"]
+    S -- not found, or userId differs, or user not ACTIVE --> E4[401 Session is no longer valid]
+    S -- found --> P[req.auth = user, role, permissions from the DATABASE]
+    P --> Z{"authorize(permission): has every required key?"}
+    Z -- no --> F[403 Forbidden + audit auth.forbidden]
+    Z -- yes --> H[validate body with Zod, then controller]
+```
+
+Two details worth saying in an interview:
+
+- **The JWT is checked first, then the database is checked on every request.** The signature proves the token is ours
+  and not expired; the session lookup is what makes **logout and revocation immediate** (a JWT alone cannot be revoked).
+- **Permissions come from the database each time, not from the token.** Change a role and the next request already
+  reflects it. The token only carries `sub`, `sid` and `role` as a hint.
+
+## 3. The access token expires (every 15 minutes)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Admin page (TanStack Query)
+    participant F as apiFetch (browser)
+    participant A as Express API
+    participant D as PostgreSQL
+
+    UI->>F: apiFetch("/api/v1/entries")
+    F->>A: GET (access cookie expired or gone)
+    A-->>F: 401 (TOKEN_EXPIRED, or "Authentication required" when the cookie already vanished)
+    Note over F: path is not login/refresh/logout, so try a silent refresh
+    F->>F: refreshSession(): ONE shared in-flight promise
+    F->>A: POST /api/v1/auth/refresh (browser attaches refresh_token cookie)
+    A->>D: find RefreshToken by sha256(token) with session and user
+    A->>D: rotate in one transaction (mark old used, create new, lastUsedAt)
+    A-->>F: 200 + new access_token + new refresh_token cookies
+    F->>A: retry the ORIGINAL request ONCE
+    A-->>F: 200 data
+    F-->>UI: data (the user never noticed)
+```
+
+- Several requests failing together share **one** refresh (a module-level promise). Without that, the second refresh
+  would present an already-used token and the API would treat it as theft.
+- If the refresh fails, the original 401 reaches the caller. `fetchSession()` turns that into "signed out" and the
+  admin shell sends the visitor to `/login?next=...`.
+- Because the access **cookie** has the same 15-minute `maxAge` as the JWT, the browser normally drops it on time, so
+  the server usually sees "cookie missing" rather than "token expired". Both are 401 and both are handled the same way.
+
+## 4. The refresh token endpoint: every outcome
+
+```mermaid
+flowchart TD
+    S[POST /api/v1/auth/refresh] --> C{refresh_token cookie?}
+    C -- no --> E0[401 Refresh token missing]
+    C -- yes --> L["find RefreshToken by sha256(cookie)"]
+    L -- not found --> E1[401 Invalid refresh token]
+    L -- found --> U{usedAt set? token already rotated}
+    U -- "used less than 10 s ago (two tabs raced)" --> E2["401 just used, use the newest. Session NOT revoked"]
+    U -- "used more than 10 s ago" --> T["REVOKE the whole session + audit auth.token_reuse_detected, 401 (theft assumed)"]
+    U -- not used --> X{"session revoked, or session.expiresAt passed, or token expired?"}
+    X -- yes --> E3[401 Session expired]
+    X -- no --> A{user ACTIVE?}
+    A -- no --> E4[401 Session is no longer valid]
+    A -- yes --> R["rotate: compare-and-set usedAt where usedAt is null"]
+    R -- "lost the race" --> E2
+    R -- won --> OK["new refresh token (expiry = min(now + 7d, session.expiresAt)) + new access JWT, 200"]
+    E0 & E1 & E2 & T & E3 & E4 --> CL[Controller clears BOTH cookies]
+```
+
+## 5. The refresh token expires (or is revoked)
+
+- **When:** the session's hard `expiresAt` was set at login to login + 7 days, and every rotation is capped at that
+  value (`newExpiresAt = min(now + 7d, session.expiresAt)`). The code comment calls it "sliding", but the cap means it is
+  effectively an **absolute 7 days from login**: even a user who is active every day has to sign in again on day 7.
+- **What happens:** `POST /auth/refresh` returns 401 "Session expired", the controller clears both cookies, `apiFetch`
+  gets `false` from `refreshSession()`, `fetchSession` returns `null`, and the admin shell calls
+  `router.replace("/login?next=<current page>")`.
+- **Other ways to lose the session sooner:** logout, "revoke this session" from the sessions list, token reuse
+  detected (theft), user disabled.
+
+## 6. Page load and `/admin` (the web side)
+
+```mermaid
+flowchart TD
+    N[Browser opens /admin/...] --> P{"proxy.ts: access_token cookie exists?"}
+    P -- yes --> SH["Admin shell renders, AuthProvider calls /api/v1/auth/me (5 min staleTime)"]
+    P -- no --> RL["redirect to /login?next=/admin/..."]
+    RL --> SG["SessionGate: fetchSession() -> /me"]
+    SG --> M["/me gives 401, apiFetch silently POSTs /auth/refresh"]
+    M -- ok --> BACK["new cookies, router.replace(next)"]
+    M -- fails --> FORM[show the login form]
+    SH --> ME{"/me ok?"}
+    ME -- "401 even after a refresh" --> RL
+    ME -- ok --> UI["pages render, RequirePermission hides what the user cannot do"]
+```
+
+- `proxy.ts` only checks that the **cookie exists**. It cannot verify it and cannot renew it (the refresh cookie is
+  not sent outside `/api/v1/auth`). It is a convenience; **the API is the security boundary**.
+- `RequirePermission` hides UI. The API's `authorize` is what actually refuses.
+
+## 7. Where each check happens
+
+| Check | Where | When | Failure |
+|---|---|---|---|
+| Cookie exists | `proxy.ts` | each `/admin` navigation | redirect to `/login` |
+| JWT signature, expiry, issuer, alg | `verifyAccessToken` | **every** API request | 401 |
+| Session still valid, user ACTIVE | `findActiveSessionWithUser` | **every** API request | 401 |
+| Permission | `authorize(...)` | routes that need one | 403 |
+| Refresh token (hash lookup, used, expired, reuse) | `authService.refresh` | only when the access token failed | 401 and cookies cleared |
+
+## 8. The Node.js (Express) side in order
+
+`requestId` -> `httpLogger` -> `securityHeaders` (helmet) -> `corsPolicy` -> `express.json` (100 kb) -> `cookieParser` ->
+`routes` (`protect` -> `authorize` -> `validate` -> controller -> service -> repo -> Prisma) -> `notFoundHandler` -> `errorHandler`.
+
+```mermaid
+flowchart LR
+    RQ[request] --> MW["requestId, logger, helmet, cors, json, cookieParser"]
+    MW --> RT[route.auth.ts]
+    RT --> PR[protect]
+    PR --> CT[controller.auth.ts]
+    CT --> SV[service.auth.ts]
+    SV --> RP[repo.session.ts / repo.user.ts]
+    RP --> DB[(PostgreSQL)]
+    SV --> AU[service.audit.ts]
+    CT --> CK[util.cookies.ts set or clear]
+```
+
+## Not in the code (checked)
+
+- **No per-IP rate limiter** on login: only the per-account lock (5 failures, 15 minutes). The environment file and
+  `CLAUDE.md` mention Redis for rate limits, but no limiter is wired into `app.ts`.
+- **Server-side calls from Next.js** (for example the `revalidatePublicSite` Server Action) forward the caller's
+  cookies but do not refresh; if the access token has expired they fail and the caller handles it.
+
+
+## 9. Admin API example: `GET /api/v1/management/users`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Users page (TanStack Query)
+    participant F as apiFetch
+    participant N as Next.js rewrite
+    participant P as protect
+    participant Z as authorize / validate
+    participant D as PostgreSQL
+
+    UI->>F: useQuery(["users", page, status, search])
+    F->>N: GET /api/v1/management/users?page=1 (browser adds Cookie)
+    N->>P: forwarded to Express
+    P->>P: cookie? verify JWT (sig, alg, iss, exp)
+    P->>D: session active, user ACTIVE, permissions
+    alt access token expired
+        P-->>F: 401
+        F->>N: POST /api/v1/auth/refresh (refresh cookie)
+        alt refresh ok
+            N-->>F: 200 + new cookies
+            F->>N: repeat the GET once
+        else refresh expired or revoked
+            N-->>F: 401 + cookies cleared
+            F-->>UI: error (then /login on next navigation)
+        end
+    end
+    P->>Z: req.auth
+    Z->>Z: authorize("user.manage"), validate(query)
+    Z->>D: findMany + count (one transaction)
+    D-->>F: rows
+    F-->>UI: 200 users + meta
+```
+
+### The layers a request passes (outside to inside)
+
+```mermaid
+flowchart TB
+    A["1. Browser: cookie attached, UI hides what you cannot use"]
+    B["2. Next.js: rewrite forward (proxy.ts only for /admin pages)"]
+    C["3. Express base: requestId, helmet, cors, json, cookies"]
+    D["4. protect: JWT valid + session active + user ACTIVE"]
+    E["5. authorize: has user.manage"]
+    F["6. validate: Zod on query, params, body"]
+    G["7. controller, service, repo (Prisma)"]
+    H["8. mapper: only safe fields"]
+    A --> B --> C --> D --> E --> F --> G --> H
+```
+
+**In the browser**
+1. `/admin/users` loads. `proxy.ts` only checks that the `access_token` cookie exists. `AuthProvider` has the user from `/auth/me`; `RequirePermission permission="user.manage"` shows or hides the page (UI only).
+2. TanStack Query runs `useQuery(["users", page, status, search])`, which calls `apiFetch("/api/v1/management/users?page=1&limit=20...")`: a `GET` to the web app's own origin. The browser **adds the `Cookie: access_token=...` header by itself**.
+
+**In the Next.js server**
+3. The `/api/*` rewrite forwards the request (and its `Cookie` header) to Express. `proxy.ts` does not run for `/api`. No validation here.
+
+**In Express**
+4. `requestId`, `httpLogger`, `helmet`, `cors`, `express.json`, `cookieParser` (this puts the cookie in `req.cookies.access_token`).
+5. The router chain reaches `userManagementRouter`, where `use("/api/v1/management/users", protect)` runs first.
+6. **`protect` (authentication, who are you):**
+   1. No `access_token` cookie: **401** "Authentication required".
+   2. `verifyAccessToken`: signature with `ACCESS_TOKEN_SECRET`, algorithm pinned to HS256, issuer `prephub`, `exp`. Expired: **401 `TOKEN_EXPIRED`**. Any other problem: **401** "Invalid access token".
+   3. **Database:** the session `sid` must exist, not be revoked, not be past its 7-day `expiresAt`, belong to `sub`, and the user must be `ACTIVE`. Otherwise **401** "Session is no longer valid".
+   4. `req.auth` is filled with the user, role and **permissions read from the database**.
+7. **`authorize("user.manage")` (authorization, may you):** permission missing: an `auth.forbidden` audit row and **403**. Even read-only user routes need it, because emails are personal data.
+8. **`validate(ListUsersRequestSchema)`:** `page` 1 or more (default 1), `limit` 1 to 100 (default 20), `status` ACTIVE or DISABLED, `roleId` a UUID, `search` 1 to 100 characters, body and params must be empty. Failure: **422** with the issues.
+9. `controller.list` calls `service.list`, which calls `repo.list`: one Prisma transaction with `findMany` (filters, order by `createdAt`, `skip` and `take`) and `count`.
+10. `toUserManagement` maps each row to `id, email, name, status, role, lastLoginAt, activeSessions, createdAt`. The password hash is never returned.
+11. **200** `{ success, data: { users }, meta: { page, limit, total, totalPages } }`. Reads are not written to the audit log.
+
+**Back in the browser**
+12. TanStack Query caches the result for 15 seconds and the table renders.
+
+**When the access token has expired (step 6 fails)**
+13. The API returns 401. `apiFetch` sees a 401 on a path that is not login, refresh or logout, so it calls `POST /api/v1/auth/refresh` once (shared by all parallel requests). The browser attaches the refresh cookie because the path matches.
+14. The API rotates the refresh token and returns new cookies. `apiFetch` **repeats the same GET once**, steps 4 to 11 now pass, and TanStack Query only sees the final 200. The user notices nothing.
+
+**When the refresh token has expired or was revoked (the refresh in step 13 fails)**
+15. `/auth/refresh` returns 401 and **clears both cookies**. `refreshSession()` is false, so `apiFetch` does **not** retry and throws the 401.
+16. The users query ends in error (4xx errors are not retried) and the page shows the error block. The cookies are now gone, so the next navigation to `/admin/...` is redirected by `proxy.ts` to `/login?next=...`. The Guard also sends the visitor to `/login` as soon as the session query reports no user (`router.replace`).
+17. The login page's `SessionGate` tries `/auth/me`, then a refresh, which fails again, so the form is shown. After a correct login the user returns to `next`.

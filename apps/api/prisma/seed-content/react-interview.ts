@@ -470,6 +470,43 @@ A dropdown that must appear above or below its button depending on available spa
 
 **One-line answer:** mount, update and unmount are covered by useEffect with dependencies and cleanup; useLayoutEffect is the same but runs before paint, for layout measurement.`,
           ["Which lifecycle method does the cleanup function replace?", "When would useEffect cause a visible flicker?", "Why avoid useLayoutEffect for data fetching?", "How do you replace getDerivedStateFromProps?", "In what order do render, layout effects, paint and effects run?"], ["useeffect-cleanup", "react-useref"]),
+        iq("2. Hooks", "react-hooks-used-in-real-projects-and-when", "Which React hooks do you use in real projects, and when do you use each?", "A short map from need to hook: state, side effects, derived values, refs, shared state, and the React 18 and 19 additions.", "EASY", ["Hooks", "React"],
+`In real projects I use §useState§ and §useReducer§ for state, §useEffect§ for synchronising with outside systems, §useRef§ for values and DOM nodes that should not cause renders, §useMemo§ and §useCallback§ only for measured cost or stable identity, §useContext§ for low-change shared values, and my own custom hooks to share logic. In newer React I also use §useTransition§, §useDeferredValue§, and for forms §useActionState§ and §useOptimistic§.`,
+`**From need to hook**
+| I need to... | Hook | Real example |
+|---|---|---|
+| Keep a value that changes the UI | §useState§ | Open/close of a modal, input text |
+| Many related updates, next state depends on the previous | §useReducer§ | Cart (add, remove, change quantity), multi-step form |
+| Run something because the component is on screen | §useEffect§ | Subscribe to a socket, set the document title, fetch (when there is no query library) |
+| Measure layout before paint | §useLayoutEffect§ | Position a tooltip |
+| Keep something without re-rendering | §useRef§ | Focus an input, store a timer id, previous value |
+| Skip a measured expensive calculation | §useMemo§ | Filter and sort 5,000 rows |
+| Keep a function identity stable | §useCallback§ | Callback to a §memo§ child or an effect dependency |
+| Read a value from far above | §useContext§ | Theme, current user, locale |
+| Reuse stateful logic | custom hook | §useDebounce§, §useFetch§, §useTableSort§ |
+| Keep typing responsive while a heavy list updates | §useTransition§, §useDeferredValue§ | Search over a large list |
+| Forms with a server action | §useActionState§, §useFormStatus§ | Pending state and errors |
+| Show the result before the server confirms | §useOptimistic§ | Like button |
+| Unique ids for labels | §useId§ | Accessible form fields |
+
+**What I say about each, in one line**
+- §useEffect§ is for **synchronising with something outside React**, not for deriving data (calculate during render) and not for handling events (use the handler).
+- §useMemo§ and §useCallback§ are **performance hints**, not guarantees; measure first.
+- §useContext§ re-renders **all** readers when the value changes, so keep it for low-change data; use a store with selectors for hot state.
+- Hooks follow the **Rules of Hooks** (top level, same order).
+
+**Custom hooks I have written (be ready to explain one)**
+§useDebounce§ (search box), §useFetch§ (data, loading, error, abort), §useLocalStorage§, §useTableSort§ (PrepHub's admin tables: wraps §useState§ and §useMemo§). A custom hook is a function that starts with §use§ and calls other hooks; each caller gets its **own** state.
+
+**Common mistakes**
+- Using §useEffect§ to compute derived state.
+- Missing dependencies, or lying to the linter.
+- §useMemo§ everywhere.
+- Storing server data in §useState§ instead of a query library.
+- Conditional hooks.
+
+**One-line answer:** state with useState or useReducer, outside systems with useEffect, non-rendering values with useRef, memoisation only when measured, and custom hooks to share logic.`,
+          ["Which hooks did you use in your last project and why?", "When would you not use useEffect?", "What is the difference between useMemo and useCallback?", "How do two components using the same custom hook share state?", "What do useTransition and useDeferredValue do?"], ["react-rules-of-hooks", "custom-hooks", "memo-usememo-usecallback", "react-18-19-new-features"]),
         iq("3. State and data", "context-vs-redux-zustand-react-query", "Context API vs Redux vs Zustand vs React Query: how do you choose?", "Context passes values down, Redux and Zustand manage client state in a store, React Query manages server state; pick by the kind of state.", "MEDIUM", ["State management", "Context", "Redux", "Zustand", "TanStack Query"],
 `Context is a way to pass a value deep without prop drilling and is fine for rarely-changing data like theme or the current user; Redux Toolkit and Zustand are stores for shared client state with fine-grained subscriptions; React Query (TanStack Query) manages server state: fetching, caching, refetching and invalidation. I first separate server state from client state, because most apps need React Query for the first and only a little of the others.`,
 `**Start by classifying the state**
@@ -713,6 +750,126 @@ A dashboard has five widgets. Wrapping each in a boundary means that when the re
 
 **One-line answer:** error boundaries catch render-time errors in their subtree and show a fallback; handlers and async code need their own error handling.`,
           ["Why do error boundaries have to be class components?", "Which errors do boundaries not catch?", "How do you reset a boundary after an error?", "How does this map to error.tsx in Next.js?", "Where would you log the error?"], ["react-rules-of-hooks", "react-protected-routes-rbac"]),
+        iq("4. Performance and quality", "react-testing-jest-rtl-types-of-tests", "How do you test React components with Jest and React Testing Library? What types of test cases have you written?", "Render the component, find things the way a user would, act with user-event, assert on what is visible, and mock only the network.", "MEDIUM", ["Testing", "Jest", "React Testing Library"],
+`I test behaviour, not implementation: render the component with React Testing Library, find elements by role or label like a user would, interact with §user-event§, and assert on what is on the screen, mocking only the network boundary. I write unit tests for pure logic and hooks, component tests for the states of a screen (loading, error, empty, success, validation), a few integration tests that join several components, and leave the main journeys to end-to-end tests.`,
+`**The types of tests I would name**
+| Type | What it covers | Tool |
+|---|---|---|
+| Unit | Pure functions, reducers, validators, formatters | Jest or Vitest |
+| Hook | A custom hook's states and updates | §renderHook§ from Testing Library |
+| Component | One screen or widget: render, interact, assert | Jest or Vitest plus React Testing Library |
+| Integration | Several components plus mocked API (form to list) | RTL with a mocked fetch or MSW |
+| End to end | Login, checkout: the real browser and server | Playwright or Cypress |
+
+**A component test (run and verified)**
+§§§jsx
+function TitleForm({ onSave }) {
+  const [value, setValue] = useState("");
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSave(value); }}>
+      <label>Title<input value={value} onChange={(e) => setValue(e.target.value)} /></label>
+      <button disabled={!value}>Save</button>
+    </form>
+  );
+}
+
+test("enables Save after typing and submits the value", async () => {
+  const onSave = vi.fn();
+  render(<TitleForm onSave={onSave} />);
+  const save = screen.getByRole("button", { name: "Save" });
+  expect(save).toBeDisabled();
+  await userEvent.type(screen.getByLabelText("Title"), "hello");
+  expect(save).toBeEnabled();
+  await userEvent.click(save);
+  expect(onSave).toHaveBeenCalledWith("hello");
+});
+§§§
+
+**A data-fetching test (mock the network, not your components)**
+§§§jsx
+vi.stubGlobal("fetch", vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(posts) })));
+render(<Titles url="/posts" />);
+expect(screen.getByText("Loading...")).toBeInTheDocument();
+expect(await screen.findByText("alpha")).toBeInTheDocument();     // findBy waits, getBy does not
+§§§
+Also test the **failure path**: a 500 response must show the error (§findByRole("alert")§).
+
+**Which test cases I write for one component**
+1. **Initial render** (what the user sees first).
+2. **User interaction** (type, click, submit, keyboard).
+3. **States:** loading, success, empty, error.
+4. **Validation** messages and disabled buttons.
+5. **Accessibility through queries:** if §getByRole§ with a name cannot find it, a screen-reader user cannot either.
+6. **Edge cases:** very long text, empty list, double click.
+7. **Regression test** for every bug I fix.
+
+**Query priority (Testing Library guidance)**
+§getByRole§ (with name) first, then §getByLabelText§, §getByText§, and §getByTestId§ only as a last resort. Use §findBy§ for async appearance, §queryBy§ to assert that something is **not** there.
+
+**Jest vs Vitest**
+Same API (§describe§, §test§, §expect§, mocks). Jest is the long-standing default in Create React App and many enterprise projects; Vitest is faster and fits Vite projects. Say which one the project used and that the Testing Library code is identical.
+
+**What I do not test**
+Internal state, private functions, or "that §useState§ was called". Tests that break on a refactor but not on a real bug are a cost.
+
+**Real-time example (PrepHub)**
+The sortable admin tables use a §useTableSort§ hook. The tests worth writing for it are: clicking a header sorts ascending then descending, a second column resets the first, and equal values keep their order. That is behaviour a user sees, so the tests survive any refactor of the hook.
+
+**Common mistakes**
+- Querying by class name or test id first.
+- Testing implementation details (state values, how many times a function ran).
+- Forgetting §await§ on §userEvent§ or §findBy§, then asserting too early.
+- Snapshot tests of big trees that nobody reads.
+- Mocking your own child components until nothing real is tested.
+- Not wrapping state updates (the library does this for you with §render§, §userEvent§ and §findBy§).
+
+**One-line answer:** render, act like a user, assert on what is visible, mock only the network, and keep a pyramid of unit, component, integration and a few end-to-end tests.`,
+          ["Why is getByRole preferred over getByTestId?", "What is the difference between getBy, queryBy and findBy?", "How do you test a custom hook?", "When would you use MSW instead of mocking fetch?", "Jest or Vitest: how do you choose?"], ["react-machine-coding-usefetch-custom-hook", "error-boundaries", "custom-hooks"]),
+        iq("4. Performance and quality", "react-find-and-fix-unnecessary-re-renders", "How do you identify and fix unnecessary re-renders in React?", "Find them with the Profiler (and the highlight option), find why with the 'why did this render' info, then fix the cause: colocate state, split components, stabilise props, or memoise measured hot spots.", "HARD", ["Performance", "Re-renders", "Profiler", "memo"],
+`I first measure with the React DevTools Profiler (record the interaction, look at which components rendered, how long they took, and the 'why did this render' reason). Then I fix the cause rather than adding memo everywhere: move state down to the component that needs it, split the slow part out, pass stable props, and use §React.memo§, §useMemo§ or §useCallback§ only where the Profiler shows a real cost.`,
+`**What causes a re-render**
+A component re-renders when (1) its **own state** changes, (2) its **parent re-renders** (even with the same props), (3) a **context** it reads changes, or (4) a hook it uses (store selector, query) reports a change. A re-render is not a DOM update; it is React calling the function again and comparing. It is only a problem when the render is expensive or happens very often.
+
+**Step 1: find them**
+- **React DevTools Profiler:** record, click, stop. Each commit shows the components that rendered and the time; "Why did this render?" names the cause (props changed, hooks changed, parent rendered).
+- **Highlight updates when components render** (DevTools settings): boxes flash around components as they render.
+- **A temporary counter or §console.count§** in the component, or the §why-did-you-render§ library in development.
+- **Browser Performance tab** when the time is outside React.
+
+**Step 2: what I measured (run in a test)**
+A parent with a counter button and three children. After two clicks:
+| Child | Renders | Why |
+|---|---|---|
+| Plain component | 3 (1 + 2) | Re-renders every time the parent renders |
+| §memo§ child with an **inline** function prop | 3 | New function each render, so memo sees changed props |
+| §memo§ child with a **stable** (§useCallback§) prop | 1 | Props unchanged, render skipped |
+
+**Step 3: fix the cause, in this order**
+1. **Move state down (colocate):** a search box's state belongs in the search box, not in the page that renders 2,000 cards.
+2. **Split the component:** put the frequently changing part in a small child; pass the slow part as §children§ (children created by the parent are not re-created when the child's state changes).
+3. **Stable props:** §useCallback§ for functions and §useMemo§ for objects and arrays that go to memoised children or effect dependencies.
+4. **§React.memo§** on a child that is **measured** as expensive and receives stable props.
+5. **Context:** split big contexts, or put frequently changing values in a store with selectors (Zustand, Redux) so only readers of that slice render.
+6. **Lists:** stable keys, virtualise long lists (§react-window§).
+7. **Defer:** §useDeferredValue§ or §useTransition§ for non-urgent updates.
+8. **React Compiler** (React 19 era) can add much of this memoisation automatically for code that follows the rules.
+
+**Bad habits to avoid**
+- §memo§ on everything (it costs comparisons and hides bugs).
+- §useMemo§ for cheap values.
+- An effect that sets state from props (an extra render); derive during render instead.
+
+**Real-time example (PrepHub)**
+The reading page keeps the section side panel in the **layout**, so it stays mounted while a visitor moves between entries (no flash, scroll kept), and only a small client component reacts to the current segment to highlight the link. That is "colocate and split" applied by structure rather than by §memo§ (I did not profile the render counts).
+
+**Common mistakes**
+- Optimising before measuring.
+- Wrapping a child in §memo§ and then passing a new inline object or function.
+- Using the index as a key, which re-creates rows.
+- Blaming React for work that is actually in the network or the layout.
+
+**One-line answer:** profile, read the "why", then colocate state, split components and stabilise props, and memoise only what is measured.`,
+          ["Does a re-render mean the DOM was updated?", "Why does memo not help when I pass an inline function?", "How does the children prop avoid re-renders?", "How does a context value change cause re-renders, and how do you limit it?", "What does the React Compiler change?"], ["react-performance-optimisation", "memo-usememo-usecallback", "context-vs-redux-zustand-react-query"]),
         iq("5. Routing, auth and framework", "react-18-19-new-features", "What is new in React 18, and what changed in React 19?", "React 18 added concurrent rendering features and automatic batching; React 19 added Actions, use, ref as a prop and better metadata and form support.", "MEDIUM", ["React 18", "React 19", "Concurrent"],
 `React 18 introduced concurrent rendering (transitions, Suspense on the server, streaming), automatic batching, useId and a new createRoot API. React 19 builds on it with Actions (async functions in forms and transitions), useActionState, useOptimistic, the use API, ref as a regular prop, document metadata and stable Server Components. The project I work in runs React 19.`,
 `**React 18 (2022)**

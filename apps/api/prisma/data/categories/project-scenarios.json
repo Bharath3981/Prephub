@@ -197,6 +197,69 @@
             "node-js/interview-questions/secure-a-node-express-api",
             "node-js/interview-questions/websockets-vs-polling-vs-sse"
           ]
+        },
+        {
+          "slug": "rate-yourself-and-describe-your-experience-javascript-react-node",
+          "kind": "QUESTION",
+          "title": "The interviewer asks: rate yourself out of 5 in JavaScript, and describe how much Node.js you have worked with",
+          "summary": "Give an honest number with a reason, show depth with two concrete examples, and name what you are still learning.",
+          "body": "**Interview answer:** I give a number I can defend, usually 4 out of 5, and immediately back it with what I can do (closures, async behaviour, the event loop, performance) and one thing I am still improving. For Node.js I describe the scope in terms of what I built: the APIs, the data layer, authentication, and how it ran in production, rather than only the years.\n\n**Detailed explanation**\n\n**Why they ask**\nThey are not checking the number. They want to see **calibration** (do you know your level), **specific evidence**, and whether you are honest about gaps. A 5 out of 5 invites a hard question; a 2 without a reason sounds unsure.\n\n**A formula that works: number, evidence, edge**\n1. **Number:** \"About 4 out of 5.\"\n2. **Evidence (two or three specifics):** \"I am comfortable with closures and scope, the event loop and promises, and I have debugged memory leaks and race conditions in real code.\"\n3. **Edge (what you are still improving):** \"I am still sharpening the finer points of the language spec and advanced typing.\"\nThen stop, and let them choose the topic.\n\n**Example for JavaScript**\n\"I would say 4 out of 5. I use closures, async and await, and the event loop daily; for example I wrote a debounced search with request cancellation, and I have tracked down a stale-closure bug in a React effect. The area I am still deepening is the edge cases of the language itself, like some prototype and coercion corners.\"\n- Be ready to **demonstrate** the claim: closures with an example, `this` rules, promise ordering, microtask vs macrotask.\n\n**Example for Node.js (the scope)**\n\"I have used Node.js for about N years, mostly for REST APIs with Express and TypeScript: layered structure (routes, controllers, services, repositories), request validation with Zod, PostgreSQL through Prisma, JWT authentication with refresh-token rotation, role-based permissions, an audit log written through a queue, and Redis for caching and rate limits. I have also handled production topics: error handling middleware, structured logging, graceful shutdown, and Docker.\"\n- Name **what you built**, then **how you ran it**, then **one problem you solved** (a slow query, a duplicate order, a token race).\n- If a part is light, say so: \"I have used worker queues in one project; I would call that moderate experience.\"\n\n**Real-time example (PrepHub)**\nPrepHub's API is a real answer to \"to what extent\": Express, Zod DTOs, Prisma, JWT with rotating refresh tokens and reuse detection, RBAC by permission, and an append-only audit log. You can open it and show it.\n\n**What not to do**\n- Say 5 out of 5, or say \"I do not know, maybe 3\" with no follow-up.\n- List technologies with no project attached.\n- Claim experience you cannot explain one level down.\n- Compare yourself with others.\n\n**One-line answer:** a defensible number, two concrete pieces of evidence, and one honest area you are improving.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Interview conversation",
+            "followUps": [
+              "How would you answer if asked to rate yourself 1 to 10 in React?",
+              "What do you say when you have little experience in a topic they ask about?",
+              "How do you show Node.js depth without years?",
+              "Which project would you open to prove your answer?",
+              "How do you answer if they say 'you rated 4, then explain this'?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-12T01:44:57.788Z",
+          "tags": [
+            "Communication",
+            "Interview tips",
+            "JavaScript",
+            "Node.js",
+            "Project Scenarios"
+          ],
+          "related": [
+            "project-scenarios/interview-questions/defend-performance-numbers-30-percent-faster",
+            "project-scenarios/interview-questions/walk-me-through-your-project"
+          ]
+        },
+        {
+          "slug": "using-github-copilot-and-ai-coding-tools-in-real-work",
+          "kind": "QUESTION",
+          "title": "Have you used GitHub Copilot or other AI tools in your work? How do you use them responsibly?",
+          "summary": "Use AI as a fast assistant for drafts, tests and exploration, and stay the owner: review everything, verify with tests, and never paste secrets.",
+          "body": "**Interview answer:** Yes, I use AI assistants such as Copilot and Claude for boilerplate, tests, explanations and exploring unfamiliar code, and I treat the output like a pull request from a junior developer: I read it, run it, and test it before it goes in. I do not paste secrets or customer data, and I stay accountable for the design and the result.\n\n**Detailed explanation**\n\n**What interviewers want to hear**\nNot \"I do not use it\" and not \"it writes my code\". They want **productivity with judgement**: you know where it helps, where it fails, and how you keep quality and security.\n\n**Where it helps (give examples)**\n- **Boilerplate and repetitive code:** DTOs, mappers, form schemas, CRUD scaffolding.\n- **Tests:** a first draft of unit and component tests, edge cases I may have missed.\n- **Understanding:** explain an unfamiliar file or an error message, summarise a diff.\n- **Refactoring and migration:** rename patterns, convert a class component, upgrade steps.\n- **Documentation and commit messages.**\n- **Exploration:** compare two approaches, then I decide.\n\n**Where it fails (show you know)**\n- **Confident but wrong:** invented APIs or options, outdated library versions.\n- **Misses context:** your architecture, conventions and constraints.\n- **Subtle bugs:** race conditions, security checks, off-by-one, performance.\n- **Over-complication** and code that nobody can explain.\n\n**How I use it responsibly**\n1. **Give context and constraints** (stack, conventions, \"no new dependency\").\n2. **Read every line** and be able to explain it; do not commit what I cannot explain.\n3. **Run it and test it**; for important code write or review the tests myself.\n4. **Check facts** against the official docs, especially versions and security.\n5. **No secrets, tokens, customer data or proprietary code** in prompts unless the company tool is approved for it.\n6. **Follow company policy** on tools, licences and data.\n7. **Keep my own skills sharp:** I solve the core problem myself when I am learning something.\n\n**A short story to tell**\n\"For a form-heavy admin screen I had the assistant draft the Zod schemas and the first tests. It used an option that did not exist in our version, which the type checker caught; I fixed it, and added a test for the case it missed. It saved me about an hour, and I still reviewed every line.\"\n\n**Real-time example (PrepHub)**\nThis project is built with an AI assistant, and the rules above are applied: every code sample in the interview entries is executed before it is published, builds and tests run after changes, and nothing is committed without a human reading the diff.\n\n**Common mistakes**\n- Pasting code with secrets or customer data.\n- Accepting a suggestion because it compiles.\n- Letting AI write tests that only confirm its own code.\n- Saying you never use it (sounds out of date) or that it does everything (sounds irresponsible).\n\n**One-line answer:** AI is my fast assistant for drafts and exploration; I review, test and own every line, and I keep secrets out.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. Interview conversation",
+            "followUps": [
+              "What would you never paste into an AI tool?",
+              "How do you verify AI-generated code?",
+              "Give an example where the AI was wrong and how you found out.",
+              "How would you set team rules for using AI assistants?",
+              "Does AI change how you review pull requests?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-12T01:44:57.796Z",
+          "tags": [
+            "AI tools",
+            "Interview tips",
+            "Productivity",
+            "Project Scenarios"
+          ],
+          "related": [
+            "coding-round/interview-questions/react-machine-coding-usefetch-custom-hook",
+            "project-scenarios/interview-questions/rate-yourself-and-describe-your-experience-javascript-react-node"
+          ]
         }
       ]
     }

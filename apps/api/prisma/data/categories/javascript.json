@@ -981,6 +981,39 @@
           "related": []
         },
         {
+          "slug": "prototypal-inheritance-in-javascript",
+          "kind": "QUESTION",
+          "title": "How does prototypal inheritance work in JavaScript? How do you implement it and when would you not use it?",
+          "summary": "An object inherits by linking to another object; lookups walk that link, so a child reuses and overrides the parent's behaviour without copying it.",
+          "body": "**Interview answer:** In JavaScript an object inherits from another object: it holds a link to its prototype, and a property that is not found on the object is looked up along that link, so a child reuses the parent's methods and overrides them by defining the same name closer in the chain. You implement it with a constructor and Object.create(Parent.prototype), with class and extends (the same thing in nicer syntax), or by delegating with Object.create(object); and I prefer composition when the relationship is not a clear is-a.\n\n**Detailed explanation**\n\n**What it is**\n- **Classical** inheritance (Java, C#): a class is a blueprint, and a subclass is a new blueprint copied from a parent blueprint.\n- **Prototypal** inheritance (JavaScript): there are only objects. An object gets behaviour from **another live object** through its prototype link. Nothing is copied; the lookup goes up the chain each time.\n- `class` in JavaScript is syntax that sets up those same prototype links.\n\n| | Classical (Java style) | Prototypal (JavaScript) |\n|---|---|---|\n| Building block | Classes | Objects |\n| How a child gets behaviour | Copied into the subclass at compile time | Looked up through the prototype link at run time |\n| Change the parent later | Needs a rebuild; existing objects unchanged | Existing children see the change at once |\n| Multiple parents | Usually not allowed | One prototype, but mixins can copy more in |\n\n**Four ways to implement it**\n1. **Constructor + Object.create** (the original way, what `class` does underneath)\n```js\nfunction Payment(amount) { this.amount = amount; }\nPayment.prototype.fee = function fee() { return 0; };\nPayment.prototype.total = function total() { return this.amount + this.fee(); };\n\nfunction CardPayment(amount) { Payment.call(this, amount); }       // run the parent constructor\nCardPayment.prototype = Object.create(Payment.prototype);          // link the chains\nCardPayment.prototype.constructor = CardPayment;                   // repair the constructor property\nCardPayment.prototype.fee = function fee() { return this.amount * 0.02; };   // override\n\nnew CardPayment(100).total();                                      // 102\n// chain: instance -> CardPayment.prototype -> Payment.prototype -> Object.prototype -> null\n```\n2. **class and extends**\n```js\nclass Notifier {\n  send(user, message) { return this.deliver(user, this.format(user, message)); }\n  format(user, message) { return \"Hello \" + user.name + \", \" + message; }\n  deliver() { throw new Error(this.constructor.name + \" must implement deliver()\"); }\n}\nclass SmsNotifier extends Notifier {\n  format(user, message) { return super.format(user, message).slice(0, 40); }   // reuse, then adjust\n  deliver(user, text) { return \"SMS to \" + user.phone + \": \" + text; }\n}\n```\n3. **Delegation with Object.create(object)**: no constructors, no classes, just one object delegating to another.\n```js\nconst baseContext = { log: function log(m) { console.log(\"[\" + this.requestId + \"] \" + m); } };\nconst context = Object.create(baseContext);        // context delegates to baseContext\ncontext.requestId = \"req-1\";\ncontext.log(\"handled\");                            // [req-1] handled\n```\n4. **Mixins**: copy reusable methods onto a prototype with `Object.assign(Target.prototype, mixin)` when behaviour does not fit a single parent.\n\n**Overriding and calling the parent**\n- A child overrides a method by defining the same name **closer** in the chain; the lookup stops at the first match.\n- With `class`, `super.method()` calls the parent version. With constructors, call it explicitly: `Parent.prototype.method.call(this)`.\n- Inside a method, `this` is the **instance**, so `this.fee()` chooses the most specific version (the base method works for every child).\n\n**What `class` gives you over constructor functions**\n- `extends` sets both chains for you (instances **and** statics), `super` works, and the parent constructor must run before `this` is used.\n- Methods are non-enumerable and the body is strict; calling a class without `new` throws.\n- It is the same prototype mechanism, so `instanceof` and the chain behave identically.\n\n**When not to use inheritance: composition**\nInheritance models **is-a**. When the relationship is \"has a\" or \"can do\", combine small pieces instead. A hierarchy that has to represent every combination (a logged CSV exporter, a logged JSON exporter, a cached logged CSV exporter ...) explodes; wrapping does not:\n```js\nfunction withLogging(exporter, label) {\n  return {\n    export: function loggedExport(rows) {\n      console.log(label + \": exporting \" + rows.length + \" rows\");\n      return exporter.export(rows);\n    },\n  };\n}\nwithLogging(createJsonExporter(), \"json\").export(rows);\n```\nRule of thumb: prefer **composition**, use inheritance for a shallow, stable is-a relationship (one or two levels), and keep subclasses honest: a child must be usable wherever the parent is.\n\n**Real-time example (PrepHub)**\nThe API has `AppError extends Error` and `NotFoundError`, `ForbiddenError`, `ConflictError` extending `AppError`. The error middleware checks `err instanceof AppError` and reads its status code, so a controller just throws `new NotFoundError(\"Entry\")`. A shallow hierarchy with one shared behaviour is the case where inheritance is the right tool. The permission checks (`authorize(...)`) are **not** inheritance: they are small functions composed into the route.\n\n**Common mistakes**\n- **`Child.prototype = new Parent()`**: the parent's per-instance data (arrays, objects) lands on the shared prototype and every child shares it. Use `Object.create(Parent.prototype)` and `Parent.call(this)`.\n- Forgetting to **call the parent constructor**: the fields it sets are missing (`this.history` is `undefined`).\n- Forgetting to restore `constructor` after replacing `prototype`.\n- Using `this` before `super()` in a class constructor: ReferenceError.\n- **Deep hierarchies** and \"inheriting to reuse code\" when there is no real is-a relationship; use composition.\n- Putting mutable data on a prototype (shared by all instances).\n- Overriding a method and changing its meaning so the child can no longer stand in for the parent.\n- Extending built-ins (`Array`, `Error`) without checking the pitfalls; extending `Error` is fine and common, extending `Array` often is not.\n\n**One-line answer:** a child object delegates to its prototype, so it reuses and overrides behaviour without copying; use constructors with Object.create, class with extends, or plain delegation, and prefer composition when it is not a true is-a relationship.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What is the difference between classical and prototypal inheritance?",
+              "Why use Object.create(Parent.prototype) instead of new Parent() for the child prototype?",
+              "How do you call a parent method from an overriding method, with and without class?",
+              "What does super do, and why must it run before this in a derived constructor?",
+              "Composition vs inheritance: when would you choose each?",
+              "How does instanceof work with inheritance?",
+              "How is a mixin different from inheritance?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-12T14:40:06.673Z",
+          "tags": [
+            "Classes",
+            "Composition",
+            "Inheritance",
+            "JavaScript",
+            "Object.create",
+            "Prototypes",
+            "super"
+          ],
+          "related": []
+        },
+        {
           "slug": "var-let-const",
           "kind": "QUESTION",
           "title": "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?",
@@ -998,7 +1031,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-04T14:53:36.836Z",
           "tags": [
             "Hoisting",
@@ -1029,7 +1062,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-04T16:18:44.880Z",
           "tags": [
             "Equality",
@@ -1059,7 +1092,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1090,7 +1123,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1122,7 +1155,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1153,7 +1186,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1184,7 +1217,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1215,7 +1248,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1246,7 +1279,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",

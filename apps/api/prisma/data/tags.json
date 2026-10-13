@@ -16,6 +16,10 @@
     "slug": "aggregation"
   },
   {
+    "name": "AI tools",
+    "slug": "ai-tools"
+  },
+  {
     "name": "Algorithms",
     "slug": "algorithms"
   },
@@ -158,6 +162,10 @@
   {
     "name": "Collections",
     "slug": "collections"
+  },
+  {
+    "name": "Communication",
+    "slug": "communication"
   },
   {
     "name": "Components",
@@ -512,6 +520,10 @@
     "slug": "interview-coding"
   },
   {
+    "name": "Interview tips",
+    "slug": "interview-tips"
+  },
+  {
     "name": "Invalidation",
     "slug": "invalidation"
   },
@@ -526,6 +538,10 @@
   {
     "name": "JavaScript",
     "slug": "javascript"
+  },
+  {
+    "name": "Jest",
+    "slug": "jest"
   },
   {
     "name": "Joins",
@@ -588,6 +604,10 @@
     "slug": "lists"
   },
   {
+    "name": "Live coding",
+    "slug": "live-coding"
+  },
+  {
     "name": "Logging",
     "slug": "logging"
   },
@@ -602,6 +622,10 @@
   {
     "name": "map filter reduce",
     "slug": "map-filter-reduce"
+  },
+  {
+    "name": "memo",
+    "slug": "memo"
   },
   {
     "name": "Memory",
@@ -800,6 +824,14 @@
     "slug": "production"
   },
   {
+    "name": "Productivity",
+    "slug": "productivity"
+  },
+  {
+    "name": "Profiler",
+    "slug": "profiler"
+  },
+  {
     "name": "Project Scenarios",
     "slug": "project-scenarios"
   },
@@ -872,6 +904,10 @@
     "slug": "react-memo"
   },
   {
+    "name": "React Testing Library",
+    "slug": "react-testing-library"
+  },
+  {
     "name": "Real-time",
     "slug": "real-time"
   },
@@ -914,6 +950,10 @@
   {
     "name": "Rendering",
     "slug": "rendering"
+  },
+  {
+    "name": "Re-renders",
+    "slug": "re-renders"
   },
   {
     "name": "REST",
@@ -1090,6 +1130,10 @@
   {
     "name": "Styling",
     "slug": "styling"
+  },
+  {
+    "name": "super",
+    "slug": "super"
   },
   {
     "name": "Suspense",

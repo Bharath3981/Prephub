@@ -503,6 +503,90 @@ function InfiniteList() {
 
 **One-line answer:** observe a sentinel with IntersectionObserver, load the next cursor page behind a loading guard, handle end and errors, keep a button fallback, and virtualise very long lists.`,
           ["Why use IntersectionObserver instead of a scroll listener?", "How do you prevent duplicate page requests?", "Why read refs inside the observer callback?", "How would you keep memory low with 10,000 items?", "How does useInfiniteQuery help?"], ["pagination-offset-vs-cursor-node", "react-useref"]),
+        iq("3. React machine coding", "react-machine-coding-usefetch-custom-hook", "React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item", "A useFetch hook that owns data, loading and error state, aborts stale requests, and takes an optional select function to reshape the result.", "MEDIUM", ["React", "Custom hooks", "Data fetching", "Live coding"],
+`Write a §useFetch(url)§ hook that keeps §{data, loading, error}§ in state, calls §fetch§ inside §useEffect§, treats a non-OK status as an error, and aborts the request in the cleanup so a slow old response cannot overwrite a newer one. The component then only renders the three states, and "return only the first item" is a one-line change: an optional §select§ function applied to the JSON before it is stored.`,
+`**The task as it was asked in a real interview (Synechron, Frontend/React)**
+1. Fetch data from an API. 2. Put it in a custom data-fetching hook. 3. Handle API errors. 4. Display all titles. 5. Change the hook so it returns only the first item.
+
+**Step 1 and 2: the hook (run and tested)**
+§§§jsx
+import { useEffect, useState } from "react";
+
+export function useFetch(url, { select } = {}) {
+  const [state, setState] = useState({ data: null, error: null, loading: true });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ data: null, error: null, loading: true });
+
+    fetch(url, { signal: controller.signal })
+      .then((res) => {
+        if (!res.ok) throw new Error("Request failed: " + res.status);   // fetch does NOT reject on 404 or 500
+        return res.json();
+      })
+      .then((json) => setState({ data: select ? select(json) : json, error: null, loading: false }))
+      .catch((err) => {
+        if (err.name === "AbortError") return;                           // we cancelled it ourselves
+        setState({ data: null, error: err.message, loading: false });
+      });
+
+    return () => controller.abort();                                     // url changed or unmounted
+  }, [url]);                                                             // select: see the note below
+
+  return state;
+}
+§§§
+
+**Step 3 and 4: show loading, error and the titles**
+§§§jsx
+function Titles({ url }) {
+  const { data, loading, error } = useFetch(url);
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p role="alert">{error}</p>;
+  return <ul>{data.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;
+}
+§§§
+
+**Step 5: return only the first item**
+Quick answer in the interview: inside the hook, store §Array.isArray(json) ? json[0] : json§. The better answer keeps the hook generic and lets the caller choose, with the §select§ option shown above:
+§§§jsx
+const first = (list) => list[0];                  // defined outside the component so it is stable
+function FirstTitle({ url }) {
+  const { data, loading, error } = useFetch(url, { select: first });
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p role="alert">{error}</p>;
+  return <h2>{data.title}</h2>;
+}
+§§§
+
+**What I ran (5 tests with Vitest and React Testing Library, all passed)**
+- Shows "Loading..." first, then every title.
+- A 500 response shows "Request failed: 500".
+- A network failure shows the error message.
+- §select§ returns only the first item.
+- Changing the url aborts the previous request (its signal is aborted, the new one is not).
+
+**What the interviewer is really checking**
+- You know §fetch§ **does not reject on HTTP errors**, so you check §res.ok§.
+- You model **three states** (loading, error, data), not just data.
+- **Cleanup:** abort on change or unmount, so there is no state update on an unmounted component and no out-of-order overwrite (the race condition).
+- The dependency array is right (§[url]§), and you can explain why §select§ is left out: an inline arrow function would change every render and cause an endless refetch. The fixes are a module-level function, §useCallback§, or storing it in a ref.
+- You can say what you would improve with more time.
+
+**What to say you would add next**
+- Caching and de-duplication, retries, refetch on focus: use **TanStack Query** (§useQuery§) instead of a hand-written hook in a real project.
+- A §refetch§ function, a typed generic (§useFetch<T>§), and request headers (auth).
+- In Next.js, fetch on the **server** (Server Component) so the client does not need the hook for first load.
+
+**Common mistakes**
+- Forgetting §res.ok§ (a 404 page is parsed as data).
+- No cleanup, so a slow first response replaces the newer one.
+- Putting the object or function in the dependency array and causing an infinite loop.
+- Using index as a key, or mutating the array while rendering.
+- Setting §loading§ to false only on success, so an error leaves the spinner forever.
+
+**One-line answer:** a hook that returns data, loading and error, checks the status, aborts on cleanup, and reshapes the result through a caller-supplied §select§.`,
+          ["Why does fetch not reject on a 404 or 500?", "What bug does AbortController fix in this hook?", "Why is select not in the dependency array, and how would you make it safe?", "How would this change with TanStack Query?", "How would you test this hook?"], ["custom-hooks", "useeffect-cleanup", "react-machine-coding-autocomplete-debounce"]),
         iq("4. Output-based questions", "javascript-output-based-quick-fire", "JavaScript output-based questions (quick-fire)", "Predict the output of short snippets on coercion, hoisting, closures, the event loop and floating point; each answer below was run.", "MEDIUM", ["Output questions", "JavaScript", "Interview coding"],
 `Output-based questions test whether you know the rules behind the language: type coercion, hoisting and the temporal dead zone, closures in loops, this, the event loop and floating-point arithmetic. For each snippet I state the rule that decides the answer, not just the result; every result in this list was produced by running the code.`,
 `**Coercion and types**

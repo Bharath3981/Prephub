@@ -72,6 +72,161 @@ An admin portal: login sets two cookies; the React app calls §/me§ to learn th
 
 **One-line answer:** short-lived signed access JWT plus a rotating, hashed, revocable refresh token in httpOnly cookies, with strict verification on every request.`,
           ["Why is the algorithm pinned when verifying a JWT?", "Why use a refresh token if you have an access token?", "What is refresh token rotation and reuse detection?", "How do you revoke a JWT?", "HS256 vs RS256: when each?"], ["refresh-token-rotation", "session-vs-jwt"]),
+        iq("Senior deep dives", "prephub-login-session-token-flow-end-to-end", "Walk through the complete login flow: access token, refresh token, expiry and what happens when each expires", "Login creates a session and two httpOnly cookies; each request is checked by JWT and by the session row; expiry triggers a silent rotating refresh; the session ends after 7 days or on revoke.", "HARD", ["JWT", "Authentication", "Sessions", "Security"],
+`On login the API checks the password, creates a session row, and sets two httpOnly cookies: a 15-minute signed access JWT and a 7-day random refresh token whose hash is stored in the database. Every request is checked twice (JWT signature and expiry, then the session in the database), and when the access token expires the browser silently calls the refresh endpoint, which rotates the refresh token, so the user only has to log in again when the session is revoked or its 7 days are over.`,
+`**The three pieces (PrepHub values)**
+| | Access token | Refresh token | Session row |
+|---|---|---|---|
+| Form | JWT HS256 with sub, sid, role | 32 random bytes, opaque | Session plus RefreshToken rows |
+| Lifetime | 15 minutes | 7 days | expires 7 days after login, never extended |
+| Cookie path | / | /api/v1/auth only | none |
+| Stored on server | no | SHA-256 hash only | yes (revokedAt, lastUsedAt, IP, agent) |
+
+**Login**
+§§§text
+POST /api/v1/auth/login {email, password}
+  validate body (Zod) -> find user -> bcrypt.compare (dummy hash if unknown, same timing)
+  locked? 429 | wrong password or disabled? 401 same text, count failures (lock at 5 for 15 min)
+  ok -> one transaction: reset failures + create Session(expiresAt = now+7d) + RefreshToken(hash)
+     -> Set-Cookie access_token (15 min, path /) + refresh_token (7 d, path /api/v1/auth)
+§§§
+
+**Every request (the protect middleware)**
+§§§text
+cookie missing -> 401
+verify JWT (signature, alg pinned HS256, issuer, exp) -> expired: 401 TOKEN_EXPIRED | bad: 401
+find session (id=sid, not revoked, not past expiresAt) with user, role, permissions -> missing: 401
+req.auth = user + permissions FROM THE DATABASE
+authorize("some.permission") -> missing: 403 | ok: controller
+§§§
+- The JWT proves "this is our token and it is fresh"; the database lookup makes **logout and revocation immediate** (a JWT cannot be revoked).
+- Permissions are read from the database each time, so a role change applies on the next request.
+
+**Step by step: what happens when the user clicks Log in**
+*In the browser*
+1. react-hook-form runs the Zod §loginSchema§: email not empty and a valid email, password not empty. If it fails, nothing is sent.
+2. §apiFetch("/api/v1/auth/login")§ sends §POST§ with JSON, to the **web app's own origin** (no CORS, cookies are first-party).
+
+*In the Next.js server*
+3. The path is §/api/*§, so it is **not** handled by §proxy.ts§ (its matcher is only §/admin/:path*§). The **rewrite** in §next.config.ts§ forwards it to the API. **No validation happens here**; it is a plain forward (and the API's Set-Cookie headers come back through it).
+
+*In Express (middleware order)*
+4. §requestId§ gives the request an id; §httpLogger§ logs it.
+5. §helmet§ adds security headers; §cors§ only decides which response headers to add (an origin not in §CORS_ORIGINS§ is not blocked here, it just gets no CORS headers).
+6. §express.json§ parses the body (limit 100 kb, bad JSON gives 400, too large gives 413); §cookieParser§ fills §req.cookies§.
+7. The route §POST /api/v1/auth/login§ runs §validate(LoginRequestSchema)§: email is trimmed, lower-cased, a valid email, max 254; password 1 to 128 characters; **no extra keys** (§strict§). Failure: **422** with the list of issues. Success: §req.body§ is replaced by the cleaned values.
+
+*In the service (§authService.login§)*
+8. Find the user by email (with role and permissions).
+9. **User not found:** run §bcrypt.compare§ against a dummy hash anyway (same time as a real check), write an audit row §auth.login_failed§, return **401 "Invalid email or password"**.
+10. **User found but locked** (§lockedUntil§ in the future): audit §auth.login_blocked§, return **429**. No password check.
+11. **User found:** §bcrypt.compare(password, passwordHash)§.
+12. **Account not ACTIVE:** same generic 401 (after paying the bcrypt cost).
+13. **Wrong password:** §failedLoginCount + 1§ saved; at **5** the account is locked for **15 minutes** (counter reset to 0); audit; the same generic **401**.
+14. **Password correct:** go on to issue tokens.
+
+*Issuing the tokens*
+15. **Refresh token:** §randomBytes(32)§ as base64url (43 characters). It is random, **not** a JWT.
+16. **Database, one transaction:** reset §failedLoginCount§ and §lockedUntil§, set §lastLoginAt§, create the **Session** (user, user agent, IP, §expiresAt = now + 7 days§) and its first **RefreshToken** row containing only the **SHA-256 hash** of the token.
+17. Audit row §auth.login§.
+18. **Access token:** §jwt.sign({sub: userId, sid: sessionId, role}, ACCESS_TOKEN_SECRET, {algorithm: "HS256", issuer: "prephub", expiresIn: "15m"})§ (the library adds §iat§ and §exp§). The secret is at least 32 characters and never leaves the server.
+19. The controller sets the cookies: §access_token§ (path §/§, 15 min) and §refresh_token§ (path §/api/v1/auth§, 7 days), both §httpOnly§, §SameSite=Lax§, §Secure§ in production. The JSON body contains only the **user** (never the tokens or the hash).
+
+*Back in the browser*
+20. The browser stores the cookies; JavaScript cannot read them. The form puts the user into the TanStack Query cache and calls §router.replace(next)§ (the target was checked by §safeNext§).
+21. A navigation to §/admin§ passes §proxy.ts§ (cookie exists), and the admin shell calls §/api/v1/auth/me§, which goes through §protect§ (JWT then database session) as described below.
+
+**How do the tokens reach the browser if they are not in the response body?**
+- They travel in the response **headers**, as §Set-Cookie§ lines. The JSON body only has the user.
+- §Set-Cookie: access_token=<jwt>; Max-Age=900; Path=/; HttpOnly; SameSite=Lax§ and §Set-Cookie: refresh_token=<random>; Max-Age=604800; Path=/api/v1/auth; HttpOnly; SameSite=Lax§.
+- Path of the headers: Express, then the Next.js rewrite (it passes them through), then the browser, which stores them in its own cookie jar. JavaScript never receives them.
+- On every later request to a matching path, the **browser itself** adds the §Cookie:§ header. The code only calls §fetch§.
+
+**If JavaScript cannot read the cookies, how is expiry known?**
+- **It is not checked in JavaScript at all.** Three other parties do it:
+  1. **The browser:** the access cookie has §Max-Age§ equal to the JWT life (15 minutes), so the browser deletes it on time. "Cookie present" therefore means "probably not expired".
+  2. **The API:** §verifyAccessToken§ checks §exp§ on every request, and §authService.refresh§ checks the refresh token and the session (7 days).
+  3. **§apiFetch§:** it does not look at any token. It sends the request, and a 401 is the signal to call §/auth/refresh§ once and retry.
+- The UI knows "signed in" from the **user returned by §/auth/me§** (kept in the query cache), not from a token.
+- **§proxy.ts§** runs on the Next.js server, where §request.cookies§ can see HttpOnly cookies (they arrive in the §Cookie§ header). It only does §cookies.has("access_token")§: **presence**, not signature or expiry, because the web app does not have the JWT secret and the refresh cookie is not even sent to §/admin§. If the cookie is gone (expired), it redirects to §/login§, where §SessionGate§ calls §/me§, gets a 401, refreshes silently, and returns the user to the page.
+- HttpOnly only stops **scripts** from reading the cookie (XSS cannot steal it). The browser still sends it automatically.
+
+**Step by step: an admin API call (GET /api/v1/management/users)**
+**In the browser**
+1. §/admin/users§ loads. §proxy.ts§ only checks that the §access_token§ cookie exists. §AuthProvider§ has the user from §/auth/me§; §RequirePermission permission="user.manage"§ shows or hides the page (UI only).
+2. TanStack Query runs §useQuery(["users", page, status, search])§, which calls §apiFetch("/api/v1/management/users?page=1&limit=20...")§: a §GET§ to the web app's own origin. The browser **adds the §Cookie: access_token=...§ header by itself**.
+
+**In the Next.js server**
+3. The §/api/*§ rewrite forwards the request (and its §Cookie§ header) to Express. §proxy.ts§ does not run for §/api§. No validation here.
+
+**In Express**
+4. §requestId§, §httpLogger§, §helmet§, §cors§, §express.json§, §cookieParser§ (this puts the cookie in §req.cookies.access_token§).
+5. The router chain reaches §userManagementRouter§, where §use("/api/v1/management/users", protect)§ runs first.
+6. **§protect§ (authentication, who are you):**
+   1. No §access_token§ cookie: **401** "Authentication required".
+   2. §verifyAccessToken§: signature with §ACCESS_TOKEN_SECRET§, algorithm pinned to HS256, issuer §prephub§, §exp§. Expired: **401 §TOKEN_EXPIRED§**. Any other problem: **401** "Invalid access token".
+   3. **Database:** the session §sid§ must exist, not be revoked, not be past its 7-day §expiresAt§, belong to §sub§, and the user must be §ACTIVE§. Otherwise **401** "Session is no longer valid".
+   4. §req.auth§ is filled with the user, role and **permissions read from the database**.
+7. **§authorize("user.manage")§ (authorization, may you):** permission missing: an §auth.forbidden§ audit row and **403**. Even read-only user routes need it, because emails are personal data.
+8. **§validate(ListUsersRequestSchema)§:** §page§ 1 or more (default 1), §limit§ 1 to 100 (default 20), §status§ ACTIVE or DISABLED, §roleId§ a UUID, §search§ 1 to 100 characters, body and params must be empty. Failure: **422** with the issues.
+9. §controller.list§ calls §service.list§, which calls §repo.list§: one Prisma transaction with §findMany§ (filters, order by §createdAt§, §skip§ and §take§) and §count§.
+10. §toUserManagement§ maps each row to §id, email, name, status, role, lastLoginAt, activeSessions, createdAt§. The password hash is never returned.
+11. **200** §{ success, data: { users }, meta: { page, limit, total, totalPages } }§. Reads are not written to the audit log.
+
+**Back in the browser**
+12. TanStack Query caches the result for 15 seconds and the table renders.
+
+**When the access token has expired (step 6 fails)**
+13. The API returns 401. §apiFetch§ sees a 401 on a path that is not login, refresh or logout, so it calls §POST /api/v1/auth/refresh§ once (shared by all parallel requests). The browser attaches the refresh cookie because the path matches.
+14. The API rotates the refresh token and returns new cookies. §apiFetch§ **repeats the same GET once**, steps 4 to 11 now pass, and TanStack Query only sees the final 200. The user notices nothing.
+
+**When the refresh token has expired or was revoked (the refresh in step 13 fails)**
+15. §/auth/refresh§ returns 401 and **clears both cookies**. §refreshSession()§ is false, so §apiFetch§ does **not** retry and throws the 401.
+16. The users query ends in error (4xx errors are not retried) and the page shows the error block. The cookies are now gone, so the next navigation to §/admin/...§ is redirected by §proxy.ts§ to §/login?next=...§. The Guard also sends the visitor to §/login§ as soon as the session query reports no user (§router.replace§).
+17. The login page's §SessionGate§ tries §/auth/me§, then a refresh, which fails again, so the form is shown. After a correct login the user returns to §next§.
+
+**When the access token expires (every 15 minutes)**
+§§§text
+GET /api/v1/entries -> 401
+apiFetch: not login/refresh/logout -> refreshSession() (ONE shared promise)
+POST /api/v1/auth/refresh (browser sends the refresh cookie)
+  rotate: mark old token used, create new token, new access JWT, set both cookies
+retry the original request ONCE -> 200
+§§§
+- Several parallel requests share one refresh. Two refreshes with the same token would look like theft.
+- If refresh fails: cookies cleared, §fetchSession§ returns null, the admin shell goes to §/login?next=...§.
+
+**The refresh endpoint decides like this**
+| Presented token | Result |
+|---|---|
+| No cookie, or hash not found | 401 |
+| Already used less than 10 s ago (two tabs) | 401, session kept |
+| Already used more than 10 s ago | **session revoked** (theft assumed), 401 |
+| Session revoked, past its expiry, or token expired | 401 "Session expired" |
+| User not ACTIVE | 401 |
+| Valid and unused | rotate (compare-and-set on usedAt), new pair, 200 |
+Any failure also clears both cookies.
+
+**When the refresh token expires**
+- The session's expiry is fixed at login (7 days) and each rotated token is capped at it, so although the code calls it sliding, it is effectively an **absolute 7 days from login**: an active user still logs in again on day 7.
+- Result: refresh returns 401, cookies are cleared, the user lands on §/login?next=<page>§ with the form shown.
+- Earlier ends: logout, "revoke session", reuse detected, user disabled.
+
+**Web side**
+- §proxy.ts§ only checks that the access cookie **exists** before /admin; the API is the real boundary. The login page's §SessionGate§ tries a silent refresh first, so a user with a valid refresh cookie never sees the form.
+- §RequirePermission§ only hides UI; the API's §authorize§ refuses.
+
+**Real-time example (PrepHub):** files are §service.auth.ts§, §middleware.auth.ts§, §util.tokens.ts§, §util.cookies.ts§ and §repo.session.ts§ in the API, and §lib/api/client.ts§, §proxy.ts§ and §session-gate.tsx§ in the web app. The full Mermaid diagrams are in §docs/AUTH-FLOW.md§.
+
+**Common mistakes**
+- Trusting the JWT alone and never checking a session, so logout does nothing for 15 minutes.
+- Letting several requests refresh at once, so rotation looks like theft.
+- Sending the refresh cookie to every path (restrict it to the auth path).
+- Different error texts for unknown email and wrong password, or a different timing.
+- Assuming the proxy or a hidden menu is security.
+
+**One-line answer:** short-lived JWT checked against a database session on every request, a hashed rotating refresh token for silent renewal, and a hard 7-day session end.`,
+          ["Why check the database on every request if the JWT is already signed?", "What happens when two tabs refresh at the same moment?", "Why is the refresh cookie limited to /api/v1/auth?", "What exactly makes the 7 days absolute rather than sliding?", "Why does proxy.ts not count as the security boundary?"], ["jwt-authentication-end-to-end", "refresh-token-rotation", "authn-vs-authz"]),
         iq("Senior deep dives", "authn-vs-authz", "Authentication vs authorization: how do you implement role-based access control?", "Authentication proves who you are; authorization decides what you may do; RBAC maps roles to permissions and code checks permissions.", "MEDIUM", ["Authorization", "RBAC", "Security"],
 `Authentication verifies identity (login, token), and authorization decides whether that identity may perform a specific action on a specific resource. With role-based access control, users have roles, roles have permissions, and the code checks permissions rather than role names, on the server for every request, plus ownership checks for individual records.`,
 `**The difference**

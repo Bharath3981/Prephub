@@ -305,6 +305,96 @@ The API defines §AppError extends Error§ and subclasses such as §NotFoundErro
 
 **One-line answer:** every object has a hidden link to a prototype; lookups walk that chain, so objects share behaviour without copying, and §new§, §Object.create§ and §class§ are three ways to set the link.`,
           ["What is the difference between __proto__ and prototype?", "What exactly does the new operator do?", "How does instanceof work, and when can it give a surprising answer?", "What is the difference between Object.create(proto) and new Constructor()?", "Why should methods go on the prototype and data in the constructor?", "Is a JavaScript class the same as a class in Java? What does it compile down to?", "What does Object.create(null) give you, and when is it useful?"]),
+        iq("1. Language fundamentals", "prototypal-inheritance-in-javascript", "How does prototypal inheritance work in JavaScript? How do you implement it and when would you not use it?", "An object inherits by linking to another object; lookups walk that link, so a child reuses and overrides the parent's behaviour without copying it.", "MEDIUM", ["Inheritance", "Prototypes", "Classes", "super", "Composition", "Object.create"],
+`In JavaScript an object inherits from another object: it holds a link to its prototype, and a property that is not found on the object is looked up along that link, so a child reuses the parent's methods and overrides them by defining the same name closer in the chain. You implement it with a constructor and Object.create(Parent.prototype), with class and extends (the same thing in nicer syntax), or by delegating with Object.create(object); and I prefer composition when the relationship is not a clear is-a.`,
+`**What it is**
+- **Classical** inheritance (Java, C#): a class is a blueprint, and a subclass is a new blueprint copied from a parent blueprint.
+- **Prototypal** inheritance (JavaScript): there are only objects. An object gets behaviour from **another live object** through its prototype link. Nothing is copied; the lookup goes up the chain each time.
+- §class§ in JavaScript is syntax that sets up those same prototype links.
+
+| | Classical (Java style) | Prototypal (JavaScript) |
+|---|---|---|
+| Building block | Classes | Objects |
+| How a child gets behaviour | Copied into the subclass at compile time | Looked up through the prototype link at run time |
+| Change the parent later | Needs a rebuild; existing objects unchanged | Existing children see the change at once |
+| Multiple parents | Usually not allowed | One prototype, but mixins can copy more in |
+
+**Four ways to implement it**
+1. **Constructor + Object.create** (the original way, what §class§ does underneath)
+§§§js
+function Payment(amount) { this.amount = amount; }
+Payment.prototype.fee = function fee() { return 0; };
+Payment.prototype.total = function total() { return this.amount + this.fee(); };
+
+function CardPayment(amount) { Payment.call(this, amount); }       // run the parent constructor
+CardPayment.prototype = Object.create(Payment.prototype);          // link the chains
+CardPayment.prototype.constructor = CardPayment;                   // repair the constructor property
+CardPayment.prototype.fee = function fee() { return this.amount * 0.02; };   // override
+
+new CardPayment(100).total();                                      // 102
+// chain: instance -> CardPayment.prototype -> Payment.prototype -> Object.prototype -> null
+§§§
+2. **class and extends**
+§§§js
+class Notifier {
+  send(user, message) { return this.deliver(user, this.format(user, message)); }
+  format(user, message) { return "Hello " + user.name + ", " + message; }
+  deliver() { throw new Error(this.constructor.name + " must implement deliver()"); }
+}
+class SmsNotifier extends Notifier {
+  format(user, message) { return super.format(user, message).slice(0, 40); }   // reuse, then adjust
+  deliver(user, text) { return "SMS to " + user.phone + ": " + text; }
+}
+§§§
+3. **Delegation with Object.create(object)**: no constructors, no classes, just one object delegating to another.
+§§§js
+const baseContext = { log: function log(m) { console.log("[" + this.requestId + "] " + m); } };
+const context = Object.create(baseContext);        // context delegates to baseContext
+context.requestId = "req-1";
+context.log("handled");                            // [req-1] handled
+§§§
+4. **Mixins**: copy reusable methods onto a prototype with §Object.assign(Target.prototype, mixin)§ when behaviour does not fit a single parent.
+
+**Overriding and calling the parent**
+- A child overrides a method by defining the same name **closer** in the chain; the lookup stops at the first match.
+- With §class§, §super.method()§ calls the parent version. With constructors, call it explicitly: §Parent.prototype.method.call(this)§.
+- Inside a method, §this§ is the **instance**, so §this.fee()§ chooses the most specific version (the base method works for every child).
+
+**What §class§ gives you over constructor functions**
+- §extends§ sets both chains for you (instances **and** statics), §super§ works, and the parent constructor must run before §this§ is used.
+- Methods are non-enumerable and the body is strict; calling a class without §new§ throws.
+- It is the same prototype mechanism, so §instanceof§ and the chain behave identically.
+
+**When not to use inheritance: composition**
+Inheritance models **is-a**. When the relationship is "has a" or "can do", combine small pieces instead. A hierarchy that has to represent every combination (a logged CSV exporter, a logged JSON exporter, a cached logged CSV exporter ...) explodes; wrapping does not:
+§§§js
+function withLogging(exporter, label) {
+  return {
+    export: function loggedExport(rows) {
+      console.log(label + ": exporting " + rows.length + " rows");
+      return exporter.export(rows);
+    },
+  };
+}
+withLogging(createJsonExporter(), "json").export(rows);
+§§§
+Rule of thumb: prefer **composition**, use inheritance for a shallow, stable is-a relationship (one or two levels), and keep subclasses honest: a child must be usable wherever the parent is.
+
+**Real-time example (PrepHub)**
+The API has §AppError extends Error§ and §NotFoundError§, §ForbiddenError§, §ConflictError§ extending §AppError§. The error middleware checks §err instanceof AppError§ and reads its status code, so a controller just throws §new NotFoundError("Entry")§. A shallow hierarchy with one shared behaviour is the case where inheritance is the right tool. The permission checks (§authorize(...)§) are **not** inheritance: they are small functions composed into the route.
+
+**Common mistakes**
+- **§Child.prototype = new Parent()§**: the parent's per-instance data (arrays, objects) lands on the shared prototype and every child shares it. Use §Object.create(Parent.prototype)§ and §Parent.call(this)§.
+- Forgetting to **call the parent constructor**: the fields it sets are missing (§this.history§ is §undefined§).
+- Forgetting to restore §constructor§ after replacing §prototype§.
+- Using §this§ before §super()§ in a class constructor: ReferenceError.
+- **Deep hierarchies** and "inheriting to reuse code" when there is no real is-a relationship; use composition.
+- Putting mutable data on a prototype (shared by all instances).
+- Overriding a method and changing its meaning so the child can no longer stand in for the parent.
+- Extending built-ins (§Array§, §Error§) without checking the pitfalls; extending §Error§ is fine and common, extending §Array§ often is not.
+
+**One-line answer:** a child object delegates to its prototype, so it reuses and overrides behaviour without copying; use constructors with Object.create, class with extends, or plain delegation, and prefer composition when it is not a true is-a relationship.`,
+          ["What is the difference between classical and prototypal inheritance?", "Why use Object.create(Parent.prototype) instead of new Parent() for the child prototype?", "How do you call a parent method from an overriding method, with and without class?", "What does super do, and why must it run before this in a derived constructor?", "Composition vs inheritance: when would you choose each?", "How does instanceof work with inheritance?", "How is a mixin different from inheritance?"]),
         iq("1. Language fundamentals", "var-let-const", "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?", "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.", "EASY", ["Variables", "Hoisting", "Scope"],
 `var is function-scoped, hoisted and initialised as undefined; let and const are block-scoped, hoisted but not initialised, so touching them before the declaration throws a ReferenceError (the Temporal Dead Zone). const prevents reassignment of the binding, not mutation of an object. I use const by default, let when I must reassign, and never var.`,
 `**Comparison**

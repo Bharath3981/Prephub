@@ -724,6 +724,223 @@ console.log(Object.hasOwn(service, "emit"));       // false: shared from the pro
 `,
   },
   {
+    id: "inh-payment",
+    group: "Inheritance",
+    title: "1. Inheritance with constructors: payment methods",
+    code: `function Payment(amount) {
+  this.amount = amount;
+}
+Payment.prototype.fee = function fee() {
+  return 0;
+};
+Payment.prototype.total = function total() {
+  return this.amount + this.fee();            // this.fee() picks the most specific version
+};
+Payment.prototype.describe = function describe() {
+  return "Payment of " + this.amount;
+};
+
+function CardPayment(amount) {
+  Payment.call(this, amount);                 // run the parent constructor
+}
+CardPayment.prototype = Object.create(Payment.prototype);
+CardPayment.prototype.constructor = CardPayment;
+
+CardPayment.prototype.fee = function fee() {  // override: a card has a 2% fee
+  return this.amount * 0.02;
+};
+CardPayment.prototype.describe = function describe() {
+  return Payment.prototype.describe.call(this) + " by card";   // call the parent version
+};
+
+function UpiPayment(amount) {
+  Payment.call(this, amount);
+}
+UpiPayment.prototype = Object.create(Payment.prototype);
+UpiPayment.prototype.constructor = UpiPayment;
+// UpiPayment does not override fee: it inherits "no fee" from Payment.
+
+const card = new CardPayment(100);
+const upi = new UpiPayment(100);
+
+console.log(card.describe(), "->", card.total());     // overridden fee: 102
+console.log(upi.describe(), "->", upi.total());       // inherited fee: 100
+console.log(card instanceof Payment, upi instanceof CardPayment);   // true false
+`,
+  },
+  {
+    id: "inh-class",
+    group: "Inheritance",
+    title: "2. Inheritance with class: notification channels",
+    code: `class Notifier {
+  // The base class fixes the steps; subclasses fill in the details.
+  send(user, message) {
+    const text = this.format(user, message);
+    return this.deliver(user, text);
+  }
+
+  format(user, message) {
+    return "Hello " + user.name + ", " + message;
+  }
+
+  deliver(user, text) {
+    throw new Error(this.constructor.name + " must implement deliver()");
+  }
+}
+
+class EmailNotifier extends Notifier {
+  deliver(user, text) {
+    return "EMAIL to " + user.email + ": " + text;
+  }
+}
+
+class SmsNotifier extends Notifier {
+  format(user, message) {
+    return super.format(user, message).slice(0, 40);   // reuse, then shorten for SMS
+  }
+
+  deliver(user, text) {
+    return "SMS to " + user.phone + ": " + text;
+  }
+}
+
+const asha = { name: "Asha", email: "asha@example.com", phone: "99999" };
+const message = "your order has been shipped and will arrive tomorrow.";
+
+console.log(new EmailNotifier().send(asha, message));
+console.log(new SmsNotifier().send(asha, message));
+
+try {
+  new Notifier().send(asha, message);       // the base class cannot deliver by itself
+} catch (error) {
+  console.log(error.message);
+}
+`,
+  },
+  {
+    id: "inh-delegation",
+    group: "Inheritance",
+    title: "3. Delegation with Object.create: request context",
+    code: `// No constructors or classes: a shared prototype object and one object per request.
+const baseContext = {
+  log: function log(message) {
+    console.log("[" + this.requestId + "] " + message);
+  },
+  isAdmin: function isAdmin() {
+    return this.user !== null && this.user.role === "admin";
+  },
+};
+
+function createContext(requestId, user) {
+  const context = Object.create(baseContext);   // per-request object delegates to the shared one
+  context.requestId = requestId;                // own data
+  context.user = user;
+  return context;
+}
+
+const first = createContext("req-1", { name: "Asha", role: "admin" });
+const second = createContext("req-2", null);
+
+first.log("handled, admin: " + first.isAdmin());
+second.log("handled, admin: " + second.isAdmin());
+
+// A change to the shared prototype reaches every context, existing or new.
+baseContext.log = function log(message) {
+  console.log("LOG " + this.requestId + ": " + message);
+};
+first.log("after the change");
+console.log(Object.hasOwn(first, "log"), Object.getPrototypeOf(first) === baseContext);
+`,
+  },
+  {
+    id: "inh-composition",
+    group: "Inheritance",
+    title: "4. Composition instead of a deep hierarchy",
+    code: `// Two kinds of exporter and an optional "log what you do" feature.
+// With inheritance you would need CsvExporter, JsonExporter, LoggedCsvExporter, LoggedJsonExporter ...
+// With composition you wrap the one you have.
+function createCsvExporter() {
+  return {
+    export: function exportRows(rows) {
+      return rows.map(function toLine(row) {
+        return row.id + "," + row.name;
+      }).join("\\n");
+    },
+  };
+}
+
+function createJsonExporter() {
+  return {
+    export: function exportRows(rows) {
+      return JSON.stringify(rows);
+    },
+  };
+}
+
+function withLogging(exporter, label) {
+  return {
+    export: function loggedExport(rows) {
+      console.log(label + ": exporting " + rows.length + " rows");
+      return exporter.export(rows);
+    },
+  };
+}
+
+const rows = [
+  { id: 1, name: "Asha" },
+  { id: 2, name: "Ravi" },
+];
+
+console.log(createCsvExporter().export(rows));
+console.log(withLogging(createJsonExporter(), "json").export(rows));
+console.log(withLogging(withLogging(createCsvExporter(), "inner"), "outer").export(rows));
+`,
+  },
+  {
+    id: "inh-pitfalls",
+    group: "Inheritance",
+    title: "5. Classic inheritance mistakes",
+    code: `function BaseService(name) {
+  this.name = name;
+  this.history = [];                            // data: must be one array per instance
+}
+BaseService.prototype.record = function record(entry) {
+  this.history.push(entry);
+};
+
+// MISTAKE 1: Child.prototype = new Parent(): the parent's data lands on the shared prototype.
+function OrderService() {}
+OrderService.prototype = new BaseService("orders");
+
+const orders1 = new OrderService();
+const orders2 = new OrderService();
+orders1.record("order 1 created");
+console.log("orders2 history:", orders2.history);   // orders2 sees orders1's entry
+
+// MISTAKE 2: forgetting to call the parent constructor.
+function PaymentService() {}                        // no BaseService.call(this, ...)
+PaymentService.prototype = Object.create(BaseService.prototype);
+
+try {
+  new PaymentService().record("payment 1");         // this.history does not exist
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+
+// FIX: link with Object.create and call the parent constructor.
+function ReportService(name) {
+  BaseService.call(this, name);
+}
+ReportService.prototype = Object.create(BaseService.prototype);
+ReportService.prototype.constructor = ReportService;
+
+const r1 = new ReportService("reports");
+const r2 = new ReportService("reports");
+r1.record("report 1 built");
+console.log("r1:", r1.history, "r2:", r2.history);
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",
