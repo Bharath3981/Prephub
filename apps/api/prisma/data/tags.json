@@ -812,6 +812,10 @@
     "slug": "performance"
   },
   {
+    "name": "Permissions",
+    "slug": "permissions"
+  },
+  {
     "name": "Polling",
     "slug": "polling"
   },

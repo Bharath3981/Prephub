@@ -276,3 +276,114 @@ flowchart TB
 15. `/auth/refresh` returns 401 and **clears both cookies**. `refreshSession()` is false, so `apiFetch` does **not** retry and throws the 401.
 16. The users query ends in error (4xx errors are not retried) and the page shows the error block. The cookies are now gone, so the next navigation to `/admin/...` is redirected by `proxy.ts` to `/login?next=...`. The Guard also sends the visitor to `/login` as soon as the session query reports no user (`router.replace`).
 17. The login page's `SessionGate` tries `/auth/me`, then a refresh, which fails again, so the form is shown. After a correct login the user returns to `next`.
+
+## 10. Login at code level: file and line for every step
+
+Line numbers are from 2026-10-14; if a file changes, search for the function name instead.
+
+**Browser (apps/web)**
+
+| # | What happens | File:line |
+|---|---|---|
+| 1 | Login page reads `?next=` and checks it with `safeNext` | `src/app/(auth)/login/page.tsx:13` |
+| 2 | `SessionGate` tries a silent renew first (`fetchSession`) | `src/components/auth/session-gate.tsx:17-32` |
+| 3 | Form is wired to the Zod schema | `src/components/auth/login-form.tsx:28`, schema `src/lib/schemas.ts:9-12` |
+| 4 | Submit runs only when the schema passes | `src/components/auth/login-form.tsx:30` |
+| 5 | POST to the login endpoint | `src/components/auth/login-form.tsx:33` |
+| 6 | `fetch` is built and sent (cookies attach by themselves) | `src/lib/api/client.ts:43-52` |
+| 7 | A 401 on login is NOT refreshed (`NO_REFRESH_RETRY`) | `src/lib/api/client.ts:30-36, 53` |
+
+**Next.js server**
+
+| # | What happens | File:line |
+|---|---|---|
+| 8 | `/api/*` is forwarded to Express (no validation, `proxy.ts` not involved) | `apps/web/next.config.ts:39` |
+
+**Express (apps/api/src)**
+
+| # | What happens | File:line |
+|---|---|---|
+| 9 | Request id, then logger | `app.ts:17-18`, `middlewares/middleware.request-id.ts:8-12` |
+| 10 | helmet, CORS, JSON body (100 kb), cookie parser | `app.ts:24-27`, `middlewares/middleware.security.ts:6, 13-18` |
+| 11 | All routers mounted; auth router is second | `app.ts:29`, `routes/route.index.ts:20` |
+| 12 | Route: validate, then controller | `routes/route.auth.ts:9` |
+| 13 | Zod check: failure goes to a 422, success replaces `req.body` | `middlewares/middleware.validate.ts:24-38`, schema `dtos/dto.auth.ts:3-18` |
+| 14 | Controller calls the service with the cleaned body and request context | `controllers/controller.auth.ts:26`, `utils/util.request-context.ts:9-13` |
+| 15 | Find the user (with role and permissions) | `services/service.auth.ts:32`, `repos/repo.user.ts:4-8` |
+| 16 | Unknown email: bcrypt against a dummy hash, then generic 401 | `service.auth.ts:45-48, 17-20, 34-43` |
+| 17 | Account locked: audit and 429 | `service.auth.ts:50-59`, `errors/error.app.ts:60-64` |
+| 18 | Compare the password | `service.auth.ts:61` |
+| 19 | Disabled account: same generic 401 | `service.auth.ts:64` |
+| 20 | Wrong password: count, lock at 5 for 15 minutes, 401 | `service.auth.ts:66-75, 13-14`, `repos/repo.user.ts:12-13` |
+| 21 | Refresh token: 32 random bytes | `service.auth.ts:77`, `utils/util.tokens.ts:23` |
+| 22 | Session and refresh-token hash in one transaction | `service.auth.ts:78-84`, `repos/repo.session.ts:15-34`, hash `utils/util.tokens.ts:26-27` |
+| 23 | Audit row `auth.login` | `service.auth.ts:86-92`, `services/service.audit.ts:27-45` |
+| 24 | Access token: JWT HS256, 15 min, issuer prephub | `service.auth.ts:96`, `utils/util.tokens.ts:15-20` |
+| 25 | Cookies are set (flags, then access, then refresh) | `controllers/controller.auth.ts:27`, `utils/util.cookies.ts:8-12, 19-23, 24-28` |
+| 26 | JSON body: only the safe user fields | `controller.auth.ts:28`, `mappers/mapper.auth.ts:5-11` |
+| 27 | Any thrown error becomes JSON with a request id | `utils/util.async-handler.ts:16`, `middlewares/middleware.error.ts:35-40, 54-58`, `app.ts:33` |
+
+**Back in the browser**
+
+| # | What happens | File:line |
+|---|---|---|
+| 28 | Error responses are turned into an exception | `apps/web/src/lib/api/client.ts:57` |
+| 29 | User cached, then navigate to `next` | `login-form.tsx:34-35` |
+| 30 | 401 and 429 messages | `login-form.tsx:36-40` |
+| 31 | Next navigation to `/admin`: cookie exists? | `apps/web/src/proxy.ts:15` |
+| 32 | Admin shell loads the user from `/auth/me` | `apps/web/src/lib/auth/auth-context.tsx:22-34` |
+| 33 | Server side of `/auth/me`: `protect` then `authenticate` | `routes/route.auth.ts:10`, `middlewares/middleware.auth.ts:13-25`, `services/service.auth.ts:108-131` |
+
+## 11. RBAC: roles, permissions, and how to add them
+
+**The idea in one sentence:** permissions are defined **in code**, roles are **rows in the database** that bundle permissions, a user has **one role**, and every route asks "does this user's role hold permission X?" (never "is this user an ADMIN?").
+
+**The four pieces**
+| Piece | Where it lives | File:line |
+|---|---|---|
+| **Permission** (a key such as `user.manage`) | A list in code, copied into the `Permission` table by the seed | `apps/api/src/config/permissions.ts:6-25`, `prisma/seed-essentials.ts:12-13`, model `prisma/schema.prisma` (`model Permission`) |
+| **Role** (a named bundle, e.g. EDITOR) | `Role` table; `isSystem` marks built-in ones | `schema.prisma` (`model Role`), built-in definitions `permissions.ts:32-55` |
+| **User to role** | `User.roleId` (one role per user) | `schema.prisma` (`model User`) |
+| **Check** | `protect` then `authorize("key")` on the route | `middlewares/middleware.auth.ts:13-25, 32-54, 61-80` |
+
+**How a request is checked (step by step)**
+1. `protect` proves who you are (JWT plus database session) and loads `req.auth.permissions` **from the database** (`services/service.auth.ts:117-130`: user, role, role's permission keys). A role change therefore applies on the **next request**, not after the token expires.
+2. `authorize("user.manage")` runs on the route (for example `routes/route.user.management.ts:20`). It compares the required keys with `req.auth.permissions` (`middleware.auth.ts:42`).
+3. Missing: an `auth.forbidden` audit row (`middleware.auth.ts:44-50`) and **403**. Present: the request continues to `validate` and the controller.
+4. `authorizeAny("a","b")` passes when the user holds **at least one** (`middleware.auth.ts:61-80`). The roles list uses it for `user.manage` or `role.manage` (`routes/route.role.management.ts:23-25`).
+5. The admin UI repeats the check only to **hide** things: `NAV` items carry `permission` or `anyOf` (`apps/web/src/lib/admin/nav.ts:19-43`) and pages use `RequirePermission` (`users-page.tsx:35`). The API is the real guard.
+
+**Built-in roles** (`permissions.ts:32-55`): ADMIN gets every key in the list; EDITOR gets content permissions only (no delete, no users, no settings). The seed **only adds** permissions to built-in roles (`seed-essentials.ts:19-24`); built-in roles cannot be deleted or lose permissions (`services/service.role.ts:82-84, 105`).
+
+**Safety rules (privilege escalation)**
+- You can only **grant** permissions you hold yourself (`service.role.ts:30-36, 81`).
+- You can only **assign** a role whose permissions you all hold (`service.user-admin.ts:34-42`).
+- You cannot manage a user who has more permissions than you (`service.user-admin.ts:23-27`) or act on your own account (`29-31`).
+- A role that still has users cannot be deleted (`service.role.ts:106-108`).
+- Every change writes an audit row (`role.created`, `role.updated`, `role.deleted`).
+
+**How to create a new ROLE (no code change, runtime)**
+1. Sign in as a user with `role.manage` (ADMIN has it) and open **Admin > Roles**, or call the API.
+2. `POST /api/v1/management/roles` with `{ "name": "USER_VIEWER", "description": "...", "permissionKeys": ["admin.access", "user.view"] }` (`routes/route.role.management.ts:28`).
+3. Checks run: `protect`, `authorize("role.manage")`, Zod (`dtos/dto.role.management.ts:41-50`: name 3 to 30 characters of letters, digits and underscore, upper-cased; at least one key; keys look like `area.action`), then `assertKnownPermissions` (`service.role.ts:20-28`) and `assertCanGrant` (`service.role.ts:31-36`).
+4. `repo.role.create` connects the keys (`repos/repo.role.ts:21-27`) and the audit row `role.created` is written (`service.role.ts:56-63`).
+5. Assign it: **Admin > Users** (invite with that role, or change the role) which calls `POST` or `PATCH /api/v1/management/users` (`service.user-admin.ts:61`, `assertCanAssign`).
+
+**How to create a new PERMISSION (needs a code change and a deploy)**
+A permission is something the code can **enforce**, so it must exist in code first. Example: a person who may only **see** users, not change them.
+1. **Add the key** in `apps/api/src/config/permissions.ts` (the list at lines 6-25): `"user.view": "View the user list",`. The key must match `^[a-z]+\.[a-z_]+$` (letters, one dot, letters).
+2. **Use it on the routes** that should accept it, in `routes/route.user.management.ts`: change the read routes (lines 20 and 22) from `authorize("user.manage")` to `authorizeAny("user.manage", "user.view")`. Leave create, update, disable, enable and revoke on `authorize("user.manage")`.
+3. **Run the seed** (`yarn db:seed` or the essentials seed): `seed-essentials.ts:12-13` upserts the new row into the `Permission` table. ADMIN receives it automatically because its list is `ALL_PERMISSIONS` (`permissions.ts:38`). Other roles do not get it until you add it.
+4. **Create or edit a role** with the new key (the admin Roles screen reads the permission list from `GET /api/v1/management/permissions`, so `user.view` appears there by itself).
+5. **Frontend:** `nav.ts:31` make Users `anyOf: ["user.manage", "user.view"]`; `users-page.tsx:35` use `anyOf` in `RequirePermission`; hide invite, role change and disable buttons unless `can("user.manage")`.
+6. **Dependent calls:** the users page also loads the roles list for its filter (`users-page.tsx:58`). That route accepts only `user.manage` or `role.manage` (`route.role.management.ts:24`), so a `user.view`-only person would get a 403 there. Add `"user.view"` to those `authorizeAny` calls, or let the page ignore that error.
+7. **Test:** log in as a `USER_VIEWER`: list works (200), `POST /management/users` returns 403 and writes `auth.forbidden` to the audit log.
+
+**Order matters:** code and seed first (the key must exist), then the role, then the user. A role cannot contain a key the database does not know (`assertKnownPermissions` returns a 422).
+
+**Common mistakes**
+- Checking the role **name** in code instead of a permission.
+- Adding a key to the role but never to the route (nothing enforces it).
+- Forgetting the seed (the key is unknown, 422 on role save).
+- Only hiding the button in the UI.
+- Letting a role editor grant permissions they do not hold.
