@@ -148,6 +148,9 @@ A function keeps a hidden reference to the lexical environment where it was crea
 **Real-time example**
 In PrepHub's API, §authorize("entry.edit")§ is a function that returns a middleware. The returned function is called later, for each request, in its own execution context, but it finds §required§ (the permission list) by walking the scope chain to the environment where it was created. Each route gets its own §required§ list, and nothing global is shared.
 
+**Try it live**
+Five small programs (a search box, a leading debounce for a double click, auto-save with cancel, using the latest value, and the common mistake) are on the Examples page: JavaScript, Debouncing (§/examples/javascript/debouncing§).
+
 **Common mistakes**
 - Thinking scope is decided by where a function is **called**; it is decided by where it is **written**.
 - Confusing the **call stack** (who called whom, at run time) with the **scope chain** (who is written inside whom).
@@ -693,6 +696,92 @@ A form field value is always a string. §if (age == 18)§ happens to work when �
 
 **One-line answer:** use === to avoid coercion, know the eight falsy values, and compare objects by reference.`,
           ["Why is == not transitive? Give an example.", "What are the falsy values?", "How do you compare two objects for equality?", "How is Object.is different from ===?", "When is x == null a good idea?"], ["var-let-const", "what-is-a-closure"]),
+        iq("2. Functions and this", "higher-order-functions", "What is a higher-order function? Give examples.", "A function that takes a function as an argument, returns a function, or both.", "EASY", ["Higher-order functions", "Callbacks", "Closures", "Functional programming"],
+`A higher-order function is a function that either takes another function as an argument, returns a function, or does both. JavaScript allows this because functions are values (first-class), and it is how map, filter, reduce, sort, setTimeout, event listeners and wrappers like once or withLogging work.`,
+`**What it is (simple words)**
+- In JavaScript a function is a **value**, like a number or a string. You can store it in a variable, pass it to another function, or return it from a function.
+- A **higher-order function** is a function that works with other functions: it **takes** one, **returns** one, or both.
+- The function you pass in is often called a **callback**.
+
+**Two kinds**
+| Kind | What it does | Example |
+|---|---|---|
+| **Takes a function** | Calls the function you give it | §[1,2,3].map(double)§, §setTimeout(fn, 100)§ |
+| **Returns a function** | Builds and returns a new function | §createMultiplier(2)§ returns a function that doubles |
+
+**1. Takes a function (run and verified)**
+§§§js
+function repeat(times, action) {
+  for (let i = 1; i <= times; i++) {
+    action(i);                       // calls the function it was given
+  }
+}
+
+function showStar(number) { console.log("*".repeat(number)); }
+repeat(3, showStar);                 // *   **   ***   (pass the function itself, no brackets)
+§§§
+§repeat§ does not know what to do; the **caller** decides by passing a function.
+
+**2. Returns a function (a closure)**
+§§§js
+function createMultiplier(factor) {
+  return function multiply(number) { return number * factor; };   // remembers factor
+}
+
+const double = createMultiplier(2);
+const triple = createMultiplier(3);
+double(10);                          // 20
+triple(10);                          // 30
+§§§
+
+**3. Wrapping: add behaviour around a function**
+§§§js
+function withLogging(fn, label) {
+  return function logged(...args) {
+    console.log("calling " + label + " with", args);
+    const result = fn(...args);
+    console.log(label + " returned", result);
+    return result;
+  };
+}
+const loggedAdd = withLogging(function add(a, b) { return a + b; }, "add");
+loggedAdd(2, 3);                     // calling add with [ 2, 3 ]   add returned 5
+§§§
+
+**Built-in higher-order functions you already use**
+| Function | The function you pass decides... |
+|---|---|
+| §map§ | What each item becomes |
+| §filter§ | Which items to keep |
+| §reduce§ | How to combine items |
+| §sort§ | The order |
+| §forEach§, §some§, §every§, §find§ | What to do or test for each item |
+| §setTimeout§, §setInterval§ | What to run later |
+| §addEventListener§ | What to run on an event |
+| §Promise.then§ | What to do with the result |
+
+**Why they are useful**
+- **Reuse:** one §repeat§ or §map§ for many jobs; only the small function changes.
+- **Abstraction:** hide the loop or the plumbing, keep the intent.
+- **Composition:** small functions combine into bigger ones.
+- **Cross-cutting behaviour:** logging, retry, caching, permission checks, error handling added without touching the original function.
+
+**Real-time example (PrepHub)**
+The API's §asyncHandler(handler)§ takes a function (an async route handler) and **returns a new function** that catches a rejected promise and passes it to §next§. §authorize("entry.edit")§ **returns** a middleware function that remembers the required permissions. Both are higher-order functions, and Express itself is built on them (§app.use(fn)§, §router.get(path, fn)§).
+
+**Try it live**
+Six small programs on the Examples page: JavaScript, Higher-order functions (§/examples/javascript/higher-order-functions§). For the wrappers you meet in real projects (logging, timing, retry, cache, error handling, permission check, validation and a call limit) see JavaScript, Real-world function wrappers (§/examples/javascript/real-world-wrappers§).
+
+**Common mistakes**
+- **Calling instead of passing:** §setTimeout(sayHi(), 100)§ runs §sayHi§ now and passes its result; write §setTimeout(sayHi, 100)§.
+- Forgetting to wrap a function that needs arguments: §setTimeout(function () { greet("Asha"); }, 100)§.
+- §["10","10","10"].map(parseInt)§ gives §[10, NaN, 2]§ because map also passes the index.
+- A method loses §this§ when passed as a callback: use §bind§ or wrap it.
+- Using §map§ for side effects (use §forEach§).
+- Not returning a value from the callback in §map§, §filter§ or §reduce§.
+
+**One-line answer:** a higher-order function takes a function, returns a function, or both; map, filter, reduce, sort, setTimeout and event listeners are the everyday examples.`,
+          ["What is a callback?", "What is the difference between a first-class function and a higher-order function?", "Write a function that takes a function and runs it twice.", "How does a function that returns a function remember its argument?", "Why does setTimeout(sayHi(), 100) run immediately?", "How would you implement map using a loop?", "How do you add logging to a function without changing it?"]),
         iq("2. Functions and this", "this-keyword", "How does this work? call vs apply vs bind? How do arrow functions differ?", "this is decided by how a function is called; arrows capture it from where they are written.", "MEDIUM", ["this", "call apply bind", "Arrow functions"],
 `For regular functions this is set at call time: the object before the dot for a method call, the new object for new, the value you pass to call, apply or bind, and undefined (strict mode) or the global object (sloppy mode) for a plain call. Arrow functions have no own this: they use the this of the surrounding scope where they were written, which cannot be changed by call, apply or bind.`,
 `**The binding rules (highest priority first)**

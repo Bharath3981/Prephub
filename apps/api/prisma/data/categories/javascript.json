@@ -923,7 +923,7 @@
           "kind": "QUESTION",
           "title": "What are the execution context, the lexical environment and the scope chain?",
           "summary": "An execution context is the environment a piece of code runs in; its lexical environment holds the variables and a link to the outer one; the scope chain is those links followed outwards.",
-          "body": "**Interview answer:** An execution context is the environment JavaScript creates to run code (one for the whole program and one for every function call), and it holds the variables, the value of this and a link to its outer environment. The lexical environment is that variable storage plus a reference to the environment where the code was written, and following those references from inner to outer is the scope chain used to look up every name.\n\n**Detailed explanation**\n\n**What each word means**\n| Term | Plain meaning | When it is created |\n|---|---|---|\n| **Execution context** | The \"room\" where code runs: its variables, `this`, and a link to the outside | Once for the program (global), then once **per function call** |\n| **Lexical environment** | The variables of one scope (name to value) **plus a reference to the outer scope**. \"Lexical\" means decided by **where the code is written** | One per execution context, and one per block that declares `let` or `const` |\n| **Scope chain** | The chain of lexical environments linked by their outer references. A name is searched from the inside outwards | Fixed when a function is **created**, not when it is called |\n\n**How they fit together**\n1. When a function is **called**, JavaScript creates an execution context for it and pushes it on the **call stack**; when the function returns, the context is popped.\n2. Creating it has two phases. **Creation:** the variables are set up (`var` starts as `undefined`, function declarations are ready with their body, `let` and `const` exist but cannot be used yet) and the outer link is set. **Execution:** the code runs line by line.\n3. The outer link of a function's environment points to the environment **where the function was written**. That is the scope chain.\n4. Looking up a name walks the chain: current scope, then the next one out, up to the global scope. The first match wins (**shadowing**); no match throws a `ReferenceError`.\n\n**The scope chain in code (run and verified)**\n```js\nconst planet = \"Earth\";                  // outermost scope\n\nfunction outer() {\n  const country = \"India\";               // outer's scope\n\n  function inner() {\n    const city = \"Hyderabad\";            // inner's scope\n    console.log(city);                   // found in inner\n    console.log(country);                // not in inner: found in outer\n    console.log(planet);                 // not in inner or outer: found outside\n  }\n\n  inner();\n}\nouter();                                 // Hyderabad, India, Earth\n\ntry { console.log(galaxy); } catch (error) { console.log(error.name + \": \" + error.message); }\n// ReferenceError: galaxy is not defined\n```\n\n**Lexical, not dynamic**\n```js\nconst name = \"outer\";\n\nfunction show() { return name; }         // written next to the outer name\n\nfunction run() {\n  const name = \"inner\";\n  return show();                         // called where name is \"inner\"\n}\n\nrun();                                   // \"outer\": the chain is decided by where show is WRITTEN\n```\nIf JavaScript used **dynamic scope** (looking where the function is called from) this would return `\"inner\"`. It does not; that is why a closure keeps working after the outer function has returned.\n\n**What exists before the code runs (the creation phase)**\n```js\nfunction demo() {\n  console.log(a);                        // undefined: var is created first, its value comes later\n  console.log(hello());                  // \"hi\": a function declaration is hoisted with its body\n  try { console.log(b); } catch (e) { console.log(e.name); }   // ReferenceError: let is in the temporal dead zone\n  var a = 1;\n  let b = 2;\n  function hello() { return \"hi\"; }\n}\ndemo();\n```\n\"Hoisting\" is just this creation phase: names are registered before execution, but only `var` and function declarations are usable early.\n\n**Where closures come from**\nA function keeps a hidden reference to the lexical environment where it was created. That reference is what keeps `items` alive in `createCart()`: the function is called later, in a new execution context whose outer link still points to the old environment. **A closure is a function plus its saved lexical environment.**\n\n**Real-time example**\nIn PrepHub's API, `authorize(\"entry.edit\")` is a function that returns a middleware. The returned function is called later, for each request, in its own execution context, but it finds `required` (the permission list) by walking the scope chain to the environment where it was created. Each route gets its own `required` list, and nothing global is shared.\n\n**Common mistakes**\n- Thinking scope is decided by where a function is **called**; it is decided by where it is **written**.\n- Confusing the **call stack** (who called whom, at run time) with the **scope chain** (who is written inside whom).\n- Believing `let` and `const` are not hoisted; they are created early but cannot be used until their line (the temporal dead zone).\n- Thinking a block does not create a scope: `let` and `const` are block-scoped, `var` is not.\n- Assuming a function's variables disappear when it returns; they stay if an inner function still references them.\n\n**One-line answer:** every call gets an execution context; its lexical environment holds the variables and points to the outer environment, and following those pointers outwards is the scope chain.",
+          "body": "**Interview answer:** An execution context is the environment JavaScript creates to run code (one for the whole program and one for every function call), and it holds the variables, the value of this and a link to its outer environment. The lexical environment is that variable storage plus a reference to the environment where the code was written, and following those references from inner to outer is the scope chain used to look up every name.\n\n**Detailed explanation**\n\n**What each word means**\n| Term | Plain meaning | When it is created |\n|---|---|---|\n| **Execution context** | The \"room\" where code runs: its variables, `this`, and a link to the outside | Once for the program (global), then once **per function call** |\n| **Lexical environment** | The variables of one scope (name to value) **plus a reference to the outer scope**. \"Lexical\" means decided by **where the code is written** | One per execution context, and one per block that declares `let` or `const` |\n| **Scope chain** | The chain of lexical environments linked by their outer references. A name is searched from the inside outwards | Fixed when a function is **created**, not when it is called |\n\n**How they fit together**\n1. When a function is **called**, JavaScript creates an execution context for it and pushes it on the **call stack**; when the function returns, the context is popped.\n2. Creating it has two phases. **Creation:** the variables are set up (`var` starts as `undefined`, function declarations are ready with their body, `let` and `const` exist but cannot be used yet) and the outer link is set. **Execution:** the code runs line by line.\n3. The outer link of a function's environment points to the environment **where the function was written**. That is the scope chain.\n4. Looking up a name walks the chain: current scope, then the next one out, up to the global scope. The first match wins (**shadowing**); no match throws a `ReferenceError`.\n\n**The scope chain in code (run and verified)**\n```js\nconst planet = \"Earth\";                  // outermost scope\n\nfunction outer() {\n  const country = \"India\";               // outer's scope\n\n  function inner() {\n    const city = \"Hyderabad\";            // inner's scope\n    console.log(city);                   // found in inner\n    console.log(country);                // not in inner: found in outer\n    console.log(planet);                 // not in inner or outer: found outside\n  }\n\n  inner();\n}\nouter();                                 // Hyderabad, India, Earth\n\ntry { console.log(galaxy); } catch (error) { console.log(error.name + \": \" + error.message); }\n// ReferenceError: galaxy is not defined\n```\n\n**Lexical, not dynamic**\n```js\nconst name = \"outer\";\n\nfunction show() { return name; }         // written next to the outer name\n\nfunction run() {\n  const name = \"inner\";\n  return show();                         // called where name is \"inner\"\n}\n\nrun();                                   // \"outer\": the chain is decided by where show is WRITTEN\n```\nIf JavaScript used **dynamic scope** (looking where the function is called from) this would return `\"inner\"`. It does not; that is why a closure keeps working after the outer function has returned.\n\n**What exists before the code runs (the creation phase)**\n```js\nfunction demo() {\n  console.log(a);                        // undefined: var is created first, its value comes later\n  console.log(hello());                  // \"hi\": a function declaration is hoisted with its body\n  try { console.log(b); } catch (e) { console.log(e.name); }   // ReferenceError: let is in the temporal dead zone\n  var a = 1;\n  let b = 2;\n  function hello() { return \"hi\"; }\n}\ndemo();\n```\n\"Hoisting\" is just this creation phase: names are registered before execution, but only `var` and function declarations are usable early.\n\n**Where closures come from**\nA function keeps a hidden reference to the lexical environment where it was created. That reference is what keeps `items` alive in `createCart()`: the function is called later, in a new execution context whose outer link still points to the old environment. **A closure is a function plus its saved lexical environment.**\n\n**Real-time example**\nIn PrepHub's API, `authorize(\"entry.edit\")` is a function that returns a middleware. The returned function is called later, for each request, in its own execution context, but it finds `required` (the permission list) by walking the scope chain to the environment where it was created. Each route gets its own `required` list, and nothing global is shared.\n\n**Try it live**\nFive small programs (a search box, a leading debounce for a double click, auto-save with cancel, using the latest value, and the common mistake) are on the Examples page: JavaScript, Debouncing (`/examples/javascript/debouncing`).\n\n**Common mistakes**\n- Thinking scope is decided by where a function is **called**; it is decided by where it is **written**.\n- Confusing the **call stack** (who called whom, at run time) with the **scope chain** (who is written inside whom).\n- Believing `let` and `const` are not hoisted; they are created early but cannot be used until their line (the temporal dead zone).\n- Thinking a block does not create a scope: `let` and `const` are block-scoped, `var` is not.\n- Assuming a function's variables disappear when it returns; they stay if an inner function still references them.\n\n**One-line answer:** every call gets an execution context; its lexical environment holds the variables and points to the outer environment, and following those pointers outwards is the scope chain.",
           "difficulty": "MEDIUM",
           "meta": {
             "group": "1. Language fundamentals",
@@ -1140,6 +1140,37 @@
           ]
         },
         {
+          "slug": "higher-order-functions",
+          "kind": "QUESTION",
+          "title": "What is a higher-order function? Give examples.",
+          "summary": "A function that takes a function as an argument, returns a function, or both.",
+          "body": "**Interview answer:** A higher-order function is a function that either takes another function as an argument, returns a function, or does both. JavaScript allows this because functions are values (first-class), and it is how map, filter, reduce, sort, setTimeout, event listeners and wrappers like once or withLogging work.\n\n**Detailed explanation**\n\n**What it is (simple words)**\n- In JavaScript a function is a **value**, like a number or a string. You can store it in a variable, pass it to another function, or return it from a function.\n- A **higher-order function** is a function that works with other functions: it **takes** one, **returns** one, or both.\n- The function you pass in is often called a **callback**.\n\n**Two kinds**\n| Kind | What it does | Example |\n|---|---|---|\n| **Takes a function** | Calls the function you give it | `[1,2,3].map(double)`, `setTimeout(fn, 100)` |\n| **Returns a function** | Builds and returns a new function | `createMultiplier(2)` returns a function that doubles |\n\n**1. Takes a function (run and verified)**\n```js\nfunction repeat(times, action) {\n  for (let i = 1; i <= times; i++) {\n    action(i);                       // calls the function it was given\n  }\n}\n\nfunction showStar(number) { console.log(\"*\".repeat(number)); }\nrepeat(3, showStar);                 // *   **   ***   (pass the function itself, no brackets)\n```\n`repeat` does not know what to do; the **caller** decides by passing a function.\n\n**2. Returns a function (a closure)**\n```js\nfunction createMultiplier(factor) {\n  return function multiply(number) { return number * factor; };   // remembers factor\n}\n\nconst double = createMultiplier(2);\nconst triple = createMultiplier(3);\ndouble(10);                          // 20\ntriple(10);                          // 30\n```\n\n**3. Wrapping: add behaviour around a function**\n```js\nfunction withLogging(fn, label) {\n  return function logged(...args) {\n    console.log(\"calling \" + label + \" with\", args);\n    const result = fn(...args);\n    console.log(label + \" returned\", result);\n    return result;\n  };\n}\nconst loggedAdd = withLogging(function add(a, b) { return a + b; }, \"add\");\nloggedAdd(2, 3);                     // calling add with [ 2, 3 ]   add returned 5\n```\n\n**Built-in higher-order functions you already use**\n| Function | The function you pass decides... |\n|---|---|\n| `map` | What each item becomes |\n| `filter` | Which items to keep |\n| `reduce` | How to combine items |\n| `sort` | The order |\n| `forEach`, `some`, `every`, `find` | What to do or test for each item |\n| `setTimeout`, `setInterval` | What to run later |\n| `addEventListener` | What to run on an event |\n| `Promise.then` | What to do with the result |\n\n**Why they are useful**\n- **Reuse:** one `repeat` or `map` for many jobs; only the small function changes.\n- **Abstraction:** hide the loop or the plumbing, keep the intent.\n- **Composition:** small functions combine into bigger ones.\n- **Cross-cutting behaviour:** logging, retry, caching, permission checks, error handling added without touching the original function.\n\n**Real-time example (PrepHub)**\nThe API's `asyncHandler(handler)` takes a function (an async route handler) and **returns a new function** that catches a rejected promise and passes it to `next`. `authorize(\"entry.edit\")` **returns** a middleware function that remembers the required permissions. Both are higher-order functions, and Express itself is built on them (`app.use(fn)`, `router.get(path, fn)`).\n\n**Try it live**\nSix small programs on the Examples page: JavaScript, Higher-order functions (`/examples/javascript/higher-order-functions`). For the wrappers you meet in real projects (logging, timing, retry, cache, error handling, permission check, validation and a call limit) see JavaScript, Real-world function wrappers (`/examples/javascript/real-world-wrappers`).\n\n**Common mistakes**\n- **Calling instead of passing:** `setTimeout(sayHi(), 100)` runs `sayHi` now and passes its result; write `setTimeout(sayHi, 100)`.\n- Forgetting to wrap a function that needs arguments: `setTimeout(function () { greet(\"Asha\"); }, 100)`.\n- `[\"10\",\"10\",\"10\"].map(parseInt)` gives `[10, NaN, 2]` because map also passes the index.\n- A method loses `this` when passed as a callback: use `bind` or wrap it.\n- Using `map` for side effects (use `forEach`).\n- Not returning a value from the callback in `map`, `filter` or `reduce`.\n\n**One-line answer:** a higher-order function takes a function, returns a function, or both; map, filter, reduce, sort, setTimeout and event listeners are the everyday examples.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "2. Functions and this",
+            "followUps": [
+              "What is a callback?",
+              "What is the difference between a first-class function and a higher-order function?",
+              "Write a function that takes a function and runs it twice.",
+              "How does a function that returns a function remember its argument?",
+              "Why does setTimeout(sayHi(), 100) run immediately?",
+              "How would you implement map using a loop?",
+              "How do you add logging to a function without changing it?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-14T11:16:01.652Z",
+          "tags": [
+            "Callbacks",
+            "Closures",
+            "Functional programming",
+            "Higher-order functions",
+            "JavaScript"
+          ],
+          "related": []
+        },
+        {
           "slug": "this-keyword",
           "kind": "QUESTION",
           "title": "How does this work? call vs apply vs bind? How do arrow functions differ?",
@@ -1157,7 +1188,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1188,7 +1219,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1220,7 +1251,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1252,7 +1283,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-13T14:35:45.813Z",
           "tags": [
             "Browser",
@@ -1282,7 +1313,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1313,7 +1344,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 14,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1344,7 +1375,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 14,
+          "order": 15,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1375,7 +1406,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 15,
+          "order": 16,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",

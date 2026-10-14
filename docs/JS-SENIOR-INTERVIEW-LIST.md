@@ -41,7 +41,7 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 
 | Done | # | Question | Status |
 |---|---|---|---|
-| [ ] | 22 | Higher-order functions, currying, composition, partial application | To add |
+| [ ] | 22 | Higher-order functions, currying, composition, partial application | On site (higher-order functions); currying, composition and partial application to add |
 | [ ] | 23 | Pure functions, immutability, side effects | To add |
 | [ ] | 24 | Memoization and its cache-invalidation trade-offs | To add |
 | [ ] | 25 | Debounce vs throttle; implement both | On site |

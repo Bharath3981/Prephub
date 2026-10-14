@@ -2035,6 +2035,530 @@ console.log(counter.count);                  // 2
 `,
   },
   {
+    id: "wrap-logging",
+    group: "Real-world wrappers",
+    title: "1. Logging: see every call and its result",
+    code: `// The pattern behind every wrapper: take a function, add something around it, return a new function.
+function withLogging(fn, label) {
+  return function logged(...args) {
+    console.log("[" + label + "] called with", args);
+    const result = fn(...args);
+    console.log("[" + label + "] returned", result);
+    return result;
+  };
+}
+
+function calculateTotal(price, quantity) {
+  return price * quantity;
+}
+
+const loggedTotal = withLogging(calculateTotal, "calculateTotal");
+
+loggedTotal(250, 3);
+loggedTotal(40, 2);
+// calculateTotal itself has no logging code: the wrapper added it.
+`,
+  },
+  {
+    id: "wrap-timing",
+    group: "Real-world wrappers",
+    title: "2. Timing: measure how long a function takes",
+    code: `function withTiming(fn, label) {
+  return function timed(...args) {
+    const start = Date.now();
+    const result = fn(...args);
+    const milliseconds = Date.now() - start;
+    console.log(label + " took at least 50 ms:", milliseconds >= 50);   // the real number varies per run
+    return result;
+  };
+}
+
+function buildReport() {
+  const end = Date.now() + 60;              // pretend this is slow work
+  while (Date.now() < end) {
+    // busy
+  }
+  return "report ready";
+}
+
+const timedReport = withTiming(buildReport, "buildReport");
+console.log(timedReport());
+`,
+  },
+  {
+    id: "wrap-retry",
+    group: "Real-world wrappers",
+    title: "3. Retry: try again when a call fails",
+    code: `function withRetry(fn, attempts) {
+  return function retrying(...args) {
+    let lastError;
+
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try {
+        const result = fn(...args);
+        console.log("attempt", attempt, "worked");
+        return result;
+      } catch (error) {
+        lastError = error;
+        console.log("attempt", attempt, "failed:", error.message);
+      }
+    }
+
+    throw lastError;                        // every attempt failed
+  };
+}
+
+// A flaky service: fails twice, then works.
+let calls = 0;
+function fetchProfile() {
+  calls = calls + 1;
+  if (calls < 3) {
+    throw new Error("network down");
+  }
+  return { name: "Asha" };
+}
+
+const reliableFetch = withRetry(fetchProfile, 3);
+console.log(reliableFetch());
+
+// A service that never works: gives up after the attempts.
+function alwaysFails() {
+  throw new Error("server error");
+}
+
+try {
+  withRetry(alwaysFails, 2)();
+} catch (error) {
+  console.log("gave up:", error.message);
+}
+`,
+  },
+  {
+    id: "wrap-cache",
+    group: "Real-world wrappers",
+    title: "4. Cache: do the slow work only once per input",
+    code: `function withCache(fn) {
+  const cache = new Map();                  // remembered inside the closure
+
+  return function cached(input) {
+    if (cache.has(input)) {
+      console.log("from cache:", input);
+      return cache.get(input);
+    }
+    const result = fn(input);
+    cache.set(input, result);
+    return result;
+  };
+}
+
+function loadUser(id) {
+  console.log("loading user", id, "from the database ...");
+  return { id: id, name: "User " + id };
+}
+
+const loadUserCached = withCache(loadUser);
+
+console.log(loadUserCached(1));             // loads
+console.log(loadUserCached(1));             // from cache
+console.log(loadUserCached(2));             // loads
+console.log(loadUserCached(1));             // from cache again
+`,
+  },
+  {
+    id: "wrap-safe",
+    group: "Real-world wrappers",
+    title: "5. Error handling: never let it crash",
+    code: `function withFallback(fn, fallback, label) {
+  return function safe(...args) {
+    try {
+      return fn(...args);
+    } catch (error) {
+      console.log("[" + label + "] failed:", error.message, "-> using fallback");
+      return fallback;
+    }
+  };
+}
+
+function parseSettings(text) {
+  return JSON.parse(text);                  // throws on bad JSON
+}
+
+const safeParse = withFallback(parseSettings, { theme: "light" }, "parseSettings");
+
+console.log(safeParse('{"theme":"dark"}'));     // { theme: 'dark' }
+console.log(safeParse("{ not valid json"));     // falls back
+console.log(safeParse(""));                     // falls back
+`,
+  },
+  {
+    id: "wrap-guard",
+    group: "Real-world wrappers",
+    title: "6. Permission check: allow or block before running",
+    code: `// The same idea as PrepHub's authorize("entry.edit"): check first, then run the real function.
+function requirePermission(permission, action) {
+  return function guarded(user, ...args) {
+    if (!user.permissions.includes(permission)) {
+      console.log("blocked:", user.name, "needs", permission);
+      return "forbidden";
+    }
+    return action(user, ...args);
+  };
+}
+
+function publishEntry(user, entryId) {
+  return user.name + " published entry " + entryId;
+}
+
+const publish = requirePermission("entry.publish", publishEntry);
+
+const editor = { name: "Ravi", permissions: ["entry.create", "entry.edit"] };
+const admin = { name: "Asha", permissions: ["entry.edit", "entry.publish"] };
+
+console.log(publish(editor, 7));            // blocked
+console.log(publish(admin, 7));             // allowed
+`,
+  },
+  {
+    id: "wrap-validate",
+    group: "Real-world wrappers",
+    title: "7. Validation and limits: check the input, count the calls",
+    code: `// 1) Validate the input before the real function runs.
+function withValidation(fn, validate) {
+  return function validated(input) {
+    const problems = validate(input);
+    if (problems.length > 0) {
+      return { ok: false, problems: problems };
+    }
+    return { ok: true, value: fn(input) };
+  };
+}
+
+function checkNewUser(input) {
+  const problems = [];
+  if (!input.name) {
+    problems.push("name is required");
+  }
+  if (!(input.age >= 18)) {
+    problems.push("age must be 18 or more");
+  }
+  return problems;
+}
+
+function createUser(input) {
+  return { id: 1, name: input.name, age: input.age };
+}
+
+const createValidatedUser = withValidation(createUser, checkNewUser);
+console.log(createValidatedUser({ name: "Asha", age: 30 }));
+console.log(createValidatedUser({ name: "", age: 15 }));
+
+// 2) Allow only a few calls (a simple rate limit).
+function withCallLimit(fn, maxCalls) {
+  let used = 0;
+
+  return function limited(...args) {
+    if (used >= maxCalls) {
+      return "limit reached";
+    }
+    used = used + 1;
+    return fn(...args);
+  };
+}
+
+function sendSms(number) {
+  return "sms sent to " + number;
+}
+
+const limitedSms = withCallLimit(sendSms, 2);
+console.log(limitedSms("111"));
+console.log(limitedSms("222"));
+console.log(limitedSms("333"));             // limit reached
+`,
+  },
+  {
+    id: "deb-search",
+    group: "Debouncing",
+    title: "1. Search box: 5 keystrokes, 1 search",
+    code: `function debounce(fn, delay) {
+  let timer;                                  // remembered between calls (a closure)
+
+  function debounced(...args) {
+    clearTimeout(timer);                      // a new call cancels the waiting one
+    timer = setTimeout(function run() {
+      fn(...args);                            // runs only after "delay" ms of quiet
+    }, delay);
+  }
+
+  debounced.cancel = function cancel() {
+    clearTimeout(timer);
+  };
+
+  return debounced;
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+let withoutDebounce = 0;
+let withDebounce = 0;
+
+function searchEveryKey(text) {
+  withoutDebounce = withoutDebounce + 1;
+}
+
+function searchAfterPause(text) {
+  withDebounce = withDebounce + 1;
+  console.log("searching for:", text);
+}
+
+const searchDebounced = debounce(searchAfterPause, 300);
+
+async function main() {
+  const typed = ["j", "ja", "jav", "java", "javas"];
+
+  for (const text of typed) {                 // the user types one key every 50 ms
+    searchEveryKey(text);
+    searchDebounced(text);
+    await wait(50);
+  }
+
+  await wait(400);                            // the user stops typing
+
+  console.log("keystrokes:", typed.length);
+  console.log("searches without debounce:", withoutDebounce);   // 5
+  console.log("searches with debounce:", withDebounce);         // 1
+}
+
+main();
+`,
+  },
+  {
+    id: "deb-leading",
+    group: "Debouncing",
+    title: "2. Leading mode: the first click wins",
+    code: `// Leading debounce: run at once on the first call, then ignore calls until things go quiet.
+// Useful for buttons: a double click must not save twice.
+function debounceLeading(fn, delay) {
+  let timer = null;
+
+  return function debounced(...args) {
+    const runNow = timer === null;            // nothing is waiting: this is the first call
+    clearTimeout(timer);
+    timer = setTimeout(function reset() {
+      timer = null;                           // quiet for "delay" ms: allow the next call
+    }, delay);
+
+    if (runNow) {
+      fn(...args);
+    }
+  };
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+let saves = 0;
+function saveOrder(label) {
+  saves = saves + 1;
+  console.log("order saved (" + label + ")");
+}
+
+const saveOnce = debounceLeading(saveOrder, 300);
+
+async function main() {
+  saveOnce("click 1");                        // runs
+  await wait(50);
+  saveOnce("click 2");                        // ignored
+  await wait(50);
+  saveOnce("click 3");                        // ignored
+  await wait(500);                            // quiet for a while
+  saveOnce("click 4");                        // runs again
+  await wait(50);
+  console.log("total saves:", saves);         // 2
+}
+
+main();
+`,
+  },
+  {
+    id: "deb-cancel",
+    group: "Debouncing",
+    title: "3. Auto-save and cancel",
+    code: `function debounce(fn, delay) {
+  let timer;                                  // remembered between calls (a closure)
+
+  function debounced(...args) {
+    clearTimeout(timer);                      // a new call cancels the waiting one
+    timer = setTimeout(function run() {
+      fn(...args);                            // runs only after "delay" ms of quiet
+    }, delay);
+  }
+
+  debounced.cancel = function cancel() {
+    clearTimeout(timer);
+  };
+
+  return debounced;
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function saveDraft(text) {
+  console.log("draft saved:", text);
+}
+
+const autoSave = debounce(saveDraft, 300);
+
+async function main() {
+  // The user types, pauses, and the draft is saved once.
+  autoSave("Hello");
+  await wait(100);
+  autoSave("Hello wor");
+  await wait(100);
+  autoSave("Hello world");
+  await wait(400);                            // 300 ms of quiet: saved
+
+  // The user types again, then leaves the page before the pause ends.
+  autoSave("Hello world!!");
+  await wait(100);
+  autoSave.cancel();                          // cancel: the waiting call never runs
+  await wait(500);
+
+  console.log("done: the second draft was never saved");
+}
+
+main();
+`,
+  },
+  {
+    id: "deb-latest",
+    group: "Debouncing",
+    title: "4. Only the latest value is used",
+    code: `function debounce(fn, delay) {
+  let timer;                                  // remembered between calls (a closure)
+
+  function debounced(...args) {
+    clearTimeout(timer);                      // a new call cancels the waiting one
+    timer = setTimeout(function run() {
+      fn(...args);                            // runs only after "delay" ms of quiet
+    }, delay);
+  }
+
+  debounced.cancel = function cancel() {
+    clearTimeout(timer);
+  };
+
+  return debounced;
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// Check whether a username is free, but only after the user stops typing.
+function checkUsername(name) {
+  const taken = ["asha", "ravi", "meera"];
+  const message = taken.includes(name.toLowerCase()) ? "taken" : "available";
+  console.log("checking '" + name + "':", message);
+}
+
+const checkAfterPause = debounce(checkUsername, 300);
+
+async function main() {
+  checkAfterPause("a");
+  await wait(80);
+  checkAfterPause("as");
+  await wait(80);
+  checkAfterPause("asha");                    // the last value typed
+  await wait(500);
+
+  // The earlier values ("a", "as") were never checked: the call was replaced each time.
+  checkAfterPause("kiran");
+  await wait(500);
+}
+
+main();
+`,
+  },
+  {
+    id: "deb-pitfall",
+    group: "Debouncing",
+    title: "5. Common mistake: creating the debounce again and again",
+    code: `function debounce(fn, delay) {
+  let timer;                                  // remembered between calls (a closure)
+
+  function debounced(...args) {
+    clearTimeout(timer);                      // a new call cancels the waiting one
+    timer = setTimeout(function run() {
+      fn(...args);                            // runs only after "delay" ms of quiet
+    }, delay);
+  }
+
+  debounced.cancel = function cancel() {
+    clearTimeout(timer);
+  };
+
+  return debounced;
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+let wrongSearches = 0;
+let rightSearches = 0;
+
+function wrongSearch(text) {
+  wrongSearches = wrongSearches + 1;
+}
+
+function rightSearch(text) {
+  rightSearches = rightSearches + 1;
+}
+
+// WRONG: a new debounced function (with its own timer) is created on every key press,
+// so no call ever cancels another one.
+function onKeyWrong(text) {
+  const searchDebounced = debounce(wrongSearch, 200);
+  searchDebounced(text);
+}
+
+// RIGHT: create it ONCE and reuse it.
+const searchOnce = debounce(rightSearch, 200);
+function onKeyRight(text) {
+  searchOnce(text);
+}
+
+async function main() {
+  for (const text of ["a", "ab", "abc"]) {
+    onKeyWrong(text);
+    onKeyRight(text);
+    await wait(50);
+  }
+  await wait(400);
+
+  console.log("wrong way searches:", wrongSearches);   // 3: nothing was debounced
+  console.log("right way searches:", rightSearches);   // 1
+}
+
+main();
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

@@ -124,6 +124,10 @@
     "slug": "call-apply-bind"
   },
   {
+    "name": "Callbacks",
+    "slug": "callbacks"
+  },
+  {
     "name": "CDN",
     "slug": "cdn"
   },
@@ -458,6 +462,10 @@
   {
     "name": "Hash map",
     "slug": "hash-map"
+  },
+  {
+    "name": "Higher-order functions",
+    "slug": "higher-order-functions"
   },
   {
     "name": "Hoisting",
