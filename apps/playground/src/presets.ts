@@ -1320,6 +1320,425 @@ main();
 `,
   },
   {
+    id: "coll-map-basics",
+    group: "Collections",
+    title: "1. Map basics: a price list",
+    code: `// A Map is a list of "key -> value" pairs. Here: fruit name -> price.
+const prices = new Map();
+
+prices.set("apple", 40);                  // add
+prices.set("banana", 10);
+prices.set("mango", 90);
+
+console.log(prices.get("apple"));         // 40        read by key
+console.log(prices.has("banana"));        // true      is it there?
+console.log(prices.has("grape"));         // false
+console.log(prices.size);                 // 3         how many entries
+
+prices.set("apple", 45);                  // same key again: the value is replaced
+console.log(prices.get("apple"));         // 45
+
+prices.delete("banana");                  // remove
+console.log(prices.size);                 // 2
+
+for (const [fruit, price] of prices) {    // loop over all entries, in the order they were added
+  console.log(fruit, "costs", price);
+}
+`,
+  },
+  {
+    id: "coll-map-any-key",
+    group: "Collections",
+    title: "2. A Map key can be anything (an object cannot do this)",
+    code: `// Which seat did each person book? The PERSON (an object) is the key.
+const asha = { name: "Asha" };
+const ravi = { name: "Ravi" };
+
+// With a Map: each person is their own key.
+const seatMap = new Map();
+seatMap.set(asha, "A1");
+seatMap.set(ravi, "B2");
+console.log("Map:    Asha ->", seatMap.get(asha), "| Ravi ->", seatMap.get(ravi));
+
+// With a plain object: keys are turned into text, and both people become "[object Object]".
+const seatObject = {};
+seatObject[asha] = "A1";
+seatObject[ravi] = "B2";
+console.log("Object: Asha ->", seatObject[asha], "| Ravi ->", seatObject[ravi]);
+console.log("Object keys:", Object.keys(seatObject));
+
+// The same happens with numbers and text: 1 and "1".
+const byMap = new Map();
+byMap.set(1, "number one");
+byMap.set("1", "text one");
+console.log("Map entries:", byMap.size);          // 2: they are different keys
+
+const byObject = {};
+byObject[1] = "number one";
+byObject["1"] = "text one";
+console.log("Object entries:", Object.keys(byObject).length);   // 1: the same key
+`,
+  },
+  {
+    id: "coll-map-size-order",
+    group: "Collections",
+    title: "3. Size and order: Map is predictable",
+    code: `// Marks of students. Keys: "b", "a", 2, 1 (added in this order).
+
+// An object puts number-like keys FIRST, whatever order you added them.
+const marksObject = { b: 70, a: 90, 2: 50, 1: 60 };
+console.log("Object order:", Object.keys(marksObject));        // [ '1', '2', 'b', 'a' ]
+
+// A Map keeps exactly the order you added them.
+const marksMap = new Map([["b", 70], ["a", 90], [2, 50], [1, 60]]);
+console.log("Map order:   ", Array.from(marksMap.keys()));     // [ 'b', 'a', 2, 1 ]
+
+// Counting entries.
+console.log("Object count:", Object.keys(marksObject).length);   // needs a helper call
+console.log("Map count:   ", marksMap.size);                     // just a property
+
+// Adding and removing a lot is also what a Map is built for.
+marksMap.delete("b");
+marksMap.set("c", 80);
+console.log("Map after delete and add:", Array.from(marksMap.keys()));
+`,
+  },
+  {
+    id: "coll-map-safe-keys",
+    group: "Collections",
+    title: "4. Safe keys: counting votes people type",
+    code: `// People type their favourite food. Anything can be typed, even the word "constructor".
+const votes = ["pizza", "burger", "pizza", "constructor", "constructor"];
+
+// With a plain object.
+const countsObject = {};
+for (const vote of votes) {
+  countsObject[vote] = (countsObject[vote] || 0) + 1;
+}
+console.log("object  pizza:", countsObject.pizza);                    // 2: fine
+console.log("object  constructor:", countsObject.constructor);        // wrong: not a number
+console.log("object  type:", typeof countsObject.constructor);
+
+// With a Map.
+const countsMap = new Map();
+for (const vote of votes) {
+  countsMap.set(vote, (countsMap.get(vote) || 0) + 1);
+}
+console.log("map     pizza:", countsMap.get("pizza"));                // 2
+console.log("map     constructor:", countsMap.get("constructor"));    // 2: correct
+
+// Why: every object already has hidden keys such as constructor and toString.
+console.log("constructor" in {}, "toString" in {});                   // true true
+console.log(new Map().has("constructor"));                            // false
+`,
+  },
+  {
+    id: "coll-map-cannot",
+    group: "Collections",
+    title: "5. What a Map cannot do as easily (an object is better)",
+    code: `// The same person, as an object and as a Map.
+const userObject = { name: "Asha", age: 30 };
+const userMap = new Map([["name", "Asha"], ["age", 30]]);
+
+// 1. Reading a value: the object is shorter.
+console.log(userObject.name);              // Asha
+console.log(userMap.get("name"));          // Asha   (needs .get)
+
+// 2. JSON: an object works, a Map does not.
+console.log(JSON.stringify(userObject));                       // {"name":"Asha","age":30}
+console.log(JSON.stringify(userMap));                          // {}   a Map becomes empty
+console.log(JSON.stringify(Object.fromEntries(userMap)));      // convert first, then it works
+
+// 3. Copy and change: the object has a short syntax.
+const updatedObject = { ...userObject, age: 31 };
+console.log(updatedObject);
+const updatedMap = new Map(userMap);
+updatedMap.set("age", 31);                                      // longer: copy, then set
+console.log(updatedMap.get("age"));
+
+// 4. Taking values out: only the object can be destructured.
+const { name, age } = userObject;
+console.log(name, age);
+// Map: const name = userMap.get("name"); const age = userMap.get("age");
+
+// 5. Writing it in code: the object has a literal, the Map needs a constructor and pairs.
+console.log("Use an object for a fixed record (name, age). Use a Map for a changing collection.");
+`,
+  },
+  {
+    id: "coll-set",
+    group: "Collections",
+    title: "6. Set: remove duplicates and check membership",
+    code: `// Visitors who entered a shop today. Some entered more than once.
+const visits = ["Asha", "Ravi", "Asha", "Meera", "Ravi", "Asha"];
+console.log("visits:", visits.length);                 // 6
+
+// A Set keeps each value only once.
+const visitors = new Set(visits);
+console.log("different people:", visitors.size);       // 3
+console.log(Array.from(visitors));                     // [ 'Asha', 'Ravi', 'Meera' ]
+
+visitors.add("Kiran");                                 // new: added
+visitors.add("Asha");                                  // already there: ignored
+console.log("after two adds:", visitors.size);         // 4
+
+console.log(visitors.has("Meera"));                    // true
+console.log(visitors.has("Zoya"));                     // false
+
+visitors.delete("Ravi");
+console.log(Array.from(visitors));                     // [ 'Asha', 'Meera', 'Kiran' ]
+
+// Arrays can do "includes" too, but they search one item at a time;
+// a Set looks the value up directly, which matters for big lists.
+console.log(visits.includes("Meera"), visitors.has("Meera"));
+`,
+  },
+  {
+    id: "coll-weak",
+    group: "Collections",
+    title: "7. WeakMap and WeakSet: data that goes away with the object",
+    code: `// WeakMap: keep a secret for an object, in a place the object itself does not show.
+const secrets = new WeakMap();
+
+class Account {
+  constructor(owner, pin) {
+    this.owner = owner;                      // visible
+    secrets.set(this, { pin: pin });         // hidden: not a property of the account
+  }
+
+  checkPin(pin) {
+    return secrets.get(this).pin === pin;
+  }
+}
+
+const account = new Account("Asha", "4321");
+console.log(account.checkPin("4321"), account.checkPin("0000"));    // true false
+console.log(Object.keys(account));                                   // [ 'owner' ]
+console.log(JSON.stringify(account));                                // {"owner":"Asha"}: no pin
+
+// WeakSet: remember which objects we have already done something to.
+const greeted = new WeakSet();
+
+function greet(user) {
+  if (greeted.has(user)) {
+    return "already greeted " + user.name;
+  }
+  greeted.add(user);
+  return "Hello " + user.name;
+}
+
+const ravi = { name: "Ravi" };
+console.log(greet(ravi));                                            // Hello Ravi
+console.log(greet(ravi));                                            // already greeted Ravi
+
+// Why "weak": when ravi is no longer used anywhere in the program, JavaScript may free it,
+// and its entry in the WeakSet disappears too. A normal Set would keep it forever.
+// That is also why you cannot loop over a WeakMap or WeakSet, or ask for its size.
+console.log(typeof greeted.size, typeof secrets.forEach);            // undefined undefined
+`,
+  },
+  {
+    id: "arr-map",
+    group: "Array methods",
+    title: "1. map: change every item",
+    code: `// map returns a NEW array with one result for every item.
+const prices = [100, 250, 40];
+
+function addDelivery(price) {
+  return price + 20;                       // Rs 20 delivery on every item
+}
+
+const withDelivery = prices.map(addDelivery);
+console.log(prices);                       // [ 100, 250, 40 ]     the original is not changed
+console.log(withDelivery);                 // [ 120, 270, 60 ]     same length, new values
+
+// map is also how you turn objects into something else.
+const products = [
+  { name: "Shoe", price: 100 },
+  { name: "Hat", price: 250 },
+];
+
+function toLabel(product) {
+  return product.name + " - Rs " + product.price;
+}
+
+console.log(products.map(toLabel));        // [ 'Shoe - Rs 100', 'Hat - Rs 250' ]
+console.log(products.map(toLabel).length === products.length);   // true: always the same length
+`,
+  },
+  {
+    id: "arr-filter",
+    group: "Array methods",
+    title: "2. filter: keep only the items that pass a test",
+    code: `// filter returns a NEW array with only the items for which the function returns true.
+const marks = [35, 72, 48, 90, 20];
+
+function hasPassed(mark) {
+  return mark >= 40;
+}
+
+const passed = marks.filter(hasPassed);
+console.log(marks);                        // [ 35, 72, 48, 90, 20 ]   the original is not changed
+console.log(passed);                       // [ 72, 48, 90 ]           can be shorter than the original
+
+// With objects: keep the products that are in stock.
+const products = [
+  { name: "Shoe", inStock: true },
+  { name: "Hat", inStock: false },
+  { name: "Bag", inStock: true },
+];
+
+function isAvailable(product) {
+  return product.inStock;
+}
+
+console.log(products.filter(isAvailable).map(function getName(p) { return p.name; }));   // [ 'Shoe', 'Bag' ]
+
+// If nothing passes you get an empty array, not an error.
+console.log(marks.filter(function above100(mark) { return mark > 100; }));               // []
+`,
+  },
+  {
+    id: "arr-reduce",
+    group: "Array methods",
+    title: "3. reduce: combine many items into one value",
+    code: `// reduce walks through the array and keeps a running result (the "accumulator").
+const cart = [
+  { name: "Shoe", price: 100, quantity: 2 },
+  { name: "Hat", price: 250, quantity: 1 },
+  { name: "Bag", price: 40, quantity: 3 },
+];
+
+function addLine(total, item) {
+  const lineTotal = item.price * item.quantity;
+  console.log("total so far", total, "+", lineTotal);   // watch the accumulator grow
+  return total + lineTotal;
+}
+
+const total = cart.reduce(addLine, 0);                   // 0 is the starting value
+console.log("cart total:", total);                       // 570
+
+// The result does not have to be a number: here an object that counts items by colour.
+const colours = ["red", "blue", "red", "green", "red"];
+
+function countColour(counts, colour) {
+  counts[colour] = (counts[colour] || 0) + 1;
+  return counts;
+}
+
+console.log(colours.reduce(countColour, {}));            // { red: 3, blue: 1, green: 1 }
+
+// The biggest value.
+function larger(best, current) {
+  return current > best ? current : best;
+}
+console.log([35, 72, 48, 90, 20].reduce(larger));        // 90
+`,
+  },
+  {
+    id: "arr-reduce-group",
+    group: "Array methods",
+    title: "4. reduce: count users by age",
+    code: `const users = [
+  { firstName: "Bharath", lastName: "Baisetty", age: 35 },
+  { firstName: "Siva", lastName: "Prasad", age: 38 },
+  { firstName: "Suresh", lastName: "Pisupati", age: 45 },
+  { firstName: "Naveen", lastName: "Kumar", age: 35 },
+  { firstName: "Suman", lastName: "Shetty", age: 28 },
+  { firstName: "Sivaram", lastName: "Nayapati", age: 40 },
+];
+
+console.log(users);
+
+// Goal: how many users are there for each age?
+// acc (accumulator) starts as an empty object {} and is returned after every user.
+function countByAge(acc, curr) {
+  if (acc[curr.age]) {
+    acc[curr.age] = acc[curr.age] + 1;     // this age was seen before: add one
+  } else {
+    acc[curr.age] = 1;                     // first user with this age
+  }
+  return acc;                              // the next call receives this object
+}
+
+const output = users.reduce(countByAge, {});
+console.log(output);                       // { '28': 1, '35': 2, '38': 1, '40': 1, '45': 1 }
+`,
+  },
+  {
+    id: "arr-chain",
+    group: "Array methods",
+    title: "5. Chain them: filter, then map, then reduce",
+    code: `// Question: what is the total payable for the items that are in stock, after a 10% discount?
+const items = [
+  { name: "Shoe", price: 100, inStock: true },
+  { name: "Hat", price: 250, inStock: false },
+  { name: "Bag", price: 40, inStock: true },
+  { name: "Belt", price: 60, inStock: true },
+];
+
+function isAvailable(item) {
+  return item.inStock;
+}
+
+function applyDiscount(item) {
+  return item.price * 0.9;                 // 10% off
+}
+
+function add(total, amount) {
+  return total + amount;
+}
+
+const available = items.filter(isAvailable);   // step 1: keep what is in stock
+console.log("1 in stock:", available.map(function getName(i) { return i.name; }));
+
+const discounted = available.map(applyDiscount);   // step 2: change each price
+console.log("2 discounted:", discounted);
+
+const total = discounted.reduce(add, 0);           // step 3: add them up
+console.log("3 total:", total);
+
+// The same thing written as one chain.
+console.log(items.filter(isAvailable).map(applyDiscount).reduce(add, 0));   // 180
+`,
+  },
+  {
+    id: "arr-mistakes",
+    group: "Array methods",
+    title: "6. Common mistakes",
+    code: `"use strict";
+
+// 1) map without return: every item becomes undefined.
+const doubledWrong = [1, 2, 3].map(function double(n) {
+  n * 2;                                   // no return
+});
+console.log(doubledWrong);                 // [ undefined, undefined, undefined ]
+
+// 2) reduce on an EMPTY array without a starting value throws.
+try {
+  [].reduce(function add(a, b) { return a + b; });
+} catch (error) {
+  console.log(error.name + ": " + error.message);
+}
+console.log([].reduce(function add(a, b) { return a + b; }, 0));   // 0: always give a starting value
+
+// 3) map is for making a new array. For side effects (printing, saving) use forEach.
+[1, 2].forEach(function show(n) {
+  console.log("item", n);
+});
+
+// 4) A classic: map(parseInt) passes the index as the second argument (the radix).
+console.log(["1", "2", "3"].map(parseInt));            // [ 1, NaN, NaN ]
+console.log(["1", "2", "3"].map(function toNumber(text) { return parseInt(text, 10); }));   // [ 1, 2, 3 ]
+
+// 5) filter keeps the SAME objects: changing one changes the original too.
+const users = [{ name: "Asha", active: true }];
+const active = users.filter(function isActive(user) { return user.active; });
+active[0].name = "Changed";
+console.log(users[0].name);                            // Changed
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

@@ -490,6 +490,109 @@ The list of permissions in §config/permissions.ts§ is a fixed object. TypeScri
 
 **One-line answer:** a descriptor holds a property's value and its writable, enumerable and configurable switches; defineProperty sets them on one property, seal blocks adding and deleting, and freeze also blocks changing, all shallowly.`,
           ["What are the defaults when you use defineProperty, and why does that surprise people?", "What is the difference between const, Object.freeze and Object.seal?", "How do you make an object deeply immutable?", "What happens when you change a frozen object in strict and non-strict mode?", "What is an accessor property, and when would you use one?", "How does enumerable: false affect JSON.stringify, Object.keys and spread?", "How would you make the PrepHub permissions list safe from changes at run time?"]),
+        iq("1. Language fundamentals", "map-set-weakmap-weakset-vs-objects-and-arrays", "Map, Set, WeakMap and WeakSet: what are they and when do you prefer them over objects and arrays?", "Map is a key-value store with any key type, Set holds unique values, and the Weak versions hold objects without keeping them alive.", "MEDIUM", ["Map", "Set", "WeakMap", "WeakSet", "Garbage collection", "Collections"],
+`A Map stores key-value pairs where the key can be any value and the order is kept, a Set stores unique values with fast lookup, and WeakMap and WeakSet do the same for objects only while holding them weakly, so they never stop the garbage collector from freeing those objects. I choose a Map when the keys are dynamic or not strings, a Set for uniqueness and membership checks, and a Weak collection for data that must live and die with an object, such as private data or a per-object cache.`,
+`**The four in one table**
+| | Holds | Keys / values | Iterable, §size§ | Keeps objects alive |
+|---|---|---|---|---|
+| **Map** | key-value pairs | **any** key type; insertion order | yes | yes |
+| **Set** | unique values | any value; insertion order | yes | yes |
+| **WeakMap** | key-value pairs | keys must be **objects** | **no**, no §size§, no §clear§ | **no** (weak) |
+| **WeakSet** | unique objects | objects only | **no** | **no** (weak) |
+
+**Map vs an object**
+| | Object | Map |
+|---|---|---|
+| Key types | Strings and symbols only (everything else becomes a string) | **Any** value: objects, numbers, functions |
+| Prototype keys | Inherits §constructor§, §toString§... (a key clash is possible) | **None** |
+| Order | Integer-like keys first, then insertion order | **Insertion order**, always |
+| Size | §Object.keys(o).length§ | **§map.size§** |
+| Frequent add and delete | Slower, can deoptimise | **Built for it** |
+| Serialising | §JSON.stringify§ works | Not directly (convert first) |
+| Best for | A **fixed shape** record (§user.name§), JSON data | A **dynamic collection** of entries |
+
+§§§js
+const itemA = { id: 1 }, itemB = { id: 2 };
+const asObject = {};  asObject[itemA] = true;  asObject[itemB] = false;
+Object.keys(asObject);          // [ '[object Object]' ]: both collided into one key
+const asMap = new Map([[itemA, true], [itemB, false]]);
+asMap.size;                     // 2   and  asMap.get(itemA) is true
+§§§
+
+**What a Map can and cannot do, compared with an object**
+| | Object | Map |
+|---|---|---|
+| Use **any value as a key** (an object, a number, a function) | No: keys become text | **Yes** |
+| Keep the order you added entries | Mostly (number-like keys jump to the front) | **Always** |
+| Count entries | §Object.keys(o).length§ | **§map.size§** |
+| Safe for any key a user types (§"constructor"§) | No: inherited keys clash | **Yes** |
+| Add and remove many entries often | Possible, not its purpose | **Built for it** |
+| Read a value | **§o.name§** (short) | §m.get("name")§ |
+| Turn into **JSON** | **§JSON.stringify(o)§** | **No**: gives §{}§ (use §Object.fromEntries§ first) |
+| Copy and change | **§{ ...o, age: 31 }§** | §new Map(m)§ then §set§ |
+| Take values out (**destructuring**) | **§const { name } = o§** | **No** |
+| Best for | A **fixed record**: §user.name§, §user.age§ | A **changing collection** of entries |
+
+**Set vs an array**
+- **Uniqueness:** §new Set(list)§ removes duplicates in one step.
+- **Speed of membership:** §set.has(x)§ is a direct lookup; §array.includes(x)§ scans the array (slower as it grows).
+- **Use an array** when you need an index, duplicates, sorting or §map§/§filter§/§reduce§ chains.
+§§§js
+const owned = new Set(["entry.edit", "entry.create"]);
+owned.has("entry.edit");                 // true: a direct lookup
+const missing = ["entry.edit", "entry.publish"].filter(function isMissing(p) { return !owned.has(p); });
+// [ 'entry.publish' ]: the same check an authorization middleware makes
+§§§
+
+**WeakMap and WeakSet: why "weak"**
+A normal Map keeps its keys alive, so an object used as a key can never be garbage collected while the Map exists (a **memory leak**). A WeakMap holds the key **weakly**: when nothing else references the object, the entry is removed automatically.
+- **Private data per object:** §privateData.set(this, { balance })§ in a class, readable only by code that holds the WeakMap.
+- **A cache or metadata keyed by object** (for example a computed value per DOM node or per user object).
+- **WeakSet:** "have I seen this object?" for cycle detection or marking objects as processed.
+- Because the engine may remove entries at any time, they are **not iterable** and have **no size**.
+§§§js
+const computedFor = new WeakMap();
+function getDisplayName(user) {
+  if (!computedFor.has(user)) computedFor.set(user, user.first + " " + user.last);
+  return computedFor.get(user);
+}
+// when "user" is no longer referenced anywhere, its cache entry can be collected too
+§§§
+
+**LRU cache: Map's insertion order at work**
+Delete and re-set a key to move it to the end; the first key (§map.keys().next().value§) is the least recently used one to evict. This is the standard short answer to "implement an LRU cache" in JavaScript.
+
+**Quick decision guide**
+| Need | Use |
+|---|---|
+| Fixed fields, JSON, config | **Object** |
+| Dynamic key-value data, non-string keys, frequent changes, order matters | **Map** |
+| Ordered list, duplicates allowed, index, array methods | **Array** |
+| Unique values, fast has(), set operations | **Set** |
+| Data or cache attached to an object that must not leak | **WeakMap** |
+| Mark or track objects without keeping them alive | **WeakSet** |
+
+**Real-time example (PrepHub)**
+The §authorize(...required)§ middleware keeps a user's permissions in an array and checks each required key with §includes§. That is fine for a handful of keys, but with many permissions a §Set§ of the user's keys makes each check a direct lookup, and §[...required].filter(p => !owned.has(p))§ finds what is missing.
+
+**Common mistakes**
+- Using a plain object as a dictionary for user-supplied keys (§"constructor"§, §"__proto__"§ clash): use a §Map§ or §Object.create(null)§.
+- Expecting object keys to match by contents: Map and Set compare by **reference** (§new Map().set({a:1}, 1).get({a:1})§ is §undefined§).
+- A Set of objects does not remove look-alikes.
+- §JSON.stringify(map)§ gives §{}§: convert with §Object.fromEntries(map)§ or §Array.from(set)§.
+- Trying to iterate or size a WeakMap, or use a string as its key (§TypeError§).
+- Using a WeakMap to "count" cache hits or inspect GC: it is not observable by design.
+- Using Map for a tiny fixed record where an object literal is simpler.
+- Forgetting that a normal Map as a cache **never frees** its entries (use an LRU or a WeakMap).
+
+**In my own words (to remember it):** a WeakMap works like a Map, but the key must be an object. When that object is gone, the value stored with it is removed too. You cannot iterate a WeakMap, you cannot get its size, and you cannot see the insertion order. It is generally used to hold private data.
+
+**Precision points:** the entry is removed when **nothing else references** the key object and the garbage collector frees it; this is not immediate and its timing cannot be predicted. The order and contents are hidden on purpose, because entries can vanish at any moment. Besides private data, WeakMaps are used for **per-object caches** and for **extra data about objects you do not own** (DOM nodes, library objects).
+
+**Common slips to avoid:** saying the entry is "removed" the moment the variable is set to §null§ (it only becomes eligible for collection); trying to loop over a WeakMap or read §size§; and using a string or number as a key (§TypeError§).
+
+**One-line answer:** Map for dynamic or non-string keys, Set for unique values and fast lookup, WeakMap and WeakSet for data tied to an object's lifetime without preventing garbage collection.`,
+          ["Why can a Map key be an object but an object key cannot?", "When would you still prefer a plain object over a Map?", "How does a WeakMap prevent memory leaks, and why can you not iterate it?", "How would you implement an LRU cache with a Map?", "What is the difference between Set.has and Array.includes in terms of cost?", "How do you serialise a Map or a Set to JSON?", "How would you implement private instance data with a WeakMap, and how does that compare to #private fields?"]),
         iq("1. Language fundamentals", "var-let-const", "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?", "var is function-scoped and initialised to undefined; let and const are block-scoped and unusable until their declaration runs.", "EASY", ["Variables", "Hoisting", "Scope"],
 `var is function-scoped, hoisted and initialised as undefined; let and const are block-scoped, hoisted but not initialised, so touching them before the declaration throws a ReferenceError (the Temporal Dead Zone). const prevents reassignment of the binding, not mutation of an object. I use const by default, let when I must reassign, and never var.`,
 `**Comparison**
@@ -954,6 +1057,9 @@ Array.prototype.myMap = function (fn, thisArg) {
 
 **Real-time example**
 A cart page: §items.filter(i => i.inStock).map(i => ({...i, total: i.price * i.qty}))§ prepares the rows, and §rows.reduce((s, r) => s + r.total, 0)§ gives the order total; in React the result is rendered with §map§ and §key§.
+
+**Try it live**
+Six small programs with a shopping cart, exam marks and a list of users (§map§, §filter§, §reduce§, counting users by age, chaining them, and the common mistakes) are on the Examples page: JavaScript, map, filter and reduce (§/examples/javascript/array-methods§).
 
 **Common mistakes**
 - Forgetting the initial value in §reduce§.

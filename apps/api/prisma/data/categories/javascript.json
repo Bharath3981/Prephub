@@ -1046,6 +1046,39 @@
           "related": []
         },
         {
+          "slug": "map-set-weakmap-weakset-vs-objects-and-arrays",
+          "kind": "QUESTION",
+          "title": "Map, Set, WeakMap and WeakSet: what are they and when do you prefer them over objects and arrays?",
+          "summary": "Map is a key-value store with any key type, Set holds unique values, and the Weak versions hold objects without keeping them alive.",
+          "body": "**Interview answer:** A Map stores key-value pairs where the key can be any value and the order is kept, a Set stores unique values with fast lookup, and WeakMap and WeakSet do the same for objects only while holding them weakly, so they never stop the garbage collector from freeing those objects. I choose a Map when the keys are dynamic or not strings, a Set for uniqueness and membership checks, and a Weak collection for data that must live and die with an object, such as private data or a per-object cache.\n\n**Detailed explanation**\n\n**The four in one table**\n| | Holds | Keys / values | Iterable, `size` | Keeps objects alive |\n|---|---|---|---|---|\n| **Map** | key-value pairs | **any** key type; insertion order | yes | yes |\n| **Set** | unique values | any value; insertion order | yes | yes |\n| **WeakMap** | key-value pairs | keys must be **objects** | **no**, no `size`, no `clear` | **no** (weak) |\n| **WeakSet** | unique objects | objects only | **no** | **no** (weak) |\n\n**Map vs an object**\n| | Object | Map |\n|---|---|---|\n| Key types | Strings and symbols only (everything else becomes a string) | **Any** value: objects, numbers, functions |\n| Prototype keys | Inherits `constructor`, `toString`... (a key clash is possible) | **None** |\n| Order | Integer-like keys first, then insertion order | **Insertion order**, always |\n| Size | `Object.keys(o).length` | **`map.size`** |\n| Frequent add and delete | Slower, can deoptimise | **Built for it** |\n| Serialising | `JSON.stringify` works | Not directly (convert first) |\n| Best for | A **fixed shape** record (`user.name`), JSON data | A **dynamic collection** of entries |\n\n```js\nconst itemA = { id: 1 }, itemB = { id: 2 };\nconst asObject = {};  asObject[itemA] = true;  asObject[itemB] = false;\nObject.keys(asObject);          // [ '[object Object]' ]: both collided into one key\nconst asMap = new Map([[itemA, true], [itemB, false]]);\nasMap.size;                     // 2   and  asMap.get(itemA) is true\n```\n\n**What a Map can and cannot do, compared with an object**\n| | Object | Map |\n|---|---|---|\n| Use **any value as a key** (an object, a number, a function) | No: keys become text | **Yes** |\n| Keep the order you added entries | Mostly (number-like keys jump to the front) | **Always** |\n| Count entries | `Object.keys(o).length` | **`map.size`** |\n| Safe for any key a user types (`\"constructor\"`) | No: inherited keys clash | **Yes** |\n| Add and remove many entries often | Possible, not its purpose | **Built for it** |\n| Read a value | **`o.name`** (short) | `m.get(\"name\")` |\n| Turn into **JSON** | **`JSON.stringify(o)`** | **No**: gives `{}` (use `Object.fromEntries` first) |\n| Copy and change | **`{ ...o, age: 31 }`** | `new Map(m)` then `set` |\n| Take values out (**destructuring**) | **`const { name } = o`** | **No** |\n| Best for | A **fixed record**: `user.name`, `user.age` | A **changing collection** of entries |\n\n**Set vs an array**\n- **Uniqueness:** `new Set(list)` removes duplicates in one step.\n- **Speed of membership:** `set.has(x)` is a direct lookup; `array.includes(x)` scans the array (slower as it grows).\n- **Use an array** when you need an index, duplicates, sorting or `map`/`filter`/`reduce` chains.\n```js\nconst owned = new Set([\"entry.edit\", \"entry.create\"]);\nowned.has(\"entry.edit\");                 // true: a direct lookup\nconst missing = [\"entry.edit\", \"entry.publish\"].filter(function isMissing(p) { return !owned.has(p); });\n// [ 'entry.publish' ]: the same check an authorization middleware makes\n```\n\n**WeakMap and WeakSet: why \"weak\"**\nA normal Map keeps its keys alive, so an object used as a key can never be garbage collected while the Map exists (a **memory leak**). A WeakMap holds the key **weakly**: when nothing else references the object, the entry is removed automatically.\n- **Private data per object:** `privateData.set(this, { balance })` in a class, readable only by code that holds the WeakMap.\n- **A cache or metadata keyed by object** (for example a computed value per DOM node or per user object).\n- **WeakSet:** \"have I seen this object?\" for cycle detection or marking objects as processed.\n- Because the engine may remove entries at any time, they are **not iterable** and have **no size**.\n```js\nconst computedFor = new WeakMap();\nfunction getDisplayName(user) {\n  if (!computedFor.has(user)) computedFor.set(user, user.first + \" \" + user.last);\n  return computedFor.get(user);\n}\n// when \"user\" is no longer referenced anywhere, its cache entry can be collected too\n```\n\n**LRU cache: Map's insertion order at work**\nDelete and re-set a key to move it to the end; the first key (`map.keys().next().value`) is the least recently used one to evict. This is the standard short answer to \"implement an LRU cache\" in JavaScript.\n\n**Quick decision guide**\n| Need | Use |\n|---|---|\n| Fixed fields, JSON, config | **Object** |\n| Dynamic key-value data, non-string keys, frequent changes, order matters | **Map** |\n| Ordered list, duplicates allowed, index, array methods | **Array** |\n| Unique values, fast has(), set operations | **Set** |\n| Data or cache attached to an object that must not leak | **WeakMap** |\n| Mark or track objects without keeping them alive | **WeakSet** |\n\n**Real-time example (PrepHub)**\nThe `authorize(...required)` middleware keeps a user's permissions in an array and checks each required key with `includes`. That is fine for a handful of keys, but with many permissions a `Set` of the user's keys makes each check a direct lookup, and `[...required].filter(p => !owned.has(p))` finds what is missing.\n\n**Common mistakes**\n- Using a plain object as a dictionary for user-supplied keys (`\"constructor\"`, `\"__proto__\"` clash): use a `Map` or `Object.create(null)`.\n- Expecting object keys to match by contents: Map and Set compare by **reference** (`new Map().set({a:1}, 1).get({a:1})` is `undefined`).\n- A Set of objects does not remove look-alikes.\n- `JSON.stringify(map)` gives `{}`: convert with `Object.fromEntries(map)` or `Array.from(set)`.\n- Trying to iterate or size a WeakMap, or use a string as its key (`TypeError`).\n- Using a WeakMap to \"count\" cache hits or inspect GC: it is not observable by design.\n- Using Map for a tiny fixed record where an object literal is simpler.\n- Forgetting that a normal Map as a cache **never frees** its entries (use an LRU or a WeakMap).\n\n**In my own words (to remember it):** a WeakMap works like a Map, but the key must be an object. When that object is gone, the value stored with it is removed too. You cannot iterate a WeakMap, you cannot get its size, and you cannot see the insertion order. It is generally used to hold private data.\n\n**Precision points:** the entry is removed when **nothing else references** the key object and the garbage collector frees it; this is not immediate and its timing cannot be predicted. The order and contents are hidden on purpose, because entries can vanish at any moment. Besides private data, WeakMaps are used for **per-object caches** and for **extra data about objects you do not own** (DOM nodes, library objects).\n\n**Common slips to avoid:** saying the entry is \"removed\" the moment the variable is set to `null` (it only becomes eligible for collection); trying to loop over a WeakMap or read `size`; and using a string or number as a key (`TypeError`).\n\n**One-line answer:** Map for dynamic or non-string keys, Set for unique values and fast lookup, WeakMap and WeakSet for data tied to an object's lifetime without preventing garbage collection.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "Why can a Map key be an object but an object key cannot?",
+              "When would you still prefer a plain object over a Map?",
+              "How does a WeakMap prevent memory leaks, and why can you not iterate it?",
+              "How would you implement an LRU cache with a Map?",
+              "What is the difference between Set.has and Array.includes in terms of cost?",
+              "How do you serialise a Map or a Set to JSON?",
+              "How would you implement private instance data with a WeakMap, and how does that compare to #private fields?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-13T23:57:25.557Z",
+          "tags": [
+            "Collections",
+            "Garbage collection",
+            "JavaScript",
+            "Map",
+            "Set",
+            "WeakMap",
+            "WeakSet"
+          ],
+          "related": []
+        },
+        {
           "slug": "var-let-const",
           "kind": "QUESTION",
           "title": "What is the difference between var, let and const? What are hoisting and the Temporal Dead Zone?",
@@ -1063,7 +1096,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-04T14:53:36.836Z",
           "tags": [
             "Hoisting",
@@ -1094,7 +1127,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:44.880Z",
           "tags": [
             "Equality",
@@ -1124,7 +1157,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1155,7 +1188,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1187,7 +1220,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1219,7 +1252,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-13T14:35:45.813Z",
           "tags": [
             "Browser",
@@ -1249,7 +1282,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1280,7 +1313,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1298,7 +1331,7 @@
           "kind": "QUESTION",
           "title": "Explain map, filter and reduce with an example",
           "summary": "Three array methods that return new values without mutating: transform, select and combine.",
-          "body": "**Interview answer:** map returns a new array by transforming each element, filter returns a new array with only the elements that pass a test, and reduce folds the array into a single value (a number, object or another array) using an accumulator. None of them mutate the original array, and they can be chained, which makes data transformations readable.\n\n**Detailed explanation**\n\n**The three at a glance**\n| Method | Callback returns | Result | Length |\n|---|---|---|---|\n| `map` | The new value for each element | New array | Same as the input |\n| `filter` | `true` to keep, `false` to drop | New array | Shorter or equal |\n| `reduce` | The next accumulator | **Any single value** | n/a |\n\n**Example: orders (results from running it)**\n```js\nconst orders = [\n  { id: 1, price: 50, paid: true },\n  { id: 2, price: 30, paid: false },\n  { id: 3, price: 20, paid: true },\n];\norders.map((o) => o.id);                                   // [1, 2, 3]\norders.filter((o) => o.paid).map((o) => o.id);             // [1, 3]\norders.filter((o) => o.paid).reduce((sum, o) => sum + o.price, 0);   // 70\n```\n**Chaining** reads left to right: select what you want, transform it, then combine.\n\n**reduce is more than a sum**\n```js\n// group ids by paid status\norders.reduce((acc, o) => ((acc[o.paid ? \"paid\" : \"unpaid\"] ??= []).push(o.id), acc), {});\n// { paid: [1, 3], unpaid: [2] }\n```\nOther uses: counting (frequency maps), building lookup objects, flattening, running pipelines, implementing `map` or `filter` yourself.\n\n**Important details**\n- **Always give `reduce` an initial value.** Without it, an empty array throws a `TypeError`, and the first element is used as the accumulator, which has the wrong type for non-sum cases.\n- **They do not mutate** the original (`orders.map(...) !== orders` is true). Do not mutate inside the callback.\n- **`map` is not `forEach`:** use `forEach` (or `for...of`) for side effects; use `map` when you need the result.\n- **The `parseInt` trap:** `[\"1\",\"2\",\"3\"].map(parseInt)` returns `[1, NaN, NaN]` because `map` passes (value, index, array) and `parseInt` uses the index as the radix. Use `.map(Number)` or `.map((s) => parseInt(s, 10))`.\n- Each chained call creates an intermediate array; for huge arrays use a single `reduce` or a loop. Newer helpers: `flatMap`, `Array.prototype.toSorted`, `Object.groupBy`.\n\n**Implementing them (common interview task)**\n```js\nArray.prototype.myMap = function (fn, thisArg) {\n  const out = [];\n  for (let i = 0; i < this.length; i++) if (i in this) out[i] = fn.call(thisArg, this[i], i, this);\n  return out;\n};\n```\n\n**Real-time example**\nA cart page: `items.filter(i => i.inStock).map(i => ({...i, total: i.price * i.qty}))` prepares the rows, and `rows.reduce((s, r) => s + r.total, 0)` gives the order total; in React the result is rendered with `map` and `key`.\n\n**Common mistakes**\n- Forgetting the initial value in `reduce`.\n- Using `map` and ignoring the result.\n- Mutating the accumulator's source or the array being iterated.\n- `async` callbacks in `map` (returns an array of promises; wrap with `Promise.all`).\n\n**One-line answer:** map transforms, filter selects, reduce combines; all return new values and none mutate the original.",
+          "body": "**Interview answer:** map returns a new array by transforming each element, filter returns a new array with only the elements that pass a test, and reduce folds the array into a single value (a number, object or another array) using an accumulator. None of them mutate the original array, and they can be chained, which makes data transformations readable.\n\n**Detailed explanation**\n\n**The three at a glance**\n| Method | Callback returns | Result | Length |\n|---|---|---|---|\n| `map` | The new value for each element | New array | Same as the input |\n| `filter` | `true` to keep, `false` to drop | New array | Shorter or equal |\n| `reduce` | The next accumulator | **Any single value** | n/a |\n\n**Example: orders (results from running it)**\n```js\nconst orders = [\n  { id: 1, price: 50, paid: true },\n  { id: 2, price: 30, paid: false },\n  { id: 3, price: 20, paid: true },\n];\norders.map((o) => o.id);                                   // [1, 2, 3]\norders.filter((o) => o.paid).map((o) => o.id);             // [1, 3]\norders.filter((o) => o.paid).reduce((sum, o) => sum + o.price, 0);   // 70\n```\n**Chaining** reads left to right: select what you want, transform it, then combine.\n\n**reduce is more than a sum**\n```js\n// group ids by paid status\norders.reduce((acc, o) => ((acc[o.paid ? \"paid\" : \"unpaid\"] ??= []).push(o.id), acc), {});\n// { paid: [1, 3], unpaid: [2] }\n```\nOther uses: counting (frequency maps), building lookup objects, flattening, running pipelines, implementing `map` or `filter` yourself.\n\n**Important details**\n- **Always give `reduce` an initial value.** Without it, an empty array throws a `TypeError`, and the first element is used as the accumulator, which has the wrong type for non-sum cases.\n- **They do not mutate** the original (`orders.map(...) !== orders` is true). Do not mutate inside the callback.\n- **`map` is not `forEach`:** use `forEach` (or `for...of`) for side effects; use `map` when you need the result.\n- **The `parseInt` trap:** `[\"1\",\"2\",\"3\"].map(parseInt)` returns `[1, NaN, NaN]` because `map` passes (value, index, array) and `parseInt` uses the index as the radix. Use `.map(Number)` or `.map((s) => parseInt(s, 10))`.\n- Each chained call creates an intermediate array; for huge arrays use a single `reduce` or a loop. Newer helpers: `flatMap`, `Array.prototype.toSorted`, `Object.groupBy`.\n\n**Implementing them (common interview task)**\n```js\nArray.prototype.myMap = function (fn, thisArg) {\n  const out = [];\n  for (let i = 0; i < this.length; i++) if (i in this) out[i] = fn.call(thisArg, this[i], i, this);\n  return out;\n};\n```\n\n**Real-time example**\nA cart page: `items.filter(i => i.inStock).map(i => ({...i, total: i.price * i.qty}))` prepares the rows, and `rows.reduce((s, r) => s + r.total, 0)` gives the order total; in React the result is rendered with `map` and `key`.\n\n**Try it live**\nSix small programs with a shopping cart, exam marks and a list of users (`map`, `filter`, `reduce`, counting users by age, chaining them, and the common mistakes) are on the Examples page: JavaScript, map, filter and reduce (`/examples/javascript/array-methods`).\n\n**Common mistakes**\n- Forgetting the initial value in `reduce`.\n- Using `map` and ignoring the result.\n- Mutating the accumulator's source or the array being iterated.\n- `async` callbacks in `map` (returns an array of promises; wrap with `Promise.all`).\n\n**One-line answer:** map transforms, filter selects, reduce combines; all return new values and none mutate the original.",
           "difficulty": "EASY",
           "meta": {
             "group": "4. Data and the DOM",
@@ -1311,7 +1344,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 14,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1342,7 +1375,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 14,
+          "order": 15,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",

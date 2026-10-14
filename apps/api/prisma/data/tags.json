@@ -428,6 +428,10 @@
     "slug": "functions"
   },
   {
+    "name": "Garbage collection",
+    "slug": "garbage-collection"
+  },
+  {
     "name": "generateStaticParams",
     "slug": "generatestaticparams"
   },
@@ -1294,6 +1298,14 @@
   {
     "name": "VPC",
     "slug": "vpc"
+  },
+  {
+    "name": "WeakMap",
+    "slug": "weakmap"
+  },
+  {
+    "name": "WeakSet",
+    "slug": "weakset"
   },
   {
     "name": "Web APIs",
