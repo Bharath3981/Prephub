@@ -62,7 +62,7 @@ const toFormValues = (e: EntryDetailM): EntryValues => ({
 
 export function EntryEditor({ entryId, sectionId }: { entryId: string; sectionId?: string }) {
   return (
-    <RequirePermission permission="admin.access">
+    <RequirePermission permission="entry.view">
       <Editor entryId={entryId} sectionId={sectionId} />
     </RequirePermission>
   );

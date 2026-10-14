@@ -31,7 +31,7 @@ type RoleValues = z.infer<typeof roleSchema>;
 
 export function RolesPage() {
   return (
-    <RequirePermission anyOf={["role.manage", "user.manage"]}>
+    <RequirePermission anyOf={["role.view", "user.manage"]}>
       <Content />
     </RequirePermission>
   );

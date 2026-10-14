@@ -19,10 +19,10 @@ const permissions = "/api/v1/management/permissions";
 roleManagementRouter.use(roles, protect);
 roleManagementRouter.use(permissions, protect);
 
-// Reading roles is needed by whoever creates users (to pick a role) and by whoever edits roles.
-roleManagementRouter.get(permissions, authorizeAny("user.manage", "role.manage"), validate(ListPermissionsRequestSchema), controller.listPermissions);
-roleManagementRouter.get(roles, authorizeAny("user.manage", "role.manage"), validate(ListRolesRequestSchema), controller.list);
-roleManagementRouter.get(`${roles}/:id`, authorizeAny("user.manage", "role.manage"), validate(GetRoleRequestSchema), controller.get);
+// Reading roles is needed by whoever creates users (to pick a role) and by whoever may view roles (role.manage includes role.view).
+roleManagementRouter.get(permissions, authorizeAny("user.manage", "role.view"), validate(ListPermissionsRequestSchema), controller.listPermissions);
+roleManagementRouter.get(roles, authorizeAny("user.manage", "role.view"), validate(ListRolesRequestSchema), controller.list);
+roleManagementRouter.get(`${roles}/:id`, authorizeAny("user.manage", "role.view"), validate(GetRoleRequestSchema), controller.get);
 
 // Changing roles needs `role.manage`.
 roleManagementRouter.post(roles, authorize("role.manage"), validate(CreateRoleRequestSchema), controller.create);

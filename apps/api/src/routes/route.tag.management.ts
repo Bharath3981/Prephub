@@ -18,11 +18,11 @@ const base = "/api/v1/management/tags";
 
 tagManagementRouter.use(base, protect);
 
-tagManagementRouter.get(base, authorize("admin.access"), validate(ListTagsRequestSchema), controller.list);
+tagManagementRouter.get(base, authorize("tag.view"), validate(ListTagsRequestSchema), controller.list);
 tagManagementRouter.post(base, authorize("tag.manage"), validate(CreateTagRequestSchema), controller.create);
 // Fixed words before "/:id", so "prune" is not read as an id.
 tagManagementRouter.post(`${base}/prune`, authorize("tag.manage"), validate(PruneTagsRequestSchema), controller.prune);
-tagManagementRouter.get(`${base}/:id`, authorize("admin.access"), validate(GetTagRequestSchema), controller.get);
+tagManagementRouter.get(`${base}/:id`, authorize("tag.view"), validate(GetTagRequestSchema), controller.get);
 tagManagementRouter.patch(`${base}/:id`, authorize("tag.manage"), validate(RenameTagRequestSchema), controller.rename);
 tagManagementRouter.delete(`${base}/:id`, authorize("tag.manage"), validate(DeleteTagRequestSchema), controller.remove);
 tagManagementRouter.post(`${base}/:id/merge`, authorize("tag.manage"), validate(MergeTagRequestSchema), controller.merge);

@@ -9,5 +9,5 @@ export const settingsManagementRouter = Router();
 const base = "/api/v1/management/settings";
 
 settingsManagementRouter.use(base, protect);
-settingsManagementRouter.get(base, authorize("settings.manage"), validate(GetSettingsRequestSchema), controller.get);
+settingsManagementRouter.get(base, authorize("settings.view"), validate(GetSettingsRequestSchema), controller.get);
 settingsManagementRouter.patch(base, authorize("settings.manage"), validate(UpdateSettingsRequestSchema), controller.update);

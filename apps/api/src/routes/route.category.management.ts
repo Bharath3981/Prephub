@@ -18,10 +18,10 @@ const base = "/api/v1/management/categories";
 // Everything here needs a logged-in user; each route adds the permission it requires.
 categoryManagementRouter.use(base, protect);
 
-categoryManagementRouter.get(base, authorize("admin.access"), validate(ListCategoriesRequestSchema), controller.list);
+categoryManagementRouter.get(base, authorize("category.view"), validate(ListCategoriesRequestSchema), controller.list);
 categoryManagementRouter.post(base, authorize("category.create"), validate(CreateCategoryRequestSchema), controller.create);
 // Declared before "/:id" so "reorder" is not read as an id.
 categoryManagementRouter.post(`${base}/reorder`, authorize("category.edit"), validate(ReorderCategoriesRequestSchema), controller.reorder);
-categoryManagementRouter.get(`${base}/:id`, authorize("admin.access"), validate(GetCategoryRequestSchema), controller.get);
+categoryManagementRouter.get(`${base}/:id`, authorize("category.view"), validate(GetCategoryRequestSchema), controller.get);
 categoryManagementRouter.patch(`${base}/:id`, authorize("category.edit"), validate(UpdateCategoryRequestSchema), controller.update);
 categoryManagementRouter.delete(`${base}/:id`, authorize("category.delete"), validate(DeleteCategoryRequestSchema), controller.remove);

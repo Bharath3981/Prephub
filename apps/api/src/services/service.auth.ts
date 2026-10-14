@@ -5,6 +5,7 @@ import { NotFoundError, TokenExpiredError, TooManyRequestsError, UnauthorizedErr
 import * as sessionRepo from "../repos/repo.session.js";
 import * as userRepo from "../repos/repo.user.js";
 import type { UserWithRole } from "../repos/repo.user.js";
+import { expandPermissions } from "../config/permissions.js";
 import type { AuthContext } from "../types/type.auth.js";
 import { generateRefreshToken, hashToken, signAccessToken, verifyAccessToken } from "../utils/util.tokens.js";
 import * as auditService from "./service.audit.js";
@@ -125,7 +126,7 @@ export const authenticate = async (accessToken: string): Promise<AuthContext> =>
     email: user.email,
     name: user.name,
     role: user.role.name,
-    permissions: user.role.permissions.map((p) => p.key),
+    permissions: expandPermissions(user.role.permissions.map((p) => p.key)),
     sessionId: session.id,
   };
 };

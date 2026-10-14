@@ -21,21 +21,21 @@ export const NAV: NavSection[] = [
   {
     title: "Content",
     items: [
-      { label: "Content", href: "/admin/content", permission: "admin.access", description: "Categories, sections and entries" },
-      { label: "Tags", href: "/admin/tags", permission: "admin.access", description: "Rename, merge and clean up tags" },
+      { label: "Content", href: "/admin/content", anyOf: ["category.view", "section.view", "entry.view"], description: "Categories, sections and entries" },
+      { label: "Tags", href: "/admin/tags", permission: "tag.view", description: "Rename, merge and clean up tags" },
     ],
   },
   {
     title: "People",
     items: [
       { label: "Users", href: "/admin/users", anyOf: ["user.manage", "user.view"], description: "Invite staff, change roles, disable accounts" },
-      { label: "Roles", href: "/admin/roles", anyOf: ["role.manage", "user.manage"], description: "Roles and their permissions" },
+      { label: "Roles", href: "/admin/roles", anyOf: ["role.view", "user.manage"], description: "Roles and their permissions" },
     ],
   },
   {
     title: "System",
     items: [
-      { label: "Settings", href: "/admin/settings", permission: "settings.manage", description: "Site name, banner and more" },
+      { label: "Settings", href: "/admin/settings", permission: "settings.view", description: "Site name, banner and more" },
       { label: "Audit log", href: "/admin/audit", permission: "audit.view", description: "Who changed what, and when" },
       { label: "Jobs", href: "/admin/jobs", permission: "jobs.view", description: "Background queue health" },
     ],

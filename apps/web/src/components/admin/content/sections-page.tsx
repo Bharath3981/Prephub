@@ -30,7 +30,7 @@ const M = "/api/v1/management";
 
 export function SectionsPage({ categoryId }: { categoryId: string }) {
   return (
-    <RequirePermission permission="admin.access">
+    <RequirePermission permission="section.view">
       <Content categoryId={categoryId} />
     </RequirePermission>
   );

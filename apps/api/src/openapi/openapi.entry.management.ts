@@ -38,7 +38,7 @@ registry.registerPath({
   tags: ["Admin"],
   summary: "List a section's entries (including drafts)",
   description:
-    "Needs `admin.access`. Paginated summaries (no Markdown body). Filter by `status`, " +
+    "Needs `entry.view`. Paginated summaries (no Markdown body). Filter by `status`, " +
     "`difficulty`, `tag` (slug) and `search` (title).",
   security,
   request: { params: ListEntriesRequestSchema.shape.params, query: ListEntriesRequestSchema.shape.query },
@@ -95,7 +95,7 @@ registry.registerPath({
   path: single,
   tags: ["Admin"],
   summary: "Get one entry (with Markdown body and related entries)",
-  description: "Needs `admin.access`.",
+  description: "Needs `entry.view`.",
   security,
   request: { params: GetEntryRequestSchema.shape.params },
   responses: {

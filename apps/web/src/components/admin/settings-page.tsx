@@ -14,6 +14,7 @@ import { RequirePermission } from "@/components/admin/require-permission";
 import { ErrorBlock, LoadingBlock } from "@/components/admin/bits";
 import { apiFetch } from "@/lib/api/client";
 import { errorMessage, useAdminMutation } from "@/lib/admin/hooks";
+import { useAuth } from "@/lib/auth/auth-context";
 import type { SettingM } from "@/lib/admin/types";
 import { FormSelect } from "@/components/ui/select";
 
@@ -62,13 +63,15 @@ const toPayload = (v: Values): Record<string, unknown> => ({
 
 export function SettingsPage() {
   return (
-    <RequirePermission permission="settings.manage">
+    <RequirePermission permission="settings.view">
       <Content />
     </RequirePermission>
   );
 }
 
 function Content() {
+  const { can } = useAuth();
+  const canEdit = can("settings.manage"); // settings.view alone is read only
   const [formError, setFormError] = useState<string | null>(null);
   const settings = useQuery({ queryKey: ["settings"], queryFn: async () => (await apiFetch<{ settings: SettingM[] }>(BASE)).data.settings });
   const { register, handleSubmit, reset, watch, control, formState: { errors, isDirty } } = useForm<Values>({ resolver: zodResolver(schema) });
@@ -104,16 +107,17 @@ function Content() {
       <span className="ml-2 inline-flex items-center gap-2 text-xs font-normal">
         {!s.isDefault && <Badge tone="accent">Changed</Badge>}
         {!s.public && <Badge tone="warning">Private</Badge>}
-        {!s.isDefault && <button type="button" onClick={() => resetOne(k)} className="text-accent hover:underline">Reset to default</button>}
+        {canEdit && !s.isDefault && <button type="button" onClick={() => resetOne(k)} className="text-accent hover:underline">Reset to default</button>}
       </span>
     );
   };
 
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-2xl">
-      <PageHeader title="Settings" description="Site-wide values. Public ones appear on the website within seconds of saving." actions={<Button type="submit" disabled={save.isPending || !isDirty}>{save.isPending ? "Saving…" : "Save changes"}</Button>} />
+      <PageHeader title="Settings" description="Site-wide values. Public ones appear on the website within seconds of saving." actions={canEdit ? <Button type="submit" disabled={save.isPending || !isDirty}>{save.isPending ? "Saving…" : "Save changes"}</Button> : undefined} />
       {formError && <Alert tone="danger" className="mb-4">{formError}</Alert>}
 
+      <fieldset disabled={!canEdit} className="contents">
       <Card className="space-y-5 p-5">
         <Field label="Site name" htmlFor="siteName" error={errors.siteName?.message}>
           <><Input id="siteName" {...register("siteName")} /><Meta k="site.name" /></>
@@ -148,6 +152,7 @@ function Content() {
           <><Textarea id="internalNote" rows={3} {...register("internalNote")} /><Meta k="admin.internalNote" /></>
         </Field>
       </Card>
+      </fieldset>
     </form>
   );
 }

@@ -28,7 +28,7 @@ const LIMIT = 20;
 
 export function EntriesPage({ sectionId }: { sectionId: string }) {
   return (
-    <RequirePermission permission="admin.access">
+    <RequirePermission permission="entry.view">
       <Content sectionId={sectionId} />
     </RequirePermission>
   );

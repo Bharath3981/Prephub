@@ -34,7 +34,7 @@ registry.registerPath({
   path: nested,
   tags: ["Admin"],
   summary: "List a category's sections (including drafts)",
-  description: "Needs `admin.access`. Returns every section of the category in display order.",
+  description: "Needs `section.view`. Returns every section of the category in display order.",
   security,
   request: { params: ListSectionsRequestSchema.shape.params, query: ListSectionsRequestSchema.shape.query },
   responses: {
@@ -89,7 +89,7 @@ registry.registerPath({
   path: single,
   tags: ["Admin"],
   summary: "Get one section",
-  description: "Needs `admin.access`.",
+  description: "Needs `section.view`.",
   security,
   request: { params: GetSectionRequestSchema.shape.params },
   responses: {

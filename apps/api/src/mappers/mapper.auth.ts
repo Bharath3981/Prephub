@@ -1,3 +1,4 @@
+import { expandPermissions } from "../config/permissions.js";
 import type { AuthUser } from "../dtos/dto.auth.js";
 import type { UserWithRole } from "../repos/repo.user.js";
 
@@ -7,5 +8,5 @@ export const toAuthUser = (user: UserWithRole): AuthUser => ({
   email: user.email,
   name: user.name,
   role: user.role.name,
-  permissions: user.role.permissions.map((p) => p.key),
+  permissions: expandPermissions(user.role.permissions.map((p) => p.key)),
 });

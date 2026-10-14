@@ -30,7 +30,7 @@ registry.registerPath({
   path: base,
   tags: ["Admin"],
   summary: "List categories (including drafts)",
-  description: "Needs `admin.access`. Paginated; filter by `status`, search name or slug.",
+  description: "Needs `category.view`. Paginated; filter by `status`, search name or slug.",
   security,
   request: { query: ListCategoriesRequestSchema.shape.query },
   responses: {
@@ -81,7 +81,7 @@ registry.registerPath({
   path: `${base}/{id}`,
   tags: ["Admin"],
   summary: "Get one category",
-  description: "Needs `admin.access`.",
+  description: "Needs `category.view`.",
   security,
   request: { params: GetCategoryRequestSchema.shape.params },
   responses: {

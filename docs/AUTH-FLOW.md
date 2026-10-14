@@ -406,3 +406,36 @@ Tested against the running API with a temporary role `TMP_USER_VIEWER` (`admin.a
 | Admin (`user.manage`) lists users | 200 (unchanged) |
 
 The page itself was type-checked but not clicked through in a browser.
+
+### View and manage permissions for every module (2026-10-14)
+
+Every module with something to change now has a `<module>.view` and a `<module>.manage` key:
+`category`, `section`, `entry`, `tag`, `user`, `role`, `settings` (`audit` and `jobs` are read-only, so they only have `.view`; `import.run` is
+not used by any route yet). The finer keys (`category.create`, `entry.publish`, ...) stay, so you can still give someone a small slice.
+
+Two rules, written once in `expandPermissions` (`apps/api/src/config/permissions.ts`) and applied when a user is loaded
+(`service.auth.ts` `authenticate`, `mapper.auth.ts`):
+
+1. `<module>.manage` includes every other key of that module (view, create, edit, delete, publish).
+2. Any change key of a module includes `<module>.view` (you cannot edit what you may not see).
+
+Roles in the database keep only what was ticked; `/auth/me` and `req.auth.permissions` carry the expanded set, so route checks and UI
+`can()` calls did not need to change for the write keys.
+
+| Area | Read needs | Change needs |
+|---|---|---|
+| Categories, sections | `category.view`, `section.view` | `*.create`, `*.edit`, `*.delete` (or `*.manage`) |
+| Entries | `entry.view` | `entry.create`, `entry.edit`, `entry.delete`, `entry.publish` (or `entry.manage`) |
+| Tags | `tag.view` | `tag.manage` |
+| Users | `user.view` | `user.manage` |
+| Roles | `role.view` (or `user.manage`, to pick a role) | `role.manage` |
+| Settings | `settings.view` | `settings.manage` |
+
+**Behaviour change:** reading categories, sections, entries and tags used to need only `admin.access`. It now needs the matching `.view`
+(or a change key of that module). `admin.access` only opens the console. Built-in EDITOR keeps working because its change keys imply the
+views; a custom role that had only `admin.access` must be given the view keys it needs.
+
+Tested (temporary roles and users, removed afterwards): `admin.access` only gets 403 on categories, entries and settings;
+`category.manage` lists and creates categories (201) but gets 403 on sections and entries; `entry.view` lists entries (200),
+cannot create (403); `settings.view` reads settings (200), cannot patch (403); `entry.edit` alone can list entries (view implied)
+but not tags (403).

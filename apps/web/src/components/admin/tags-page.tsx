@@ -29,7 +29,7 @@ const nameSchema = z.object({ name: z.string().trim().min(1, "Enter a name").max
 
 export function TagsPage() {
   return (
-    <RequirePermission permission="admin.access">
+    <RequirePermission permission="tag.view">
       <Content />
     </RequirePermission>
   );

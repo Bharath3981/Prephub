@@ -24,11 +24,11 @@ entryManagementRouter.use(nested, protect);
 entryManagementRouter.use(single, protect);
 entryManagementRouter.use(markdown, protect);
 
-entryManagementRouter.get(nested, authorize("admin.access"), validate(ListEntriesRequestSchema), controller.list);
+entryManagementRouter.get(nested, authorize("entry.view"), validate(ListEntriesRequestSchema), controller.list);
 entryManagementRouter.post(nested, authorize("entry.create"), validate(CreateEntryRequestSchema), controller.create);
 entryManagementRouter.post(`${nested}/reorder`, authorize("entry.edit"), validate(ReorderEntriesRequestSchema), controller.reorder);
 
-entryManagementRouter.get(`${single}/:id`, authorize("admin.access"), validate(GetEntryRequestSchema), controller.get);
+entryManagementRouter.get(`${single}/:id`, authorize("entry.view"), validate(GetEntryRequestSchema), controller.get);
 entryManagementRouter.patch(`${single}/:id`, authorize("entry.edit"), validate(UpdateEntryRequestSchema), controller.update);
 entryManagementRouter.delete(`${single}/:id`, authorize("entry.delete"), validate(DeleteEntryRequestSchema), controller.remove);
 entryManagementRouter.post(`${single}/:id/publish`, authorize("entry.publish"), validate(PublishEntryRequestSchema), controller.publish);

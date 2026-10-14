@@ -29,7 +29,7 @@ const BASE = "/api/v1/management/categories";
 
 export function CategoriesPage() {
   return (
-    <RequirePermission permission="admin.access">
+    <RequirePermission permission="category.view">
       <Content />
     </RequirePermission>
   );

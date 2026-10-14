@@ -1739,6 +1739,302 @@ console.log(users[0].name);                            // Changed
 `,
   },
   {
+    id: "hof-takes-function",
+    group: "Higher-order functions",
+    title: "1. A function that takes a function",
+    code: `// A higher-order function receives another function and uses it.
+// "repeat" does not know WHAT to do; the caller decides.
+function repeat(times, action) {
+  for (let i = 1; i <= times; i++) {
+    action(i);                              // call the function we were given
+  }
+}
+
+function sayHello(number) {
+  console.log("hello number", number);
+}
+
+repeat(3, sayHello);                        // we pass the function itself (no brackets)
+
+// The same repeat does a different job with a different function.
+function showStar(number) {
+  console.log("*".repeat(number));
+}
+repeat(3, showStar);
+
+// Real example: the caller supplies the rule.
+function applyRule(prices, rule) {
+  const result = [];
+  for (const price of prices) {
+    result.push(rule(price));
+  }
+  return result;
+}
+
+function tenPercentOff(price) {
+  return price * 0.9;
+}
+
+function addDelivery(price) {
+  return price + 20;
+}
+
+console.log(applyRule([100, 200], tenPercentOff));    // [ 90, 180 ]
+console.log(applyRule([100, 200], addDelivery));      // [ 120, 220 ]
+`,
+  },
+  {
+    id: "hof-returns-function",
+    group: "Higher-order functions",
+    title: "2. A function that returns a function",
+    code: `// A higher-order function can also build and return a new function.
+function createMultiplier(factor) {
+  return function multiply(number) {
+    return number * factor;                 // remembers factor (a closure)
+  };
+}
+
+const double = createMultiplier(2);
+const triple = createMultiplier(3);
+
+console.log(double(10), triple(10));        // 20 30
+
+// Real example: one tax function per country, built from the rate.
+function createTaxCalculator(rate) {
+  return function calculateTax(amount) {
+    return amount * rate;
+  };
+}
+
+const indiaGst = createTaxCalculator(0.18);
+const ukVat = createTaxCalculator(0.2);
+
+console.log("India GST on 1000:", indiaGst(1000));    // 180
+console.log("UK VAT on 1000:", ukVat(1000));          // 200
+
+// Real example: a greeting for each language.
+function createGreeter(greeting) {
+  return function greet(name) {
+    return greeting + ", " + name + "!";
+  };
+}
+
+const sayHi = createGreeter("Hi");
+const sayNamaste = createGreeter("Namaste");
+console.log(sayHi("Asha"), "|", sayNamaste("Ravi"));
+`,
+  },
+  {
+    id: "hof-builtin",
+    group: "Higher-order functions",
+    title: "3. You already use them: sort, setTimeout, map",
+    code: `// These built-in functions are all higher-order: each one takes a function.
+
+// 1) sort takes a function that decides the order.
+const users = [
+  { name: "Asha", age: 35 },
+  { name: "Ravi", age: 28 },
+  { name: "Meera", age: 41 },
+];
+
+function byAge(first, second) {
+  return first.age - second.age;
+}
+
+const sorted = users.slice().sort(byAge);
+console.log(sorted.map(function getName(u) { return u.name; }));    // [ 'Ravi', 'Asha', 'Meera' ]
+
+// 2) setTimeout takes a function to run later.
+setTimeout(function later() {
+  console.log("3) timer function ran");
+}, 100);
+
+// 3) map, filter and reduce take a function for each item.
+function isAdultOver30(user) {
+  return user.age > 30;
+}
+console.log(users.filter(isAdultOver30).length);                     // 2
+
+// 4) addEventListener (browser) takes a function to run on a click:
+//    button.addEventListener("click", function onClick() { ... });
+
+// 5) Promise.then takes a function for the result.
+Promise.resolve(5).then(function show(value) {
+  console.log("2) promise result:", value);
+});
+console.log("1) end of the script");
+`,
+  },
+  {
+    id: "hof-wrapper",
+    group: "Higher-order functions",
+    title: "4. Wrap a function to add behaviour (logging, once)",
+    code: `// A higher-order function can take a function, add something around it, and return the new function.
+function withLogging(fn, label) {
+  return function logged(...args) {
+    console.log("calling " + label + " with", args);
+    const result = fn(...args);
+    console.log(label + " returned", result);
+    return result;
+  };
+}
+
+function add(a, b) {
+  return a + b;
+}
+
+const loggedAdd = withLogging(add, "add");
+loggedAdd(2, 3);
+
+// Run a function only the first time.
+function once(fn) {
+  let done = false;
+  let result;
+
+  return function runOnce(...args) {
+    if (!done) {
+      done = true;
+      result = fn(...args);
+    }
+    return result;
+  };
+}
+
+function connectToDatabase() {
+  console.log("connecting ...");
+  return "connection #1";
+}
+
+const connect = once(connectToDatabase);
+console.log(connect());                    // connecting ... then connection #1
+console.log(connect());                    // connection #1 (no second connect)
+
+// Check the input before the real function runs.
+function onlyForAdults(fn) {
+  return function guarded(user) {
+    if (user.age < 18) {
+      return "not allowed";
+    }
+    return fn(user);
+  };
+}
+
+function enter(user) {
+  return user.name + " entered";
+}
+
+const enterClub = onlyForAdults(enter);
+console.log(enterClub({ name: "Asha", age: 25 }));
+console.log(enterClub({ name: "Kiran", age: 15 }));
+`,
+  },
+  {
+    id: "hof-build-own",
+    group: "Higher-order functions",
+    title: "5. Build your own map and filter",
+    code: `// map and filter are just higher-order functions. Writing them shows there is no magic.
+function myMap(list, transform) {
+  const result = [];
+  for (let i = 0; i < list.length; i++) {
+    result.push(transform(list[i], i));
+  }
+  return result;
+}
+
+function myFilter(list, test) {
+  const result = [];
+  for (let i = 0; i < list.length; i++) {
+    if (test(list[i], i)) {
+      result.push(list[i]);
+    }
+  }
+  return result;
+}
+
+function myReduce(list, combine, start) {
+  let accumulator = start;
+  for (let i = 0; i < list.length; i++) {
+    accumulator = combine(accumulator, list[i]);
+  }
+  return accumulator;
+}
+
+const cart = [
+  { name: "Shoe", price: 100, inStock: true },
+  { name: "Hat", price: 250, inStock: false },
+  { name: "Bag", price: 40, inStock: true },
+];
+
+function getPrice(item) {
+  return item.price;
+}
+function isAvailable(item) {
+  return item.inStock;
+}
+function add(total, price) {
+  return total + price;
+}
+
+console.log(myMap(cart, getPrice));                                   // [ 100, 250, 40 ]
+console.log(myFilter(cart, isAvailable).length);                      // 2
+console.log(myReduce(myMap(cart, getPrice), add, 0));                 // 390
+
+// Same results as the built-ins.
+console.log(cart.map(getPrice), cart.filter(isAvailable).length);
+`,
+  },
+  {
+    id: "hof-pitfalls",
+    group: "Higher-order functions",
+    title: "6. Common mistakes",
+    code: `"use strict";
+
+// 1) Calling the function instead of passing it.
+function sayHi() {
+  console.log("hi");
+  return undefined;
+}
+
+// WRONG: sayHi() runs RIGHT NOW and its result (undefined) is handed to setTimeout.
+// setTimeout(sayHi(), 100);                // prints "hi" immediately, then nothing 100 ms later
+
+// RIGHT: pass the function itself (no brackets).
+setTimeout(sayHi, 100);
+
+// 2) Passing a function that needs arguments: wrap it.
+function greet(name) {
+  console.log("hello", name);
+}
+setTimeout(function runGreet() {
+  greet("Asha");
+}, 150);
+
+// 3) map passes (item, index, array): a function that uses the 2nd argument can surprise you.
+console.log(["10", "10", "10"].map(parseInt));                        // [ 10, NaN, 2 ]
+console.log(["10", "10", "10"].map(function toNumber(text) { return parseInt(text, 10); }));   // [ 10, 10, 10 ]
+
+// 4) A method loses its object when passed as a callback.
+const counter = {
+  count: 0,
+  increment: function increment() {
+    this.count = this.count + 1;
+  },
+};
+
+try {
+  const detached = counter.increment;
+  detached();                                // this is undefined in strict mode
+} catch (error) {
+  console.log(error.name);                   // TypeError
+}
+
+counter.increment();                         // called as a method: works
+const bound = counter.increment.bind(counter);
+bound();                                     // bind keeps the object
+console.log(counter.count);                  // 2
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

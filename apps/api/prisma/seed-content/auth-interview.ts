@@ -274,6 +274,12 @@ A permission is something the code can **enforce**, so it must exist in code fir
 **Implemented and tested in PrepHub:** a temporary role with §admin.access§ and §user.view§ got 200 on the user list and a single user, and 403 on create, update, disable, revoke-sessions and the roles routes (each wrote an §auth.forbidden§ audit row); without a cookie it was 401; a role with an unknown key (§user.vieww§) was a 422.
 7. **Test:** log in as a §USER_VIEWER§: list works (200), §POST /management/users§ returns 403 and writes §auth.forbidden§ to the audit log.
 
+**View and manage for every module**
+- Each module has §<module>.view§ and §<module>.manage§ (category, section, entry, tag, user, role, settings; audit and jobs are read-only so only have §.view§). Finer keys such as §entry.publish§ remain for small slices.
+- Two rules in one function, §expandPermissions§ (§config/permissions.ts§), applied when the user is loaded: §<module>.manage§ includes every other key of that module, and any change key includes §<module>.view§.
+- Roles in the database keep only what was ticked; the expanded set is what §protect§ puts on §req.auth§ and what §/auth/me§ returns, so §authorize("category.view")§ and the UI's §can("category.create")§ both just work for a §category.manage§ holder.
+- Reads (§GET§ list and detail) need §<module>.view§; §admin.access§ only opens the console.
+
 **Why is there no screen to add a permission, and what changes in the database?**
 - A permission is only meaningful if **code checks it** (§authorize("user.view")§). A screen that created a key nobody enforces would do nothing, and one that removed a key would break routes. So the list is owned by code and reviewed in a pull request.
 - **Database level: no schema migration.** The §Permission§ table already exists; a new permission is **one new row** (§key§, §description§). The role link is the existing join table §_PermissionToRole§, which the role editor fills.
