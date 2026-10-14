@@ -1,15 +1,19 @@
 import { randomBytes } from "node:crypto";
+import { env } from "../config/env.js";
 import bcrypt from "bcryptjs";
 import { queue } from "../adapters/adapter.queue.js";
 import type { CreateUserRequest, ListUsersRequest, UpdateUserRequest } from "../dtos/dto.user.management.js";
 import { ForbiddenError, NotFoundError, ValidationError } from "../errors/error.app.js";
+import * as passwordResetRepo from "../repos/repo.password-reset.js";
 import * as roleRepo from "../repos/repo.role.js";
 import * as userAdminRepo from "../repos/repo.user-admin.js";
 import type { UserAdminEntity } from "../repos/repo.user-admin.js";
 import type { AuthContext } from "../types/type.auth.js";
 import { actorOf } from "../utils/util.actor.js";
 import { changedFields } from "../utils/util.diff.js";
+import { buildInviteLink, INVITE_TTL_MINUTES } from "../utils/util.invite.js";
 import { missingFrom } from "../utils/util.permissions.js";
+import { generateRefreshToken, hashToken } from "../utils/util.tokens.js";
 import * as auditService from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
@@ -50,14 +54,18 @@ export const get = async (id: string): Promise<UserAdminEntity> => {
 };
 
 /**
- * Creates the account with a random password nobody knows, then queues an invitation email whose
- * link lets the new user choose their own password. The admin never sees or sets a password.
+ * Creates the account with a random password nobody knows, issues a one-use invite link and queues the
+ * invitation email with that same link. The admin never sees or sets a password.
+ *
+ * While no real email provider exists (EMAIL_PROVIDER=log) the link is also returned, so the admin can copy
+ * it from the screen instead of digging it out of the server log. That adds no exposure: in that mode the
+ * link is written to the log anyway. With a real provider it is only emailed and `inviteLink` is null.
  */
 export const create = async (
   input: CreateUserRequest["body"],
   auth: AuthContext,
   context: RequestContext,
-): Promise<UserAdminEntity> => {
+): Promise<{ user: UserAdminEntity; inviteLink: string | null }> => {
   const role = await assertCanAssign(auth, input.roleId);
   const user = await userAdminRepo.create({
     email: input.email,
@@ -71,11 +79,15 @@ export const create = async (
     actor: actorOf(auth),
     entityType: "User",
     entityId: user.id,
-    after: { email: user.email, name: user.name, role: role.name },
+    after: { email: user.email, name: user.name, role: role.name, inviteLinkShown: env.EMAIL_PROVIDER === "log" },
     context,
   });
-  await queue.enqueue("password-reset.requested", { email: user.email, context, invite: true });
-  return user;
+
+  const token = generateRefreshToken();
+  await passwordResetRepo.replaceToken(user.id, hashToken(token), new Date(Date.now() + INVITE_TTL_MINUTES * 60_000));
+  const inviteLink = buildInviteLink(token);
+  await queue.enqueue("password-reset.requested", { email: user.email, context, invite: true, inviteLink });
+  return { user, inviteLink: env.EMAIL_PROVIDER === "log" ? inviteLink : null };
 };
 
 export const update = async (

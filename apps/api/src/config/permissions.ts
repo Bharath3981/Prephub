@@ -17,6 +17,7 @@ export const PERMISSIONS = {
   "entry.publish": "Publish and unpublish entries",
   "tag.manage": "Create, rename and delete tags",
   "import.run": "Run content imports",
+  "user.view": "View the list of users (read only)",
   "user.manage": "Create, edit and disable users",
   "role.manage": "Create roles and change their permissions",
   "settings.manage": "Change site settings",
@@ -30,7 +31,7 @@ export const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as PermissionKey[];
 
 /** Built-in roles and the permissions they start with. Admin can do everything. */
 export const SYSTEM_ROLES: Record<
-  "ADMIN" | "EDITOR",
+  "ADMIN" | "EDITOR" | "VIEWER",
   { description: string; permissions: readonly PermissionKey[] }
 > = {
   ADMIN: {
@@ -51,5 +52,9 @@ export const SYSTEM_ROLES: Record<
       "tag.manage",
       "import.run",
     ],
+  },
+  VIEWER: {
+    description: "Opens the admin console and sees the user list; cannot change anything",
+    permissions: ["admin.access", "user.view"],
   },
 };

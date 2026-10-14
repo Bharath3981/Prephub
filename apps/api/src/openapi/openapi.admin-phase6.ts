@@ -28,6 +28,7 @@ import {
   RevokeUserSessionsResponseSchema,
   UpdateUserRequestSchema,
   UserListResponseSchema,
+  CreateUserResponseSchema,
   UserResponseSchema,
 } from "../dtos/dto.user.management.js";
 import { authErrors, commonErrors, errorResponse, okResponse, registry, validationErrors } from "./openapi.registry.js";
@@ -56,7 +57,7 @@ registry.registerPath({
     "Needs `user.manage`. The account gets a random password nobody knows, and an invitation email with a link " +
     "(valid 72 hours) lets the person choose their own. You can only assign a role whose permissions you hold yourself.",
   request: { body: json(CreateUserRequestSchema.shape.body) },
-  responses: { 201: okResponse("Created", UserResponseSchema), 409: errorResponse("Email already in use"), ...authWith(userRules), ...validationErrors, ...commonErrors },
+  responses: { 201: okResponse("Created (inviteLink is returned only while no real email provider is configured)", CreateUserResponseSchema), 409: errorResponse("Email already in use"), ...authWith(userRules), ...validationErrors, ...commonErrors },
 });
 registry.registerPath({
   method: "get", path: `${M}/users/{id}`, tags: ["Admin"], summary: "Get one user", security,

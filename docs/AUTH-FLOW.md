@@ -353,7 +353,7 @@ Line numbers are from 2026-10-14; if a file changes, search for the function nam
 4. `authorizeAny("a","b")` passes when the user holds **at least one** (`middleware.auth.ts:61-80`). The roles list uses it for `user.manage` or `role.manage` (`routes/route.role.management.ts:23-25`).
 5. The admin UI repeats the check only to **hide** things: `NAV` items carry `permission` or `anyOf` (`apps/web/src/lib/admin/nav.ts:19-43`) and pages use `RequirePermission` (`users-page.tsx:35`). The API is the real guard.
 
-**Built-in roles** (`permissions.ts:32-55`): ADMIN gets every key in the list; EDITOR gets content permissions only (no delete, no users, no settings). The seed **only adds** permissions to built-in roles (`seed-essentials.ts:19-24`); built-in roles cannot be deleted or lose permissions (`services/service.role.ts:82-84, 105`).
+**Built-in roles** (`permissions.ts:32-55`): ADMIN gets every key in the list; EDITOR gets content permissions only (no delete, no users, no settings); VIEWER gets `admin.access` and `user.view` (opens the console and sees the user list, changes nothing). The seed **only adds** permissions to built-in roles (`seed-essentials.ts:19-24`); built-in roles cannot be deleted or lose permissions (`services/service.role.ts:82-84, 105`).
 
 **Safety rules (privilege escalation)**
 - You can only **grant** permissions you hold yourself (`service.role.ts:30-36, 81`).
@@ -376,7 +376,7 @@ A permission is something the code can **enforce**, so it must exist in code fir
 3. **Run the seed** (`yarn db:seed` or the essentials seed): `seed-essentials.ts:12-13` upserts the new row into the `Permission` table. ADMIN receives it automatically because its list is `ALL_PERMISSIONS` (`permissions.ts:38`). Other roles do not get it until you add it.
 4. **Create or edit a role** with the new key (the admin Roles screen reads the permission list from `GET /api/v1/management/permissions`, so `user.view` appears there by itself).
 5. **Frontend:** `nav.ts:31` make Users `anyOf: ["user.manage", "user.view"]`; `users-page.tsx:35` use `anyOf` in `RequirePermission`; hide invite, role change and disable buttons unless `can("user.manage")`.
-6. **Dependent calls:** the users page also loads the roles list for its filter (`users-page.tsx:58`). That route accepts only `user.manage` or `role.manage` (`route.role.management.ts:24`), so a `user.view`-only person would get a 403 there. Add `"user.view"` to those `authorizeAny` calls, or let the page ignore that error.
+6. **Dependent calls:** the users page also loads the roles list (`users-page.tsx`), which accepts only `user.manage` or `role.manage`. A `user.view`-only person would get a 403 there. PrepHub does **not** widen the roles route (least privilege); the page simply skips that query unless `can("user.manage")`.
 7. **Test:** log in as a `USER_VIEWER`: list works (200), `POST /management/users` returns 403 and writes `auth.forbidden` to the audit log.
 
 **Order matters:** code and seed first (the key must exist), then the role, then the user. A role cannot contain a key the database does not know (`assertKnownPermissions` returns a 422).
@@ -387,3 +387,22 @@ A permission is something the code can **enforce**, so it must exist in code fir
 - Forgetting the seed (the key is unknown, 422 on role save).
 - Only hiding the button in the UI.
 - Letting a role editor grant permissions they do not hold.
+
+### Implemented in PrepHub (2026-10-14): `user.view`
+
+Changed: `config/permissions.ts` (new key), `routes/route.user.management.ts` (list and get use `authorizeAny("user.manage", "user.view")`),
+`web/src/lib/admin/nav.ts` (Users menu `anyOf`), `web/src/components/admin/people/users-page.tsx` (page `anyOf`; invite, role change,
+disable and the Actions column only with `user.manage`; the roles query only with `user.manage`). Seed run: 19 permissions, ADMIN holds the new key.
+
+Tested against the running API with a temporary role `TMP_USER_VIEWER` (`admin.access`, `user.view`) and a temporary user (both deleted afterwards):
+
+| Call as the viewer | Result |
+|---|---|
+| `GET /management/users`, with `search`, and `GET /management/users/:id` | 200 |
+| `POST /management/users`, `PATCH /:id`, `POST /:id/disable`, `POST /:id/revoke-sessions` | 403 (audit `auth.forbidden`, missing `user.manage`) |
+| `GET /management/roles`, `POST /management/roles` | 403 |
+| Same list call without a cookie | 401 |
+| Role with an unknown key (`user.vieww`) | 422 "unknown permission(s)" |
+| Admin (`user.manage`) lists users | 200 (unchanged) |
+
+The page itself was type-checked but not clicked through in a browser.

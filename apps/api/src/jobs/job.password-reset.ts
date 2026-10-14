@@ -4,19 +4,18 @@ import type { JobPayloads } from "../adapters/adapter.queue.js";
 import * as passwordResetRepo from "../repos/repo.password-reset.js";
 import * as userRepo from "../repos/repo.user.js";
 import * as auditService from "../services/service.audit.js";
+import { buildInviteLink, INVITE_TTL_MINUTES } from "../utils/util.invite.js";
 import { generateRefreshToken, hashToken } from "../utils/util.tokens.js";
 
 /**
  * Runs in the background (the worker side of the queue). Because the HTTP request only
  * enqueues this job, the response is identical and instant whether the email exists or not.
  */
-/** A new staff member gets three days to choose a password; a reset link is short-lived. */
-const INVITE_TTL_MINUTES = 72 * 60;
-
 export const handlePasswordResetRequested = async ({
   email,
   context,
   invite = false,
+  inviteLink,
 }: JobPayloads["password-reset.requested"]): Promise<void> => {
   const user = await userRepo.findByEmailWithRole(email);
 
@@ -30,12 +29,14 @@ export const handlePasswordResetRequested = async ({
     return; // send nothing; the caller already got the same generic answer
   }
 
-  const token = generateRefreshToken(); // 32 random bytes; the name is historical, it is generic
-  const ttlMinutes = invite ? INVITE_TTL_MINUTES : env.PASSWORD_RESET_TTL_MINUTES;
-  const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
-  await passwordResetRepo.replaceToken(user.id, hashToken(token), expiresAt);
-
-  const link = `${env.WEB_URL}/reset-password?token=${encodeURIComponent(token)}`;
+  let link = inviteLink;
+  if (!link) {
+    const token = generateRefreshToken(); // 32 random bytes; the name is historical, it is generic
+    const ttlMinutes = invite ? INVITE_TTL_MINUTES : env.PASSWORD_RESET_TTL_MINUTES;
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60_000);
+    await passwordResetRepo.replaceToken(user.id, hashToken(token), expiresAt);
+    link = buildInviteLink(token);
+  }
   await emailSender.send(
     invite
       ? {

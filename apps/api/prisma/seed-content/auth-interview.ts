@@ -246,7 +246,7 @@ Any failure also clears both cookies.
 4. §authorizeAny("a","b")§ passes when the user holds **at least one** (§middleware.auth.ts:61-80§). The roles list uses it for §user.manage§ or §role.manage§ (§routes/route.role.management.ts:23-25§).
 5. The admin UI repeats the check only to **hide** things: §NAV§ items carry §permission§ or §anyOf§ (§apps/web/src/lib/admin/nav.ts:19-43§) and pages use §RequirePermission§ (§users-page.tsx:35§). The API is the real guard.
 
-**Built-in roles** (§permissions.ts:32-55§): ADMIN gets every key in the list; EDITOR gets content permissions only (no delete, no users, no settings). The seed **only adds** permissions to built-in roles (§seed-essentials.ts:19-24§); built-in roles cannot be deleted or lose permissions (§services/service.role.ts:82-84, 105§).
+**Built-in roles** (§permissions.ts:32-55§): ADMIN gets every key in the list; EDITOR gets content permissions only (no delete, no users, no settings); VIEWER gets §admin.access§ and §user.view§ (opens the console and sees the user list, changes nothing). The seed **only adds** permissions to built-in roles (§seed-essentials.ts:19-24§); built-in roles cannot be deleted or lose permissions (§services/service.role.ts:82-84, 105§).
 
 **Safety rules (privilege escalation)**
 - You can only **grant** permissions you hold yourself (§service.role.ts:30-36, 81§).
@@ -269,8 +269,16 @@ A permission is something the code can **enforce**, so it must exist in code fir
 3. **Run the seed** (§yarn db:seed§ or the essentials seed): §seed-essentials.ts:12-13§ upserts the new row into the §Permission§ table. ADMIN receives it automatically because its list is §ALL_PERMISSIONS§ (§permissions.ts:38§). Other roles do not get it until you add it.
 4. **Create or edit a role** with the new key (the admin Roles screen reads the permission list from §GET /api/v1/management/permissions§, so §user.view§ appears there by itself).
 5. **Frontend:** §nav.ts:31§ make Users §anyOf: ["user.manage", "user.view"]§; §users-page.tsx:35§ use §anyOf§ in §RequirePermission§; hide invite, role change and disable buttons unless §can("user.manage")§.
-6. **Dependent calls:** the users page also loads the roles list for its filter (§users-page.tsx:58§). That route accepts only §user.manage§ or §role.manage§ (§route.role.management.ts:24§), so a §user.view§-only person would get a 403 there. Add §"user.view"§ to those §authorizeAny§ calls, or let the page ignore that error.
+6. **Dependent calls:** the users page also loads the roles list, which accepts only §user.manage§ or §role.manage§, so a §user.view§-only person would get a 403 there. PrepHub does not widen the roles route (least privilege); the page skips that query unless §can("user.manage")§.
+
+**Implemented and tested in PrepHub:** a temporary role with §admin.access§ and §user.view§ got 200 on the user list and a single user, and 403 on create, update, disable, revoke-sessions and the roles routes (each wrote an §auth.forbidden§ audit row); without a cookie it was 401; a role with an unknown key (§user.vieww§) was a 422.
 7. **Test:** log in as a §USER_VIEWER§: list works (200), §POST /management/users§ returns 403 and writes §auth.forbidden§ to the audit log.
+
+**Why is there no screen to add a permission, and what changes in the database?**
+- A permission is only meaningful if **code checks it** (§authorize("user.view")§). A screen that created a key nobody enforces would do nothing, and one that removed a key would break routes. So the list is owned by code and reviewed in a pull request.
+- **Database level: no schema migration.** The §Permission§ table already exists; a new permission is **one new row** (§key§, §description§). The role link is the existing join table §_PermissionToRole§, which the role editor fills.
+- The row is created by the seed (§seed-essentials.ts§ upserts every key in §PERMISSIONS§), which is safe to run on every deploy. Roles other than the built-in ADMIN get the key only when an admin ticks it in the role editor.
+- **Rollout order:** deploy code, run the seed, then give the key to roles. While the seed has not run, ADMIN does not hold the new key yet, so routes should accept the old key as well (§authorizeAny("user.manage", "user.view")§) and nothing breaks.
 
 **Order matters:** code and seed first (the key must exist), then the role, then the user. A role cannot contain a key the database does not know (§assertKnownPermissions§ returns a 422).
 

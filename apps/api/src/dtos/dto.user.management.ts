@@ -19,6 +19,15 @@ export type UserManagementResponse = z.infer<typeof UserManagementSchema>;
 
 export const UserResponseSchema = z.object({ user: UserManagementSchema });
 export type UserResponse = z.infer<typeof UserResponseSchema>;
+export const CreateUserResponseSchema = z.object({
+  user: UserManagementSchema,
+  inviteLink: z
+    .string()
+    .url()
+    .nullable()
+    .describe("One-use link for choosing a password, valid 72 hours. Only returned while EMAIL_PROVIDER=log (no real email is sent); otherwise null"),
+});
+export type CreateUserResponse = z.infer<typeof CreateUserResponseSchema>;
 export const UserListResponseSchema = z.object({ users: z.array(UserManagementSchema) });
 export type UserListResponse = z.infer<typeof UserListResponseSchema>;
 

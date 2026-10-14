@@ -2,6 +2,7 @@ import type { Response } from "express";
 import type { ApiSuccess } from "../dtos/dto.common.js";
 import type {
   CreateUserRequestSchema,
+  CreateUserResponse,
   GetUserRequestSchema,
   ListUsersRequestSchema,
   RevokeUserSessionsResponse,
@@ -39,9 +40,9 @@ export const get = asyncHandler(
 );
 
 export const create = asyncHandler(
-  async (req: ValidatedRequest<typeof CreateUserRequestSchema, ApiSuccess<UserResponse>>, res: Reply<UserResponse>) => {
-    const user = await userService.create(req.body, authOf(req), requestContext(req));
-    res.status(201).json({ success: true, data: { user: toUserManagement(user) } });
+  async (req: ValidatedRequest<typeof CreateUserRequestSchema, ApiSuccess<CreateUserResponse>>, res: Reply<CreateUserResponse>) => {
+    const { user, inviteLink } = await userService.create(req.body, authOf(req), requestContext(req));
+    res.status(201).json({ success: true, data: { user: toUserManagement(user), inviteLink } });
   },
 );
 

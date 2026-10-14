@@ -4,7 +4,13 @@ import { logger } from "../utils/util.logger.js";
 /** Every job type and the data it carries. Adding a job = adding a line here. */
 export interface JobPayloads {
   /** `invite: true` is the "welcome, set your password" email sent when an admin creates a user. */
-  "password-reset.requested": { email: string; context: RequestContext; invite?: boolean };
+  "password-reset.requested": {
+    email: string;
+    context: RequestContext;
+    invite?: boolean;
+    /** Set when the caller already issued the invite token (it was shown to the admin), so the email must carry the SAME link. */
+    inviteLink?: string;
+  };
 }
 export type JobName = keyof JobPayloads;
 type JobHandler<N extends JobName> = (payload: JobPayloads[N]) => Promise<void>;

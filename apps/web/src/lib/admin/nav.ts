@@ -28,7 +28,7 @@ export const NAV: NavSection[] = [
   {
     title: "People",
     items: [
-      { label: "Users", href: "/admin/users", permission: "user.manage", description: "Invite staff, change roles, disable accounts" },
+      { label: "Users", href: "/admin/users", anyOf: ["user.manage", "user.view"], description: "Invite staff, change roles, disable accounts" },
       { label: "Roles", href: "/admin/roles", anyOf: ["role.manage", "user.manage"], description: "Roles and their permissions" },
     ],
   },

@@ -191,14 +191,16 @@ yarn db:import
 
 ## Good to know
 
-- **Forgot-password and invite emails** are not really sent in development: the email provider writes the link to the
+- **Forgot-password emails** are not really sent in development: the email provider writes the link to the
   **API terminal**. Copy the `/reset-password?token=…` link from there (and use your web address if it differs from `WEB_URL`).
+- **Invite links** are shown on screen: after **Admin > Users > Invite user > Create user**, a window shows the one-use link
+  (valid 72 hours) with a Copy button, so you can send it yourself. The API returns it only while `EMAIL_PROVIDER=log`.
 - **Different ports?** If the web app runs on another port (for example 3001), update `CORS_ORIGINS` and `WEB_URL` in
   `apps/api/.env` and `SITE_URL` in `apps/web/.env.local`, then restart both apps.
 - **New route folder not found** in `next dev`? Restart `yarn web:dev`; the route table can be stale after adding folders.
 - **Changed content in the admin console** appears on the public site within seconds (the site purges its cache on save);
   otherwise public pages refresh every 60 seconds.
-- **Admin user created from the console** gets an invite email (see the first point) and chooses their own password.
+- **Admin user created from the console** gets an invite link (shown on screen, see above) and chooses their own password.
 
 ## Troubleshooting
 
