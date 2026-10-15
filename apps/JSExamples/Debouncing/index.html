@@ -27,7 +27,7 @@
   <body>
     <h1>Debouncing</h1>
     <p>The handler runs only after you stop typing for 500ms.</p>
-    <input id="search" placeholder="Type quickly..." />
+    <input id="search" placeholder="Type quickly..." onkeyup="debouncedSearch(event)" />
     <pre id="output"></pre>
     <script src="debouncing.js"></script>
   </body>

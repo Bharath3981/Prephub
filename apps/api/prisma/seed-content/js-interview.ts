@@ -149,7 +149,7 @@ A function keeps a hidden reference to the lexical environment where it was crea
 In PrepHub's API, §authorize("entry.edit")§ is a function that returns a middleware. The returned function is called later, for each request, in its own execution context, but it finds §required§ (the permission list) by walking the scope chain to the environment where it was created. Each route gets its own §required§ list, and nothing global is shared.
 
 **Try it live**
-Five small programs (a search box, a leading debounce for a double click, auto-save with cancel, using the latest value, and the common mistake) are on the Examples page: JavaScript, Debouncing (§/examples/javascript/debouncing§).
+Five small programs (a search box, a leading debounce for a double click, auto-save with cancel, using the latest value, and the common mistake) are on the Examples page: JavaScript, Debouncing (§/examples/javascript/debouncing§). The throttle side (scroll events, throttle vs debounce on the same events, a refresh button limited to one request per second, and the mistakes) is on JavaScript, Throttling (§/examples/javascript/throttling§).
 
 **Common mistakes**
 - Thinking scope is decided by where a function is **called**; it is decided by where it is **written**.
@@ -770,7 +770,7 @@ loggedAdd(2, 3);                     // calling add with [ 2, 3 ]   add returned
 The API's §asyncHandler(handler)§ takes a function (an async route handler) and **returns a new function** that catches a rejected promise and passes it to §next§. §authorize("entry.edit")§ **returns** a middleware function that remembers the required permissions. Both are higher-order functions, and Express itself is built on them (§app.use(fn)§, §router.get(path, fn)§).
 
 **Try it live**
-Six small programs on the Examples page: JavaScript, Higher-order functions (§/examples/javascript/higher-order-functions§). For the wrappers you meet in real projects (logging, timing, retry, cache, error handling, permission check, validation and a call limit) see JavaScript, Real-world function wrappers (§/examples/javascript/real-world-wrappers§).
+Seven small programs on the Examples page (including §debounce§ as a real higher-order function): JavaScript, Higher-order functions (§/examples/javascript/higher-order-functions§). For the wrappers you meet in real projects (logging, timing, retry, cache, error handling, permission check, validation and a call limit) see JavaScript, Real-world function wrappers (§/examples/javascript/real-world-wrappers§).
 
 **Common mistakes**
 - **Calling instead of passing:** §setTimeout(sayHi(), 100)§ runs §sayHi§ now and passes its result; write §setTimeout(sayHi, 100)§.
@@ -782,6 +782,106 @@ Six small programs on the Examples page: JavaScript, Higher-order functions (§/
 
 **One-line answer:** a higher-order function takes a function, returns a function, or both; map, filter, reduce, sort, setTimeout and event listeners are the everyday examples.`,
           ["What is a callback?", "What is the difference between a first-class function and a higher-order function?", "Write a function that takes a function and runs it twice.", "How does a function that returns a function remember its argument?", "Why does setTimeout(sayHi(), 100) run immediately?", "How would you implement map using a loop?", "How do you add logging to a function without changing it?"]),
+        iq("2. Functions and this", "currying-and-function-composition", "What are currying, partial application and function composition? When would you use them?", "Currying turns f(a, b, c) into f(a)(b)(c); composition joins small functions so one's output is the next one's input.", "MEDIUM", ["Currying", "Composition", "Partial application", "Higher-order functions", "Functional programming"],
+`Currying turns a function that takes several arguments into a chain of functions that each take one argument, so f(a, b, c) becomes f(a)(b)(c) and a partly filled function can be reused. Function composition joins small functions so that the output of one is the input of the next, written as pipe(f, g, h) for left to right or compose(f, g, h) for right to left.`,
+`**Currying (simple words)**
+- A curried function takes **one argument at a time**. Each call returns a **new function** that waits for the next argument; the last call returns the result.
+- It is built from **closures**: each returned function remembers the arguments already given.
+§§§js
+function buildUrl(baseUrl) {
+  return function withVersion(version) {
+    return function withResource(resource) {
+      return baseUrl + "/" + version + "/" + resource;
+    };
+  };
+}
+
+buildUrl("https://api.example.com")("v1")("users");   // "https://api.example.com/v1/users"
+
+const forMyApiV1 = buildUrl("https://api.example.com")("v1");   // stop half way and reuse
+forMyApiV1("users");                                  // .../v1/users
+forMyApiV1("orders");                                 // .../v1/orders
+§§§
+
+**Why it is useful**
+- **Ready-made functions:** §discount(10)§ returns a function that takes 10% off; §log("ERROR")§ returns an error logger; §hasRole("admin")§ returns a filter.
+- **It fits map, filter and sort**, which call your function with **one** item: §prices.map(discount(10))§.
+- **Setting first, data last** is the rule that makes functions reusable and composable.
+
+**Partial application**
+- **Currying** always gives one argument per call. **Partial application** fixes **some** arguments now and the rest later.
+- §Function.prototype.bind§ does it: §const sayHello = greet.bind(null, "Hello")§.
+
+**A generic curry helper**
+§§§js
+function curry(fn) {
+  return function curried(...args) {
+    if (args.length >= fn.length) {         // fn.length: how many arguments fn declares
+      return fn(...args);
+    }
+    return function next(...more) {
+      return curried(...args, ...more);
+    };
+  };
+}
+
+const total = curry(function calculateTotal(price, quantity, taxPercent) {
+  return (price * quantity * (100 + taxPercent)) / 100;
+});
+total(100)(2)(10);        // 220
+total(100, 2)(10);        // 220: mixed calls also work
+§§§
+§fn.length§ ignores default and rest parameters, so the helper does not work for those.
+
+**Function composition**
+- **Composition** builds a bigger function from small single-purpose ones. The result of each is passed to the next.
+- **§pipe§** runs left to right (easier to read); **§compose§** runs right to left (like the maths §f(g(x))§).
+§§§js
+function pipe(...functions) {
+  return function run(input) {
+    return functions.reduce(function step(value, fn) { return fn(value); }, input);
+  };
+}
+
+const makeSlug = pipe(trim, toLowerCase, replaceSpaces);
+makeSlug("  Hello Big World  ");           // "hello-big-world"
+§§§
+
+**Currying and composition together**
+Curried helpers that take the **setting first and the data last** are what fit in a pipe:
+§§§js
+const orderTotal = pipe(
+  filterBy(isInStock),       // keep what is in stock
+  mapWith(lineTotal),        // price x quantity per line
+  sum,                       // add the lines
+  withDiscount(10),          // take 10% off
+  formatRupees               // "Rs 288.00"
+);
+§§§
+
+**Where they are used (real work)**
+| Place | How |
+|---|---|
+| **Configured functions** | §validate(schema)§, §authorize("entry.edit")§, §createLogger("auth")§: "configure first, use per request" |
+| **Data pipelines** | Cleaning input, building reports, formatting output |
+| **Redux and React** | §connect(mapState)(Component)§, middleware chains, §compose(...)§ for enhancers |
+| **Libraries** | Lodash/fp, Ramda and RxJS §pipe§ are built on it |
+| **Event handlers** | §onChange("email")§ returning a handler per field |
+
+**Real-time example (PrepHub)**
+§authorize(...required)§ in the API has the same shape as currying: you give the permission first (the setting) and get back the middleware that handles each request (the data). Express itself composes: a route is a chain of functions (§validate(schema)§, §authorize(...)§, the controller), each passing control to the next with §next()§.
+
+**Common mistakes**
+- **Wrong argument order:** data first and setting last makes the function hard to reuse (§discount(price, percent)§ vs §discount(percent)(price)§).
+- §fn.length§ ignoring default and rest parameters.
+- Mixing up **§pipe§ and §compose§** order: §pipe(addOne, double)(5)§ is 12, §pipe(double, addOne)(5)§ is 11.
+- A step in a pipe that **does not return a value** (a §console.log§ only) turns the next input into §undefined§.
+- Every step must take **one** argument; a step that needs two must be curried first.
+- Over-currying simple code: a plain function with two parameters is clearer.
+- Hard-to-debug pipelines: log inside a small tap function: §function tap(label) { return function (v) { console.log(label, v); return v; }; }§.
+
+**One-line answer:** currying makes a function take its arguments one at a time and return a function for the rest; composition chains small functions so each result feeds the next, and the two work best together with the setting first and the data last.`,
+          ["What is the difference between currying and partial application?", "Write add(1)(2)(3) and explain how it remembers the earlier arguments.", "What is the difference between pipe and compose?", "Why should the data be the last argument?", "How would you debug a long pipe?", "How does bind relate to partial application?", "Where in a Node.js or React codebase have you seen function composition?"]),
         iq("2. Functions and this", "this-keyword", "How does this work? call vs apply vs bind? How do arrow functions differ?", "this is decided by how a function is called; arrows capture it from where they are written.", "MEDIUM", ["this", "call apply bind", "Arrow functions"],
 `For regular functions this is set at call time: the object before the dot for a method call, the new object for new, the value you pass to call, apply or bind, and undefined (strict mode) or the global object (sloppy mode) for a plain call. Arrow functions have no own this: they use the this of the surrounding scope where they were written, which cannot be changed by call, apply or bind.`,
 `**The binding rules (highest priority first)**
@@ -827,11 +927,20 @@ new Counter();                              // n becomes 1; with a normal functi
 **Real-time example**
 In a React class component, §onClick={this.handleSave}§ lost §this§ until it was bound in the constructor or written as an arrow class field (§handleSave = () => {...}§). Function components and hooks avoid the problem because they do not use §this§.
 
+**Try it live**
+Nine small programs (§call§, §apply§, §bind§, borrowing array methods, §bind§ with arguments, real use cases for each, and the common mistakes) are on the Examples page: JavaScript, call, apply and bind (§/examples/javascript/call-apply-bind§).
+
 **Common mistakes**
 - Passing methods as callbacks without binding.
 - Using an arrow function as an object method.
 - Thinking §bind§ calls the function.
 - Forgetting that §bind§ cannot change an arrow function's §this§.
+
+**In my own words (to remember it):** §call§ and §apply§ run a function immediately with the context (§this§) I select. §call§ takes the arguments one by one and §apply§ takes the arguments as an array. §bind§ does not run the function; it returns one more function with the context fixed, and I can run it later.
+
+**Precision points:** the new function from §bind§ can also have the first arguments fixed (partial application), and calling §bind§ again on a bound function does not change §this§. Arrow functions ignore all three for §this§, because they keep the §this§ of the place where they were written.
+
+**Common slips to avoid:** expecting §bind§ to run the function (it only returns a new one); passing separate values to §apply§ instead of one array; and forgetting that a bound function is a different function each time (store it if you need to remove a listener later).
 
 **One-line answer:** this depends on how a function is called; call, apply and bind set it explicitly; arrow functions inherit it from where they are written.`,
           ["What is this in a plain function call in strict mode?", "How do you fix a method that loses this when passed as a callback?", "Can bind change the this of an arrow function?", "How do call and apply differ?", "Why shouldn't you use arrow functions for object methods?"], ["what-is-a-closure", "debounce-vs-throttle"]),

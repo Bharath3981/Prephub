@@ -264,6 +264,84 @@ Normalising API responses where categories contain sub-categories, or collecting
 
 **One-line answer:** recurse (or use an explicit stack for deep input), push into one output array, or call flat(Infinity).`,
           ["Why can the recursive version overflow the stack?", "How do you implement a depth limit?", "Why is concat inside reduce slower than push?", "What does flat() do with empty slots?", "How would you flatten an object?"], ["promise-all-polyfill", "javascript-output-based-quick-fire"]),
+        iq("2. JavaScript internals and polyfills", "sum-with-infinite-currying", "Write sum(1)(2)(3)(4)...(n) so it returns the sum of all the arguments", "Each call returns a function that keeps the running total; an empty call () (or number coercion with valueOf) returns the total.", "MEDIUM", ["Currying", "Closures", "valueOf", "Higher-order functions"],
+`A function cannot know when a chain of calls has ended, so the caller has to signal it. The usual answer returns a function that keeps the running total in a closure and returns the total when it is called with no argument, so sum(1)(2)(3)() is 6; the alternative gives the returned function valueOf and toString so it turns into the total whenever JavaScript coerces it to a number.`,
+`**The problem**
+- §sum(1)(2)(3)§ is a chain of calls. After each call JavaScript has a function, not a number.
+- There is no way for the code to know "this was the last call", so something has to **mark the end**.
+
+**Solution 1: an empty call ends the chain (the most common interview answer)**
+§§§js
+function sum(total) {
+  return function next(value) {
+    if (value === undefined) {
+      return total;                  // the empty call: return the answer
+    }
+    return sum(total + value);       // another number: continue with the new total
+  };
+}
+
+sum(1)(2)(3)(4)();                   // 10
+sum(5)();                            // 5
+const startAtTen = sum(10);
+startAtTen(1)();                     // 11
+startAtTen(2)(3)();                  // 15   (partial results are reusable)
+§§§
+- Each step returns a **new** function (it does not change shared state), so a saved partial result such as §startAtTen§ always starts again from 10.
+- The version that keeps one mutable §total§ in the outer function is shorter, but a saved partial result then keeps growing between uses (§s(2)()§ is 3 and §s(3)()§ is 6).
+
+**Solution 2: no empty call, using valueOf and toString**
+§§§js
+function sumAuto(total) {
+  function next(value) {
+    return sumAuto(total + value);
+  }
+  next.valueOf = function valueOf() { return total; };
+  next.toString = function toString() { return String(total); };
+  return next;
+}
+
++sumAuto(1)(2)(3)(4);                // 10
+sumAuto(1)(2)(3) + 0;                // 6
+Number(sumAuto(1)(2));               // 3
+String(sumAuto(10)(20));              // "30"
+sumAuto(1)(2)(3) == 6;               // true
+typeof sumAuto(1)(2);                // "function"
+§§§
+- The result is still a **function**. JavaScript calls §valueOf§ or §toString§ only when it needs a primitive (unary plus, arithmetic, §==§, §String()§, template strings, §Number()§).
+- §console.log(sumAuto(1)(2))§ prints the function, not 3, and §=== 3§ is §false§; that is the weakness of this approach.
+
+**Solution 3: several arguments per call**
+§§§js
+function sumMany(...first) {
+  let total = first.reduce(function add(a, b) { return a + b; }, 0);
+  function next(...more) {
+    if (more.length === 0) return total;
+    total += more.reduce(function add(a, b) { return a + b; }, 0);
+    return next;
+  }
+  return next;
+}
+sumMany(1, 2)(3)(4, 5)();            // 15
+§§§
+
+**What the interviewer is checking**
+- You understand that a **call returns a function** and that functions are values (higher-order functions).
+- **Closures:** the running total lives in the closure.
+- That you spot the **missing end signal** and name it (empty call, or coercion).
+- Whether you avoid **shared mutable state** between partial results.
+- Optional follow-up: how §valueOf§ and §toString§ coercion works.
+
+**Common mistakes**
+- Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.
+- Keeping one mutable total in the outer function and reusing a saved partial result (§s(2)()§ then §s(3)()§ gives 3 and then 6).
+- Forgetting §toString§ (template strings use it) or §valueOf§ (arithmetic uses it).
+- Expecting §console.log(sum(1)(2)(3))§ to print 6 with the coercion version.
+- Not handling §sum(5)()§ (one number and an immediate end).
+- Passing §0§ as a value and checking §if (!value)§ (§0§ is falsy: use §value === undefined§ or §arguments.length§).
+
+**One-line answer:** return a function that keeps the running total in a closure; an empty call returns the total (or add valueOf and toString so coercion returns it).`,
+          ["Why can't JavaScript know when the chain ends?", "What is the difference between returning total and returning sum(total + value)?", "How does valueOf work when you write +sum(1)(2)?", "How would you support sum(1, 2)(3)(4, 5)()?", "Why must the check be value === undefined and not !value?", "What is the difference between this and currying a fixed-arity function?"]),
         iq("2. JavaScript internals and polyfills", "promise-all-polyfill", "Implement Promise.all (and allSettled, race)", "Return a promise that resolves with results in input order when all settle, and rejects at once on the first rejection.", "HARD", ["Promises", "Polyfill", "Async"],
 `Promise.all takes an iterable, wraps each item with Promise.resolve so plain values work too, stores each result at its original index so the output keeps input order, counts how many remain and resolves when the count hits zero, and rejects immediately on the first rejection. An empty input resolves immediately with an empty array. allSettled and race are small variations.`,
 `**Implementation (run and verified)**

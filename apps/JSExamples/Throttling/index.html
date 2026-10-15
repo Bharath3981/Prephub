@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Throttling</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      #area {
+        height: 160px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #a1a1aa;
+        border-radius: 8px;
+      }
+      pre {
+        background: #f4f4f5;
+        padding: 1rem;
+        border-radius: 8px;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Throttling</h1>
+    <p>The handler runs at most once every 1000ms, however fast the mouse moves.</p>
+    <div id="area" onmousemove="onMove(event)">Move the mouse here</div>
+    <pre id="output"></pre>
+    <script src="throttling.js"></script>
+  </body>
+</html>

@@ -140,6 +140,36 @@
           ]
         },
         {
+          "slug": "sum-with-infinite-currying",
+          "kind": "QUESTION",
+          "title": "Write sum(1)(2)(3)(4)...(n) so it returns the sum of all the arguments",
+          "summary": "Each call returns a function that keeps the running total; an empty call () (or number coercion with valueOf) returns the total.",
+          "body": "**Interview answer:** A function cannot know when a chain of calls has ended, so the caller has to signal it. The usual answer returns a function that keeps the running total in a closure and returns the total when it is called with no argument, so sum(1)(2)(3)() is 6; the alternative gives the returned function valueOf and toString so it turns into the total whenever JavaScript coerces it to a number.\n\n**Detailed explanation**\n\n**The problem**\n- `sum(1)(2)(3)` is a chain of calls. After each call JavaScript has a function, not a number.\n- There is no way for the code to know \"this was the last call\", so something has to **mark the end**.\n\n**Solution 1: an empty call ends the chain (the most common interview answer)**\n```js\nfunction sum(total) {\n  return function next(value) {\n    if (value === undefined) {\n      return total;                  // the empty call: return the answer\n    }\n    return sum(total + value);       // another number: continue with the new total\n  };\n}\n\nsum(1)(2)(3)(4)();                   // 10\nsum(5)();                            // 5\nconst startAtTen = sum(10);\nstartAtTen(1)();                     // 11\nstartAtTen(2)(3)();                  // 15   (partial results are reusable)\n```\n- Each step returns a **new** function (it does not change shared state), so a saved partial result such as `startAtTen` always starts again from 10.\n- The version that keeps one mutable `total` in the outer function is shorter, but a saved partial result then keeps growing between uses (`s(2)()` is 3 and `s(3)()` is 6).\n\n**Solution 2: no empty call, using valueOf and toString**\n```js\nfunction sumAuto(total) {\n  function next(value) {\n    return sumAuto(total + value);\n  }\n  next.valueOf = function valueOf() { return total; };\n  next.toString = function toString() { return String(total); };\n  return next;\n}\n\n+sumAuto(1)(2)(3)(4);                // 10\nsumAuto(1)(2)(3) + 0;                // 6\nNumber(sumAuto(1)(2));               // 3\nString(sumAuto(10)(20));              // \"30\"\nsumAuto(1)(2)(3) == 6;               // true\ntypeof sumAuto(1)(2);                // \"function\"\n```\n- The result is still a **function**. JavaScript calls `valueOf` or `toString` only when it needs a primitive (unary plus, arithmetic, `==`, `String()`, template strings, `Number()`).\n- `console.log(sumAuto(1)(2))` prints the function, not 3, and `=== 3` is `false`; that is the weakness of this approach.\n\n**Solution 3: several arguments per call**\n```js\nfunction sumMany(...first) {\n  let total = first.reduce(function add(a, b) { return a + b; }, 0);\n  function next(...more) {\n    if (more.length === 0) return total;\n    total += more.reduce(function add(a, b) { return a + b; }, 0);\n    return next;\n  }\n  return next;\n}\nsumMany(1, 2)(3)(4, 5)();            // 15\n```\n\n**What the interviewer is checking**\n- You understand that a **call returns a function** and that functions are values (higher-order functions).\n- **Closures:** the running total lives in the closure.\n- That you spot the **missing end signal** and name it (empty call, or coercion).\n- Whether you avoid **shared mutable state** between partial results.\n- Optional follow-up: how `valueOf` and `toString` coercion works.\n\n**Common mistakes**\n- Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.\n- Keeping one mutable total in the outer function and reusing a saved partial result (`s(2)()` then `s(3)()` gives 3 and then 6).\n- Forgetting `toString` (template strings use it) or `valueOf` (arithmetic uses it).\n- Expecting `console.log(sum(1)(2)(3))` to print 6 with the coercion version.\n- Not handling `sum(5)()` (one number and an immediate end).\n- Passing `0` as a value and checking `if (!value)` (`0` is falsy: use `value === undefined` or `arguments.length`).\n\n**One-line answer:** return a function that keeps the running total in a closure; an empty call returns the total (or add valueOf and toString so coercion returns it).",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. JavaScript internals and polyfills",
+            "followUps": [
+              "Why can't JavaScript know when the chain ends?",
+              "What is the difference between returning total and returning sum(total + value)?",
+              "How does valueOf work when you write +sum(1)(2)?",
+              "How would you support sum(1, 2)(3)(4, 5)()?",
+              "Why must the check be value === undefined and not !value?",
+              "What is the difference between this and currying a fixed-arity function?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-15T05:27:32.832Z",
+          "tags": [
+            "Closures",
+            "Coding Round",
+            "Currying",
+            "Higher-order functions",
+            "valueOf"
+          ],
+          "related": []
+        },
+        {
           "slug": "promise-all-polyfill",
           "kind": "QUESTION",
           "title": "Implement Promise.all (and allSettled, race)",
@@ -157,7 +187,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-09T17:07:13.877Z",
           "tags": [
             "Async",
@@ -188,7 +218,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-09T17:07:13.884Z",
           "tags": [
             "Autocomplete",
@@ -220,7 +250,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-09T17:07:13.893Z",
           "tags": [
             "Coding Round",
@@ -252,7 +282,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-12T01:44:57.866Z",
           "tags": [
             "Coding Round",
@@ -285,7 +315,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-09T17:07:13.901Z",
           "tags": [
             "Coding Round",

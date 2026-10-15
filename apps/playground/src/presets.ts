@@ -1984,9 +1984,57 @@ console.log(cart.map(getPrice), cart.filter(isAvailable).length);
 `,
   },
   {
+    id: "hof-debounce",
+    group: "Higher-order functions",
+    title: "6. A real one: debounce",
+    code: `// debounce is a higher-order function in BOTH ways:
+//   1) it TAKES a function (fn)
+//   2) it RETURNS a new function (debounced)
+// and it keeps a timer in a closure between calls.
+function debounce(fn, delay) {
+  let timer;                                   // remembered by the returned function
+
+  return function debounced(...args) {
+    clearTimeout(timer);                       // a new call cancels the waiting one
+    timer = setTimeout(function run() {
+      fn(...args);                             // the function we were given runs after the pause
+    }, delay);
+  };
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function searchFor(text) {
+  console.log("searching for:", text);
+}
+
+// We pass searchFor in and get a debounced version back.
+const searchAfterPause = debounce(searchFor, 300);
+
+async function main() {
+  searchAfterPause("j");
+  await wait(50);
+  searchAfterPause("ja");
+  await wait(50);
+  searchAfterPause("jav");                     // the user keeps typing: earlier calls are cancelled
+  await wait(500);                             // the user stops: only the last call runs
+  console.log("searchFor ran once, with the latest text");
+
+  // The original function is untouched and still works normally.
+  searchFor("called directly");
+}
+
+main();
+`,
+  },
+  {
     id: "hof-pitfalls",
     group: "Higher-order functions",
-    title: "6. Common mistakes",
+    title: "7. Common mistakes",
     code: `"use strict";
 
 // 1) Calling the function instead of passing it.
@@ -2556,6 +2604,939 @@ async function main() {
 }
 
 main();
+`,
+  },
+  {
+    id: "thr-basic",
+    group: "Throttling",
+    title: "1. Scroll events: 11 events, 3 updates",
+    code: `// Runs fn at most once every "interval" ms. Calls in between are ignored.
+// "now" is the clock. Real code uses Date.now; here we can pass a fake clock to get the same output every run.
+function throttle(fn, interval, now = Date.now) {
+  let lastRun = -Infinity;                    // when fn last ran (remembered in the closure)
+
+  return function throttled(...args) {
+    const current = now();
+    if (current - lastRun >= interval) {      // enough time has passed since the last run
+      lastRun = current;
+      fn(...args);
+    }
+  };
+}
+
+let fakeNow = 0;
+function clock() {
+  return fakeNow;
+}
+
+let everyEvent = 0;
+let throttledUpdates = 0;
+
+function updateProgressBar(position) {
+  throttledUpdates = throttledUpdates + 1;
+  console.log("progress bar updated at", position);
+}
+
+const update = throttle(updateProgressBar, 100, clock);
+
+// The browser fires a scroll event about every 30 ms while the user scrolls.
+for (let time = 0; time <= 300; time = time + 30) {
+  fakeNow = time;
+  everyEvent = everyEvent + 1;
+  update("scroll at " + time + " ms");
+}
+
+console.log("scroll events:", everyEvent);                 // 11
+console.log("updates with throttle:", throttledUpdates);   // 3
+`,
+  },
+  {
+    id: "thr-vs-debounce",
+    group: "Throttling",
+    title: "2. Throttle vs debounce on the same events",
+    code: `// Runs fn at most once every "interval" ms. Calls in between are ignored.
+// "now" is the clock. Real code uses Date.now; here we can pass a fake clock to get the same output every run.
+function throttle(fn, interval, now = Date.now) {
+  let lastRun = -Infinity;                    // when fn last ran (remembered in the closure)
+
+  return function throttled(...args) {
+    const current = now();
+    if (current - lastRun >= interval) {      // enough time has passed since the last run
+      lastRun = current;
+      fn(...args);
+    }
+  };
+}
+
+function debounce(fn, delay) {
+  let timer;
+  return function debounced(...args) {
+    clearTimeout(timer);
+    timer = setTimeout(function run() {
+      fn(...args);
+    }, delay);
+  };
+}
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+let fakeNow = 0;
+function clock() {
+  return fakeNow;
+}
+
+const throttledRuns = [];
+const debouncedRuns = [];
+
+const throttledLog = throttle(function record(label) {
+  throttledRuns.push(label);
+}, 100, clock);
+
+const debouncedLog = debounce(function record(label) {
+  debouncedRuns.push(label);
+}, 100);
+
+async function main() {
+  // The user keeps moving: an event every 30 ms for 300 ms.
+  for (let time = 0; time <= 300; time = time + 30) {
+    fakeNow = time;
+    throttledLog("event " + time);
+    debouncedLog("event " + time);
+    await wait(30);
+  }
+  await wait(300);                              // the user stops
+
+  console.log("throttle ran for:", throttledRuns);    // during the movement, regularly
+  console.log("debounce ran for:", debouncedRuns);    // once, after the movement stopped
+}
+
+main();
+`,
+  },
+  {
+    id: "thr-click",
+    group: "Throttling",
+    title: "3. A button: one request per second",
+    code: `// Runs fn at most once every "interval" ms. Calls in between are ignored.
+// "now" is the clock. Real code uses Date.now; here we can pass a fake clock to get the same output every run.
+function throttle(fn, interval, now = Date.now) {
+  let lastRun = -Infinity;                    // when fn last ran (remembered in the closure)
+
+  return function throttled(...args) {
+    const current = now();
+    if (current - lastRun >= interval) {      // enough time has passed since the last run
+      lastRun = current;
+      fn(...args);
+    }
+  };
+}
+
+let fakeNow = 0;
+function clock() {
+  return fakeNow;
+}
+
+let requests = 0;
+function sendRefreshRequest() {
+  requests = requests + 1;
+  console.log("request", requests, "sent at", fakeNow, "ms");
+}
+
+const refresh = throttle(sendRefreshRequest, 1000, clock);
+
+// A nervous user clicks Refresh again and again.
+const clickTimes = [0, 200, 400, 600, 1100, 1300, 2200];
+
+for (const time of clickTimes) {
+  fakeNow = time;
+  refresh();
+}
+
+console.log("clicks:", clickTimes.length);          // 7
+console.log("requests sent:", requests);            // 3
+`,
+  },
+  {
+    id: "thr-pitfall",
+    group: "Throttling",
+    title: "4. Common mistakes",
+    code: `// Runs fn at most once every "interval" ms. Calls in between are ignored.
+// "now" is the clock. Real code uses Date.now; here we can pass a fake clock to get the same output every run.
+function throttle(fn, interval, now = Date.now) {
+  let lastRun = -Infinity;                    // when fn last ran (remembered in the closure)
+
+  return function throttled(...args) {
+    const current = now();
+    if (current - lastRun >= interval) {      // enough time has passed since the last run
+      lastRun = current;
+      fn(...args);
+    }
+  };
+}
+
+let fakeNow = 0;
+function clock() {
+  return fakeNow;
+}
+
+// 1) The last event can be lost: throttle runs on the first call of each interval.
+const seen = [];
+const record = throttle(function save(label) {
+  seen.push(label);
+}, 100, clock);
+
+for (const time of [0, 50, 90, 110, 150, 190]) {
+  fakeNow = time;
+  record("position " + time);
+}
+console.log("ran for:", seen);                       // the final position (190) is not in the list
+
+// 2) Creating the throttled function inside the handler: every call is a brand new throttle.
+let wrongRuns = 0;
+function onEventWrong() {
+  const throttledCount = throttle(function count() {
+    wrongRuns = wrongRuns + 1;
+  }, 100, clock);
+  throttledCount();
+}
+
+for (const time of [0, 10, 20, 30]) {
+  fakeNow = time;
+  onEventWrong();
+}
+console.log("wrong way runs:", wrongRuns);           // 4: nothing was throttled
+
+// 3) Create it ONCE and reuse it.
+let rightRuns = 0;
+const onEventRight = throttle(function count() {
+  rightRuns = rightRuns + 1;
+}, 100, clock);
+
+for (const time of [0, 10, 20, 30]) {
+  fakeNow = time;
+  onEventRight();
+}
+console.log("right way runs:", rightRuns);           // 1
+`,
+  },
+  {
+    id: "curry-basic",
+    group: "Currying and composition",
+    title: "1. Currying: one argument at a time",
+    code: `// A normal function takes all its arguments at once.
+function buildUrlNormal(baseUrl, version, resource) {
+  return baseUrl + "/" + version + "/" + resource;
+}
+console.log(buildUrlNormal("https://api.example.com", "v1", "users"));
+
+// A curried function takes ONE argument and returns a function that waits for the next one.
+function buildUrl(baseUrl) {
+  return function withVersion(version) {
+    return function withResource(resource) {
+      return baseUrl + "/" + version + "/" + resource;
+    };
+  };
+}
+
+console.log(buildUrl("https://api.example.com")("v1")("users"));
+
+// The steps can be stopped half way and reused.
+const forMyApi = buildUrl("https://api.example.com");        // base URL fixed
+const forMyApiV1 = forMyApi("v1");                           // version fixed too
+
+console.log(forMyApiV1("users"));
+console.log(forMyApiV1("orders"));
+console.log(forMyApi("v2")("users"));
+console.log(typeof forMyApi, typeof forMyApiV1);             // function function: still waiting for more
+`,
+  },
+  {
+    id: "curry-reuse",
+    group: "Currying and composition",
+    title: "2. Why currying helps: make ready-made functions",
+    code: `// "Configure first, use later": the setting goes first, the data goes last.
+function discount(percent) {
+  return function applyTo(price) {
+    return price - (price * percent) / 100;
+  };
+}
+
+const tenOff = discount(10);
+const twentyOff = discount(20);
+
+console.log(tenOff(200), twentyOff(200));                    // 180 160
+
+// map, filter and sort call your function with ONE item, so curried functions fit them directly.
+const prices = [100, 250, 40];
+console.log(prices.map(tenOff));                             // [ 90, 225, 36 ]
+
+// A logger for each level.
+function log(level) {
+  return function write(message) {
+    console.log("[" + level + "] " + message);
+  };
+}
+
+const info = log("INFO");
+const error = log("ERROR");
+
+info("server started");
+error("database not reachable");
+
+// A filter for each role.
+function hasRole(role) {
+  return function check(user) {
+    return user.role === role;
+  };
+}
+
+const users = [
+  { name: "Asha", role: "admin" },
+  { name: "Ravi", role: "editor" },
+  { name: "Meera", role: "admin" },
+];
+
+console.log(users.filter(hasRole("admin")).map(function getName(u) { return u.name; }));   // [ 'Asha', 'Meera' ]
+`,
+  },
+  {
+    id: "curry-helper",
+    group: "Currying and composition",
+    title: "3. A generic curry helper",
+    code: `// curry turns any normal function into a curried one.
+function curry(fn) {
+  return function curried(...args) {
+    if (args.length >= fn.length) {          // fn.length is how many arguments fn declares
+      return fn(...args);                    // enough arguments: run it
+    }
+    return function next(...more) {          // not enough yet: wait for more
+      return curried(...args, ...more);
+    };
+  };
+}
+
+function calculateTotal(price, quantity, taxPercent) {
+  return (price * quantity * (100 + taxPercent)) / 100;
+}
+
+const total = curry(calculateTotal);
+
+console.log(total(100, 2, 10));              // all at once: 220
+console.log(total(100)(2)(10));              // one at a time
+console.log(total(100, 2)(10));              // mixed
+console.log(total(100)(2, 10));              // mixed
+
+// Partial application: fix the first argument, keep the rest for later.
+const priceIs100 = total(100);
+console.log(priceIs100(5, 0));               // 500
+console.log(priceIs100(1, 18));              // 118
+
+// The built-in way to fix leading arguments:
+function greet(greeting, name) {
+  return greeting + ", " + name + "!";
+}
+const sayHello = greet.bind(null, "Hello");
+console.log(sayHello("Asha"));
+`,
+  },
+  {
+    id: "comp-pipe",
+    group: "Currying and composition",
+    title: "4. Composition: small steps, one after another",
+    code: `// Composition: the output of one function becomes the input of the next.
+function trim(text) {
+  return text.trim();
+}
+
+function toLowerCase(text) {
+  return text.toLowerCase();
+}
+
+function replaceSpaces(text) {
+  return text.replace(/\\s+/g, "-");
+}
+
+// By hand:
+const manual = replaceSpaces(toLowerCase(trim("  Hello Big World  ")));
+console.log(manual);                         // hello-big-world
+
+// pipe: runs the functions from left to right.
+function pipe(...functions) {
+  return function run(input) {
+    let value = input;
+    for (const fn of functions) {
+      value = fn(value);
+    }
+    return value;
+  };
+}
+
+// compose: the same, but from right to left (like replaceSpaces(toLowerCase(trim(x)))).
+function compose(...functions) {
+  return function run(input) {
+    let value = input;
+    for (let i = functions.length - 1; i >= 0; i--) {
+      value = functions[i](value);
+    }
+    return value;
+  };
+}
+
+const makeSlug = pipe(trim, toLowerCase, replaceSpaces);
+console.log(makeSlug("  Hello Big World  "));          // hello-big-world
+console.log(makeSlug("  JavaScript Closures  "));      // javascript-closures
+
+const makeSlugCompose = compose(replaceSpaces, toLowerCase, trim);
+console.log(makeSlugCompose("  Hello Big World  "));  // the same result: only the order of writing differs
+`,
+  },
+  {
+    id: "comp-order",
+    group: "Currying and composition",
+    title: "5. Currying and composition together: an order total",
+    code: `function pipe(...functions) {
+  return function run(input) {
+    return functions.reduce(function step(value, fn) {
+      return fn(value);
+    }, input);
+  };
+}
+
+// Curried helpers: setting first, data last, so they fit in a pipe.
+function filterBy(test) {
+  return function run(list) {
+    return list.filter(test);
+  };
+}
+
+function mapWith(change) {
+  return function run(list) {
+    return list.map(change);
+  };
+}
+
+function sum(list) {
+  return list.reduce(function add(total, value) {
+    return total + value;
+  }, 0);
+}
+
+function withDiscount(percent) {
+  return function apply(amount) {
+    return amount - (amount * percent) / 100;
+  };
+}
+
+function formatRupees(amount) {
+  return "Rs " + amount.toFixed(2);
+}
+
+function isInStock(item) {
+  return item.inStock;
+}
+
+function lineTotal(item) {
+  return item.price * item.quantity;
+}
+
+const orderTotal = pipe(
+  filterBy(isInStock),                       // 1 keep what is in stock
+  mapWith(lineTotal),                        // 2 price x quantity for each line
+  sum,                                       // 3 add the lines
+  withDiscount(10),                          // 4 take 10% off
+  formatRupees                               // 5 make it readable
+);
+
+const cart = [
+  { name: "Shoe", price: 100, quantity: 2, inStock: true },
+  { name: "Hat", price: 250, quantity: 1, inStock: false },
+  { name: "Bag", price: 40, quantity: 3, inStock: true },
+];
+
+console.log(orderTotal(cart));               // Rs 288.00
+`,
+  },
+  {
+    id: "curry-infinite-sum",
+    group: "Currying and composition",
+    title: "6. sum(1)(2)(3)...(n): any number of calls",
+    code: `// The problem: how does sum know that the chain has ended?
+// JavaScript cannot know, so the caller must signal it. Two common ways:
+
+// Way 1: an empty call () ends the chain and returns the total.
+function sum(total) {
+  return function next(value) {
+    if (value === undefined) {
+      return total;                           // the empty call: give the answer
+    }
+    return sum(total + value);                // another number: keep going with the new total
+  };
+}
+
+console.log(sum(1)(2)(3)(4)());               // 10
+console.log(sum(1)(2)(3)(4)(5)(6)(7)(8)(9)(10)());   // 55
+console.log(sum(5)());                        // 5
+
+// Each step returns a NEW function, so partial results can be reused safely.
+const startAtTen = sum(10);
+console.log(startAtTen(1)());                 // 11
+console.log(startAtTen(2)(3)());              // 15
+
+// Way 2: no empty call. The returned function turns into a number when JavaScript needs a number.
+function sumAuto(total) {
+  function next(value) {
+    return sumAuto(total + value);
+  }
+  next.valueOf = function valueOf() {
+    return total;                             // used for +x, x + 1, x == 6, Number(x)
+  };
+  next.toString = function toString() {
+    return String(total);                     // used for template strings and String(x)
+  };
+  return next;
+}
+
+console.log(+sumAuto(1)(2)(3)(4));            // 10
+console.log(sumAuto(1)(2)(3) + 0);            // 6
+console.log(Number(sumAuto(1)(2)));           // 3
+console.log(\`total is \${sumAuto(10)(20)}\`);  // total is 30
+console.log(sumAuto(1)(2)(3) == 6);           // true
+console.log(typeof sumAuto(1)(2));            // function: it only LOOKS like a number when coerced
+`,
+  },
+  {
+    id: "curry-pitfalls",
+    group: "Currying and composition",
+    title: "7. Common mistakes",
+    code: `"use strict";
+
+function curry(fn) {
+  return function curried(...args) {
+    if (args.length >= fn.length) {
+      return fn(...args);
+    }
+    return function next(...more) {
+      return curried(...args, ...more);
+    };
+  };
+}
+
+function pipe(...functions) {
+  return function run(input) {
+    return functions.reduce(function step(value, fn) {
+      return fn(value);
+    }, input);
+  };
+}
+
+// 1) Argument order: put the setting FIRST and the data LAST, or the function cannot be reused.
+function discountBad(price, percent) {
+  return price - (price * percent) / 100;
+}
+const discountGood = curry(function discount(percent, price) {
+  return price - (price * percent) / 100;
+});
+
+console.log([100, 200].map(discountGood(10)));              // [ 90, 180 ]
+console.log([100, 200].map(function apply(price) { return discountBad(price, 10); }));   // works, but needs a wrapper
+
+// 2) fn.length ignores default and rest parameters.
+function withDefault(a, b = 2) {
+  return a + b;
+}
+console.log(withDefault.length);                            // 1: not 2
+
+// 3) A curried function works one argument at a time or all at once.
+const add3 = curry(function add(a, b, c) {
+  return a + b + c;
+});
+console.log(add3(1)(2)(3), add3(1, 2, 3));
+
+// 4) pipe goes left to right, compose goes right to left. Mixing them up reverses the steps.
+function addOne(n) {
+  return n + 1;
+}
+function double(n) {
+  return n * 2;
+}
+console.log(pipe(addOne, double)(5));                       // (5 + 1) * 2 = 12
+console.log(pipe(double, addOne)(5));                       // (5 * 2) + 1 = 11
+
+// 5) Every function in a pipe must take ONE argument and RETURN a value.
+function logOnly(n) {
+  console.log("value is", n);
+}
+console.log(pipe(addOne, logOnly, double)(5));              // NaN: logOnly returned undefined
+`,
+  },
+  {
+    id: "cab-call",
+    group: "call, apply and bind",
+    title: "1. call: run a function with a chosen this",
+    code: `"use strict";
+
+// One function, written once. It uses "this" to know who it is working for.
+function introduce(greeting, punctuation) {
+  return greeting + ", I am " + this.name + " from " + this.city + punctuation;
+}
+
+const asha = { name: "Asha", city: "Pune" };
+const ravi = { name: "Ravi", city: "Hyderabad" };
+
+// call(thisValue, arg1, arg2, ...): runs the function NOW, with this = the object you give.
+console.log(introduce.call(asha, "Hello", "!"));
+console.log(introduce.call(ravi, "Namaste", "."));
+
+// Without call, this is not set and the function cannot find name and city.
+try {
+  introduce("Hello", "!");
+} catch (error) {
+  console.log(error.name + ": this is undefined when the function is called alone");
+}
+`,
+  },
+  {
+    id: "cab-apply",
+    group: "call, apply and bind",
+    title: "2. apply: the same, with the arguments in an array",
+    code: `"use strict";
+
+const mailer = {
+  from: "noreply@prephub.example",
+  send: function send(to, subject, body) {
+    return "from " + this.from + " to " + to + " | " + subject + " | " + body;
+  },
+};
+
+// call: arguments listed one by one.
+console.log(mailer.send.call(mailer, "asha@example.com", "Welcome", "Hello!"));
+
+// apply: the same thing, but the arguments are in an ARRAY.
+const details = ["ravi@example.com", "Reset", "Click the link."];
+console.log(mailer.send.apply(mailer, details));
+
+// A classic use: a function that takes separate numbers, but you have an array.
+const prices = [250, 40, 90, 310];
+console.log(Math.max.apply(null, prices));              // 310: null because Math.max does not use this
+console.log(Math.max(...prices));                       // 310: modern spread does the same job
+
+// Memory aid:
+//   call  = Comma separated arguments
+//   apply = Array of arguments
+`,
+  },
+  {
+    id: "cab-bind",
+    group: "call, apply and bind",
+    title: "3. bind: fix this now, call later",
+    code: `"use strict";
+
+const counter = {
+  count: 0,
+  increment: function increment() {
+    this.count = this.count + 1;
+    return this.count;
+  },
+};
+
+// A method handed to something else loses its object.
+const lost = counter.increment;
+try {
+  lost();
+} catch (error) {
+  console.log("lost this:", error.name);
+}
+
+// bind returns a NEW function with this fixed. It does NOT run the function now.
+const fixed = counter.increment.bind(counter);
+console.log(typeof fixed);                              // function
+console.log(fixed(), fixed(), fixed());                 // 1 2 3
+console.log(counter.count);                             // 3: it changed the real object
+
+// Real use: callbacks such as timers and event handlers.
+const button = {
+  label: "Save",
+  onClick: function onClick() {
+    console.log("clicked:", this.label);
+  },
+};
+
+setTimeout(button.onClick.bind(button), 50);            // works
+// setTimeout(button.onClick, 50);                       // would fail: this is lost
+`,
+  },
+  {
+    id: "cab-borrow",
+    group: "call, apply and bind",
+    title: "4. Borrow a method for something that is not an array",
+    code: `// An "array-like" object: it has indexes and a length, but it is not an array.
+const arrayLike = { 0: "red", 1: "green", 2: "blue", length: 3 };
+
+console.log(typeof arrayLike.map);                       // undefined: no array methods
+
+// Borrow the array method and call it with this = the array-like object.
+const upper = Array.prototype.map.call(arrayLike, function toUpper(text) {
+  return text.toUpperCase();
+});
+console.log(upper);                                      // [ 'RED', 'GREEN', 'BLUE' ]
+
+// A string is also array-like.
+const letters = Array.prototype.filter.call("hello world", function notSpace(letter) {
+  return letter !== " ";
+});
+console.log(letters.join(""));                           // helloworld
+
+// Old style functions had "arguments": array-like too.
+function sumAll() {
+  const list = Array.prototype.slice.call(arguments);    // convert to a real array
+  return list.reduce(function add(total, n) {
+    return total + n;
+  }, 0);
+}
+console.log(sumAll(1, 2, 3, 4));                         // 10
+
+// Borrow a method from one object for another.
+const asha = { name: "Asha", describe: function describe() { return "I am " + this.name; } };
+const ravi = { name: "Ravi" };
+console.log(asha.describe.call(ravi));                   // I am Ravi
+`,
+  },
+  {
+    id: "cab-partial",
+    group: "call, apply and bind",
+    title: "5. bind with arguments: ready-made functions",
+    code: `// bind can also fix the FIRST arguments. This is partial application (the step before currying).
+function log(level, module, message) {
+  console.log("[" + level + "] [" + module + "] " + message);
+}
+
+const logError = log.bind(null, "ERROR");               // level is fixed
+const logAuthError = log.bind(null, "ERROR", "auth");   // level and module are fixed
+
+logError("payments", "card declined");
+logAuthError("invalid token");
+
+function multiply(a, b) {
+  return a * b;
+}
+
+const double = multiply.bind(null, 2);
+const triple = multiply.bind(null, 3);
+console.log(double(10), triple(10));                    // 20 30
+console.log([1, 2, 3].map(double));                     // [ 2, 4, 6 ]
+
+// null is the "this" value: these functions do not use this, so null is fine.
+// A bound function also remembers its name:
+console.log(double.name);                               // bound multiply
+`,
+  },
+  {
+    id: "cab-use-call",
+    group: "call, apply and bind",
+    title: "6. Real use cases: where you need call",
+    code: `"use strict";
+
+// CASE 1: the object has no hasOwnProperty of its own, so you must borrow it.
+// (A dictionary made with Object.create(null) has no prototype at all.)
+const settings = Object.create(null);
+settings.theme = "dark";
+
+try {
+  settings.hasOwnProperty("theme");                          // not a function: the object has no prototype
+} catch (error) {
+  console.log("1 direct call:", error.name);
+}
+console.log("1 with call:", Object.prototype.hasOwnProperty.call(settings, "theme"));   // true
+
+// CASE 2: find out the real type of ANY value, including null.
+function typeOf(value) {
+  return Object.prototype.toString.call(value);
+}
+console.log("2", typeOf([]), typeOf(null), typeOf(new Date(0)), typeOf("text"));
+
+try {
+  null.toString();                                           // null has no methods to call
+} catch (error) {
+  console.log("2 direct call on null:", error.name);
+}
+
+// CASE 3: run a parent constructor on the new object (inheritance before class existed).
+function Person(name) {
+  this.name = name;
+}
+
+function Employee(name, company) {
+  Person.call(this, name);                                   // reuse Person's code, with this = the new Employee
+  this.company = company;
+}
+
+console.log("3", new Employee("Asha", "PrepHub"));
+`,
+  },
+  {
+    id: "cab-use-apply",
+    group: "call, apply and bind",
+    title: "7. Real use cases: where you need apply",
+    code: `"use strict";
+
+// CASE 1: a wrapper that must pass on ANY number of arguments, and the same this.
+function withLogging(original) {
+  return function wrapper() {
+    console.log("wrapper called with", arguments.length, "arguments");
+    return original.apply(this, arguments);                  // forward this AND all arguments, however many
+  };
+}
+
+const cart = {
+  items: [],
+  add: withLogging(function add() {
+    for (const item of arguments) {
+      this.items.push(item);
+    }
+    return this.items.length;
+  }),
+};
+
+console.log(cart.add("shoe", "hat", "bag"));                 // 3: this still points to cart
+console.log(cart.items);
+
+// CASE 2: you have an array, but the function wants separate values.
+const prices = [250, 40, 90, 310];
+console.log(Math.max.apply(null, prices));                   // 310
+console.log(Math.min.apply(null, prices));                   // 40
+console.log(String.fromCharCode.apply(null, [72, 105]));     // Hi
+
+// CASE 3: add all items of one array into another array, in place.
+const inbox = ["mail 1", "mail 2"];
+const newMail = ["mail 3", "mail 4", "mail 5"];
+Array.prototype.push.apply(inbox, newMail);
+console.log(inbox);
+
+// Modern code often uses spread (fn(...list)) for cases 2 and 3,
+// but apply is still the direct way to forward "arguments" together with "this".
+`,
+  },
+  {
+    id: "cab-use-bind",
+    group: "call, apply and bind",
+    title: "8. Real use cases: where you need bind",
+    code: `"use strict";
+
+function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// CASE 1: a method given to a timer would lose its object.
+const clock = {
+  ticks: 0,
+  tick: function tick() {
+    this.ticks = this.ticks + 1;
+  },
+};
+
+// CASE 2: an event listener that must be removed later needs the SAME function every time.
+const handlers = [];
+const emitter = {
+  on: function on(handler) {
+    handlers.push(handler);
+  },
+  off: function off(handler) {
+    const index = handlers.indexOf(handler);
+    if (index >= 0) {
+      handlers.splice(index, 1);
+    }
+  },
+};
+
+const panel = {
+  name: "panel",
+  onChange: function onChange() {
+    return "change in " + this.name;
+  },
+};
+
+// CASE 3: fix the first argument so the function fits map().
+function addTax(percent, price) {
+  return price + (price * percent) / 100;
+}
+
+async function main() {
+  setTimeout(clock.tick, 10);                                // loses this: it never changes clock.ticks
+  setTimeout(clock.tick.bind(clock), 10);                    // bound: changes clock.ticks
+  await wait(50);
+  console.log("1 clock ticks:", clock.ticks);                // 1: only the bound call counted
+
+  const boundOnChange = panel.onChange.bind(panel);          // keep the bound function in a variable
+  emitter.on(boundOnChange);
+  emitter.off(boundOnChange);                                // same reference: removed
+  console.log("2 handlers left after off(same):", handlers.length);   // 0
+
+  emitter.on(panel.onChange.bind(panel));
+  emitter.off(panel.onChange.bind(panel));                   // a NEW bound function: not the same, not removed
+  console.log("2 handlers left after off(new):", handlers.length);    // 1
+
+  console.log("3", [100, 200].map(addTax.bind(null, 18)));   // [ 118, 236 ]
+}
+
+main();
+`,
+  },
+  {
+    id: "cab-pitfalls",
+    group: "call, apply and bind",
+    title: "9. Common mistakes",
+    code: `"use strict";
+
+const user = {
+  name: "Asha",
+  show: function show() {
+    return this ? this.name : "no this";
+  },
+};
+
+// 1) call and apply run now; bind only returns a function.
+const bound = user.show.bind(user);
+console.log(typeof bound, bound());                      // function Asha
+console.log(user.show.call(user));                       // Asha (runs at once)
+
+// 2) bind a second time does nothing: the first bind wins.
+const other = { name: "Ravi" };
+const bindTwice = user.show.bind(user).bind(other);
+console.log(bindTwice());                                // Asha, not Ravi
+
+// 3) Arrow functions ignore call, apply and bind: they keep the this of the place where they were written.
+function Timer() {
+  this.label = "outer";
+  this.arrowReader = () => this.label;                   // this comes from Timer
+  this.normalReader = function normalReader() {
+    return this.label;                                   // this comes from the call
+  };
+}
+
+const timer = new Timer();
+console.log(timer.arrowReader.call({ label: "other" }));    // outer: call cannot change it
+console.log(timer.normalReader.call({ label: "other" }));   // other
+
+// 4) Passing a method as a callback loses this.
+function callLater(fn) {
+  return fn();
+}
+console.log(callLater(user.show));                       // no this: the object was lost
+console.log(callLater(user.show.bind(user)));            // Asha
+
+// 5) apply needs an array (or array-like), not separate values.
+try {
+  Math.max.apply(null, 1, 2, 3);
+} catch (error) {
+  console.log(error.name);                               // TypeError
+}
+console.log(Math.max.apply(null, [1, 2, 3]));            // 3
 `,
   },
   {

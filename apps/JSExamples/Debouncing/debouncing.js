@@ -1,22 +1,16 @@
-// Debouncing = delay running a function until the caller has stopped calling it
-// for `delay` ms. Each new call cancels the pending one.
-
-function debounce(fn, delay) {
-  let timerId;
-  return function (...args) {
-    clearTimeout(timerId);
-    timerId = setTimeout(() => fn(args), delay);
-  };
+function search(event) {
+  const ouput = document.getElementById("output");
+  ouput.textContent = "Searching for: " + event.target.value;
 }
 
-const output = document.getElementById("output");
-
-function search(query) {
-  output.textContent += `Search fired for: "${query}"\n`;
+function debounceSearch(fn, delay) {
+  let timerInterval;
+  return function(...args) {
+    clearTimeout(timerInterval);
+    timerInterval = setTimeout(() => {
+      fn(...args);
+    }, delay);
+  }
 }
 
-const debouncedSearch = debounce(search, 500);
-
-document.getElementById("search").addEventListener("input", (event) => {
-  debouncedSearch(event.target.value);
-});
+const debouncedSearch = debounceSearch(search, 500);

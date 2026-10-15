@@ -240,6 +240,10 @@
     "slug": "csrf"
   },
   {
+    "name": "Currying",
+    "slug": "currying"
+  },
+  {
     "name": "Custom hooks",
     "slug": "custom-hooks"
   },
@@ -808,6 +812,10 @@
     "slug": "pagination"
   },
   {
+    "name": "Partial application",
+    "slug": "partial-application"
+  },
+  {
     "name": "Passwords",
     "slug": "passwords"
   },
@@ -1298,6 +1306,10 @@
   {
     "name": "Validation",
     "slug": "validation"
+  },
+  {
+    "name": "valueOf",
+    "slug": "valueof"
   },
   {
     "name": "Variables",
