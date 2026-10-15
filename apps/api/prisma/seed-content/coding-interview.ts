@@ -197,6 +197,188 @@ Detecting duplicate records that differ only in field order, normalising tags, o
 
 **One-line answer:** group words in a Map by a canonical key (sorted letters or letter counts).`,
           ["Why are sorted letters a valid key?", "How would you make it O(n k)?", "Why do you need a delimiter in the count key?", "How do you handle uppercase and non-letter characters?", "What other problems use group-by-canonical-form?"], ["two-sum", "string-problems-palindrome-reverse-duplicates-frequency"]),
+        iq("1. Arrays, strings and hash maps", "merge-two-objects-nested-spread", "Merge two objects so the second one's properties sit inside a nested object of the first", "Spread the first object, then rebuild the nested object with its own spread plus the second object.", "EASY", ["Objects", "Spread operator", "Immutability", "Shallow copy"],
+`Spread the first object into a new one, and for the nested property create a new object by spreading the old nested object and then the second object: const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } }. Nothing is mutated, and because spread copies only one level, every level you want to change needs its own spread.`,
+`**The task (asked in a Deloitte Angular/UI interview)**
+Object 1 has a name and an §emp§ object (§empid§, §loc§); object 2 has §skills§. Build object 3 where §skills§ is **inside** §emp§.
+§§§js
+const obj1 = { name: "Asha", emp: { empid: 101, loc: "Pune" } };
+const obj2 = { skills: ["JS", "Angular"] };
+
+const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } };
+
+console.log(JSON.stringify(obj3));
+// {"name":"Asha","emp":{"empid":101,"loc":"Pune","skills":["JS","Angular"]}}
+console.log(JSON.stringify(obj1));
+// {"name":"Asha","emp":{"empid":101,"loc":"Pune"}}      obj1 is unchanged
+§§§
+
+**How it works**
+1. §...obj1§ copies the top-level properties (§name§, §emp§) into the new object.
+2. §emp: { ... }§ then **replaces** the copied §emp§ with a new object.
+3. §...obj1.emp§ copies §empid§ and §loc§; §...obj2§ adds §skills§.
+
+**Other ways**
+§§§js
+Object.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax
+const skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key
+§§§
+
+**Common wrong answers (run and verified)**
+| Code | Result | Why wrong |
+|---|---|---|
+| §{ ...obj1, ...obj2 }§ | §skills§ at the top level | Not nested inside §emp§ |
+| §{ ...obj1, emp: obj2 }§ | §emp§ is only §{ skills }§ | Lost §empid§ and §loc§ |
+| §obj1.emp.skills = obj2.skills§ | Works, but **mutates** obj1 | The original object changes |
+
+**Shallow copy warning**
+Spread copies **one level**. §obj3.emp§ is a new object, but §obj3.emp.skills === obj2.skills§ is §true§: the **same array** is shared. Change one and the other changes. For a fully independent copy use §structuredClone(obj3)§ (the clone's array can be changed without affecting the original).
+
+**Common mistakes**
+- Spreading only the top level and expecting the nested object to be merged (spread does not merge deeply).
+- Mutating the original object.
+- Forgetting that arrays and objects inside are still shared references.
+- Using §JSON.parse(JSON.stringify(x))§ for a deep copy (loses functions, dates, §undefined§).
+
+**One-line answer:** spread the first object, rebuild the nested object with its own spread plus the second object, and remember spread is shallow.`,
+          ["What is the difference between a shallow and a deep copy?", "How would you merge two nested objects of any depth?", "Why does spread not merge nested objects?", "What is the difference between Object.assign and spread?", "How would you add skills only if the key does not already exist?"]),
+        iq("1. Arrays, strings and hash maps", "group-array-of-objects-by-key", "Given an array of { name, city }, group the names by city", "reduce with an object accumulator: create the array for a city if it is missing, then push the name.", "EASY", ["reduce", "Grouping", "Objects", "Object.groupBy"],
+`Use reduce with an empty object as the accumulator: for each person, create an array for their city if there is none yet, push the name, and return the accumulator. Newer engines also have Object.groupBy, but it groups whole objects, so I would map the names afterwards.`,
+`**The task**
+§§§js
+const people = [
+  { name: "Rahul", city: "Bangalore" },
+  { name: "James", city: "Mumbai" },
+  { name: "Rohit", city: "Bangalore" },
+  { name: "Ram", city: "Bangalore" },
+];
+// expected: { Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }
+§§§
+
+**Answer with reduce (run and verified)**
+§§§js
+const byCity = people.reduce(function group(acc, person) {
+  if (!acc[person.city]) {
+    acc[person.city] = [];            // first person of this city: make the array
+  }
+  acc[person.city].push(person.name);
+  return acc;                         // the next call receives this object
+}, {});
+
+console.log(byCity);
+// { Bangalore: [ 'Rahul', 'Rohit', 'Ram' ], Mumbai: [ 'James' ] }
+§§§
+Shorter, with logical assignment: §(acc[person.city] ||= []).push(person.name);§
+
+**Step by step**
+| Person | acc after |
+|---|---|
+| Rahul | §{ Bangalore: ["Rahul"] }§ |
+| James | §{ Bangalore: ["Rahul"], Mumbai: ["James"] }§ |
+| Rohit | §{ Bangalore: ["Rahul", "Rohit"], Mumbai: ["James"] }§ |
+| Ram | §{ Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }§ |
+
+**The built-in way (recent engines, including Node 22)**
+§§§js
+const grouped = Object.groupBy(people, function byCity(person) { return person.city; });
+// { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object
+const names = Map.groupBy(people, function byCity(p) { return p.city; }).get("Bangalore").map(function getName(p) { return p.name; });
+// [ 'Rahul', 'Rohit', 'Ram' ]
+§§§
+- §Object.groupBy§ keeps **whole objects**, not just names, and returns an object with **no prototype**.
+- §Map.groupBy§ does the same with a §Map§, so keys can be any type and insertion order is kept.
+
+**Common mistakes**
+- Forgetting §return acc§ inside reduce (the next call gets §undefined§).
+- Forgetting the starting value §{}§ (the first item would be the accumulator).
+- Pushing to an array that was never created (§acc[city] is undefined§).
+- Using §map§ and pushing into an outside object instead of §reduce§ (works, but is a side effect in a transform).
+- Expecting §Object.groupBy§ to return names only.
+
+**One-line answer:** reduce into an object, create the array for a city when missing, push the name; or use Object.groupBy / Map.groupBy and map the names.`,
+          ["How would you count people per city instead?", "What does Object.groupBy return, and how is it different from reduce?", "How would you sort the cities alphabetically?", "What if the key could be an object? (Map.groupBy)", "How do you group by a computed value, such as an age band?"]),
+        iq("5. Browser coding tasks", "timer-hh-mm-ss-with-setinterval", "Build a timer with setInterval that shows hh:mm:ss starting from 0", "Count seconds in a variable, format them with padStart, update the display every second, and clear the interval to stop.", "EASY", ["setInterval", "Timers", "padStart", "DOM"],
+`Keep the elapsed seconds in a variable, increase it inside a setInterval callback that runs every 1000 ms, and format it as hh:mm:ss by splitting into hours, minutes and seconds and padding each to two digits with padStart. Store the interval id so the timer can be stopped with clearInterval, and clear it on reset so two intervals never run together.`,
+`**The pieces**
+1. **State:** §elapsedSeconds§, starting at 0.
+2. **Tick:** §setInterval(fn, 1000)§ adds one second and updates the display.
+3. **Format:** hours = §floor(s / 3600)§, minutes = §floor((s % 3600) / 60)§, seconds = §s % 60§, each padded to 2 digits.
+4. **Control:** keep the interval id; §clearInterval§ to stop.
+
+**The formatting function (run and verified)**
+§§§js
+function formatTime(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map(function pad(n) {
+    return String(n).padStart(2, "0");
+  }).join(":");
+}
+
+formatTime(0);        // "00:00:00"
+formatTime(59);       // "00:00:59"
+formatTime(61);       // "00:01:01"
+formatTime(3661);     // "01:01:01"
+formatTime(86399);    // "23:59:59"
+§§§
+
+**The timer with start, stop and reset (run and verified with a short interval)**
+§§§js
+function createTimer(onTick, intervalMs) {
+  let elapsedSeconds = 0;
+  let timerId = null;
+
+  function start() {
+    if (timerId !== null) {
+      return;                              // already running: do not start a second interval
+    }
+    timerId = setInterval(function tick() {
+      elapsedSeconds = elapsedSeconds + 1;
+      onTick(formatTime(elapsedSeconds));
+    }, intervalMs);
+  }
+
+  function stop() {
+    clearInterval(timerId);
+    timerId = null;
+  }
+
+  function reset() {
+    stop();
+    elapsedSeconds = 0;
+    onTick(formatTime(0));
+  }
+
+  return { start: start, stop: stop, reset: reset };
+}
+
+// In the browser, intervalMs is 1000 and onTick updates the page:
+const timer = createTimer(function show(text) {
+  document.getElementById("display").textContent = text;
+}, 1000);
+§§§
+§§§html
+<p id="display">00:00:00</p>
+<button onclick="timer.start()">Start</button>
+<button onclick="timer.stop()">Stop</button>
+<button onclick="timer.reset()">Reset</button>
+§§§
+Calling §start()§ twice does nothing the second time (the guard); after §stop()§ a new §start()§ continues from the same second; §reset()§ goes back to §00:00:00§.
+
+**Why not just count the callbacks? (the interviewer's follow-up)**
+§setInterval§ is **not exact**: each callback can be late, and the delays add up, so a long-running timer **drifts**. For accuracy store the start time and calculate: §elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)§ on every tick; the interval is then only a **trigger** to redraw. Browsers also slow timers in background tabs, which is another reason to use the clock instead of counting.
+
+**Common mistakes**
+- Not storing the interval id, so it can never be cleared.
+- Calling §start§ twice and getting **two intervals** (the timer runs twice as fast).
+- Forgetting §padStart§ and showing §1:5:3§.
+- Counting ticks and trusting them for accuracy.
+- Not clearing the interval when the component or page is destroyed (a leak).
+- Using §setTimeout§ recursion without understanding the same drift problem.
+
+**One-line answer:** keep elapsed seconds, tick with setInterval, format with padStart, keep the id for clearInterval, and compute from Date.now if accuracy matters.`,
+          ["Why does setInterval drift, and how do you fix it?", "How do you prevent two intervals from running?", "How would you add lap times?", "How do you clean up the timer in a React or Angular component?", "How would you show days when the hours pass 24?"]),
         iq("2. JavaScript internals and polyfills", "flatten-nested-array", "Flatten a nested array (recursive, iterative and with depth)", "Recursion is simplest, an explicit stack avoids stack overflow on deep nesting, and Array.prototype.flat does it natively.", "MEDIUM", ["Arrays", "Recursion", "flat"],
 `To flatten a nested array I recurse: for each item, if it is an array flatten it and add the result, otherwise add the item. That is clear but can overflow the call stack on very deep nesting, so I can use an explicit stack for an iterative version, add a depth parameter like Array.prototype.flat, or just call flat(Infinity) when native is allowed.`,
 `**Recursive (reduce)**
@@ -331,6 +513,9 @@ sumMany(1, 2)(3)(4, 5)();            // 15
 - That you spot the **missing end signal** and name it (empty call, or coercion).
 - Whether you avoid **shared mutable state** between partial results.
 - Optional follow-up: how §valueOf§ and §toString§ coercion works.
+
+**Try it live**
+Six runnable examples of §Promise.all§, including a polyfill and a concurrency limit, are on the Examples page: JavaScript, Promise.all (§/examples/javascript/promise-all§). The concept question is §promise-all-how-it-works§.
 
 **Common mistakes**
 - Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.

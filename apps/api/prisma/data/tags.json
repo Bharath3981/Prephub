@@ -12,6 +12,10 @@
     "slug": "advanced"
   },
   {
+    "name": "AggregateError",
+    "slug": "aggregateerror"
+  },
+  {
     "name": "Aggregation",
     "slug": "aggregation"
   },
@@ -776,6 +780,10 @@
     "slug": "object-freeze"
   },
   {
+    "name": "Object.groupBy",
+    "slug": "object-groupby"
+  },
+  {
     "name": "Objects",
     "slug": "objects"
   },
@@ -816,8 +824,16 @@
     "slug": "owasp"
   },
   {
+    "name": "padStart",
+    "slug": "padstart"
+  },
+  {
     "name": "Pagination",
     "slug": "pagination"
+  },
+  {
+    "name": "Parallel",
+    "slug": "parallel"
   },
   {
     "name": "Partial application",
@@ -898,6 +914,18 @@
   {
     "name": "Promise.all",
     "slug": "promise-all"
+  },
+  {
+    "name": "Promise.allSettled",
+    "slug": "promise-allsettled"
+  },
+  {
+    "name": "Promise.any",
+    "slug": "promise-any"
+  },
+  {
+    "name": "Promise.race",
+    "slug": "promise-race"
   },
   {
     "name": "Promises",
@@ -982,6 +1010,10 @@
   {
     "name": "Redis",
     "slug": "redis"
+  },
+  {
+    "name": "reduce",
+    "slug": "reduce"
   },
   {
     "name": "Reducers",
@@ -1096,6 +1128,14 @@
     "slug": "set"
   },
   {
+    "name": "setInterval",
+    "slug": "setinterval"
+  },
+  {
+    "name": "Shallow copy",
+    "slug": "shallow-copy"
+  },
+  {
     "name": "Side effects",
     "slug": "side-effects"
   },
@@ -1106,6 +1146,10 @@
   {
     "name": "Special files",
     "slug": "special-files"
+  },
+  {
+    "name": "Spread operator",
+    "slug": "spread-operator"
   },
   {
     "name": "SQL",

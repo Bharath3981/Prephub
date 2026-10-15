@@ -3905,6 +3905,688 @@ main();
 `,
   },
   {
+    id: "all-basic",
+    group: "Promise.all",
+    title: "1. Run things together and get all results",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function load(label, ms) {
+  return wait(ms).then(function done() {
+    return label;
+  });
+}
+
+async function main() {
+  // One after another: the times add up.
+  const sequentialStart = Date.now();
+  const first = await load("profile", 60);
+  const second = await load("orders", 40);
+  const third = await load("notifications", 20);
+  console.log("sequential:", [first, second, third]);
+  console.log("sequential took at least 120 ms:", Date.now() - sequentialStart >= 120);
+
+  // Promise.all: start them together; the total is the slowest one.
+  const parallelStart = Date.now();
+  const results = await Promise.all([
+    load("profile", 60),
+    load("orders", 40),
+    load("notifications", 20),
+  ]);
+  const parallelTime = Date.now() - parallelStart;
+  console.log("parallel:", results);                       // the same order as the input, not the finishing order
+  console.log("parallel took less than 100 ms:", parallelTime < 100);
+}
+
+main();
+`,
+  },
+  {
+    id: "all-values",
+    group: "Promise.all",
+    title: "2. What you can pass in: values, an empty list, a bad input",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function load(label, ms) {
+  return wait(ms).then(function done() {
+    return label;
+  });
+}
+
+async function main() {
+  // Plain values are allowed: they count as already finished promises.
+  const mixed = await Promise.all([1, load("two", 20), Promise.resolve(3), "four"]);
+  console.log("mixed:", mixed);                            // [ 1, 'two', 3, 'four' ]
+
+  // An empty list finishes at once with an empty list.
+  const empty = await Promise.all([]);
+  console.log("empty:", empty);                            // []
+
+  // Any iterable works (a Set, a generator, map results ...).
+  const fromSet = await Promise.all(new Set([load("a", 10), load("b", 5)]));
+  console.log("from a Set:", fromSet);
+
+  // Something that is not iterable is a rejection (not a thrown error).
+  try {
+    await Promise.all(undefined);
+  } catch (error) {
+    console.log("bad input:", error.name);                 // TypeError
+  }
+
+  // The usual pattern: map a list of ids into promises.
+  const ids = [1, 2, 3];
+  const users = await Promise.all(ids.map(function loadUser(id) {
+    return load("user " + id, 30 - id * 5);
+  }));
+  console.log(users);                                      // [ 'user 1', 'user 2', 'user 3' ]
+}
+
+main();
+`,
+  },
+  {
+    id: "all-fail-fast",
+    group: "Promise.all",
+    title: "3. One failure fails everything (fail fast)",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function load(label, ms) {
+  return wait(ms).then(function done() {
+    return label;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  const startedAt = Date.now();
+
+  try {
+    const results = await Promise.all([
+      load("profile", 100),
+      failAfter(20, "orders service is down"),
+      load("notifications", 60),
+    ]);
+    console.log("never printed", results);
+  } catch (error) {
+    const elapsed = Date.now() - startedAt;
+    console.log("rejected with:", error.message);
+    console.log("rejected after about 20 ms, not 100 ms:", elapsed < 80);
+  }
+
+  // The other promises are NOT cancelled: they keep running, their results are just ignored.
+  let sideEffect = "not run";
+  const slow = wait(60).then(function done() {
+    sideEffect = "the slow task still finished";
+  });
+
+  await Promise.all([failAfter(10, "boom"), slow]).catch(function ignore() {});
+  console.log("right after the failure:", sideEffect);
+  await wait(100);
+  console.log("a little later:", sideEffect);
+}
+
+main();
+`,
+  },
+  {
+    id: "all-protect",
+    group: "Promise.all",
+    title: "4. Keep going when one fails",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function load(label, ms) {
+  return wait(ms).then(function done() {
+    return label;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  // Option 1: catch inside each promise and return a fallback. all never rejects.
+  const withFallbacks = await Promise.all([
+    load("profile", 20).catch(function fallback() { return "profile unavailable"; }),
+    failAfter(10, "orders down").catch(function fallback() { return []; }),
+    load("notifications", 15).catch(function fallback() { return "none"; }),
+  ]);
+  console.log("option 1:", withFallbacks);
+
+  // Option 2: allSettled reports every result, success or failure.
+  const settled = await Promise.allSettled([
+    load("profile", 20),
+    failAfter(10, "orders down"),
+  ]);
+  for (const item of settled) {
+    if (item.status === "fulfilled") {
+      console.log("option 2: ok ->", item.value);
+    } else {
+      console.log("option 2: failed ->", item.reason.message);
+    }
+  }
+
+  // Which one to use: all when you need EVERYTHING (one failure means the page cannot render),
+  // allSettled or per-promise catch when partial results are still useful.
+}
+
+main();
+`,
+  },
+  {
+    id: "all-limit",
+    group: "Promise.all",
+    title: "5. Many tasks, only N at a time",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function load(label, ms) {
+  return wait(ms).then(function done() {
+    return label;
+  });
+}
+
+// Promise.all([...100 requests]) starts them all at once. A limit keeps the server happy.
+async function runWithLimit(tasks, limit) {
+  const results = new Array(tasks.length);
+  let nextIndex = 0;
+  let running = 0;
+  let maxRunning = 0;
+
+  async function worker() {
+    while (nextIndex < tasks.length) {
+      const index = nextIndex;
+      nextIndex = nextIndex + 1;
+      running = running + 1;
+      maxRunning = Math.max(maxRunning, running);
+      results[index] = await tasks[index]();       // results keep the input order
+      running = running - 1;
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < limit; i++) {
+    workers.push(worker());                        // N workers, each takes the next task when free
+  }
+  await Promise.all(workers);
+  return { results: results, maxRunning: maxRunning };
+}
+
+function makeTask(id, ms) {
+  return function task() {
+    return wait(ms).then(function done() {
+      return "task " + id;
+    });
+  };
+}
+
+async function main() {
+  const tasks = [];
+  for (let id = 1; id <= 6; id++) {
+    tasks.push(makeTask(id, 20 + (id % 3) * 10));
+  }
+
+  const outcome = await runWithLimit(tasks, 2);
+  console.log(outcome.results);
+  console.log("most tasks running at once:", outcome.maxRunning);   // 2
+}
+
+main();
+`,
+  },
+  {
+    id: "all-polyfill",
+    group: "Promise.all",
+    title: "6. Write Promise.all yourself",
+    code: `function myPromiseAll(input) {
+  return new Promise(function executor(resolve, reject) {
+    const items = Array.from(input);               // accept any iterable
+    const results = new Array(items.length);
+    let remaining = items.length;
+
+    if (remaining === 0) {
+      resolve([]);                                 // an empty list finishes at once
+      return;
+    }
+
+    items.forEach(function watch(item, index) {
+      Promise.resolve(item).then(function onValue(value) {
+        results[index] = value;                    // store by INDEX: the order of the input is kept
+        remaining = remaining - 1;
+        if (remaining === 0) {
+          resolve(results);
+        }
+      }, reject);                                  // the first rejection rejects the whole thing
+    });
+  });
+}
+
+function wait(ms, value) {
+  return new Promise(function executor(resolve) {
+    setTimeout(function done() {
+      resolve(value);
+    }, ms);
+  });
+}
+
+async function main() {
+  console.log(await myPromiseAll([wait(30, "slow"), wait(10, "fast"), 3]));   // [ 'slow', 'fast', 3 ]
+  console.log(await myPromiseAll([]));                                         // []
+
+  try {
+    await myPromiseAll([wait(20, "ok"), Promise.reject(new Error("failed"))]);
+  } catch (error) {
+    console.log("rejected:", error.message);
+  }
+
+  // Same behaviour as the built-in:
+  console.log(await Promise.all([wait(30, "slow"), wait(10, "fast"), 3]));
+}
+
+main();
+`,
+  },
+  {
+    id: "set-report",
+    group: "allSettled, race and any",
+    title: "1. allSettled: a report of every result",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  const results = await Promise.allSettled([
+    succeedAfter(30, "profile"),
+    failAfter(10, "orders service is down"),
+    succeedAfter(20, "notifications"),
+  ]);
+
+  // Every item is an object with a status: "fulfilled" (has value) or "rejected" (has reason).
+  console.log(results[0]);                      // { status: 'fulfilled', value: 'profile' }
+  console.log(results[1].status, results[1].reason.message);
+
+  // The order is the input order, and allSettled itself never rejects.
+  console.log(results.map(function describe(item) {
+    return item.status;
+  }));
+
+  const ok = results.filter(function isOk(item) { return item.status === "fulfilled"; });
+  const failed = results.filter(function isBad(item) { return item.status === "rejected"; });
+  console.log("succeeded:", ok.length, "failed:", failed.length);
+}
+
+main();
+`,
+  },
+  {
+    id: "set-dashboard",
+    group: "allSettled, race and any",
+    title: "2. allSettled in practice: a page that still shows what worked",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+// A dashboard with three widgets. One failing widget must not blank the whole page.
+const widgets = [
+  { name: "Profile", load: function load() { return succeedAfter(20, { name: "Asha" }); } },
+  { name: "Orders", load: function load() { return failAfter(10, "timeout"); } },
+  { name: "Notifications", load: function load() { return succeedAfter(15, ["welcome", "reminder"]); } },
+];
+
+async function main() {
+  const results = await Promise.allSettled(widgets.map(function start(widget) {
+    return widget.load();
+  }));
+
+  results.forEach(function render(result, index) {
+    const name = widgets[index].name;
+    if (result.status === "fulfilled") {
+      console.log(name + ": shown ->", JSON.stringify(result.value));
+    } else {
+      console.log(name + ": could not load (" + result.reason.message + "), show a retry button");
+    }
+  });
+
+  // With Promise.all the page would show nothing at all, because one widget failed.
+  try {
+    await Promise.all(widgets.map(function start(widget) { return widget.load(); }));
+  } catch (error) {
+    console.log("Promise.all would give only:", error.message);
+  }
+}
+
+main();
+`,
+  },
+  {
+    id: "race-first",
+    group: "allSettled, race and any",
+    title: "3. race: the first one to finish wins",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  // The first promise to SETTLE decides the result: a success...
+  const fastest = await Promise.race([
+    succeedAfter(50, "slow server"),
+    succeedAfter(10, "fast server"),
+    succeedAfter(30, "medium server"),
+  ]);
+  console.log("winner:", fastest);
+
+  // ...or a failure. race does not care which kind it is.
+  try {
+    await Promise.race([
+      succeedAfter(50, "slow success"),
+      failAfter(10, "fast failure"),
+    ]);
+  } catch (error) {
+    console.log("the fastest settled was a rejection:", error.message);
+  }
+
+  // The losers are not cancelled. They still run, and their results are ignored.
+  let slowFinished = false;
+  const slow = wait(40).then(function done() {
+    slowFinished = true;
+  });
+  await Promise.race([wait(5), slow]);
+  console.log("right after race, slow finished:", slowFinished);
+  await wait(60);
+  console.log("a little later, slow finished:", slowFinished);
+}
+
+main();
+`,
+  },
+  {
+    id: "race-timeout",
+    group: "allSettled, race and any",
+    title: "4. race: put a timeout around a slow call",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+function withTimeout(promise, ms) {
+  let timerId;
+
+  const timeout = new Promise(function executor(resolve, reject) {
+    timerId = setTimeout(function expired() {
+      reject(new Error("timed out after " + ms + " ms"));
+    }, ms);
+  });
+
+  return Promise.race([promise, timeout]).finally(function cleanup() {
+    clearTimeout(timerId);                      // do not leave the timer running
+  });
+}
+
+async function main() {
+  console.log(await withTimeout(succeedAfter(20, "fast enough"), 100));
+
+  try {
+    await withTimeout(succeedAfter(200, "too slow"), 50);
+  } catch (error) {
+    console.log("error:", error.message);
+  }
+
+  // Note: the slow work itself is NOT stopped by the timeout. To stop a fetch, also use an AbortController.
+}
+
+main();
+`,
+  },
+  {
+    id: "any-first-success",
+    group: "allSettled, race and any",
+    title: "5. any: the first success wins, failures are ignored",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  // Three mirrors of the same file. Two are down, one answers slowly.
+  const answer = await Promise.any([
+    failAfter(10, "mirror A is down"),
+    failAfter(20, "mirror B is down"),
+    succeedAfter(40, "mirror C answered"),
+  ]);
+  console.log("any:", answer);
+
+  // race would have failed here, because the fastest settled one was a rejection.
+  try {
+    await Promise.race([
+      failAfter(10, "mirror A is down"),
+      succeedAfter(40, "mirror C answered"),
+    ]);
+  } catch (error) {
+    console.log("race:", error.message);
+  }
+
+  // If EVERY promise rejects, any rejects with an AggregateError holding all the reasons.
+  try {
+    await Promise.any([
+      failAfter(10, "mirror A is down"),
+      failAfter(20, "mirror B is down"),
+    ]);
+  } catch (error) {
+    console.log(error.name + ":", error.message);
+    console.log("reasons:", error.errors.map(function getMessage(e) { return e.message; }));
+  }
+}
+
+main();
+`,
+  },
+  {
+    id: "compare-four",
+    group: "allSettled, race and any",
+    title: "6. The same promises through all four methods",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+function makeSet() {
+  return [
+    failAfter(20, "B failed"),            // fails second
+    succeedAfter(10, "A ok"),             // fastest, a success
+    succeedAfter(40, "C ok"),             // slowest
+  ];
+}
+
+function describe(result) {
+  return result.status === "fulfilled" ? result.value : "rejected: " + result.reason.message;
+}
+
+async function main() {
+  try {
+    console.log("all        :", await Promise.all(makeSet()));
+  } catch (error) {
+    console.log("all        : rejected ->", error.message);
+  }
+
+  const settled = await Promise.allSettled(makeSet());
+  console.log("allSettled :", settled.map(describe));
+
+  console.log("race       :", await Promise.race(makeSet()));
+  console.log("any        :", await Promise.any(makeSet()));
+
+  // Now make the FASTEST one a failure.
+  function makeSecondSet() {
+    return [
+      failAfter(10, "fast failure"),
+      succeedAfter(30, "slow success"),
+    ];
+  }
+
+  try {
+    await Promise.race(makeSecondSet());
+  } catch (error) {
+    console.log("race       : rejected ->", error.message);
+  }
+  console.log("any        :", await Promise.any(makeSecondSet()));
+}
+
+main();
+`,
+  },
+  {
+    id: "edge-cases",
+    group: "allSettled, race and any",
+    title: "7. Edge cases: empty lists and plain values",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function succeedAfter(ms, value) {
+  return wait(ms).then(function done() {
+    return value;
+  });
+}
+
+function failAfter(ms, message) {
+  return wait(ms).then(function fail() {
+    throw new Error(message);
+  });
+}
+
+async function main() {
+  console.log("all([])        ->", await Promise.all([]));
+  console.log("allSettled([]) ->", await Promise.allSettled([]));
+
+  // race([]) never settles: it stays pending forever.
+  let raceSettled = false;
+  Promise.race([]).then(function done() { raceSettled = true; }, function failed() { raceSettled = true; });
+  await wait(50);
+  console.log("race([]) settled after 50 ms:", raceSettled);   // false
+
+  // any([]) rejects at once: there is no success to wait for.
+  try {
+    await Promise.any([]);
+  } catch (error) {
+    console.log("any([]) ->", error.name, "with", error.errors.length, "reasons");
+  }
+
+  // Plain values are treated as finished promises.
+  console.log("race with a value ->", await Promise.race([wait(30), "plain value"]));
+  console.log("any with a value  ->", await Promise.any([failAfter(5, "x"), 42]));
+}
+
+main();
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

@@ -1089,6 +1089,9 @@ The site uses several of them: §fetch§ through the §/api§ proxy for data, §
 **Try it live**
 Seven small programs on promises (a later value, chaining, errors, callback timing, all, allSettled, race and any, wrapping a callback, mistakes) are on the Examples page: JavaScript, Promises (§/examples/javascript/promises§). The basics question is §what-is-a-promise-in-javascript§.
 
+**More on the combinators**
+The question §promise-allsettled-race-any§ explains allSettled, race and any with seven runnable examples on the Examples page: JavaScript, allSettled, race and any (§/examples/javascript/promise-allsettled-race-any§).
+
 **Common mistakes**
 - Thinking §setTimeout§, §fetch§ or §console§ are part of the language: they are host features.
 - Using §window§, §document§ or §localStorage§ in code that runs on the server or in a worker (they do not exist there).
@@ -1190,6 +1193,9 @@ function readConfig(name) {
 **Real-time example (PrepHub)**
 The API's §asyncHandler§ takes an async route handler and calls §handler(req, res, next).catch(next)§: a rejected promise is passed to Express's error middleware, which is how a thrown §NotFoundError§ becomes a 404. §fetch§, Prisma queries and TanStack Query on the web side are all promise based.
 
+**More on the combinators**
+The question §promise-allsettled-race-any§ explains allSettled, race and any with seven runnable examples on the Examples page: JavaScript, allSettled, race and any (§/examples/javascript/promise-allsettled-race-any§).
+
 **Common mistakes**
 - **Forgetting §return§** inside §then§: the next step receives §undefined§.
 - **Nesting** promises instead of returning them and chaining.
@@ -1202,6 +1208,207 @@ The API's §asyncHandler§ takes an async route handler and calls §handler(req,
 
 **One-line answer:** a promise is a one-time container for a future value or error (pending, fulfilled, rejected); then, catch and finally react to it, chaining flattens async steps, and errors travel to the nearest catch.`,
           ["What are the states of a promise, and can it change after settling?", "What does then return, and why does that allow chaining?", "What is the difference between returning a value and returning a promise inside then?", "What happens if an error is thrown inside a then callback?", "What is the difference between Promise.all, allSettled, race and any?", "Why do then callbacks run before setTimeout(fn, 0)?", "How would you turn a callback API into a promise?", "What is an unhandled rejection?"]),
+        iq("3. Async JavaScript", "promise-all-how-it-works", "How does Promise.all work? What happens when one promise fails, and how do you run many tasks with a limit?", "Promise.all runs promises together and returns one promise for an array of results in input order; it rejects as soon as one rejects.", "MEDIUM", ["Promise.all", "Promises", "Parallel", "Concurrency", "Async"],
+`Promise.all takes a list of promises (or plain values), runs them together, and returns one promise that fulfils with an array of their results in the same order as the input, once every one has fulfilled. If any one rejects it rejects immediately with that reason, the other promises are not cancelled but their results are ignored, and an empty list fulfils at once with an empty array.`,
+`**What it does (simple words)**
+- "Start all these jobs together, and tell me when **every** one is done."
+- You get **one promise** whose value is an **array of results**, in the **same order** you passed them in (not the order they finished).
+
+§§§js
+const results = await Promise.all([
+  load("profile", 60),
+  load("orders", 40),
+  load("notifications", 20),
+]);
+// [ 'profile', 'orders', 'notifications' ]   input order, although notifications finished first
+§§§
+
+**Why use it: time**
+- Awaiting one after another takes the **sum** of the times (60 + 40 + 20 = 120 ms).
+- §Promise.all§ takes about the **slowest one** (60 ms), because they run together (run and verified).
+
+**What you can pass in**
+| Input | Result |
+|---|---|
+| Promises | Their values, in input order |
+| Plain values (§1§, §"four"§) | Treated as already fulfilled |
+| An **empty** list | Fulfils at once with §[]§ |
+| Any **iterable** (a §Set§, a generator, §list.map(...)§) | Works |
+| Something not iterable (§undefined§) | The returned promise **rejects** with a §TypeError§ |
+
+**Fail fast**
+- It **rejects as soon as one promise rejects**, with that reason, without waiting for the others.
+- The other promises are **not cancelled**: they keep running (their side effects still happen), and their results are ignored. Promises cannot be cancelled.
+- The results of the successful ones are **lost** unless you handle each one yourself.
+
+**When one failure should not stop the rest**
+§§§js
+// 1) catch inside each promise and return a fallback
+const values = await Promise.all([
+  loadProfile().catch(function fallback() { return null; }),
+  loadOrders().catch(function fallback() { return []; }),
+]);
+
+// 2) allSettled: every result, success or failure, never rejects
+const settled = await Promise.allSettled([loadProfile(), loadOrders()]);
+§§§
+Use **all** when you need **everything** (the page cannot render without it). Use **allSettled** or per-promise fallbacks when partial results are still useful.
+
+**Comparison**
+| Method | Waits for | Rejects when |
+|---|---|---|
+| §Promise.all§ | **Every** one | **Any** one rejects (first rejection) |
+| §Promise.allSettled§ | **Every** one | **Never** |
+| §Promise.race§ | The **first** to settle | The first to settle is a rejection |
+| §Promise.any§ | The **first success** | **All** reject (§AggregateError§) |
+
+**Many tasks, but only N at a time**
+§Promise.all(hundredRequests.map(...))§ starts them **all at once**, which can overload a server or hit a rate limit. A limit keeps at most N running:
+§§§js
+async function runWithLimit(tasks, limit) {
+  const results = new Array(tasks.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < tasks.length) {
+      const index = nextIndex;
+      nextIndex = nextIndex + 1;
+      results[index] = await tasks[index]();       // results keep the input order
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < limit; i++) { workers.push(worker()); }
+  await Promise.all(workers);
+  return results;
+}
+§§§
+Tasks must be **functions that start the work** (§function task() { return fetch(...); }§), not promises already started.
+
+**Writing Promise.all yourself (a common interview task)**
+§§§js
+function myPromiseAll(input) {
+  return new Promise(function executor(resolve, reject) {
+    const items = Array.from(input);
+    const results = new Array(items.length);
+    let remaining = items.length;
+
+    if (remaining === 0) { resolve([]); return; }
+
+    items.forEach(function watch(item, index) {
+      Promise.resolve(item).then(function onValue(value) {
+        results[index] = value;                    // store by INDEX to keep the order
+        remaining = remaining - 1;
+        if (remaining === 0) { resolve(results); }
+      }, reject);                                  // the first rejection rejects the whole thing
+    });
+  });
+}
+§§§
+The four points interviewers check: **index storage** (order), a **counter** (not §results.length§), **§Promise.resolve§** around each item (plain values), and **empty input**.
+
+**Real-time example (PrepHub)**
+A dashboard page that needs the current user, the entries list and the tag list calls the API three times; running them with §Promise.all§ makes the page ready after the slowest call instead of the sum. In an admin screen, §Promise.all§ is also how several independent TanStack Query or fetch calls are awaited together on the server.
+
+**Common mistakes**
+- Awaiting in a loop when the tasks are independent (sequential, slow).
+- Using §Promise.all§ for tasks that depend on each other (the second needs the first's result).
+- Expecting the other promises to be **cancelled** after one rejection.
+- Not handling the rejection (an unhandled rejection or a crashed request).
+- Assuming results come back in **finishing order** (they are in **input order**).
+- Passing 1000 promises at once with no limit.
+- Starting the work **before** building the list for a concurrency limit (the promises are already running).
+- Using §forEach§ with §await§ instead of §Promise.all(list.map(...))§.
+
+**One-line answer:** Promise.all runs promises together and returns an array of results in input order; the first rejection rejects the whole thing, nothing is cancelled, and an empty list resolves to an empty array.`,
+          ["What is the order of the results when the promises finish in a different order?", "What happens to the other promises when one rejects?", "How is Promise.all different from allSettled?", "How do you run 100 tasks, 5 at a time?", "How would you implement Promise.all yourself, and what edge cases matter?", "Why can Promise.all be faster than awaiting in a loop?", "What does Promise.all([]) return?"]),
+        iq("3. Async JavaScript", "promise-allsettled-race-any", "What are Promise.allSettled, Promise.race and Promise.any? How do they differ from Promise.all?", "allSettled reports every result and never rejects, race takes the first to settle, any takes the first to succeed.", "MEDIUM", ["Promise.allSettled", "Promise.race", "Promise.any", "Promises", "AggregateError"],
+`Promise.allSettled waits for every promise and returns an array describing each one as fulfilled with a value or rejected with a reason, and it never rejects. Promise.race settles with whichever promise settles first, success or failure, and Promise.any settles with the first promise that fulfils, ignoring rejections and rejecting with an AggregateError only if all of them reject.`,
+`**The four methods in one table**
+| Method | Waits for | Result when it fulfils | Rejects when |
+|---|---|---|---|
+| §Promise.all§ | **Every** promise | Array of values, in input order | **Any** one rejects |
+| §Promise.allSettled§ | **Every** promise | Array of §{status, value}§ or §{status, reason}§ | **Never** |
+| §Promise.race§ | The **first to settle** | That promise's value | The first to settle is a rejection |
+| §Promise.any§ | The **first to fulfil** | That promise's value | **All** reject (§AggregateError§) |
+
+**Promise.allSettled: "tell me what happened to each one"**
+§§§js
+const results = await Promise.allSettled([
+  succeedAfter(30, "profile"),
+  failAfter(10, "orders service is down"),
+]);
+// [ { status: 'fulfilled', value: 'profile' },
+//   { status: 'rejected',  reason: Error: orders service is down } ]
+§§§
+- Never rejects; the order is the **input order**.
+- Use it when **partial results are useful**: a dashboard that shows the widgets that loaded and a retry button for the ones that failed, a batch job that must report every item, cleanup tasks that all must run.
+
+**Promise.race: "the first one to finish decides"**
+§§§js
+const fastest = await Promise.race([
+  succeedAfter(50, "slow server"),
+  succeedAfter(10, "fast server"),
+]);                                         // "fast server"
+§§§
+- The first to **settle** wins, whether it **fulfils or rejects**.
+- The slower promises are **not cancelled**; their results are ignored.
+- **The classic use is a timeout:**
+§§§js
+function withTimeout(promise, ms) {
+  let timerId;
+  const timeout = new Promise(function executor(resolve, reject) {
+    timerId = setTimeout(function expired() { reject(new Error("timed out after " + ms + " ms")); }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(function cleanup() { clearTimeout(timerId); });
+}
+§§§
+- The slow work **keeps running** after a timeout; to stop a request use an §AbortController§ as well.
+- §Promise.race([])§ with an empty list **never settles**.
+
+**Promise.any: "the first success wins, ignore failures"**
+§§§js
+const answer = await Promise.any([
+  failAfter(10, "mirror A is down"),
+  failAfter(20, "mirror B is down"),
+  succeedAfter(40, "mirror C answered"),
+]);                                         // "mirror C answered"
+§§§
+- Rejections are **ignored** until one promise fulfils.
+- If **every** promise rejects it rejects with an **§AggregateError§**; the reasons are in §error.errors§ (in input order).
+- §Promise.any([])§ rejects **at once** with an §AggregateError§ (no success is possible).
+- Use it for **fallbacks and mirrors**: ask several servers and take the first good answer.
+
+**race vs any (the common confusion)**
+| Situation | race | any |
+|---|---|---|
+| The fastest promise **fails**, a slower one succeeds | **Rejects** with the failure | **Fulfils** with the slower success |
+| Everything fails | Rejects with the first failure | Rejects with an §AggregateError§ |
+| Good for | **Timeouts**, "whoever answers first, good or bad" | **Redundancy**, "first good answer" |
+
+**Which one to choose**
+| You want... | Use |
+|---|---|
+| Every result, and any failure should fail the whole job | **all** |
+| A report of every outcome, never fail | **allSettled** |
+| The first answer, good or bad (a timeout) | **race** |
+| The first good answer, ignoring failures | **any** |
+
+**Real-time example (PrepHub)**
+A page that loads the user, the entries and the tag list can use §allSettled§ so one failing request shows a retry button instead of a blank page; a call to an external service wrapped in §race§ with a timeout stops the request from hanging a route handler; and checking two copies of a resource (a primary and a fallback) fits §any§.
+
+**Common mistakes**
+- Using §Promise.all§ where a partial result would still be useful (§allSettled§).
+- Expecting §race§ to **cancel** the slower promises.
+- Expecting §race§ to ignore a failure (§any§ does that).
+- Not clearing the timer in a timeout (a leak that keeps Node alive).
+- Forgetting §AggregateError§ and the §errors§ array in §any§.
+- Passing an **empty list** to §race§ (never settles) or §any§ (rejects at once).
+- Not checking §status§ before reading §value§ or §reason§ from §allSettled§ results.
+- Starting the promises **before** you know you need them.
+
+**One-line answer:** allSettled gives a report of everything and never rejects, race takes the first to settle (a timeout), and any takes the first success and rejects with an AggregateError only if all fail.`,
+          ["Which of the four never rejects, and what does its result look like?", "What is the difference between Promise.race and Promise.any?", "How would you implement a timeout with Promise.race?", "What is an AggregateError and where do the reasons live?", "What does Promise.race([]) do? And Promise.any([])?", "Are the losing promises in a race cancelled?", "Which method would you use for a dashboard with several independent widgets?"]),
         iq("3. Async JavaScript", "promises-vs-async-await", "Promise vs async/await? Promise.all vs allSettled vs race vs any?", "async/await is syntax over promises; the combinators differ in how they treat failures and which result they return.", "MEDIUM", ["Promises", "async await", "Promise.all"],
 `A promise represents a value that will arrive later (pending, fulfilled or rejected); async/await is syntax over promises that lets you write asynchronous code in a sequential style with try/catch. Promise.all waits for all and fails fast on the first rejection, allSettled waits for all and reports each outcome, race settles with the first to settle, and any resolves with the first to succeed.`,
 `**Promise vs async/await**

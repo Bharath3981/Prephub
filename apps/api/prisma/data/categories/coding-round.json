@@ -109,6 +109,93 @@
           ]
         },
         {
+          "slug": "merge-two-objects-nested-spread",
+          "kind": "QUESTION",
+          "title": "Merge two objects so the second one's properties sit inside a nested object of the first",
+          "summary": "Spread the first object, then rebuild the nested object with its own spread plus the second object.",
+          "body": "**Interview answer:** Spread the first object into a new one, and for the nested property create a new object by spreading the old nested object and then the second object: const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } }. Nothing is mutated, and because spread copies only one level, every level you want to change needs its own spread.\n\n**Detailed explanation**\n\n**The task (asked in a Deloitte Angular/UI interview)**\nObject 1 has a name and an `emp` object (`empid`, `loc`); object 2 has `skills`. Build object 3 where `skills` is **inside** `emp`.\n```js\nconst obj1 = { name: \"Asha\", emp: { empid: 101, loc: \"Pune\" } };\nconst obj2 = { skills: [\"JS\", \"Angular\"] };\n\nconst obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } };\n\nconsole.log(JSON.stringify(obj3));\n// {\"name\":\"Asha\",\"emp\":{\"empid\":101,\"loc\":\"Pune\",\"skills\":[\"JS\",\"Angular\"]}}\nconsole.log(JSON.stringify(obj1));\n// {\"name\":\"Asha\",\"emp\":{\"empid\":101,\"loc\":\"Pune\"}}      obj1 is unchanged\n```\n\n**How it works**\n1. `...obj1` copies the top-level properties (`name`, `emp`) into the new object.\n2. `emp: { ... }` then **replaces** the copied `emp` with a new object.\n3. `...obj1.emp` copies `empid` and `loc`; `...obj2` adds `skills`.\n\n**Other ways**\n```js\nObject.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax\nconst skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key\n```\n\n**Common wrong answers (run and verified)**\n| Code | Result | Why wrong |\n|---|---|---|\n| `{ ...obj1, ...obj2 }` | `skills` at the top level | Not nested inside `emp` |\n| `{ ...obj1, emp: obj2 }` | `emp` is only `{ skills }` | Lost `empid` and `loc` |\n| `obj1.emp.skills = obj2.skills` | Works, but **mutates** obj1 | The original object changes |\n\n**Shallow copy warning**\nSpread copies **one level**. `obj3.emp` is a new object, but `obj3.emp.skills === obj2.skills` is `true`: the **same array** is shared. Change one and the other changes. For a fully independent copy use `structuredClone(obj3)` (the clone's array can be changed without affecting the original).\n\n**Common mistakes**\n- Spreading only the top level and expecting the nested object to be merged (spread does not merge deeply).\n- Mutating the original object.\n- Forgetting that arrays and objects inside are still shared references.\n- Using `JSON.parse(JSON.stringify(x))` for a deep copy (loses functions, dates, `undefined`).\n\n**One-line answer:** spread the first object, rebuild the nested object with its own spread plus the second object, and remember spread is shallow.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Arrays, strings and hash maps",
+            "followUps": [
+              "What is the difference between a shallow and a deep copy?",
+              "How would you merge two nested objects of any depth?",
+              "Why does spread not merge nested objects?",
+              "What is the difference between Object.assign and spread?",
+              "How would you add skills only if the key does not already exist?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-15T13:27:51.096Z",
+          "tags": [
+            "Coding Round",
+            "Immutability",
+            "Objects",
+            "Shallow copy",
+            "Spread operator"
+          ],
+          "related": []
+        },
+        {
+          "slug": "group-array-of-objects-by-key",
+          "kind": "QUESTION",
+          "title": "Given an array of { name, city }, group the names by city",
+          "summary": "reduce with an object accumulator: create the array for a city if it is missing, then push the name.",
+          "body": "**Interview answer:** Use reduce with an empty object as the accumulator: for each person, create an array for their city if there is none yet, push the name, and return the accumulator. Newer engines also have Object.groupBy, but it groups whole objects, so I would map the names afterwards.\n\n**Detailed explanation**\n\n**The task**\n```js\nconst people = [\n  { name: \"Rahul\", city: \"Bangalore\" },\n  { name: \"James\", city: \"Mumbai\" },\n  { name: \"Rohit\", city: \"Bangalore\" },\n  { name: \"Ram\", city: \"Bangalore\" },\n];\n// expected: { Bangalore: [\"Rahul\", \"Rohit\", \"Ram\"], Mumbai: [\"James\"] }\n```\n\n**Answer with reduce (run and verified)**\n```js\nconst byCity = people.reduce(function group(acc, person) {\n  if (!acc[person.city]) {\n    acc[person.city] = [];            // first person of this city: make the array\n  }\n  acc[person.city].push(person.name);\n  return acc;                         // the next call receives this object\n}, {});\n\nconsole.log(byCity);\n// { Bangalore: [ 'Rahul', 'Rohit', 'Ram' ], Mumbai: [ 'James' ] }\n```\nShorter, with logical assignment: `(acc[person.city] ||= []).push(person.name);`\n\n**Step by step**\n| Person | acc after |\n|---|---|\n| Rahul | `{ Bangalore: [\"Rahul\"] }` |\n| James | `{ Bangalore: [\"Rahul\"], Mumbai: [\"James\"] }` |\n| Rohit | `{ Bangalore: [\"Rahul\", \"Rohit\"], Mumbai: [\"James\"] }` |\n| Ram | `{ Bangalore: [\"Rahul\", \"Rohit\", \"Ram\"], Mumbai: [\"James\"] }` |\n\n**The built-in way (recent engines, including Node 22)**\n```js\nconst grouped = Object.groupBy(people, function byCity(person) { return person.city; });\n// { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object\nconst names = Map.groupBy(people, function byCity(p) { return p.city; }).get(\"Bangalore\").map(function getName(p) { return p.name; });\n// [ 'Rahul', 'Rohit', 'Ram' ]\n```\n- `Object.groupBy` keeps **whole objects**, not just names, and returns an object with **no prototype**.\n- `Map.groupBy` does the same with a `Map`, so keys can be any type and insertion order is kept.\n\n**Common mistakes**\n- Forgetting `return acc` inside reduce (the next call gets `undefined`).\n- Forgetting the starting value `{}` (the first item would be the accumulator).\n- Pushing to an array that was never created (`acc[city] is undefined`).\n- Using `map` and pushing into an outside object instead of `reduce` (works, but is a side effect in a transform).\n- Expecting `Object.groupBy` to return names only.\n\n**One-line answer:** reduce into an object, create the array for a city when missing, push the name; or use Object.groupBy / Map.groupBy and map the names.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Arrays, strings and hash maps",
+            "followUps": [
+              "How would you count people per city instead?",
+              "What does Object.groupBy return, and how is it different from reduce?",
+              "How would you sort the cities alphabetically?",
+              "What if the key could be an object? (Map.groupBy)",
+              "How do you group by a computed value, such as an age band?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-15T13:27:51.106Z",
+          "tags": [
+            "Coding Round",
+            "Grouping",
+            "Object.groupBy",
+            "Objects",
+            "reduce"
+          ],
+          "related": []
+        },
+        {
+          "slug": "timer-hh-mm-ss-with-setinterval",
+          "kind": "QUESTION",
+          "title": "Build a timer with setInterval that shows hh:mm:ss starting from 0",
+          "summary": "Count seconds in a variable, format them with padStart, update the display every second, and clear the interval to stop.",
+          "body": "**Interview answer:** Keep the elapsed seconds in a variable, increase it inside a setInterval callback that runs every 1000 ms, and format it as hh:mm:ss by splitting into hours, minutes and seconds and padding each to two digits with padStart. Store the interval id so the timer can be stopped with clearInterval, and clear it on reset so two intervals never run together.\n\n**Detailed explanation**\n\n**The pieces**\n1. **State:** `elapsedSeconds`, starting at 0.\n2. **Tick:** `setInterval(fn, 1000)` adds one second and updates the display.\n3. **Format:** hours = `floor(s / 3600)`, minutes = `floor((s % 3600) / 60)`, seconds = `s % 60`, each padded to 2 digits.\n4. **Control:** keep the interval id; `clearInterval` to stop.\n\n**The formatting function (run and verified)**\n```js\nfunction formatTime(totalSeconds) {\n  const hours = Math.floor(totalSeconds / 3600);\n  const minutes = Math.floor((totalSeconds % 3600) / 60);\n  const seconds = totalSeconds % 60;\n  return [hours, minutes, seconds].map(function pad(n) {\n    return String(n).padStart(2, \"0\");\n  }).join(\":\");\n}\n\nformatTime(0);        // \"00:00:00\"\nformatTime(59);       // \"00:00:59\"\nformatTime(61);       // \"00:01:01\"\nformatTime(3661);     // \"01:01:01\"\nformatTime(86399);    // \"23:59:59\"\n```\n\n**The timer with start, stop and reset (run and verified with a short interval)**\n```js\nfunction createTimer(onTick, intervalMs) {\n  let elapsedSeconds = 0;\n  let timerId = null;\n\n  function start() {\n    if (timerId !== null) {\n      return;                              // already running: do not start a second interval\n    }\n    timerId = setInterval(function tick() {\n      elapsedSeconds = elapsedSeconds + 1;\n      onTick(formatTime(elapsedSeconds));\n    }, intervalMs);\n  }\n\n  function stop() {\n    clearInterval(timerId);\n    timerId = null;\n  }\n\n  function reset() {\n    stop();\n    elapsedSeconds = 0;\n    onTick(formatTime(0));\n  }\n\n  return { start: start, stop: stop, reset: reset };\n}\n\n// In the browser, intervalMs is 1000 and onTick updates the page:\nconst timer = createTimer(function show(text) {\n  document.getElementById(\"display\").textContent = text;\n}, 1000);\n```\n```html\n<p id=\"display\">00:00:00</p>\n<button onclick=\"timer.start()\">Start</button>\n<button onclick=\"timer.stop()\">Stop</button>\n<button onclick=\"timer.reset()\">Reset</button>\n```\nCalling `start()` twice does nothing the second time (the guard); after `stop()` a new `start()` continues from the same second; `reset()` goes back to `00:00:00`.\n\n**Why not just count the callbacks? (the interviewer's follow-up)**\n`setInterval` is **not exact**: each callback can be late, and the delays add up, so a long-running timer **drifts**. For accuracy store the start time and calculate: `elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)` on every tick; the interval is then only a **trigger** to redraw. Browsers also slow timers in background tabs, which is another reason to use the clock instead of counting.\n\n**Common mistakes**\n- Not storing the interval id, so it can never be cleared.\n- Calling `start` twice and getting **two intervals** (the timer runs twice as fast).\n- Forgetting `padStart` and showing `1:5:3`.\n- Counting ticks and trusting them for accuracy.\n- Not clearing the interval when the component or page is destroyed (a leak).\n- Using `setTimeout` recursion without understanding the same drift problem.\n\n**One-line answer:** keep elapsed seconds, tick with setInterval, format with padStart, keep the id for clearInterval, and compute from Date.now if accuracy matters.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "5. Browser coding tasks",
+            "followUps": [
+              "Why does setInterval drift, and how do you fix it?",
+              "How do you prevent two intervals from running?",
+              "How would you add lap times?",
+              "How do you clean up the timer in a React or Angular component?",
+              "How would you show days when the hours pass 24?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-15T13:27:51.115Z",
+          "tags": [
+            "Coding Round",
+            "DOM",
+            "padStart",
+            "setInterval",
+            "Timers"
+          ],
+          "related": []
+        },
+        {
           "slug": "flatten-nested-array",
           "kind": "QUESTION",
           "title": "Flatten a nested array (recursive, iterative and with depth)",
@@ -126,7 +213,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 6,
           "publishedAt": "2026-10-09T17:07:13.869Z",
           "tags": [
             "Arrays",
@@ -144,7 +231,7 @@
           "kind": "QUESTION",
           "title": "Write sum(1)(2)(3)(4)...(n) so it returns the sum of all the arguments",
           "summary": "Each call returns a function that keeps the running total; an empty call () (or number coercion with valueOf) returns the total.",
-          "body": "**Interview answer:** A function cannot know when a chain of calls has ended, so the caller has to signal it. The usual answer returns a function that keeps the running total in a closure and returns the total when it is called with no argument, so sum(1)(2)(3)() is 6; the alternative gives the returned function valueOf and toString so it turns into the total whenever JavaScript coerces it to a number.\n\n**Detailed explanation**\n\n**The problem**\n- `sum(1)(2)(3)` is a chain of calls. After each call JavaScript has a function, not a number.\n- There is no way for the code to know \"this was the last call\", so something has to **mark the end**.\n\n**Solution 1: an empty call ends the chain (the most common interview answer)**\n```js\nfunction sum(total) {\n  return function next(value) {\n    if (value === undefined) {\n      return total;                  // the empty call: return the answer\n    }\n    return sum(total + value);       // another number: continue with the new total\n  };\n}\n\nsum(1)(2)(3)(4)();                   // 10\nsum(5)();                            // 5\nconst startAtTen = sum(10);\nstartAtTen(1)();                     // 11\nstartAtTen(2)(3)();                  // 15   (partial results are reusable)\n```\n- Each step returns a **new** function (it does not change shared state), so a saved partial result such as `startAtTen` always starts again from 10.\n- The version that keeps one mutable `total` in the outer function is shorter, but a saved partial result then keeps growing between uses (`s(2)()` is 3 and `s(3)()` is 6).\n\n**Solution 2: no empty call, using valueOf and toString**\n```js\nfunction sumAuto(total) {\n  function next(value) {\n    return sumAuto(total + value);\n  }\n  next.valueOf = function valueOf() { return total; };\n  next.toString = function toString() { return String(total); };\n  return next;\n}\n\n+sumAuto(1)(2)(3)(4);                // 10\nsumAuto(1)(2)(3) + 0;                // 6\nNumber(sumAuto(1)(2));               // 3\nString(sumAuto(10)(20));              // \"30\"\nsumAuto(1)(2)(3) == 6;               // true\ntypeof sumAuto(1)(2);                // \"function\"\n```\n- The result is still a **function**. JavaScript calls `valueOf` or `toString` only when it needs a primitive (unary plus, arithmetic, `==`, `String()`, template strings, `Number()`).\n- `console.log(sumAuto(1)(2))` prints the function, not 3, and `=== 3` is `false`; that is the weakness of this approach.\n\n**Solution 3: several arguments per call**\n```js\nfunction sumMany(...first) {\n  let total = first.reduce(function add(a, b) { return a + b; }, 0);\n  function next(...more) {\n    if (more.length === 0) return total;\n    total += more.reduce(function add(a, b) { return a + b; }, 0);\n    return next;\n  }\n  return next;\n}\nsumMany(1, 2)(3)(4, 5)();            // 15\n```\n\n**What the interviewer is checking**\n- You understand that a **call returns a function** and that functions are values (higher-order functions).\n- **Closures:** the running total lives in the closure.\n- That you spot the **missing end signal** and name it (empty call, or coercion).\n- Whether you avoid **shared mutable state** between partial results.\n- Optional follow-up: how `valueOf` and `toString` coercion works.\n\n**Common mistakes**\n- Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.\n- Keeping one mutable total in the outer function and reusing a saved partial result (`s(2)()` then `s(3)()` gives 3 and then 6).\n- Forgetting `toString` (template strings use it) or `valueOf` (arithmetic uses it).\n- Expecting `console.log(sum(1)(2)(3))` to print 6 with the coercion version.\n- Not handling `sum(5)()` (one number and an immediate end).\n- Passing `0` as a value and checking `if (!value)` (`0` is falsy: use `value === undefined` or `arguments.length`).\n\n**One-line answer:** return a function that keeps the running total in a closure; an empty call returns the total (or add valueOf and toString so coercion returns it).",
+          "body": "**Interview answer:** A function cannot know when a chain of calls has ended, so the caller has to signal it. The usual answer returns a function that keeps the running total in a closure and returns the total when it is called with no argument, so sum(1)(2)(3)() is 6; the alternative gives the returned function valueOf and toString so it turns into the total whenever JavaScript coerces it to a number.\n\n**Detailed explanation**\n\n**The problem**\n- `sum(1)(2)(3)` is a chain of calls. After each call JavaScript has a function, not a number.\n- There is no way for the code to know \"this was the last call\", so something has to **mark the end**.\n\n**Solution 1: an empty call ends the chain (the most common interview answer)**\n```js\nfunction sum(total) {\n  return function next(value) {\n    if (value === undefined) {\n      return total;                  // the empty call: return the answer\n    }\n    return sum(total + value);       // another number: continue with the new total\n  };\n}\n\nsum(1)(2)(3)(4)();                   // 10\nsum(5)();                            // 5\nconst startAtTen = sum(10);\nstartAtTen(1)();                     // 11\nstartAtTen(2)(3)();                  // 15   (partial results are reusable)\n```\n- Each step returns a **new** function (it does not change shared state), so a saved partial result such as `startAtTen` always starts again from 10.\n- The version that keeps one mutable `total` in the outer function is shorter, but a saved partial result then keeps growing between uses (`s(2)()` is 3 and `s(3)()` is 6).\n\n**Solution 2: no empty call, using valueOf and toString**\n```js\nfunction sumAuto(total) {\n  function next(value) {\n    return sumAuto(total + value);\n  }\n  next.valueOf = function valueOf() { return total; };\n  next.toString = function toString() { return String(total); };\n  return next;\n}\n\n+sumAuto(1)(2)(3)(4);                // 10\nsumAuto(1)(2)(3) + 0;                // 6\nNumber(sumAuto(1)(2));               // 3\nString(sumAuto(10)(20));              // \"30\"\nsumAuto(1)(2)(3) == 6;               // true\ntypeof sumAuto(1)(2);                // \"function\"\n```\n- The result is still a **function**. JavaScript calls `valueOf` or `toString` only when it needs a primitive (unary plus, arithmetic, `==`, `String()`, template strings, `Number()`).\n- `console.log(sumAuto(1)(2))` prints the function, not 3, and `=== 3` is `false`; that is the weakness of this approach.\n\n**Solution 3: several arguments per call**\n```js\nfunction sumMany(...first) {\n  let total = first.reduce(function add(a, b) { return a + b; }, 0);\n  function next(...more) {\n    if (more.length === 0) return total;\n    total += more.reduce(function add(a, b) { return a + b; }, 0);\n    return next;\n  }\n  return next;\n}\nsumMany(1, 2)(3)(4, 5)();            // 15\n```\n\n**What the interviewer is checking**\n- You understand that a **call returns a function** and that functions are values (higher-order functions).\n- **Closures:** the running total lives in the closure.\n- That you spot the **missing end signal** and name it (empty call, or coercion).\n- Whether you avoid **shared mutable state** between partial results.\n- Optional follow-up: how `valueOf` and `toString` coercion works.\n\n**Try it live**\nSix runnable examples of `Promise.all`, including a polyfill and a concurrency limit, are on the Examples page: JavaScript, Promise.all (`/examples/javascript/promise-all`). The concept question is `promise-all-how-it-works`.\n\n**Common mistakes**\n- Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.\n- Keeping one mutable total in the outer function and reusing a saved partial result (`s(2)()` then `s(3)()` gives 3 and then 6).\n- Forgetting `toString` (template strings use it) or `valueOf` (arithmetic uses it).\n- Expecting `console.log(sum(1)(2)(3))` to print 6 with the coercion version.\n- Not handling `sum(5)()` (one number and an immediate end).\n- Passing `0` as a value and checking `if (!value)` (`0` is falsy: use `value === undefined` or `arguments.length`).\n\n**One-line answer:** return a function that keeps the running total in a closure; an empty call returns the total (or add valueOf and toString so coercion returns it).",
           "difficulty": "MEDIUM",
           "meta": {
             "group": "2. JavaScript internals and polyfills",
@@ -158,7 +245,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 7,
           "publishedAt": "2026-10-15T05:27:32.832Z",
           "tags": [
             "Closures",
@@ -187,7 +274,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 8,
           "publishedAt": "2026-10-09T17:07:13.877Z",
           "tags": [
             "Async",
@@ -218,7 +305,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 9,
           "publishedAt": "2026-10-09T17:07:13.884Z",
           "tags": [
             "Autocomplete",
@@ -250,7 +337,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 10,
           "publishedAt": "2026-10-09T17:07:13.893Z",
           "tags": [
             "Coding Round",
@@ -282,7 +369,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 11,
           "publishedAt": "2026-10-12T01:44:57.866Z",
           "tags": [
             "Coding Round",
@@ -315,7 +402,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 12,
           "publishedAt": "2026-10-09T17:07:13.901Z",
           "tags": [
             "Coding Round",

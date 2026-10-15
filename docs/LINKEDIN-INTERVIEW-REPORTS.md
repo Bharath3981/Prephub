@@ -17,6 +17,7 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - Interviews are **practical**: live coding with a hook and an API, then "explain why".
 - The same core keeps returning: hooks and custom hooks, re-renders, state management choices, testing, closures, API
   error handling, React 18/19, Node.js depth, and AI-assisted work.
+- Angular roles (report 3) pair a JavaScript output and coding warm-up with RxJS, router guards and reactive forms; the JavaScript half is covered here.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -111,3 +112,50 @@ context, trade-offs and why you chose the approach.
 - [ ] Two STAR stories: a production bug, and a disagreement with a manager (situation, action, result, what you learned)
 - [ ] A 60-second rewrite vs refactor answer with criteria (tests, risk, deadline, team knowledge, strangler approach)
 - [ ] A short, honest "why this company" answer
+
+---
+
+## Report 3: Deloitte, UI Developer (Angular, 5 years), L1 interview
+
+- **Source:** LinkedIn post, pasted 2026-10-15.
+- **Panel and length:** 2 interviewers, about 1 hour.
+- **Style:** JavaScript output questions (pasted in a Teams chat), a coding task, then Angular concepts.
+- **Status:** `mapped` (non-Angular items added; Angular items only noted, as asked)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Introduce yourself and the projects you worked on | `rate-yourself-and-describe-your-experience-javascript-react-node` (talking points) | covered (your own story) |
+| 2 | Rate yourself out of 5 in HTML, CSS, JavaScript and Angular | `rate-yourself-and-describe-your-experience-javascript-react-node` (JavaScript, React, Node); HTML and CSS not covered | partly covered |
+| 3 | Output: `var x = 21; var func = function () { console.log(x); var x = 20; }; func();` (answer: `undefined`, hoisting and shadowing) | `var-let-const`, example `/examples/javascript/scope` (creation phase), `what-is-a-closure` | covered |
+| 4 | Output: `A`, `setTimeout(...B...)`, `Promise.then(...C...)`, `D` (answer: A D C B) | `explain-the-event-loop`, `/examples/javascript/event-loop`, `/examples/javascript/promises` | covered |
+| 5 | Merge two objects so skills sit inside `emp` | `merge-two-objects-nested-spread` (new, code run) | added |
+| 6 | `for (var ...)` with `setTimeout` prints 5 five times; fix with an IIFE, no `let` | `what-is-a-closure`, `/examples/javascript/closures` (examples 5 and 6) | covered |
+| 7 | Group the names by city (`reduce`) | `group-array-of-objects-by-key` (new, code run) | added |
+| 8 | What is an observable? How is it different from a promise? | Promise side: `what-is-a-promise-in-javascript`; Observable / RxJS: not in scope | angular (noted) |
+| 9 | Subject vs BehaviorSubject vs ReplaySubject | RxJS: not in scope | angular (noted) |
+| 10 | Search box calling an API per keystroke: which operator, are previous subscriptions cancelled? (`switchMap`, with `debounceTime` and `distinctUntilChanged`) | JavaScript side: `debounce-vs-throttle`, `/examples/react/autocomplete`; RxJS: not in scope | angular (noted) |
+| 11 | Restrict unauthenticated and role-based access; which guard for roles; which guard avoids loading the whole module (`CanMatch` / `CanLoad`) | Concept only: `jwt-authentication` (RBAC); Angular guards: not in scope | angular (noted) |
+| 12 | Fetch data before a route activates (`resolve`) | Next.js equivalent: Server Components; Angular: not in scope | angular (noted) |
+| 13 | Reactive forms: conditional validators (subscribe checkbox makes email required) | Angular: not in scope | angular (noted) |
+| 14 | Confirm password must match password in a reactive form | Angular: not in scope | angular (noted) |
+| 15 | What are mixins in CSS? (a Sass feature: `@mixin` and `@include`) | no CSS topic yet | **gap** (CSS) |
+| 16 | Place a loader exactly in the middle of the screen (`position: fixed` plus `inset: 0` with grid or flex centring) | no CSS topic yet | **gap** (CSS) |
+| 17 | What are generics in TypeScript? Give an example | `typescript-generics` | covered |
+| 18 | How did you use a custom component in AG Grid? | Angular / AG Grid: not in scope | angular (noted) |
+| 19 | Timer with `setInterval` showing `hh:mm:ss` from 0 | `timer-hh-mm-ss-with-setinterval` (new, code run) | added |
+
+**Answers given in the post, checked:** Q3 `undefined`, Q4 `A D C B`, Q5 `{ ...obj1, emp: { ...obj1.emp, ...obj2 } }`, Q6 IIFE, Q7 `reduce`: all correct (run in Node).
+
+**Pattern for Angular-role interviews:** a JavaScript output and coding warm-up (hoisting, event loop order, spread, IIFE and closures, `reduce` grouping, a timer), then RxJS (Observable vs Promise, Subjects, `switchMap`), router guards and resolvers, reactive-form validators, and TypeScript generics. The JavaScript half is fully covered on PrepHub.
+
+**Study checklist** (tick when you can do it without notes):
+
+- [ ] Hoisting output question (`var x` shadowed inside a function) and why it prints `undefined`
+- [ ] Event loop output: sync, then microtask, then macrotask
+- [ ] Nested object merge with spread (and the shallow copy caveat)
+- [ ] `var` in a loop with `setTimeout`: the IIFE fix and the `let` fix
+- [ ] Group by with `reduce`, and with `Object.groupBy`
+- [ ] A `hh:mm:ss` timer with start, stop and reset (and the drift follow-up)
+- [ ] TypeScript generics with a constraint and an example
+- [ ] (If you take Angular roles) `switchMap` vs `mergeMap` vs `concatMap`, Subject types, `CanActivate` / `CanMatch`, `resolve`, cross-field validators
+- [ ] (CSS) Sass mixin and centring an element with flex, grid and `position: fixed`
