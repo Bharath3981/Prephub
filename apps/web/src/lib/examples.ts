@@ -353,6 +353,20 @@ export const TECHNOLOGIES: Technology[] = [
         ],
         files: [],
       },
+      {
+        slug: "promises",
+        title: "Promises",
+        summary: "Seven small programs: a promise for a later value, chaining, errors, when callbacks run, all, allSettled, race and any, turning a callback into a promise, and the common mistakes.",
+        concept: "Promises: states, then, catch, finally, chaining and combinators",
+        level: "Intermediate",
+        lesson: "/javascript/interview-questions/what-is-a-promise-in-javascript",
+        steps: [
+          { action: "Run example 1 and note the order of the numbers.", expect: "1, 2, then 3 and 4: the code does not wait for the promise; the callbacks run later." },
+          { action: "In example 3 change step(\"load orders\", true) to false.", expect: "No error: every step runs, the catch is skipped, and finally still runs." },
+          { action: "In example 5 change the 60 ms in loadOrders to 600.", expect: "all still waits for the slowest: the parallel time is about the longest job, not the sum." },
+        ],
+        files: [],
+      },
     ],
   },
   {

@@ -3540,6 +3540,371 @@ console.log(Math.max.apply(null, [1, 2, 3]));            // 3
 `,
   },
   {
+    id: "prom-basic",
+    group: "Promises",
+    title: "1. A promise: a value that arrives later",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// A promise is an object for a result that is not ready yet.
+// The function you give new Promise runs at once; it calls resolve(value) or reject(reason) when done.
+function payOrder(amount) {
+  return new Promise(function executor(resolve, reject) {
+    setTimeout(function bankReplied() {
+      if (amount > 0) {
+        resolve("payment of " + amount + " accepted");
+      } else {
+        reject(new Error("invalid amount"));
+      }
+    }, 100);
+  });
+}
+
+console.log("1 asking the bank (the code does not wait)");
+
+payOrder(500)
+  .then(function onSuccess(message) {
+    console.log("3 success:", message);
+  })
+  .catch(function onFailure(error) {
+    console.log("3 failure:", error.message);
+  })
+  .finally(function always() {
+    console.log("4 finally runs in both cases");
+  });
+
+console.log("2 the next line runs straight away");
+
+// A promise has three states: pending (waiting), fulfilled (resolve) or rejected (reject).
+// Once it is fulfilled or rejected it never changes again.
+payOrder(0)
+  .then(function onSuccess(message) {
+    console.log("success:", message);
+  })
+  .catch(function onFailure(error) {
+    console.log("failure:", error.message);
+  });
+`,
+  },
+  {
+    id: "prom-chain",
+    group: "Promises",
+    title: "2. Chaining: one step after another",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// Every then() returns a NEW promise, so steps can be chained in a flat list.
+function fetchUser(id) {
+  return wait(50).then(function done() {
+    return { id: id, name: "Asha" };
+  });
+}
+
+function fetchOrders(user) {
+  return wait(50).then(function done() {
+    return [
+      { id: 1, user: user.name, price: 250 },
+      { id: 2, user: user.name, price: 100 },
+    ];
+  });
+}
+
+function sumPrices(orders) {
+  return orders.reduce(function add(total, order) {
+    return total + order.price;
+  }, 0);
+}
+
+fetchUser(7)
+  .then(function getOrders(user) {
+    console.log("1 user:", user.name);
+    return fetchOrders(user);                   // return a promise: the chain WAITS for it
+  })
+  .then(function getTotal(orders) {
+    console.log("2 orders:", orders.length);
+    return sumPrices(orders);                   // return a plain value: it is passed on
+  })
+  .then(function show(total) {
+    console.log("3 total:", total);
+  });
+
+// The same work with callbacks needs a pyramid:
+//   fetchUser(7, function (user) { fetchOrders(user, function (orders) { ... }); });
+`,
+  },
+  {
+    id: "prom-errors",
+    group: "Promises",
+    title: "3. Errors travel down until a catch",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function step(label, shouldFail) {
+  return wait(20).then(function done() {
+    if (shouldFail) {
+      throw new Error(label + " failed");
+    }
+    console.log(label, "ok");
+    return label;
+  });
+}
+
+step("load profile", false)
+  .then(function second() {
+    return step("load orders", true);            // this one fails
+  })
+  .then(function third() {
+    console.log("this step is skipped");         // skipped: the chain jumps to the catch
+  })
+  .catch(function handle(error) {
+    console.log("caught:", error.message);
+    return "default value";                      // returning a value RECOVERS the chain
+  })
+  .then(function afterRecovery(value) {
+    console.log("chain continues with:", value);
+  })
+  .finally(function cleanup() {
+    console.log("cleanup always runs");
+  });
+
+// A throw inside any then() becomes a rejection. You do not need try/catch around each step.
+`,
+  },
+  {
+    id: "prom-order",
+    group: "Promises",
+    title: "4. When do then callbacks run?",
+    code: `// then callbacks are microtasks: they run after the current code, before any timer.
+console.log("A sync start");
+
+setTimeout(function timer() {
+  console.log("E timer (a task, runs last)");
+}, 0);
+
+Promise.resolve()
+  .then(function first() {
+    console.log("C first then");
+  })
+  .then(function second() {
+    console.log("D second then");
+  });
+
+console.log("B sync end");
+
+// Two chains take turns, one step each:
+Promise.resolve().then(function a1() { console.log("chain 1, step 1"); })
+  .then(function a2() { console.log("chain 1, step 2"); });
+Promise.resolve().then(function b1() { console.log("chain 2, step 1"); })
+  .then(function b2() { console.log("chain 2, step 2"); });
+`,
+  },
+  {
+    id: "prom-combinators",
+    group: "Promises",
+    title: "5. Many promises: all, allSettled, race, any",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+function loadProfile() {
+  return wait(30).then(function done() {
+    return "profile";
+  });
+}
+
+function loadOrders() {
+  return wait(60).then(function done() {
+    return "orders";
+  });
+}
+
+function loadNotifications() {
+  return wait(10).then(function done() {
+    throw new Error("notifications service is down");
+  });
+}
+
+async function main() {
+  const started = Date.now();
+
+  // all: wait for EVERY one. If one fails, the whole thing fails.
+  const all = await Promise.all([loadProfile(), loadOrders()]);
+  console.log("all:", all);
+
+  try {
+    await Promise.all([loadProfile(), loadNotifications()]);
+  } catch (error) {
+    console.log("all failed because one failed:", error.message);
+  }
+
+  // allSettled: wait for every one and report each result, never fails.
+  const settled = await Promise.allSettled([loadProfile(), loadNotifications()]);
+  console.log("allSettled:", settled.map(function describe(item) {
+    return item.status;
+  }));
+
+  // race: the first one to finish (success or failure) wins.
+  const fastest = await Promise.race([wait(50).then(function s() { return "slow"; }), wait(10).then(function f() { return "fast"; })]);
+  console.log("race:", fastest);
+
+  // any: the first SUCCESS wins; failures are ignored.
+  const firstSuccess = await Promise.any([loadNotifications(), loadProfile()]);
+  console.log("any:", firstSuccess);
+
+  // all runs them together: two 30 ms and 60 ms jobs take about 60 ms, not 90.
+  const parallelStarted = Date.now();
+  await Promise.all([loadProfile(), loadOrders()]);
+  console.log("parallel took less than 90 ms:", Date.now() - parallelStarted < 90);
+}
+
+main();
+`,
+  },
+  {
+    id: "prom-promisify",
+    group: "Promises",
+    title: "6. Turn a callback into a promise",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// Older APIs use callbacks: callback(error, result). A promise wrapper makes them chainable.
+function readConfigWithCallback(name, callback) {
+  setTimeout(function finished() {
+    if (name === "missing") {
+      callback(new Error("config not found"));
+    } else {
+      callback(null, { name: name, theme: "dark" });
+    }
+  }, 30);
+}
+
+function readConfig(name) {
+  return new Promise(function executor(resolve, reject) {
+    readConfigWithCallback(name, function onDone(error, result) {
+      if (error) {
+        reject(error);
+      } else {
+        resolve(result);
+      }
+    });
+  });
+}
+
+// A timeout around any promise.
+function withTimeout(promise, ms) {
+  const timeout = new Promise(function executor(resolve, reject) {
+    setTimeout(function expired() {
+      reject(new Error("timed out after " + ms + " ms"));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]);
+}
+
+async function main() {
+  console.log(await readConfig("app"));
+
+  try {
+    await readConfig("missing");
+  } catch (error) {
+    console.log("error:", error.message);
+  }
+
+  try {
+    await withTimeout(wait(200), 50);
+  } catch (error) {
+    console.log("error:", error.message);
+  }
+}
+
+main();
+`,
+  },
+  {
+    id: "prom-pitfalls",
+    group: "Promises",
+    title: "7. Common mistakes",
+    code: `function wait(ms) {
+  return new Promise(function executor(resolve) {
+    setTimeout(resolve, ms);
+  });
+}
+
+// The lines may print in a different order than their numbers: each case finishes at its own time.
+
+// 1) Forgetting to return inside then: the next step receives undefined.
+Promise.resolve(5)
+  .then(function double(n) {
+    n * 2;                                       // no return
+  })
+  .then(function show(value) {
+    console.log("1 forgot return ->", value);    // undefined
+  });
+
+// 2) Passing a call instead of a function: .then(console.log("x")) runs console.log immediately.
+// Right: .then(function (value) { console.log(value); })
+
+// 3) Nesting instead of chaining (hard to read and easy to lose errors).
+wait(10).then(function outer() {
+  return wait(10).then(function inner() {
+    console.log("3 nested works but is a pyramid; return the promise and flatten instead");
+  });
+});
+
+// 4) resolve or reject called twice: only the first one counts.
+const once = new Promise(function executor(resolve, reject) {
+  resolve("first");
+  resolve("second");
+  reject(new Error("too late"));
+});
+once.then(function show(value) {
+  console.log("4 settled with:", value);        // first
+});
+
+// 5) A throw inside the executor becomes a rejection.
+new Promise(function executor() {
+  throw new Error("thrown in the executor");
+}).catch(function handle(error) {
+  console.log("5 caught:", error.message);
+});
+
+// 6) catch is a normal then: what it returns continues the chain.
+Promise.reject(new Error("boom"))
+  .catch(function recover() {
+    return "recovered";
+  })
+  .then(function show(value) {
+    console.log("6 after catch:", value);
+  });
+
+// 7) forEach with await does not wait. Use for...of, or Promise.all with map.
+async function main() {
+  await wait(100);
+  const order = [];
+  await Promise.all([1, 2, 3].map(function work(n) {
+    return wait(30 - n * 5).then(function done() {
+      order.push(n);
+    });
+  }));
+  console.log("7 Promise.all results arrive in whatever order they finish:", order);
+}
+main();
+`,
+  },
+  {
     id: "event-loop",
     group: "Async and this",
     title: "Event loop order",

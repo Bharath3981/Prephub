@@ -128,8 +128,16 @@
     "slug": "callbacks"
   },
   {
+    "name": "catch",
+    "slug": "catch"
+  },
+  {
     "name": "CDN",
     "slug": "cdn"
+  },
+  {
+    "name": "Chaining",
+    "slug": "chaining"
   },
   {
     "name": "Checkout",
@@ -1206,6 +1214,10 @@
   {
     "name": "Testing",
     "slug": "testing"
+  },
+  {
+    "name": "then",
+    "slug": "then"
   },
   {
     "name": "this",

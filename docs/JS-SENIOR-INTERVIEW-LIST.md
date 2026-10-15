@@ -30,7 +30,7 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 |---|---|---|---|
 | [ ] | 14 | Event loop: call stack, microtasks vs macrotasks, `queueMicrotask` | On site |
 | [ ] | 15 | Promises vs async/await; `all` / `allSettled` / `race` / `any` | On site |
-| [ ] | 16 | Error handling in async code; unhandled rejections | To add |
+| [ ] | 16 | Error handling in async code; unhandled rejections | On site (promises); async/await patterns to deepen |
 | [ ] | 17 | Sequential vs parallel awaits; `await` in loops; concurrency limits | To add |
 | [ ] | 18 | Cancellation with `AbortController`; avoiding stale responses (race conditions) | To add |
 | [ ] | 19 | Retries with backoff; timeouts around `fetch` | To add |

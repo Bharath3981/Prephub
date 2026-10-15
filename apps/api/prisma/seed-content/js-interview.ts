@@ -1086,6 +1086,9 @@ console.log("2 end");                                                       // k
 **Real-time example (PrepHub)**
 The site uses several of them: §fetch§ through the §/api§ proxy for data, §localStorage§ to remember study-checklist ticks and the theme, §IntersectionObserver§ in the infinite-scroll demo, §AbortController§ to cancel stale searches in the autocomplete demo, and §setTimeout§ for the debounce. None of these are JavaScript itself; they are the browser's.
 
+**Try it live**
+Seven small programs on promises (a later value, chaining, errors, callback timing, all, allSettled, race and any, wrapping a callback, mistakes) are on the Examples page: JavaScript, Promises (§/examples/javascript/promises§). The basics question is §what-is-a-promise-in-javascript§.
+
 **Common mistakes**
 - Thinking §setTimeout§, §fetch§ or §console§ are part of the language: they are host features.
 - Using §window§, §document§ or §localStorage§ in code that runs on the server or in a worker (they do not exist there).
@@ -1101,6 +1104,104 @@ The site uses several of them: §fetch§ through the §/api§ proxy for data, §
 
 **One-line answer:** Web APIs are the browser's features (timers, network, DOM, storage) that JavaScript can call; they run outside the engine and send their callbacks back through the event loop.`,
           ["Is setTimeout part of JavaScript?", "Why does window is not defined appear in server-side rendering?", "How does fetch work with the event loop?", "Which Web APIs are available in a Web Worker, and which are not?", "What is the difference between a Web API and a Node.js API?", "What are the downsides of localStorage?"]),
+        iq("3. Async JavaScript", "what-is-a-promise-in-javascript", "What is a Promise? How do states, then, catch, finally and chaining work?", "A Promise is an object for a result that is not ready yet; it ends fulfilled with a value or rejected with an error, and then, catch and finally react to it.", "EASY", ["Promises", "Async", "then", "catch", "Chaining", "Microtasks"],
+`A Promise is an object that stands for a value that is not ready yet. It starts pending and ends either fulfilled with a value or rejected with an error, and never changes after that; then, catch and finally let me react to the outcome, and because every then returns a new promise I can chain steps and let one catch handle errors from any of them.`,
+`**What a promise is (simple words)**
+- A promise is a **receipt for a result you will get later** (a network response, a database query, a timer).
+- The code **does not wait**: you get the promise at once, and attach what should happen when the result arrives.
+
+**The three states**
+| State | Meaning | How it gets there |
+|---|---|---|
+| **pending** | Still waiting | When the promise is created |
+| **fulfilled** | Finished with a value | §resolve(value)§ was called |
+| **rejected** | Finished with an error | §reject(error)§ was called or the code threw |
+
+Fulfilled and rejected are together called **settled**. A settled promise **never changes again**; calling §resolve§ or §reject§ a second time is ignored.
+
+**Creating and using one (run and verified)**
+§§§js
+function payOrder(amount) {
+  return new Promise(function executor(resolve, reject) {
+    setTimeout(function bankReplied() {
+      if (amount > 0) {
+        resolve("payment of " + amount + " accepted");
+      } else {
+        reject(new Error("invalid amount"));
+      }
+    }, 100);
+  });
+}
+
+payOrder(500)
+  .then(function onSuccess(message) { console.log("success:", message); })
+  .catch(function onFailure(error) { console.log("failure:", error.message); })
+  .finally(function always() { console.log("always runs"); });
+§§§
+- §then(onFulfilled)§ runs on success, §catch(onRejected)§ on failure, §finally(fn)§ in both cases (it receives no value).
+- The function passed to §new Promise§ (the **executor**) runs **immediately**; the callbacks passed to §then§ run **later**.
+
+**Chaining: every then returns a new promise**
+§§§js
+fetchUser(7)
+  .then(function getOrders(user) { return fetchOrders(user); })     // returns a promise: the chain WAITS for it
+  .then(function getTotal(orders) { return sumPrices(orders); })    // returns a value: passed to the next step
+  .then(function show(total) { console.log("total:", total); });
+§§§
+- **Return a value:** it becomes the input of the next §then§.
+- **Return a promise:** the chain waits for it, then continues with its value.
+- This replaces the pyramid of nested callbacks with a **flat list of steps**.
+
+**Errors travel down the chain**
+- A rejection, or a §throw§ inside any §then§, **skips the following then steps** until a §catch§ handles it.
+- A §catch§ that **returns a value recovers** the chain: the next §then§ runs with that value.
+- One §catch§ at the end handles errors from every step above it.
+
+**When do the callbacks run?**
+Promise callbacks are **microtasks**: they run after the current synchronous code and **before** any timer, in the order they were queued (see the event loop question).
+§§§js
+console.log("A sync");
+setTimeout(function timer() { console.log("D timer"); }, 0);
+Promise.resolve().then(function first() { console.log("C then"); });
+console.log("B sync");
+// A, B, C, D
+§§§
+
+**Several promises at once**
+| Method | Waits for | Result |
+|---|---|---|
+| §Promise.all§ | **Every** promise | An array of values, or **rejects at the first failure** |
+| §Promise.allSettled§ | **Every** promise | An array of §{status, value or reason}§, **never rejects** |
+| §Promise.race§ | The **first** to settle | Its value or its error |
+| §Promise.any§ | The **first success** | Its value (rejects only if all fail) |
+Promises started together run **in parallel**: a 30 ms and a 60 ms job take about 60 ms with §Promise.all§, not 90.
+
+**Wrapping a callback API**
+§§§js
+function readConfig(name) {
+  return new Promise(function executor(resolve, reject) {
+    readConfigWithCallback(name, function onDone(error, result) {
+      if (error) { reject(error); } else { resolve(result); }
+    });
+  });
+}
+§§§
+
+**Real-time example (PrepHub)**
+The API's §asyncHandler§ takes an async route handler and calls §handler(req, res, next).catch(next)§: a rejected promise is passed to Express's error middleware, which is how a thrown §NotFoundError§ becomes a 404. §fetch§, Prisma queries and TanStack Query on the web side are all promise based.
+
+**Common mistakes**
+- **Forgetting §return§** inside §then§: the next step receives §undefined§.
+- **Nesting** promises instead of returning them and chaining.
+- Passing a **call** instead of a function: §.then(console.log("x"))§ runs at once.
+- **No §catch§** at the end of a chain: an unhandled rejection (crashes Node by default).
+- §new Promise§ wrapped around something that already returns a promise (the "explicit construction anti-pattern").
+- Using §forEach§ with promises: it does not wait; use §Promise.all(list.map(...))§ or §for...of§ with §await§.
+- Believing §catch§ ends the chain: it is a normal then, so what it returns continues.
+- Starting promises one after another with §await§ when they could run together.
+
+**One-line answer:** a promise is a one-time container for a future value or error (pending, fulfilled, rejected); then, catch and finally react to it, chaining flattens async steps, and errors travel to the nearest catch.`,
+          ["What are the states of a promise, and can it change after settling?", "What does then return, and why does that allow chaining?", "What is the difference between returning a value and returning a promise inside then?", "What happens if an error is thrown inside a then callback?", "What is the difference between Promise.all, allSettled, race and any?", "Why do then callbacks run before setTimeout(fn, 0)?", "How would you turn a callback API into a promise?", "What is an unhandled rejection?"]),
         iq("3. Async JavaScript", "promises-vs-async-await", "Promise vs async/await? Promise.all vs allSettled vs race vs any?", "async/await is syntax over promises; the combinators differ in how they treat failures and which result they return.", "MEDIUM", ["Promises", "async await", "Promise.all"],
 `A promise represents a value that will arrive later (pending, fulfilled or rejected); async/await is syntax over promises that lets you write asynchronous code in a sequential style with try/catch. Promise.all waits for all and fails fast on the first rejection, allSettled waits for all and reports each outcome, race settles with the first to settle, and any resolves with the first to succeed.`,
 `**Promise vs async/await**
