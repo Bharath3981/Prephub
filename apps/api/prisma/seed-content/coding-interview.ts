@@ -1,384 +1,185 @@
 import { iq, interviewSection } from "./interview.js";
-import type { CategoryDef } from "./types.js";
+import { questions, type CategoryDef, type EntryDef } from "./types.js";
 
-/** Coding round and machine coding (new topic; all code was run, and the React tasks are built as live demos). */
-export const codingInterview: CategoryDef[] = [
-  {
-    slug: "coding-round",
-    name: "Coding Round and Machine Coding",
-    description: "Data structure problems, polyfills, React machine coding and output questions, with solutions that were run.",
-    sections: [
-      interviewSection("Coding round and machine coding: every solution was run, and the React tasks are live demos.", [
-        iq("1. Arrays, strings and hash maps", "two-sum", "Two Sum: find two numbers that add up to a target", "Use a hash map of seen values to find the complement in one pass: O(n) time instead of O(n squared).", "EASY", ["Arrays", "Hash map", "Two Sum"],
-`Given an array and a target, return the indices of the two numbers that add up to it. The brute force checks every pair in O(n squared); the standard solution walks the array once and, for each number, looks up its complement (target minus the number) in a hash map of values already seen, giving O(n) time and O(n) space. If the array is sorted, two pointers solve it in O(n) time and O(1) space.`,
-`**Solution: one pass with a hash map (run and verified)**
+/** Keeps the Coding Round tag on the JavaScript coding questions that used to live in the Coding Round topic. */
+const withCodingTag = (entry: EntryDef): EntryDef => ({ ...entry, tags: [...entry.tags, "Coding Round"] });
+
+const javascriptCodingQuestions: EntryDef[] = [
+        iq("1. Output-based questions", "event-loop-output-order-timeout-promise-microtask-async", "Predict the output: setTimeout, a promise chain, queueMicrotask and async/await together", "Run all synchronous code first (an async function runs synchronously until its first await), then drain the microtask queue in order, then run the timers: the answer is 1 7 9 3 6 8 5 2 4.", "MEDIUM", ["Event loop", "Microtasks", "Promises", "async await", "Output questions", "Interview coding"],
+`Synchronous code runs first, so the first logs are 1, 7 and 9 (an async function runs synchronously until its first await). Then the whole microtask queue is drained in order: 3, 6, 8 and then 5 (queued only after the first .then finished). Only after that do the timers run, 2 and then 4, so the output is 1 7 9 3 6 8 5 2 4.`,
+`**The code (run in Node 22)**
 §§§js
-function twoSum(nums, target) {
-  const seen = new Map();                       // value -> index
-  for (let i = 0; i < nums.length; i++) {
-    const need = target - nums[i];
-    if (seen.has(need)) return [seen.get(need), i];
-    seen.set(nums[i], i);                       // store AFTER checking, so an element is never paired with itself
-  }
-  return null;                                  // no pair
-}
-twoSum([2, 7, 11, 15], 9);   // [0, 1]
-twoSum([3, 3], 6);           // [0, 1]  (duplicates work)
-twoSum([3, 2, 4], 6);        // [1, 2]  (not [0, 0]: the same element is not used twice)
-twoSum([1, 2], 10);          // null
-§§§
-**How to explain it:** for each number I need exactly one other number (§target - n§). If I have already seen it, I am done; if not, I remember this one for later elements.
+console.log('1');
 
-**Complexity**
-| Approach | Time | Space |
+setTimeout(() => console.log('2'), 0);
+
+Promise.resolve()
+  .then(() => {
+    console.log('3');
+    setTimeout(() => console.log('4'), 0);
+  })
+  .then(() => console.log('5'));
+
+queueMicrotask(() => console.log('6'));
+
+(async () => {
+  console.log('7');
+  await null;
+  console.log('8');
+})();
+
+console.log('9');
+// 1 7 9 3 6 8 5 2 4
+§§§
+
+**The three rules that decide the order**
+1. **Synchronous code first**, top to bottom. This includes the part of an async function that comes before its first §await§.
+2. **Then the microtask queue, first in first out, until it is empty.** Microtasks queued while draining also run before anything else. Promise reactions (§.then§), §queueMicrotask§ and the code after an §await§ are all microtasks.
+3. **Then one macrotask at a time** (timers, I/O, UI events), with microtasks drained again after each one. Timers with the same delay run in the order they were registered.
+
+**Step by step: phase 1, the synchronous pass**
+| Line | What happens | Printed | Queues after the line |
+|---|---|---|---|
+| §console.log('1')§ | runs now | **1** | |
+| §setTimeout(..., 0)§ | callback goes to the timer (macrotask) queue | | macrotasks: [t2] |
+| §Promise.resolve().then(A)§ | the promise is already resolved, so A is queued | | microtasks: [A] |
+| §.then(B)§ | attached to the promise that A's §.then§ returns; **not queued yet** | | microtasks: [A] |
+| §queueMicrotask(...)§ | queued | | microtasks: [A, M6] |
+| async function starts | the body runs synchronously | **7** | |
+| §await null§ | the function pauses; the rest of it (the §console.log('8')§ line) is queued as a microtask | | microtasks: [A, M6, R8] |
+| §console.log('9')§ | runs now | **9** | |
+
+**Phase 2: draining the microtasks**
+| Run | Printed | Side effect |
 |---|---|---|
-| Brute force (two loops) | O(n squared) | O(1) |
-| Sort plus two pointers (loses original indices unless you keep them) | O(n log n) | O(1) to O(n) |
-| **Hash map** | **O(n)** | O(n) |
-Measured on 20,000 numbers with the answer at the end: **brute force 392 ms, hash map 3 ms**.
+| A (first .then) | **3** | registers timer t4 (macrotasks: [t2, t4]); when A finishes its promise resolves, so B is queued **at the back**: microtasks [M6, R8, B] |
+| M6 (queueMicrotask) | **6** | |
+| R8 (after the await) | **8** | |
+| B (second .then) | **5** | |
 
-**Variant: sorted input, two pointers (O(1) space)**
-§§§js
-function twoSumSorted(nums, target) {
-  let l = 0, r = nums.length - 1;
-  while (l < r) {
-    const sum = nums[l] + nums[r];
-    if (sum === target) return [l, r];
-    sum < target ? l++ : r--;                  // too small: move the left pointer up; too big: move the right pointer down
-  }
-  return null;
-}
-twoSumSorted([1, 3, 4, 6, 8], 10);   // [2, 3]  (4 + 6)
-§§§
-
-**Follow-ups interviewers ask**
-- **Return all pairs, or values instead of indices?** Use a Set of seen values and a set of found pairs to avoid duplicates.
-- **Three Sum:** sort, fix one number, run two pointers on the rest (O(n squared)), skipping duplicates.
-- **Several answers, or none:** say what you return (the first pair, null).
-- **Huge streams or memory limits:** sort externally or use a Bloom filter for approximate checks.
-- **Negative numbers, zero, overflow:** the map approach handles negatives; JavaScript numbers are doubles, so very large integers lose precision (use BigInt).
-
-**Interview approach**
-1. Clarify: one solution or all? Can the same element be used twice? Sorted? Duplicates? Size?
-2. State the brute force and its cost.
-3. Improve with the map, write it, and **trace one example** aloud.
-4. Give complexity and test edge cases (empty array, single element, duplicates, no answer).
-
-**Common mistakes**
-- Storing the value before checking (pairing a number with itself).
-- Returning values instead of indices (or the reverse).
-- Using §indexOf§ inside a loop (O(n squared) again).
-- Forgetting that §0§ is a valid index (checking §if (seen.get(need))§ fails for index 0; use §has§).
-
-**One-line answer:** one pass with a Map from value to index, checking the complement before inserting: O(n).`,
-          ["Why store the value after checking the complement?", "What changes if the array is sorted?", "How do you extend it to Three Sum?", "What is the complexity and why?", "How do you handle duplicates and no answer?"], ["string-problems-palindrome-reverse-duplicates-frequency", "group-anagrams"]),
-        iq("1. Arrays, strings and hash maps", "string-problems-palindrome-reverse-duplicates-frequency", "Palindrome check, reverse a string, remove duplicates, count frequency", "Four warm-up problems solved with two pointers, Set and Map in linear time, with the Unicode and ordering edge cases.", "EASY", ["Strings", "Arrays", "Set", "Map"],
-`These are warm-up tasks: a palindrome check with two pointers after normalising the string, reversing with the spread operator so emoji are not broken, removing duplicates with a Set (or Map for objects by key) while keeping order, and counting frequency with a Map. All are O(n), and the points that earn marks are the edge cases: case, punctuation, Unicode, empty input and order.`,
-`**1. Palindrome (two pointers)**
-§§§js
-const isPalindrome = (s) => {
-  const t = s.toLowerCase().replace(/[^a-z0-9]/g, "");      // ignore case, spaces and punctuation
-  let l = 0, r = t.length - 1;
-  while (l < r) if (t[l++] !== t[r--]) return false;
-  return true;
-};
-isPalindrome("A man, a plan, a canal: Panama");   // true
-isPalindrome("race a car");                       // false
-isPalindrome("");                                 // true (an empty string reads the same both ways)
-§§§
-O(n) time; O(n) for the cleaned copy (or skip non-alphanumerics with the pointers for O(1) extra space). Clarify the rules (case, punctuation, Unicode letters).
-
-**2. Reverse a string**
-§§§js
-const reverse = (s) => [...s].reverse().join("");
-reverse("hello");                                  // "olleh"
-"a😀b".split("").reverse().join("") === "b😀a";   // false! split("") breaks the emoji into two halves (surrogate pairs)
-reverse("a😀b") === "b😀a";                       // true: the spread iterates by code point
-§§§
-Mention: combining marks and complex emoji (a family emoji, flags) are several code points; use §Intl.Segmenter§ for grapheme-correct reversal. The manual loop version (§for (let i = s.length - 1; i >= 0; i--)§) has the same Unicode caveat. Strings are immutable, so building with §+=§ in a loop or §join§ is how you create the result.
-
-**3. Remove duplicates**
-§§§js
-[...new Set([1, 2, 2, 3, 1])];                                       // [1, 2, 3]  (insertion order kept)
-[1, 2, 2, 3, 1].filter((x, i, a) => a.indexOf(x) === i);            // same result, O(n squared)
-const dedupeBy = (arr, key) => [...new Map(arr.map((o) => [o[key], o])).values()];
-dedupeBy([{ id: 1, n: "a" }, { id: 1, n: "b" }, { id: 2, n: "c" }], "id");   // [{id:1,n:"b"},{id:2,n:"c"}]  (the LAST one wins)
-§§§
-Objects are never equal by value in a Set, so use a key (§id§) or a serialisation. To keep the **first** occurrence, build the map in reverse or check §has§ before §set§.
-
-**4. Frequency count**
-§§§js
-const freq = (s) => { const m = new Map(); for (const ch of s) m.set(ch, (m.get(ch) ?? 0) + 1); return m; };
-const f = freq("mississippi");
-Object.fromEntries(f);                              // { m: 1, i: 4, s: 4, p: 2 }
-[...f].sort((a, b) => b[1] - a[1])[0];              // ["i", 4]   most frequent character (ties: first inserted wins)
-[..."swiss"].find((c, _, a) => a.indexOf(c) === a.lastIndexOf(c));   // "w"   first non-repeating character
-§§§
-Use a §Map§ (keys of any type, insertion order, safe from §__proto__§ issues) or a plain object created with §Object.create(null)§.
-
-**Complexity summary**
-| Task | Time | Space |
-|---|---|---|
-| Palindrome | O(n) | O(1) to O(n) |
-| Reverse | O(n) | O(n) |
-| Dedupe with Set | O(n) | O(n) |
-| Frequency | O(n) | O(k) distinct characters |
-(All outputs above come from running the code.)
-
-**More variations to practise**
-Anagram check (compare frequency maps or sorted strings), longest substring without repeating characters (sliding window), valid parentheses (stack), first unique character, capitalise each word, count vowels, compress a string (aaabb to a3b2), longest common prefix.
-
-**Common mistakes**
-- Not normalising case and punctuation in palindromes.
-- §split("")§ on strings with emoji.
-- Using an object as a map and getting §toString§ or §__proto__§ clashes.
-- Assuming §Set§ dedupes objects by value.
-- O(n squared) §indexOf§ inside loops when a Set or Map would do.
-
-**One-line answer:** two pointers for palindromes, spread to reverse, Set or Map to dedupe and count, all O(n), with the Unicode and case edge cases handled.`,
-          ["Why does split('').reverse() break emoji?", "How do you dedupe an array of objects?", "How do you find the first non-repeating character?", "How would you check for anagrams?", "Map or plain object for counting?"], ["two-sum", "group-anagrams"]),
-        iq("1. Arrays, strings and hash maps", "group-anagrams", "Group anagrams", "Words that are anagrams share a canonical key (sorted letters or letter counts): group them in a Map by that key.", "MEDIUM", ["Strings", "Hash map", "Grouping"],
-`Anagrams contain the same letters, so I compute a canonical key for each word (its letters sorted, or its 26 letter counts) and group words in a Map by that key, returning the map's values. The sorted-key version costs O(n k log k) for n words of length k; the count-key version is O(n k).`,
-`**Solution with a sorted key (run and verified)**
-§§§js
-function groupAnagrams(words) {
-  const groups = new Map();
-  for (const w of words) {
-    const key = [...w].sort().join("");                 // "eat", "tea", "ate" all become "aet"
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(w);
-  }
-  return [...groups.values()];
-}
-groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"]);
-// [["eat","tea","ate"], ["tan","nat"], ["bat"]]
-§§§
-
-**Faster key: letter counts (lowercase a to z)**
-§§§js
-function groupAnagrams2(words) {
-  const groups = new Map();
-  for (const w of words) {
-    const counts = new Array(26).fill(0);
-    for (const ch of w) counts[ch.charCodeAt(0) - 97]++;
-    const key = counts.join("#");                       // e.g. "1#0#0#...": a unique signature per multiset of letters
-    (groups.get(key) ?? groups.set(key, []).get(key)).push(w);
-  }
-  return [...groups.values()];
-}
-§§§
-Both produced the same grouping for the sample input.
-
-**Complexity**
-| Version | Time | Space |
-|---|---|---|
-| Sorted key | **O(n k log k)** (sorting each word) | O(n k) |
-| Count key | **O(n k)** | O(n k) |
-(n words, longest word length k.) Always separate counts with a delimiter (§"1#11"§ versus §"11#1"§), otherwise different count arrays can collide into the same string.
-
-**Details to discuss**
-- **Case and non-letters:** normalise (§toLowerCase()§) and decide what to do with spaces and punctuation.
-- **Unicode:** the 26-slot array only supports a to z; use a Map of counts or sort code points for other alphabets.
-- **Order of output:** the order of groups follows first appearance; sort if the problem requires it.
-- **Duplicates:** repeated words stay in the group (the problem usually allows it).
-- **Large inputs:** streaming into the Map is fine; memory is O(total characters).
-
-**Related problems**
-Valid anagram (two frequency maps or sorted equality), find all anagrams in a string (sliding window with counts), word patterns, grouping by any canonical form (rotations, shifted strings).
-
-**Real-time example**
-Detecting duplicate records that differ only in field order, normalising tags, or grouping "listen", "silent" and "enlist" in a search feature: compute a canonical form and group by it. The same "group by key" idea is how §reduce§ builds lookup tables and how SQL §GROUP BY§ works.
-
-**Common mistakes**
-- Comparing every pair of words (O(n squared)).
-- Sorting words with default §sort()§ on an array (that sorts the array by string order, so spread the string first as above).
-- Using an object as a map and having keys like §constructor§ clash.
-- No delimiter in the count key.
-
-**One-line answer:** group words in a Map by a canonical key (sorted letters or letter counts).`,
-          ["Why are sorted letters a valid key?", "How would you make it O(n k)?", "Why do you need a delimiter in the count key?", "How do you handle uppercase and non-letter characters?", "What other problems use group-by-canonical-form?"], ["two-sum", "string-problems-palindrome-reverse-duplicates-frequency"]),
-        iq("1. Arrays, strings and hash maps", "merge-two-objects-nested-spread", "Merge two objects so the second one's properties sit inside a nested object of the first", "Spread the first object, then rebuild the nested object with its own spread plus the second object.", "EASY", ["Objects", "Spread operator", "Immutability", "Shallow copy"],
-`Spread the first object into a new one, and for the nested property create a new object by spreading the old nested object and then the second object: const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } }. Nothing is mutated, and because spread copies only one level, every level you want to change needs its own spread.`,
-`**The task (asked in a Deloitte Angular/UI interview)**
-Object 1 has a name and an §emp§ object (§empid§, §loc§); object 2 has §skills§. Build object 3 where §skills§ is **inside** §emp§.
-§§§js
-const obj1 = { name: "Asha", emp: { empid: 101, loc: "Pune" } };
-const obj2 = { skills: ["JS", "Angular"] };
-
-const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } };
-
-console.log(JSON.stringify(obj3));
-// {"name":"Asha","emp":{"empid":101,"loc":"Pune","skills":["JS","Angular"]}}
-console.log(JSON.stringify(obj1));
-// {"name":"Asha","emp":{"empid":101,"loc":"Pune"}}      obj1 is unchanged
-§§§
-
-**How it works**
-1. §...obj1§ copies the top-level properties (§name§, §emp§) into the new object.
-2. §emp: { ... }§ then **replaces** the copied §emp§ with a new object.
-3. §...obj1.emp§ copies §empid§ and §loc§; §...obj2§ adds §skills§.
-
-**Other ways**
-§§§js
-Object.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax
-const skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key
-§§§
-
-**Common wrong answers (run and verified)**
-| Code | Result | Why wrong |
-|---|---|---|
-| §{ ...obj1, ...obj2 }§ | §skills§ at the top level | Not nested inside §emp§ |
-| §{ ...obj1, emp: obj2 }§ | §emp§ is only §{ skills }§ | Lost §empid§ and §loc§ |
-| §obj1.emp.skills = obj2.skills§ | Works, but **mutates** obj1 | The original object changes |
-
-**Shallow copy warning**
-Spread copies **one level**. §obj3.emp§ is a new object, but §obj3.emp.skills === obj2.skills§ is §true§: the **same array** is shared. Change one and the other changes. For a fully independent copy use §structuredClone(obj3)§ (the clone's array can be changed without affecting the original).
-
-**Common mistakes**
-- Spreading only the top level and expecting the nested object to be merged (spread does not merge deeply).
-- Mutating the original object.
-- Forgetting that arrays and objects inside are still shared references.
-- Using §JSON.parse(JSON.stringify(x))§ for a deep copy (loses functions, dates, §undefined§).
-
-**One-line answer:** spread the first object, rebuild the nested object with its own spread plus the second object, and remember spread is shallow.`,
-          ["What is the difference between a shallow and a deep copy?", "How would you merge two nested objects of any depth?", "Why does spread not merge nested objects?", "What is the difference between Object.assign and spread?", "How would you add skills only if the key does not already exist?"]),
-        iq("1. Arrays, strings and hash maps", "group-array-of-objects-by-key", "Given an array of { name, city }, group the names by city", "reduce with an object accumulator: create the array for a city if it is missing, then push the name.", "EASY", ["reduce", "Grouping", "Objects", "Object.groupBy"],
-`Use reduce with an empty object as the accumulator: for each person, create an array for their city if there is none yet, push the name, and return the accumulator. Newer engines also have Object.groupBy, but it groups whole objects, so I would map the names afterwards.`,
-`**The task**
-§§§js
-const people = [
-  { name: "Rahul", city: "Bangalore" },
-  { name: "James", city: "Mumbai" },
-  { name: "Rohit", city: "Bangalore" },
-  { name: "Ram", city: "Bangalore" },
-];
-// expected: { Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }
-§§§
-
-**Answer with reduce (run and verified)**
-§§§js
-const byCity = people.reduce(function group(acc, person) {
-  if (!acc[person.city]) {
-    acc[person.city] = [];            // first person of this city: make the array
-  }
-  acc[person.city].push(person.name);
-  return acc;                         // the next call receives this object
-}, {});
-
-console.log(byCity);
-// { Bangalore: [ 'Rahul', 'Rohit', 'Ram' ], Mumbai: [ 'James' ] }
-§§§
-Shorter, with logical assignment: §(acc[person.city] ||= []).push(person.name);§
-
-**Step by step**
-| Person | acc after |
+**Phase 3: macrotasks**
+| Run | Printed |
 |---|---|
-| Rahul | §{ Bangalore: ["Rahul"] }§ |
-| James | §{ Bangalore: ["Rahul"], Mumbai: ["James"] }§ |
-| Rohit | §{ Bangalore: ["Rahul", "Rohit"], Mumbai: ["James"] }§ |
-| Ram | §{ Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }§ |
+| t2 (registered first) | **2** |
+| t4 (registered during phase 2) | **4** |
 
-**The built-in way (recent engines, including Node 22)**
+**Final output:** §1 7 9 3 6 8 5 2 4§
+
+**The two classic traps**
+- **Why 5 comes after 6 and 8:** the second §.then§ can only run after the first callback finishes, so it joins the queue behind the microtasks that were already waiting.
+- **Why 2 and 4 come last:** §setTimeout(fn, 0)§ does not mean "now". It waits for all synchronous code and every microtask, even microtasks that are queued while draining.
+
+**Variants (each one was run in Node 22)**
+Returning a promise from a §.then§ callback costs extra microtask ticks, so the next §.then§ runs later:
 §§§js
-const grouped = Object.groupBy(people, function byCity(person) { return person.city; });
-// { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object
-const names = Map.groupBy(people, function byCity(p) { return p.city; }).get("Bangalore").map(function getName(p) { return p.name; });
-// [ 'Rahul', 'Rohit', 'Ram' ]
+Promise.resolve().then(() => { console.log('A1'); return Promise.resolve('x'); }).then(() => console.log('A2'));
+Promise.resolve().then(() => console.log('B1')).then(() => console.log('B2')).then(() => console.log('B3')).then(() => console.log('B4'));
+// A1 B1 B2 B3 A2 B4
 §§§
-- §Object.groupBy§ keeps **whole objects**, not just names, and returns an object with **no prototype**.
-- §Map.groupBy§ does the same with a §Map§, so keys can be any type and insertion order is kept.
+Awaiting an already-resolved promise or §null§ both continue after one microtask tick, in the order the awaits were reached:
+§§§js
+(async () => { console.log('s'); await Promise.resolve(); console.log('after await promise'); })();
+(async () => { await null; console.log('after await null'); })();
+Promise.resolve().then(() => console.log('then1')).then(() => console.log('then2'));
+// s  after await promise  after await null  then1  then2
+§§§
+In Node only, §process.nextTick§ runs before the promise microtasks:
+§§§js
+setTimeout(() => console.log('t1'), 0);
+setTimeout(() => console.log('t0'), 0);
+(async () => { console.log('a'); })();
+queueMicrotask(() => console.log('m'));
+process.nextTick(() => console.log('tick'));
+console.log('sync');
+// a  sync  tick  m  t1  t0
+§§§
+
+**How to answer in an interview**
+1. Write the three queues on the board: synchronous, microtasks, macrotasks.
+2. Walk the code once and put every callback into the right queue, noting what the line prints (if anything).
+3. Drain the microtasks in order, adding the ones that appear while draining.
+4. Finish with the timers and state the result.
 
 **Common mistakes**
-- Forgetting §return acc§ inside reduce (the next call gets §undefined§).
-- Forgetting the starting value §{}§ (the first item would be the accumulator).
-- Pushing to an array that was never created (§acc[city] is undefined§).
-- Using §map§ and pushing into an outside object instead of §reduce§ (works, but is a side effect in a transform).
-- Expecting §Object.groupBy§ to return names only.
+- Thinking the whole async function is asynchronous. Only the code after the first §await§ is.
+- Thinking the code after §await§ runs later than every promise callback. It is a microtask like a §.then§.
+- Queueing the second §.then§ at the same time as the first one.
+- Treating §setTimeout(..., 0)§ as immediate.
+- Forgetting that microtasks queued during draining still run before any timer.
 
-**One-line answer:** reduce into an object, create the array for a city when missing, push the name; or use Object.groupBy / Map.groupBy and map the names.`,
-          ["How would you count people per city instead?", "What does Object.groupBy return, and how is it different from reduce?", "How would you sort the cities alphabetically?", "What if the key could be an object? (Map.groupBy)", "How do you group by a computed value, such as an age band?"]),
-        iq("5. Browser coding tasks", "timer-hh-mm-ss-with-setinterval", "Build a timer with setInterval that shows hh:mm:ss starting from 0", "Count seconds in a variable, format them with padStart, update the display every second, and clear the interval to stop.", "EASY", ["setInterval", "Timers", "padStart", "DOM"],
-`Keep the elapsed seconds in a variable, increase it inside a setInterval callback that runs every 1000 ms, and format it as hh:mm:ss by splitting into hours, minutes and seconds and padding each to two digits with padStart. Store the interval id so the timer can be stopped with clearInterval, and clear it on reset so two intervals never run together.`,
-`**The pieces**
-1. **State:** §elapsedSeconds§, starting at 0.
-2. **Tick:** §setInterval(fn, 1000)§ adds one second and updates the display.
-3. **Format:** hours = §floor(s / 3600)§, minutes = §floor((s % 3600) / 60)§, seconds = §s % 60§, each padded to 2 digits.
-4. **Control:** keep the interval id; §clearInterval§ to stop.
+**One-line answer:** synchronous code, then all microtasks in FIFO order (including new ones), then one timer at a time: 1 7 9 3 6 8 5 2 4.`,
+          ["What changes if await null becomes await on a promise that stays pending for a while?", "Where does process.nextTick run compared with promise microtasks in Node?", "Why does returning a promise from .then delay the next .then?", "Is setTimeout(fn, 0) guaranteed to run after exactly 0 ms?", "Would the browser print the same order?"], ["explain-the-event-loop", "what-is-a-promise-in-javascript", "promises-vs-async-await", "javascript-output-based-quick-fire"]),
+        iq("1. Output-based questions", "javascript-output-based-quick-fire", "JavaScript output-based questions (quick-fire)", "Predict the output of short snippets on coercion, hoisting, closures, the event loop and floating point; each answer below was run.", "MEDIUM", ["Output questions", "JavaScript", "Interview coding"],
+`Output-based questions test whether you know the rules behind the language: type coercion, hoisting and the temporal dead zone, closures in loops, this, the event loop and floating-point arithmetic. For each snippet I state the rule that decides the answer, not just the result; every result in this list was produced by running the code.`,
+`**Coercion and types**
+| Snippet | Output | Rule |
+|---|---|---|
+| §0.1 + 0.2 === 0.3§ | §false§ (the sum is §0.30000000000000004§) | Binary floating point; compare with a tolerance (§Math.abs(a - b) < Number.EPSILON§) or use integers or a decimal library |
+| §typeof NaN§ | §"number"§ | NaN is a number-type value; check with §Number.isNaN§ |
+| §typeof null§ | §"object"§ | A historical bug |
+| §typeof []§ | §"object"§ | Use §Array.isArray§ |
+| §[10, 9, 1].sort()§ | §[1, 10, 9]§ | Default sort compares as **strings**; use §(a, b) => a - b§ |
+| §["1","2","3"].map(parseInt)§ | §[1, NaN, NaN]§ | §map§ passes the index as the radix: use §.map(Number)§ |
+| §"b" + "a" + +"a" + "a"§ | §"baNaNa"§ | §+"a"§ is §NaN§ (unary plus converts) |
+| §[] + []§ / §[1, 2] + [3]§ | §""§ / §"1,23"§ | Arrays become strings with §+§ |
+| §"5" - 2§ / §"5" + 2§ | §3§ / §"52"§ | §-§ converts to numbers, §+§ prefers strings |
+| §true + 1§ | §2§ | true becomes 1 |
+| §null ?? "x"§ / §0 ?? "x"§ / §0 \\|\\| "x"§ | §"x"§ / §0§ / §"x"§ | §??§ replaces only §null§ and §undefined§; §\\|\\|§ replaces any falsy value |
+| §!!"false"§ | §true§ | Any non-empty string is truthy |
+| §NaN === NaN§ / §[NaN].includes(NaN)§ / §[NaN].indexOf(NaN)§ | §false§ / §true§ / §-1§ | §===§ and §indexOf§ treat NaN as unequal; §includes§ and §Object.is§ do not |
+| §Math.max()§ / §Math.min()§ | §-Infinity§ / §Infinity§ | The identity values of an empty comparison |
+| §9007199254740993§ | §9007199254740992§ | Beyond §2**53§ doubles cannot represent every integer (use BigInt) |
+| §[,].length§ | §1§ | One empty slot |
 
-**The formatting function (run and verified)**
+**Hoisting and closures**
 §§§js
-function formatTime(totalSeconds) {
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return [hours, minutes, seconds].map(function pad(n) {
-    return String(n).padStart(2, "0");
-  }).join(":");
-}
+var a = 1;
+(function () { console.log(a); var a = 2; })();     // undefined  (the inner var a is hoisted, but not its value)
 
-formatTime(0);        // "00:00:00"
-formatTime(59);       // "00:00:59"
-formatTime(61);       // "00:01:01"
-formatTime(3661);     // "01:01:01"
-formatTime(86399);    // "23:59:59"
+for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));   // 3 3 3
+for (let j = 0; j < 3; j++) setTimeout(() => console.log(j));   // 0 1 2
 §§§
+Run together, the output was §v3 v3 v3 l0 l1 l2§: one shared §var§ binding versus a new §let§ binding per iteration.
 
-**The timer with start, stop and reset (run and verified with a short interval)**
+**Objects, JSON and misc**
 §§§js
-function createTimer(onTick, intervalMs) {
-  let elapsedSeconds = 0;
-  let timerId = null;
-
-  function start() {
-    if (timerId !== null) {
-      return;                              // already running: do not start a second interval
-    }
-    timerId = setInterval(function tick() {
-      elapsedSeconds = elapsedSeconds + 1;
-      onTick(formatTime(elapsedSeconds));
-    }, intervalMs);
-  }
-
-  function stop() {
-    clearInterval(timerId);
-    timerId = null;
-  }
-
-  function reset() {
-    stop();
-    elapsedSeconds = 0;
-    onTick(formatTime(0));
-  }
-
-  return { start: start, stop: stop, reset: reset };
-}
-
-// In the browser, intervalMs is 1000 and onTick updates the page:
-const timer = createTimer(function show(text) {
-  document.getElementById("display").textContent = text;
-}, 1000);
+JSON.stringify({ x: undefined, y: () => 1, z: NaN, d: new Date(0) });   // {"z":null,"d":"1970-01-01T00:00:00.000Z"}
+(function () { return typeof arguments; })();     // "object"
+typeof (() => {}).prototype;                        // "undefined"   (arrow functions have no prototype and no own this or arguments)
+Object.keys("ab");                                  // ["0", "1"]
+[1, 2, 3, 4].findLast((x) => x % 2);                // 3
 §§§
-§§§html
-<p id="display">00:00:00</p>
-<button onclick="timer.start()">Start</button>
-<button onclick="timer.stop()">Stop</button>
-<button onclick="timer.reset()">Reset</button>
-§§§
-Calling §start()§ twice does nothing the second time (the guard); after §stop()§ a new §start()§ continues from the same second; §reset()§ goes back to §00:00:00§.
+JSON drops §undefined§ and functions and turns §NaN§ into §null§; dates become strings.
 
-**Why not just count the callbacks? (the interviewer's follow-up)**
-§setInterval§ is **not exact**: each callback can be late, and the delays add up, so a long-running timer **drifts**. For accuracy store the start time and calculate: §elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)§ on every tick; the interval is then only a **trigger** to redraw. Browsers also slow timers in background tabs, which is another reason to use the clock instead of counting.
+**Event loop order**
+§§§js
+const out = [];
+setTimeout(() => out.push("timeout"), 0);
+await Promise.resolve();            out.push("await");
+Promise.resolve().then(() => out.push("then"));
+queueMicrotask(() => out.push("micro"));
+// after everything has settled: await, then, micro, timeout
+§§§
+Synchronous code first, then microtasks in order of queueing, then the timer (macrotask).
+
+**How to answer well**
+1. Name the rule first ("this is hoisting", "§map§ passes three arguments", "microtasks run before timers").
+2. Trace the execution step by step.
+3. State the output **and** the fix when it is a bug (§let§, §Number§, comparator).
+4. If unsure, say what you know and reason from the spec instead of guessing.
+
+**More practice snippets**
+§this§ in object methods versus arrow functions, §[1,2,3] == "1,2,3"§, closures in a counter factory, §Promise§ resolution order with §async§ and §await§, §Array(3)§ versus §Array.from({ length: 3 })§, §delete§ on arrays, §instanceof§ with prototypes, getter and setter output, §==§ with objects and §valueOf§.
 
 **Common mistakes**
-- Not storing the interval id, so it can never be cleared.
-- Calling §start§ twice and getting **two intervals** (the timer runs twice as fast).
-- Forgetting §padStart§ and showing §1:5:3§.
-- Counting ticks and trusting them for accuracy.
-- Not clearing the interval when the component or page is destroyed (a leak).
-- Using §setTimeout§ recursion without understanding the same drift problem.
+- Guessing without naming the rule.
+- Forgetting that §let§ in a loop creates a new binding per iteration.
+- Believing §sort()§ sorts numbers numerically.
+- Mixing up §||§ and §??§.
+- Trusting floating-point equality.
 
-**One-line answer:** keep elapsed seconds, tick with setInterval, format with padStart, keep the id for clearInterval, and compute from Date.now if accuracy matters.`,
-          ["Why does setInterval drift, and how do you fix it?", "How do you prevent two intervals from running?", "How would you add lap times?", "How do you clean up the timer in a React or Angular component?", "How would you show days when the hours pass 24?"]),
+**One-line answer:** for each snippet, name the language rule (coercion, hoisting, closure, event loop, floating point), trace it, and state the output and the fix.`,
+          ["Why does 0.1 + 0.2 not equal 0.3 and how do you compare floats?", "Why does [1,2,3].map(parseInt) return [1, NaN, NaN]?", "What is the difference between ?? and ||?", "Why does the var loop print 3 3 3?", "In what order do the await, then, microtask and timeout callbacks run?"], ["explain-the-event-loop", "equality-operators"]),
         iq("2. JavaScript internals and polyfills", "flatten-nested-array", "Flatten a nested array (recursive, iterative and with depth)", "Recursion is simplest, an explicit stack avoids stack overflow on deep nesting, and Array.prototype.flat does it natively.", "MEDIUM", ["Arrays", "Recursion", "flat"],
 `To flatten a nested array I recurse: for each item, if it is an array flatten it and add the result, otherwise add the item. That is clear but can overflow the call stack on very deep nesting, so I can use an explicit stack for an iterative version, add a depth parameter like Array.prototype.flat, or just call flat(Infinity) when native is allowed.`,
 `**Recursive (reduce)**
@@ -598,7 +399,380 @@ A dashboard loads the profile, orders and notifications in parallel with §Promi
 
 **One-line answer:** wrap each item in Promise.resolve, store results by index, count down to resolve, reject on the first failure, and resolve an empty input immediately.`,
           ["Why store results by index?", "What does your implementation do with an empty array?", "How is allSettled different?", "Why doesn't Promise.all cancel the other promises?", "How would you limit concurrency to N at a time?"], ["flatten-nested-array", "promises-vs-async-await"]),
-        iq("3. React machine coding", "react-machine-coding-autocomplete-debounce", "React machine coding: a search box with debounce and API call (autocomplete)", "Debounce the input, cancel stale requests, handle loading, empty and error states, support the keyboard and ARIA, and test the race conditions.", "HARD", ["Machine coding", "React", "Debounce", "Autocomplete"],
+        iq("3. Arrays, strings and hash maps", "two-sum", "Two Sum: find two numbers that add up to a target", "Use a hash map of seen values to find the complement in one pass: O(n) time instead of O(n squared).", "EASY", ["Arrays", "Hash map", "Two Sum"],
+`Given an array and a target, return the indices of the two numbers that add up to it. The brute force checks every pair in O(n squared); the standard solution walks the array once and, for each number, looks up its complement (target minus the number) in a hash map of values already seen, giving O(n) time and O(n) space. If the array is sorted, two pointers solve it in O(n) time and O(1) space.`,
+`**Solution: one pass with a hash map (run and verified)**
+§§§js
+function twoSum(nums, target) {
+  const seen = new Map();                       // value -> index
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);                       // store AFTER checking, so an element is never paired with itself
+  }
+  return null;                                  // no pair
+}
+twoSum([2, 7, 11, 15], 9);   // [0, 1]
+twoSum([3, 3], 6);           // [0, 1]  (duplicates work)
+twoSum([3, 2, 4], 6);        // [1, 2]  (not [0, 0]: the same element is not used twice)
+twoSum([1, 2], 10);          // null
+§§§
+**How to explain it:** for each number I need exactly one other number (§target - n§). If I have already seen it, I am done; if not, I remember this one for later elements.
+
+**Complexity**
+| Approach | Time | Space |
+|---|---|---|
+| Brute force (two loops) | O(n squared) | O(1) |
+| Sort plus two pointers (loses original indices unless you keep them) | O(n log n) | O(1) to O(n) |
+| **Hash map** | **O(n)** | O(n) |
+Measured on 20,000 numbers with the answer at the end: **brute force 392 ms, hash map 3 ms**.
+
+**Variant: sorted input, two pointers (O(1) space)**
+§§§js
+function twoSumSorted(nums, target) {
+  let l = 0, r = nums.length - 1;
+  while (l < r) {
+    const sum = nums[l] + nums[r];
+    if (sum === target) return [l, r];
+    sum < target ? l++ : r--;                  // too small: move the left pointer up; too big: move the right pointer down
+  }
+  return null;
+}
+twoSumSorted([1, 3, 4, 6, 8], 10);   // [2, 3]  (4 + 6)
+§§§
+
+**Follow-ups interviewers ask**
+- **Return all pairs, or values instead of indices?** Use a Set of seen values and a set of found pairs to avoid duplicates.
+- **Three Sum:** sort, fix one number, run two pointers on the rest (O(n squared)), skipping duplicates.
+- **Several answers, or none:** say what you return (the first pair, null).
+- **Huge streams or memory limits:** sort externally or use a Bloom filter for approximate checks.
+- **Negative numbers, zero, overflow:** the map approach handles negatives; JavaScript numbers are doubles, so very large integers lose precision (use BigInt).
+
+**Interview approach**
+1. Clarify: one solution or all? Can the same element be used twice? Sorted? Duplicates? Size?
+2. State the brute force and its cost.
+3. Improve with the map, write it, and **trace one example** aloud.
+4. Give complexity and test edge cases (empty array, single element, duplicates, no answer).
+
+**Common mistakes**
+- Storing the value before checking (pairing a number with itself).
+- Returning values instead of indices (or the reverse).
+- Using §indexOf§ inside a loop (O(n squared) again).
+- Forgetting that §0§ is a valid index (checking §if (seen.get(need))§ fails for index 0; use §has§).
+
+**One-line answer:** one pass with a Map from value to index, checking the complement before inserting: O(n).`,
+          ["Why store the value after checking the complement?", "What changes if the array is sorted?", "How do you extend it to Three Sum?", "What is the complexity and why?", "How do you handle duplicates and no answer?"], ["string-problems-palindrome-reverse-duplicates-frequency", "group-anagrams"]),
+        iq("3. Arrays, strings and hash maps", "string-problems-palindrome-reverse-duplicates-frequency", "Palindrome check, reverse a string, remove duplicates, count frequency", "Four warm-up problems solved with two pointers, Set and Map in linear time, with the Unicode and ordering edge cases.", "EASY", ["Strings", "Arrays", "Set", "Map"],
+`These are warm-up tasks: a palindrome check with two pointers after normalising the string, reversing with the spread operator so emoji are not broken, removing duplicates with a Set (or Map for objects by key) while keeping order, and counting frequency with a Map. All are O(n), and the points that earn marks are the edge cases: case, punctuation, Unicode, empty input and order.`,
+`**1. Palindrome (two pointers)**
+§§§js
+const isPalindrome = (s) => {
+  const t = s.toLowerCase().replace(/[^a-z0-9]/g, "");      // ignore case, spaces and punctuation
+  let l = 0, r = t.length - 1;
+  while (l < r) if (t[l++] !== t[r--]) return false;
+  return true;
+};
+isPalindrome("A man, a plan, a canal: Panama");   // true
+isPalindrome("race a car");                       // false
+isPalindrome("");                                 // true (an empty string reads the same both ways)
+§§§
+O(n) time; O(n) for the cleaned copy (or skip non-alphanumerics with the pointers for O(1) extra space). Clarify the rules (case, punctuation, Unicode letters).
+
+**2. Reverse a string**
+§§§js
+const reverse = (s) => [...s].reverse().join("");
+reverse("hello");                                  // "olleh"
+"a😀b".split("").reverse().join("") === "b😀a";   // false! split("") breaks the emoji into two halves (surrogate pairs)
+reverse("a😀b") === "b😀a";                       // true: the spread iterates by code point
+§§§
+Mention: combining marks and complex emoji (a family emoji, flags) are several code points; use §Intl.Segmenter§ for grapheme-correct reversal. The manual loop version (§for (let i = s.length - 1; i >= 0; i--)§) has the same Unicode caveat. Strings are immutable, so building with §+=§ in a loop or §join§ is how you create the result.
+
+**3. Remove duplicates**
+§§§js
+[...new Set([1, 2, 2, 3, 1])];                                       // [1, 2, 3]  (insertion order kept)
+[1, 2, 2, 3, 1].filter((x, i, a) => a.indexOf(x) === i);            // same result, O(n squared)
+const dedupeBy = (arr, key) => [...new Map(arr.map((o) => [o[key], o])).values()];
+dedupeBy([{ id: 1, n: "a" }, { id: 1, n: "b" }, { id: 2, n: "c" }], "id");   // [{id:1,n:"b"},{id:2,n:"c"}]  (the LAST one wins)
+§§§
+Objects are never equal by value in a Set, so use a key (§id§) or a serialisation. To keep the **first** occurrence, build the map in reverse or check §has§ before §set§.
+
+**4. Frequency count**
+§§§js
+const freq = (s) => { const m = new Map(); for (const ch of s) m.set(ch, (m.get(ch) ?? 0) + 1); return m; };
+const f = freq("mississippi");
+Object.fromEntries(f);                              // { m: 1, i: 4, s: 4, p: 2 }
+[...f].sort((a, b) => b[1] - a[1])[0];              // ["i", 4]   most frequent character (ties: first inserted wins)
+[..."swiss"].find((c, _, a) => a.indexOf(c) === a.lastIndexOf(c));   // "w"   first non-repeating character
+§§§
+Use a §Map§ (keys of any type, insertion order, safe from §__proto__§ issues) or a plain object created with §Object.create(null)§.
+
+**Complexity summary**
+| Task | Time | Space |
+|---|---|---|
+| Palindrome | O(n) | O(1) to O(n) |
+| Reverse | O(n) | O(n) |
+| Dedupe with Set | O(n) | O(n) |
+| Frequency | O(n) | O(k) distinct characters |
+(All outputs above come from running the code.)
+
+**More variations to practise**
+Anagram check (compare frequency maps or sorted strings), longest substring without repeating characters (sliding window), valid parentheses (stack), first unique character, capitalise each word, count vowels, compress a string (aaabb to a3b2), longest common prefix.
+
+**Common mistakes**
+- Not normalising case and punctuation in palindromes.
+- §split("")§ on strings with emoji.
+- Using an object as a map and getting §toString§ or §__proto__§ clashes.
+- Assuming §Set§ dedupes objects by value.
+- O(n squared) §indexOf§ inside loops when a Set or Map would do.
+
+**One-line answer:** two pointers for palindromes, spread to reverse, Set or Map to dedupe and count, all O(n), with the Unicode and case edge cases handled.`,
+          ["Why does split('').reverse() break emoji?", "How do you dedupe an array of objects?", "How do you find the first non-repeating character?", "How would you check for anagrams?", "Map or plain object for counting?"], ["two-sum", "group-anagrams"]),
+        iq("3. Arrays, strings and hash maps", "group-anagrams", "Group anagrams", "Words that are anagrams share a canonical key (sorted letters or letter counts): group them in a Map by that key.", "MEDIUM", ["Strings", "Hash map", "Grouping"],
+`Anagrams contain the same letters, so I compute a canonical key for each word (its letters sorted, or its 26 letter counts) and group words in a Map by that key, returning the map's values. The sorted-key version costs O(n k log k) for n words of length k; the count-key version is O(n k).`,
+`**Solution with a sorted key (run and verified)**
+§§§js
+function groupAnagrams(words) {
+  const groups = new Map();
+  for (const w of words) {
+    const key = [...w].sort().join("");                 // "eat", "tea", "ate" all become "aet"
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  }
+  return [...groups.values()];
+}
+groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"]);
+// [["eat","tea","ate"], ["tan","nat"], ["bat"]]
+§§§
+
+**Faster key: letter counts (lowercase a to z)**
+§§§js
+function groupAnagrams2(words) {
+  const groups = new Map();
+  for (const w of words) {
+    const counts = new Array(26).fill(0);
+    for (const ch of w) counts[ch.charCodeAt(0) - 97]++;
+    const key = counts.join("#");                       // e.g. "1#0#0#...": a unique signature per multiset of letters
+    (groups.get(key) ?? groups.set(key, []).get(key)).push(w);
+  }
+  return [...groups.values()];
+}
+§§§
+Both produced the same grouping for the sample input.
+
+**Complexity**
+| Version | Time | Space |
+|---|---|---|
+| Sorted key | **O(n k log k)** (sorting each word) | O(n k) |
+| Count key | **O(n k)** | O(n k) |
+(n words, longest word length k.) Always separate counts with a delimiter (§"1#11"§ versus §"11#1"§), otherwise different count arrays can collide into the same string.
+
+**Details to discuss**
+- **Case and non-letters:** normalise (§toLowerCase()§) and decide what to do with spaces and punctuation.
+- **Unicode:** the 26-slot array only supports a to z; use a Map of counts or sort code points for other alphabets.
+- **Order of output:** the order of groups follows first appearance; sort if the problem requires it.
+- **Duplicates:** repeated words stay in the group (the problem usually allows it).
+- **Large inputs:** streaming into the Map is fine; memory is O(total characters).
+
+**Related problems**
+Valid anagram (two frequency maps or sorted equality), find all anagrams in a string (sliding window with counts), word patterns, grouping by any canonical form (rotations, shifted strings).
+
+**Real-time example**
+Detecting duplicate records that differ only in field order, normalising tags, or grouping "listen", "silent" and "enlist" in a search feature: compute a canonical form and group by it. The same "group by key" idea is how §reduce§ builds lookup tables and how SQL §GROUP BY§ works.
+
+**Common mistakes**
+- Comparing every pair of words (O(n squared)).
+- Sorting words with default §sort()§ on an array (that sorts the array by string order, so spread the string first as above).
+- Using an object as a map and having keys like §constructor§ clash.
+- No delimiter in the count key.
+
+**One-line answer:** group words in a Map by a canonical key (sorted letters or letter counts).`,
+          ["Why are sorted letters a valid key?", "How would you make it O(n k)?", "Why do you need a delimiter in the count key?", "How do you handle uppercase and non-letter characters?", "What other problems use group-by-canonical-form?"], ["two-sum", "string-problems-palindrome-reverse-duplicates-frequency"]),
+        iq("3. Arrays, strings and hash maps", "merge-two-objects-nested-spread", "Merge two objects so the second one's properties sit inside a nested object of the first", "Spread the first object, then rebuild the nested object with its own spread plus the second object.", "EASY", ["Objects", "Spread operator", "Immutability", "Shallow copy"],
+`Spread the first object into a new one, and for the nested property create a new object by spreading the old nested object and then the second object: const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } }. Nothing is mutated, and because spread copies only one level, every level you want to change needs its own spread.`,
+`**The task (asked in a Deloitte Angular/UI interview)**
+Object 1 has a name and an §emp§ object (§empid§, §loc§); object 2 has §skills§. Build object 3 where §skills§ is **inside** §emp§.
+§§§js
+const obj1 = { name: "Asha", emp: { empid: 101, loc: "Pune" } };
+const obj2 = { skills: ["JS", "Angular"] };
+
+const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } };
+
+console.log(JSON.stringify(obj3));
+// {"name":"Asha","emp":{"empid":101,"loc":"Pune","skills":["JS","Angular"]}}
+console.log(JSON.stringify(obj1));
+// {"name":"Asha","emp":{"empid":101,"loc":"Pune"}}      obj1 is unchanged
+§§§
+
+**How it works**
+1. §...obj1§ copies the top-level properties (§name§, §emp§) into the new object.
+2. §emp: { ... }§ then **replaces** the copied §emp§ with a new object.
+3. §...obj1.emp§ copies §empid§ and §loc§; §...obj2§ adds §skills§.
+
+**Other ways**
+§§§js
+Object.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax
+const skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key
+§§§
+
+**Common wrong answers (run and verified)**
+| Code | Result | Why wrong |
+|---|---|---|
+| §{ ...obj1, ...obj2 }§ | §skills§ at the top level | Not nested inside §emp§ |
+| §{ ...obj1, emp: obj2 }§ | §emp§ is only §{ skills }§ | Lost §empid§ and §loc§ |
+| §obj1.emp.skills = obj2.skills§ | Works, but **mutates** obj1 | The original object changes |
+
+**Shallow copy warning**
+Spread copies **one level**. §obj3.emp§ is a new object, but §obj3.emp.skills === obj2.skills§ is §true§: the **same array** is shared. Change one and the other changes. For a fully independent copy use §structuredClone(obj3)§ (the clone's array can be changed without affecting the original).
+
+**Common mistakes**
+- Spreading only the top level and expecting the nested object to be merged (spread does not merge deeply).
+- Mutating the original object.
+- Forgetting that arrays and objects inside are still shared references.
+- Using §JSON.parse(JSON.stringify(x))§ for a deep copy (loses functions, dates, §undefined§).
+
+**One-line answer:** spread the first object, rebuild the nested object with its own spread plus the second object, and remember spread is shallow.`,
+          ["What is the difference between a shallow and a deep copy?", "How would you merge two nested objects of any depth?", "Why does spread not merge nested objects?", "What is the difference between Object.assign and spread?", "How would you add skills only if the key does not already exist?"]),
+        iq("3. Arrays, strings and hash maps", "group-array-of-objects-by-key", "Given an array of { name, city }, group the names by city", "reduce with an object accumulator: create the array for a city if it is missing, then push the name.", "EASY", ["reduce", "Grouping", "Objects", "Object.groupBy"],
+`Use reduce with an empty object as the accumulator: for each person, create an array for their city if there is none yet, push the name, and return the accumulator. Newer engines also have Object.groupBy, but it groups whole objects, so I would map the names afterwards.`,
+`**The task**
+§§§js
+const people = [
+  { name: "Rahul", city: "Bangalore" },
+  { name: "James", city: "Mumbai" },
+  { name: "Rohit", city: "Bangalore" },
+  { name: "Ram", city: "Bangalore" },
+];
+// expected: { Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }
+§§§
+
+**Answer with reduce (run and verified)**
+§§§js
+const byCity = people.reduce(function group(acc, person) {
+  if (!acc[person.city]) {
+    acc[person.city] = [];            // first person of this city: make the array
+  }
+  acc[person.city].push(person.name);
+  return acc;                         // the next call receives this object
+}, {});
+
+console.log(byCity);
+// { Bangalore: [ 'Rahul', 'Rohit', 'Ram' ], Mumbai: [ 'James' ] }
+§§§
+Shorter, with logical assignment: §(acc[person.city] ||= []).push(person.name);§
+
+**Step by step**
+| Person | acc after |
+|---|---|
+| Rahul | §{ Bangalore: ["Rahul"] }§ |
+| James | §{ Bangalore: ["Rahul"], Mumbai: ["James"] }§ |
+| Rohit | §{ Bangalore: ["Rahul", "Rohit"], Mumbai: ["James"] }§ |
+| Ram | §{ Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }§ |
+
+**The built-in way (recent engines, including Node 22)**
+§§§js
+const grouped = Object.groupBy(people, function byCity(person) { return person.city; });
+// { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object
+const names = Map.groupBy(people, function byCity(p) { return p.city; }).get("Bangalore").map(function getName(p) { return p.name; });
+// [ 'Rahul', 'Rohit', 'Ram' ]
+§§§
+- §Object.groupBy§ keeps **whole objects**, not just names, and returns an object with **no prototype**.
+- §Map.groupBy§ does the same with a §Map§, so keys can be any type and insertion order is kept.
+
+**Common mistakes**
+- Forgetting §return acc§ inside reduce (the next call gets §undefined§).
+- Forgetting the starting value §{}§ (the first item would be the accumulator).
+- Pushing to an array that was never created (§acc[city] is undefined§).
+- Using §map§ and pushing into an outside object instead of §reduce§ (works, but is a side effect in a transform).
+- Expecting §Object.groupBy§ to return names only.
+
+**One-line answer:** reduce into an object, create the array for a city when missing, push the name; or use Object.groupBy / Map.groupBy and map the names.`,
+          ["How would you count people per city instead?", "What does Object.groupBy return, and how is it different from reduce?", "How would you sort the cities alphabetically?", "What if the key could be an object? (Map.groupBy)", "How do you group by a computed value, such as an age band?"]),
+        iq("4. Browser coding tasks", "timer-hh-mm-ss-with-setinterval", "Build a timer with setInterval that shows hh:mm:ss starting from 0", "Count seconds in a variable, format them with padStart, update the display every second, and clear the interval to stop.", "EASY", ["setInterval", "Timers", "padStart", "DOM"],
+`Keep the elapsed seconds in a variable, increase it inside a setInterval callback that runs every 1000 ms, and format it as hh:mm:ss by splitting into hours, minutes and seconds and padding each to two digits with padStart. Store the interval id so the timer can be stopped with clearInterval, and clear it on reset so two intervals never run together.`,
+`**The pieces**
+1. **State:** §elapsedSeconds§, starting at 0.
+2. **Tick:** §setInterval(fn, 1000)§ adds one second and updates the display.
+3. **Format:** hours = §floor(s / 3600)§, minutes = §floor((s % 3600) / 60)§, seconds = §s % 60§, each padded to 2 digits.
+4. **Control:** keep the interval id; §clearInterval§ to stop.
+
+**The formatting function (run and verified)**
+§§§js
+function formatTime(totalSeconds) {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map(function pad(n) {
+    return String(n).padStart(2, "0");
+  }).join(":");
+}
+
+formatTime(0);        // "00:00:00"
+formatTime(59);       // "00:00:59"
+formatTime(61);       // "00:01:01"
+formatTime(3661);     // "01:01:01"
+formatTime(86399);    // "23:59:59"
+§§§
+
+**The timer with start, stop and reset (run and verified with a short interval)**
+§§§js
+function createTimer(onTick, intervalMs) {
+  let elapsedSeconds = 0;
+  let timerId = null;
+
+  function start() {
+    if (timerId !== null) {
+      return;                              // already running: do not start a second interval
+    }
+    timerId = setInterval(function tick() {
+      elapsedSeconds = elapsedSeconds + 1;
+      onTick(formatTime(elapsedSeconds));
+    }, intervalMs);
+  }
+
+  function stop() {
+    clearInterval(timerId);
+    timerId = null;
+  }
+
+  function reset() {
+    stop();
+    elapsedSeconds = 0;
+    onTick(formatTime(0));
+  }
+
+  return { start: start, stop: stop, reset: reset };
+}
+
+// In the browser, intervalMs is 1000 and onTick updates the page:
+const timer = createTimer(function show(text) {
+  document.getElementById("display").textContent = text;
+}, 1000);
+§§§
+§§§html
+<p id="display">00:00:00</p>
+<button onclick="timer.start()">Start</button>
+<button onclick="timer.stop()">Stop</button>
+<button onclick="timer.reset()">Reset</button>
+§§§
+Calling §start()§ twice does nothing the second time (the guard); after §stop()§ a new §start()§ continues from the same second; §reset()§ goes back to §00:00:00§.
+
+**Why not just count the callbacks? (the interviewer's follow-up)**
+§setInterval§ is **not exact**: each callback can be late, and the delays add up, so a long-running timer **drifts**. For accuracy store the start time and calculate: §elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)§ on every tick; the interval is then only a **trigger** to redraw. Browsers also slow timers in background tabs, which is another reason to use the clock instead of counting.
+
+**Common mistakes**
+- Not storing the interval id, so it can never be cleared.
+- Calling §start§ twice and getting **two intervals** (the timer runs twice as fast).
+- Forgetting §padStart§ and showing §1:5:3§.
+- Counting ticks and trusting them for accuracy.
+- Not clearing the interval when the component or page is destroyed (a leak).
+- Using §setTimeout§ recursion without understanding the same drift problem.
+
+**One-line answer:** keep elapsed seconds, tick with setInterval, format with padStart, keep the id for clearInterval, and compute from Date.now if accuracy matters.`,
+          ["Why does setInterval drift, and how do you fix it?", "How do you prevent two intervals from running?", "How would you add lap times?", "How do you clean up the timer in a React or Angular component?", "How would you show days when the hours pass 24?"]),
+].map(withCodingTag);
+
+const reactMachineCoding: EntryDef[] = [
+        iq("1. React machine coding", "react-machine-coding-autocomplete-debounce", "React machine coding: a search box with debounce and API call (autocomplete)", "Debounce the input, cancel stale requests, handle loading, empty and error states, support the keyboard and ARIA, and test the race conditions.", "HARD", ["Machine coding", "React", "Debounce", "Autocomplete"],
 `I build the input as a controlled component, debounce its value with a small hook so the API is called only after typing pauses, fetch inside an effect that aborts the previous request in its cleanup so a slow old response can never overwrite a newer one, show loading, empty and error states, and add keyboard navigation with combobox ARIA attributes. I then demonstrate the protections by turning them off.`,
 `**Try it live:** the [autocomplete demo](/examples/react/autocomplete) is exactly this component, with counters and switches that turn the protections off so you can see each bug. The numbers below were measured in it.
 
@@ -669,7 +843,7 @@ Idle (nothing typed), loading ("Searching…"), results, **empty** ("No matches"
 
 **One-line answer:** debounce the value, abort the previous request in the effect cleanup, handle loading, empty and error states, and implement the combobox keyboard and ARIA pattern.`,
           ["Why do you need both debounce and request cancellation?", "How does the effect cleanup prevent a stale response?", "How would you do this with TanStack Query?", "How do you make it accessible?", "How do you test the debounce?"], ["custom-hooks", "react-useref"]),
-        iq("3. React machine coding", "react-machine-coding-infinite-scroll", "React machine coding: infinite scroll", "Use an IntersectionObserver on a sentinel at the end of the list, guard against duplicate requests, handle the end, errors and retry, and mention virtualisation.", "HARD", ["Machine coding", "React", "Infinite scroll", "IntersectionObserver"],
+        iq("1. React machine coding", "react-machine-coding-infinite-scroll", "React machine coding: infinite scroll", "Use an IntersectionObserver on a sentinel at the end of the list, guard against duplicate requests, handle the end, errors and retry, and mention virtualisation.", "HARD", ["Machine coding", "React", "Infinite scroll", "IntersectionObserver"],
 `I render the items plus a sentinel element at the end of the list and observe it with an IntersectionObserver; when the sentinel becomes visible I load the next page using a cursor, guarded by a loading flag so fast scrolling cannot fire duplicate requests. I show loading, error-with-retry and end-of-list states, keep a button as a keyboard fallback, and for very long lists I add virtualisation so the DOM does not grow without limit.`,
 `**Try it live:** the [infinite scroll demo](/examples/react/infinite-scroll) is this component, with counters and an option that makes page 3 fail once.
 
@@ -766,7 +940,7 @@ function InfiniteList() {
 
 **One-line answer:** observe a sentinel with IntersectionObserver, load the next cursor page behind a loading guard, handle end and errors, keep a button fallback, and virtualise very long lists.`,
           ["Why use IntersectionObserver instead of a scroll listener?", "How do you prevent duplicate page requests?", "Why read refs inside the observer callback?", "How would you keep memory low with 10,000 items?", "How does useInfiniteQuery help?"], ["pagination-offset-vs-cursor-node", "react-useref"]),
-        iq("3. React machine coding", "react-machine-coding-usefetch-custom-hook", "React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item", "A useFetch hook that owns data, loading and error state, aborts stale requests, and takes an optional select function to reshape the result.", "MEDIUM", ["React", "Custom hooks", "Data fetching", "Live coding"],
+        iq("1. React machine coding", "react-machine-coding-usefetch-custom-hook", "React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item", "A useFetch hook that owns data, loading and error state, aborts stale requests, and takes an optional select function to reshape the result.", "MEDIUM", ["React", "Custom hooks", "Data fetching", "Live coding"],
 `Write a §useFetch(url)§ hook that keeps §{data, loading, error}§ in state, calls §fetch§ inside §useEffect§, treats a non-OK status as an error, and aborts the request in the cleanup so a slow old response cannot overwrite a newer one. The component then only renders the three states, and "return only the first item" is a one-line change: an optional §select§ function applied to the JSON before it is stored.`,
 `**The task as it was asked in a real interview (Synechron, Frontend/React)**
 1. Fetch data from an API. 2. Put it in a custom data-fetching hook. 3. Handle API errors. 4. Display all titles. 5. Change the hook so it returns only the first item.
@@ -850,78 +1024,31 @@ function FirstTitle({ url }) {
 
 **One-line answer:** a hook that returns data, loading and error, checks the status, aborts on cleanup, and reshapes the result through a caller-supplied §select§.`,
           ["Why does fetch not reject on a 404 or 500?", "What bug does AbortController fix in this hook?", "Why is select not in the dependency array, and how would you make it safe?", "How would this change with TanStack Query?", "How would you test this hook?"], ["custom-hooks", "useeffect-cleanup", "react-machine-coding-autocomplete-debounce"]),
-        iq("4. Output-based questions", "javascript-output-based-quick-fire", "JavaScript output-based questions (quick-fire)", "Predict the output of short snippets on coercion, hoisting, closures, the event loop and floating point; each answer below was run.", "MEDIUM", ["Output questions", "JavaScript", "Interview coding"],
-`Output-based questions test whether you know the rules behind the language: type coercion, hoisting and the temporal dead zone, closures in loops, this, the event loop and floating-point arithmetic. For each snippet I state the rule that decides the answer, not just the result; every result in this list was produced by running the code.`,
-`**Coercion and types**
-| Snippet | Output | Rule |
-|---|---|---|
-| §0.1 + 0.2 === 0.3§ | §false§ (the sum is §0.30000000000000004§) | Binary floating point; compare with a tolerance (§Math.abs(a - b) < Number.EPSILON§) or use integers or a decimal library |
-| §typeof NaN§ | §"number"§ | NaN is a number-type value; check with §Number.isNaN§ |
-| §typeof null§ | §"object"§ | A historical bug |
-| §typeof []§ | §"object"§ | Use §Array.isArray§ |
-| §[10, 9, 1].sort()§ | §[1, 10, 9]§ | Default sort compares as **strings**; use §(a, b) => a - b§ |
-| §["1","2","3"].map(parseInt)§ | §[1, NaN, NaN]§ | §map§ passes the index as the radix: use §.map(Number)§ |
-| §"b" + "a" + +"a" + "a"§ | §"baNaNa"§ | §+"a"§ is §NaN§ (unary plus converts) |
-| §[] + []§ / §[1, 2] + [3]§ | §""§ / §"1,23"§ | Arrays become strings with §+§ |
-| §"5" - 2§ / §"5" + 2§ | §3§ / §"52"§ | §-§ converts to numbers, §+§ prefers strings |
-| §true + 1§ | §2§ | true becomes 1 |
-| §null ?? "x"§ / §0 ?? "x"§ / §0 \\|\\| "x"§ | §"x"§ / §0§ / §"x"§ | §??§ replaces only §null§ and §undefined§; §\\|\\|§ replaces any falsy value |
-| §!!"false"§ | §true§ | Any non-empty string is truthy |
-| §NaN === NaN§ / §[NaN].includes(NaN)§ / §[NaN].indexOf(NaN)§ | §false§ / §true§ / §-1§ | §===§ and §indexOf§ treat NaN as unequal; §includes§ and §Object.is§ do not |
-| §Math.max()§ / §Math.min()§ | §-Infinity§ / §Infinity§ | The identity values of an empty comparison |
-| §9007199254740993§ | §9007199254740992§ | Beyond §2**53§ doubles cannot represent every integer (use BigInt) |
-| §[,].length§ | §1§ | One empty slot |
+];
 
-**Hoisting and closures**
-§§§js
-var a = 1;
-(function () { console.log(a); var a = 2; })();     // undefined  (the inner var a is hoisted, but not its value)
-
-for (var i = 0; i < 3; i++) setTimeout(() => console.log(i));   // 3 3 3
-for (let j = 0; j < 3; j++) setTimeout(() => console.log(j));   // 0 1 2
-§§§
-Run together, the output was §v3 v3 v3 l0 l1 l2§: one shared §var§ binding versus a new §let§ binding per iteration.
-
-**Objects, JSON and misc**
-§§§js
-JSON.stringify({ x: undefined, y: () => 1, z: NaN, d: new Date(0) });   // {"z":null,"d":"1970-01-01T00:00:00.000Z"}
-(function () { return typeof arguments; })();     // "object"
-typeof (() => {}).prototype;                        // "undefined"   (arrow functions have no prototype and no own this or arguments)
-Object.keys("ab");                                  // ["0", "1"]
-[1, 2, 3, 4].findLast((x) => x % 2);                // 3
-§§§
-JSON drops §undefined§ and functions and turns §NaN§ into §null§; dates become strings.
-
-**Event loop order**
-§§§js
-const out = [];
-setTimeout(() => out.push("timeout"), 0);
-await Promise.resolve();            out.push("await");
-Promise.resolve().then(() => out.push("then"));
-queueMicrotask(() => out.push("micro"));
-// after everything has settled: await, then, micro, timeout
-§§§
-Synchronous code first, then microtasks in order of queueing, then the timer (macrotask).
-
-**How to answer well**
-1. Name the rule first ("this is hoisting", "§map§ passes three arguments", "microtasks run before timers").
-2. Trace the execution step by step.
-3. State the output **and** the fix when it is a bug (§let§, §Number§, comparator).
-4. If unsure, say what you know and reason from the spec instead of guessing.
-
-**More practice snippets**
-§this§ in object methods versus arrow functions, §[1,2,3] == "1,2,3"§, closures in a counter factory, §Promise§ resolution order with §async§ and §await§, §Array(3)§ versus §Array.from({ length: 3 })§, §delete§ on arrays, §instanceof§ with prototypes, getter and setter output, §==§ with objects and §valueOf§.
-
-**Common mistakes**
-- Guessing without naming the rule.
-- Forgetting that §let§ in a loop creates a new binding per iteration.
-- Believing §sort()§ sorts numbers numerically.
-- Mixing up §||§ and §??§.
-- Trusting floating-point equality.
-
-**One-line answer:** for each snippet, name the language rule (coercion, hoisting, closure, event loop, floating point), trace it, and state the output and the fix.`,
-          ["Why does 0.1 + 0.2 not equal 0.3 and how do you compare floats?", "Why does [1,2,3].map(parseInt) return [1, NaN, NaN]?", "What is the difference between ?? and ||?", "Why does the var loop print 3 3 3?", "In what order do the await, then, microtask and timeout callbacks run?"], ["explain-the-event-loop", "equality-operators"]),
-      ]),
+/**
+ * Coding questions. JavaScript coding questions (output prediction, polyfills, data problems, browser tasks) are
+ * their own section in the JavaScript topic; the React machine-coding tasks stay in Coding Round and Machine Coding.
+ * All code was run, and the React tasks are built as live demos.
+ */
+export const codingInterview: CategoryDef[] = [
+  {
+    slug: "javascript",
+    name: "JavaScript",
+    description: "",
+    sections: [
+      questions(
+        "JavaScript coding questions: predict the output, implement polyfills, solve data problems and build small browser tasks. Every solution and every output was run.",
+        javascriptCodingQuestions,
+        "coding-questions",
+        "Coding Questions",
+      ),
     ],
+  },
+  {
+    slug: "coding-round",
+    name: "Coding Round and Machine Coding",
+    description: "React machine coding tasks that are built as live demos.",
+    sections: [interviewSection("React machine coding: every task is built as a live demo and its solution was run.", reactMachineCoding)],
   },
 ];

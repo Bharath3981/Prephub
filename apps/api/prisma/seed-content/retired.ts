@@ -5,6 +5,12 @@
  * archive/removed-questions-2026-10.json. Generated from that archive.
  */
 export const retiredEntries: Record<string, string[]> = {
+  // Moved to the JavaScript "Coding Questions" section (same slugs).
+  "coding-round/interview-questions": [
+    "two-sum", "string-problems-palindrome-reverse-duplicates-frequency", "group-anagrams", "merge-two-objects-nested-spread",
+    "group-array-of-objects-by-key", "timer-hh-mm-ss-with-setinterval", "flatten-nested-array", "sum-with-infinite-currying",
+    "promise-all-polyfill", "javascript-output-based-quick-fire",
+  ],
   "javascript/interview-questions": [
     "what-is-a-closure", "explain-the-event-loop", "var-let-const", "promises-vs-async-await",
     "this-keyword", "hoisting-and-tdz", "equality-operators", "prototypes",

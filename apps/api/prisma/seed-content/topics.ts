@@ -35,6 +35,12 @@ export const sectionTags: Record<string, string> = {
   "docker-configs/env-configs": "Environment Configs",
 };
 
+/**
+ * Question sections that stay on their own instead of being folded into "Interview Questions".
+ * key: "<category slug>/<section slug>"
+ */
+export const standaloneQuestionSections = new Set(["javascript/coding-questions"]);
+
 /** Tags this file used to use that a topic tag now replaces; removed once nothing uses them. */
 export const retiredTagSlugs = ["rest", "config"];
 

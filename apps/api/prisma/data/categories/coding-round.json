@@ -1,7 +1,7 @@
 {
   "slug": "coding-round",
   "name": "Coding Round and Machine Coding",
-  "description": "Data structure problems, polyfills, React machine coding and output questions, with solutions that were run.",
+  "description": "React machine coding tasks that are built as live demos.",
   "status": "PUBLISHED",
   "visibility": "PUBLIC",
   "order": 12,
@@ -9,284 +9,11 @@
     {
       "slug": "interview-questions",
       "name": "Interview Questions",
-      "description": "Coding round and machine coding: every solution was run, and the React tasks are live demos.",
+      "description": "React machine coding: every task is built as a live demo and its solution was run.",
       "kind": "QUESTION",
       "status": "PUBLISHED",
       "order": 0,
       "entries": [
-        {
-          "slug": "two-sum",
-          "kind": "QUESTION",
-          "title": "Two Sum: find two numbers that add up to a target",
-          "summary": "Use a hash map of seen values to find the complement in one pass: O(n) time instead of O(n squared).",
-          "body": "**Interview answer:** Given an array and a target, return the indices of the two numbers that add up to it. The brute force checks every pair in O(n squared); the standard solution walks the array once and, for each number, looks up its complement (target minus the number) in a hash map of values already seen, giving O(n) time and O(n) space. If the array is sorted, two pointers solve it in O(n) time and O(1) space.\n\n**Detailed explanation**\n\n**Solution: one pass with a hash map (run and verified)**\n```js\nfunction twoSum(nums, target) {\n  const seen = new Map();                       // value -> index\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);                       // store AFTER checking, so an element is never paired with itself\n  }\n  return null;                                  // no pair\n}\ntwoSum([2, 7, 11, 15], 9);   // [0, 1]\ntwoSum([3, 3], 6);           // [0, 1]  (duplicates work)\ntwoSum([3, 2, 4], 6);        // [1, 2]  (not [0, 0]: the same element is not used twice)\ntwoSum([1, 2], 10);          // null\n```\n**How to explain it:** for each number I need exactly one other number (`target - n`). If I have already seen it, I am done; if not, I remember this one for later elements.\n\n**Complexity**\n| Approach | Time | Space |\n|---|---|---|\n| Brute force (two loops) | O(n squared) | O(1) |\n| Sort plus two pointers (loses original indices unless you keep them) | O(n log n) | O(1) to O(n) |\n| **Hash map** | **O(n)** | O(n) |\nMeasured on 20,000 numbers with the answer at the end: **brute force 392 ms, hash map 3 ms**.\n\n**Variant: sorted input, two pointers (O(1) space)**\n```js\nfunction twoSumSorted(nums, target) {\n  let l = 0, r = nums.length - 1;\n  while (l < r) {\n    const sum = nums[l] + nums[r];\n    if (sum === target) return [l, r];\n    sum < target ? l++ : r--;                  // too small: move the left pointer up; too big: move the right pointer down\n  }\n  return null;\n}\ntwoSumSorted([1, 3, 4, 6, 8], 10);   // [2, 3]  (4 + 6)\n```\n\n**Follow-ups interviewers ask**\n- **Return all pairs, or values instead of indices?** Use a Set of seen values and a set of found pairs to avoid duplicates.\n- **Three Sum:** sort, fix one number, run two pointers on the rest (O(n squared)), skipping duplicates.\n- **Several answers, or none:** say what you return (the first pair, null).\n- **Huge streams or memory limits:** sort externally or use a Bloom filter for approximate checks.\n- **Negative numbers, zero, overflow:** the map approach handles negatives; JavaScript numbers are doubles, so very large integers lose precision (use BigInt).\n\n**Interview approach**\n1. Clarify: one solution or all? Can the same element be used twice? Sorted? Duplicates? Size?\n2. State the brute force and its cost.\n3. Improve with the map, write it, and **trace one example** aloud.\n4. Give complexity and test edge cases (empty array, single element, duplicates, no answer).\n\n**Common mistakes**\n- Storing the value before checking (pairing a number with itself).\n- Returning values instead of indices (or the reverse).\n- Using `indexOf` inside a loop (O(n squared) again).\n- Forgetting that `0` is a valid index (checking `if (seen.get(need))` fails for index 0; use `has`).\n\n**One-line answer:** one pass with a Map from value to index, checking the complement before inserting: O(n).",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Arrays, strings and hash maps",
-            "followUps": [
-              "Why store the value after checking the complement?",
-              "What changes if the array is sorted?",
-              "How do you extend it to Three Sum?",
-              "What is the complexity and why?",
-              "How do you handle duplicates and no answer?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 0,
-          "publishedAt": "2026-10-09T17:07:13.845Z",
-          "tags": [
-            "Arrays",
-            "Coding Round",
-            "Hash map",
-            "Two Sum"
-          ],
-          "related": [
-            "coding-round/interview-questions/group-anagrams",
-            "coding-round/interview-questions/string-problems-palindrome-reverse-duplicates-frequency"
-          ]
-        },
-        {
-          "slug": "string-problems-palindrome-reverse-duplicates-frequency",
-          "kind": "QUESTION",
-          "title": "Palindrome check, reverse a string, remove duplicates, count frequency",
-          "summary": "Four warm-up problems solved with two pointers, Set and Map in linear time, with the Unicode and ordering edge cases.",
-          "body": "**Interview answer:** These are warm-up tasks: a palindrome check with two pointers after normalising the string, reversing with the spread operator so emoji are not broken, removing duplicates with a Set (or Map for objects by key) while keeping order, and counting frequency with a Map. All are O(n), and the points that earn marks are the edge cases: case, punctuation, Unicode, empty input and order.\n\n**Detailed explanation**\n\n**1. Palindrome (two pointers)**\n```js\nconst isPalindrome = (s) => {\n  const t = s.toLowerCase().replace(/[^a-z0-9]/g, \"\");      // ignore case, spaces and punctuation\n  let l = 0, r = t.length - 1;\n  while (l < r) if (t[l++] !== t[r--]) return false;\n  return true;\n};\nisPalindrome(\"A man, a plan, a canal: Panama\");   // true\nisPalindrome(\"race a car\");                       // false\nisPalindrome(\"\");                                 // true (an empty string reads the same both ways)\n```\nO(n) time; O(n) for the cleaned copy (or skip non-alphanumerics with the pointers for O(1) extra space). Clarify the rules (case, punctuation, Unicode letters).\n\n**2. Reverse a string**\n```js\nconst reverse = (s) => [...s].reverse().join(\"\");\nreverse(\"hello\");                                  // \"olleh\"\n\"a😀b\".split(\"\").reverse().join(\"\") === \"b😀a\";   // false! split(\"\") breaks the emoji into two halves (surrogate pairs)\nreverse(\"a😀b\") === \"b😀a\";                       // true: the spread iterates by code point\n```\nMention: combining marks and complex emoji (a family emoji, flags) are several code points; use `Intl.Segmenter` for grapheme-correct reversal. The manual loop version (`for (let i = s.length - 1; i >= 0; i--)`) has the same Unicode caveat. Strings are immutable, so building with `+=` in a loop or `join` is how you create the result.\n\n**3. Remove duplicates**\n```js\n[...new Set([1, 2, 2, 3, 1])];                                       // [1, 2, 3]  (insertion order kept)\n[1, 2, 2, 3, 1].filter((x, i, a) => a.indexOf(x) === i);            // same result, O(n squared)\nconst dedupeBy = (arr, key) => [...new Map(arr.map((o) => [o[key], o])).values()];\ndedupeBy([{ id: 1, n: \"a\" }, { id: 1, n: \"b\" }, { id: 2, n: \"c\" }], \"id\");   // [{id:1,n:\"b\"},{id:2,n:\"c\"}]  (the LAST one wins)\n```\nObjects are never equal by value in a Set, so use a key (`id`) or a serialisation. To keep the **first** occurrence, build the map in reverse or check `has` before `set`.\n\n**4. Frequency count**\n```js\nconst freq = (s) => { const m = new Map(); for (const ch of s) m.set(ch, (m.get(ch) ?? 0) + 1); return m; };\nconst f = freq(\"mississippi\");\nObject.fromEntries(f);                              // { m: 1, i: 4, s: 4, p: 2 }\n[...f].sort((a, b) => b[1] - a[1])[0];              // [\"i\", 4]   most frequent character (ties: first inserted wins)\n[...\"swiss\"].find((c, _, a) => a.indexOf(c) === a.lastIndexOf(c));   // \"w\"   first non-repeating character\n```\nUse a `Map` (keys of any type, insertion order, safe from `__proto__` issues) or a plain object created with `Object.create(null)`.\n\n**Complexity summary**\n| Task | Time | Space |\n|---|---|---|\n| Palindrome | O(n) | O(1) to O(n) |\n| Reverse | O(n) | O(n) |\n| Dedupe with Set | O(n) | O(n) |\n| Frequency | O(n) | O(k) distinct characters |\n(All outputs above come from running the code.)\n\n**More variations to practise**\nAnagram check (compare frequency maps or sorted strings), longest substring without repeating characters (sliding window), valid parentheses (stack), first unique character, capitalise each word, count vowels, compress a string (aaabb to a3b2), longest common prefix.\n\n**Common mistakes**\n- Not normalising case and punctuation in palindromes.\n- `split(\"\")` on strings with emoji.\n- Using an object as a map and getting `toString` or `__proto__` clashes.\n- Assuming `Set` dedupes objects by value.\n- O(n squared) `indexOf` inside loops when a Set or Map would do.\n\n**One-line answer:** two pointers for palindromes, spread to reverse, Set or Map to dedupe and count, all O(n), with the Unicode and case edge cases handled.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Arrays, strings and hash maps",
-            "followUps": [
-              "Why does split('').reverse() break emoji?",
-              "How do you dedupe an array of objects?",
-              "How do you find the first non-repeating character?",
-              "How would you check for anagrams?",
-              "Map or plain object for counting?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 1,
-          "publishedAt": "2026-10-09T17:07:13.853Z",
-          "tags": [
-            "Arrays",
-            "Coding Round",
-            "Map",
-            "Set",
-            "Strings"
-          ],
-          "related": [
-            "coding-round/interview-questions/group-anagrams",
-            "coding-round/interview-questions/two-sum"
-          ]
-        },
-        {
-          "slug": "group-anagrams",
-          "kind": "QUESTION",
-          "title": "Group anagrams",
-          "summary": "Words that are anagrams share a canonical key (sorted letters or letter counts): group them in a Map by that key.",
-          "body": "**Interview answer:** Anagrams contain the same letters, so I compute a canonical key for each word (its letters sorted, or its 26 letter counts) and group words in a Map by that key, returning the map's values. The sorted-key version costs O(n k log k) for n words of length k; the count-key version is O(n k).\n\n**Detailed explanation**\n\n**Solution with a sorted key (run and verified)**\n```js\nfunction groupAnagrams(words) {\n  const groups = new Map();\n  for (const w of words) {\n    const key = [...w].sort().join(\"\");                 // \"eat\", \"tea\", \"ate\" all become \"aet\"\n    if (!groups.has(key)) groups.set(key, []);\n    groups.get(key).push(w);\n  }\n  return [...groups.values()];\n}\ngroupAnagrams([\"eat\", \"tea\", \"tan\", \"ate\", \"nat\", \"bat\"]);\n// [[\"eat\",\"tea\",\"ate\"], [\"tan\",\"nat\"], [\"bat\"]]\n```\n\n**Faster key: letter counts (lowercase a to z)**\n```js\nfunction groupAnagrams2(words) {\n  const groups = new Map();\n  for (const w of words) {\n    const counts = new Array(26).fill(0);\n    for (const ch of w) counts[ch.charCodeAt(0) - 97]++;\n    const key = counts.join(\"#\");                       // e.g. \"1#0#0#...\": a unique signature per multiset of letters\n    (groups.get(key) ?? groups.set(key, []).get(key)).push(w);\n  }\n  return [...groups.values()];\n}\n```\nBoth produced the same grouping for the sample input.\n\n**Complexity**\n| Version | Time | Space |\n|---|---|---|\n| Sorted key | **O(n k log k)** (sorting each word) | O(n k) |\n| Count key | **O(n k)** | O(n k) |\n(n words, longest word length k.) Always separate counts with a delimiter (`\"1#11\"` versus `\"11#1\"`), otherwise different count arrays can collide into the same string.\n\n**Details to discuss**\n- **Case and non-letters:** normalise (`toLowerCase()`) and decide what to do with spaces and punctuation.\n- **Unicode:** the 26-slot array only supports a to z; use a Map of counts or sort code points for other alphabets.\n- **Order of output:** the order of groups follows first appearance; sort if the problem requires it.\n- **Duplicates:** repeated words stay in the group (the problem usually allows it).\n- **Large inputs:** streaming into the Map is fine; memory is O(total characters).\n\n**Related problems**\nValid anagram (two frequency maps or sorted equality), find all anagrams in a string (sliding window with counts), word patterns, grouping by any canonical form (rotations, shifted strings).\n\n**Real-time example**\nDetecting duplicate records that differ only in field order, normalising tags, or grouping \"listen\", \"silent\" and \"enlist\" in a search feature: compute a canonical form and group by it. The same \"group by key\" idea is how `reduce` builds lookup tables and how SQL `GROUP BY` works.\n\n**Common mistakes**\n- Comparing every pair of words (O(n squared)).\n- Sorting words with default `sort()` on an array (that sorts the array by string order, so spread the string first as above).\n- Using an object as a map and having keys like `constructor` clash.\n- No delimiter in the count key.\n\n**One-line answer:** group words in a Map by a canonical key (sorted letters or letter counts).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "1. Arrays, strings and hash maps",
-            "followUps": [
-              "Why are sorted letters a valid key?",
-              "How would you make it O(n k)?",
-              "Why do you need a delimiter in the count key?",
-              "How do you handle uppercase and non-letter characters?",
-              "What other problems use group-by-canonical-form?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 2,
-          "publishedAt": "2026-10-09T17:07:13.862Z",
-          "tags": [
-            "Coding Round",
-            "Grouping",
-            "Hash map",
-            "Strings"
-          ],
-          "related": [
-            "coding-round/interview-questions/string-problems-palindrome-reverse-duplicates-frequency",
-            "coding-round/interview-questions/two-sum"
-          ]
-        },
-        {
-          "slug": "merge-two-objects-nested-spread",
-          "kind": "QUESTION",
-          "title": "Merge two objects so the second one's properties sit inside a nested object of the first",
-          "summary": "Spread the first object, then rebuild the nested object with its own spread plus the second object.",
-          "body": "**Interview answer:** Spread the first object into a new one, and for the nested property create a new object by spreading the old nested object and then the second object: const obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } }. Nothing is mutated, and because spread copies only one level, every level you want to change needs its own spread.\n\n**Detailed explanation**\n\n**The task (asked in a Deloitte Angular/UI interview)**\nObject 1 has a name and an `emp` object (`empid`, `loc`); object 2 has `skills`. Build object 3 where `skills` is **inside** `emp`.\n```js\nconst obj1 = { name: \"Asha\", emp: { empid: 101, loc: \"Pune\" } };\nconst obj2 = { skills: [\"JS\", \"Angular\"] };\n\nconst obj3 = { ...obj1, emp: { ...obj1.emp, ...obj2 } };\n\nconsole.log(JSON.stringify(obj3));\n// {\"name\":\"Asha\",\"emp\":{\"empid\":101,\"loc\":\"Pune\",\"skills\":[\"JS\",\"Angular\"]}}\nconsole.log(JSON.stringify(obj1));\n// {\"name\":\"Asha\",\"emp\":{\"empid\":101,\"loc\":\"Pune\"}}      obj1 is unchanged\n```\n\n**How it works**\n1. `...obj1` copies the top-level properties (`name`, `emp`) into the new object.\n2. `emp: { ... }` then **replaces** the copied `emp` with a new object.\n3. `...obj1.emp` copies `empid` and `loc`; `...obj2` adds `skills`.\n\n**Other ways**\n```js\nObject.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax\nconst skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key\n```\n\n**Common wrong answers (run and verified)**\n| Code | Result | Why wrong |\n|---|---|---|\n| `{ ...obj1, ...obj2 }` | `skills` at the top level | Not nested inside `emp` |\n| `{ ...obj1, emp: obj2 }` | `emp` is only `{ skills }` | Lost `empid` and `loc` |\n| `obj1.emp.skills = obj2.skills` | Works, but **mutates** obj1 | The original object changes |\n\n**Shallow copy warning**\nSpread copies **one level**. `obj3.emp` is a new object, but `obj3.emp.skills === obj2.skills` is `true`: the **same array** is shared. Change one and the other changes. For a fully independent copy use `structuredClone(obj3)` (the clone's array can be changed without affecting the original).\n\n**Common mistakes**\n- Spreading only the top level and expecting the nested object to be merged (spread does not merge deeply).\n- Mutating the original object.\n- Forgetting that arrays and objects inside are still shared references.\n- Using `JSON.parse(JSON.stringify(x))` for a deep copy (loses functions, dates, `undefined`).\n\n**One-line answer:** spread the first object, rebuild the nested object with its own spread plus the second object, and remember spread is shallow.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Arrays, strings and hash maps",
-            "followUps": [
-              "What is the difference between a shallow and a deep copy?",
-              "How would you merge two nested objects of any depth?",
-              "Why does spread not merge nested objects?",
-              "What is the difference between Object.assign and spread?",
-              "How would you add skills only if the key does not already exist?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 3,
-          "publishedAt": "2026-10-15T13:27:51.096Z",
-          "tags": [
-            "Coding Round",
-            "Immutability",
-            "Objects",
-            "Shallow copy",
-            "Spread operator"
-          ],
-          "related": []
-        },
-        {
-          "slug": "group-array-of-objects-by-key",
-          "kind": "QUESTION",
-          "title": "Given an array of { name, city }, group the names by city",
-          "summary": "reduce with an object accumulator: create the array for a city if it is missing, then push the name.",
-          "body": "**Interview answer:** Use reduce with an empty object as the accumulator: for each person, create an array for their city if there is none yet, push the name, and return the accumulator. Newer engines also have Object.groupBy, but it groups whole objects, so I would map the names afterwards.\n\n**Detailed explanation**\n\n**The task**\n```js\nconst people = [\n  { name: \"Rahul\", city: \"Bangalore\" },\n  { name: \"James\", city: \"Mumbai\" },\n  { name: \"Rohit\", city: \"Bangalore\" },\n  { name: \"Ram\", city: \"Bangalore\" },\n];\n// expected: { Bangalore: [\"Rahul\", \"Rohit\", \"Ram\"], Mumbai: [\"James\"] }\n```\n\n**Answer with reduce (run and verified)**\n```js\nconst byCity = people.reduce(function group(acc, person) {\n  if (!acc[person.city]) {\n    acc[person.city] = [];            // first person of this city: make the array\n  }\n  acc[person.city].push(person.name);\n  return acc;                         // the next call receives this object\n}, {});\n\nconsole.log(byCity);\n// { Bangalore: [ 'Rahul', 'Rohit', 'Ram' ], Mumbai: [ 'James' ] }\n```\nShorter, with logical assignment: `(acc[person.city] ||= []).push(person.name);`\n\n**Step by step**\n| Person | acc after |\n|---|---|\n| Rahul | `{ Bangalore: [\"Rahul\"] }` |\n| James | `{ Bangalore: [\"Rahul\"], Mumbai: [\"James\"] }` |\n| Rohit | `{ Bangalore: [\"Rahul\", \"Rohit\"], Mumbai: [\"James\"] }` |\n| Ram | `{ Bangalore: [\"Rahul\", \"Rohit\", \"Ram\"], Mumbai: [\"James\"] }` |\n\n**The built-in way (recent engines, including Node 22)**\n```js\nconst grouped = Object.groupBy(people, function byCity(person) { return person.city; });\n// { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object\nconst names = Map.groupBy(people, function byCity(p) { return p.city; }).get(\"Bangalore\").map(function getName(p) { return p.name; });\n// [ 'Rahul', 'Rohit', 'Ram' ]\n```\n- `Object.groupBy` keeps **whole objects**, not just names, and returns an object with **no prototype**.\n- `Map.groupBy` does the same with a `Map`, so keys can be any type and insertion order is kept.\n\n**Common mistakes**\n- Forgetting `return acc` inside reduce (the next call gets `undefined`).\n- Forgetting the starting value `{}` (the first item would be the accumulator).\n- Pushing to an array that was never created (`acc[city] is undefined`).\n- Using `map` and pushing into an outside object instead of `reduce` (works, but is a side effect in a transform).\n- Expecting `Object.groupBy` to return names only.\n\n**One-line answer:** reduce into an object, create the array for a city when missing, push the name; or use Object.groupBy / Map.groupBy and map the names.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "1. Arrays, strings and hash maps",
-            "followUps": [
-              "How would you count people per city instead?",
-              "What does Object.groupBy return, and how is it different from reduce?",
-              "How would you sort the cities alphabetically?",
-              "What if the key could be an object? (Map.groupBy)",
-              "How do you group by a computed value, such as an age band?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 4,
-          "publishedAt": "2026-10-15T13:27:51.106Z",
-          "tags": [
-            "Coding Round",
-            "Grouping",
-            "Object.groupBy",
-            "Objects",
-            "reduce"
-          ],
-          "related": []
-        },
-        {
-          "slug": "timer-hh-mm-ss-with-setinterval",
-          "kind": "QUESTION",
-          "title": "Build a timer with setInterval that shows hh:mm:ss starting from 0",
-          "summary": "Count seconds in a variable, format them with padStart, update the display every second, and clear the interval to stop.",
-          "body": "**Interview answer:** Keep the elapsed seconds in a variable, increase it inside a setInterval callback that runs every 1000 ms, and format it as hh:mm:ss by splitting into hours, minutes and seconds and padding each to two digits with padStart. Store the interval id so the timer can be stopped with clearInterval, and clear it on reset so two intervals never run together.\n\n**Detailed explanation**\n\n**The pieces**\n1. **State:** `elapsedSeconds`, starting at 0.\n2. **Tick:** `setInterval(fn, 1000)` adds one second and updates the display.\n3. **Format:** hours = `floor(s / 3600)`, minutes = `floor((s % 3600) / 60)`, seconds = `s % 60`, each padded to 2 digits.\n4. **Control:** keep the interval id; `clearInterval` to stop.\n\n**The formatting function (run and verified)**\n```js\nfunction formatTime(totalSeconds) {\n  const hours = Math.floor(totalSeconds / 3600);\n  const minutes = Math.floor((totalSeconds % 3600) / 60);\n  const seconds = totalSeconds % 60;\n  return [hours, minutes, seconds].map(function pad(n) {\n    return String(n).padStart(2, \"0\");\n  }).join(\":\");\n}\n\nformatTime(0);        // \"00:00:00\"\nformatTime(59);       // \"00:00:59\"\nformatTime(61);       // \"00:01:01\"\nformatTime(3661);     // \"01:01:01\"\nformatTime(86399);    // \"23:59:59\"\n```\n\n**The timer with start, stop and reset (run and verified with a short interval)**\n```js\nfunction createTimer(onTick, intervalMs) {\n  let elapsedSeconds = 0;\n  let timerId = null;\n\n  function start() {\n    if (timerId !== null) {\n      return;                              // already running: do not start a second interval\n    }\n    timerId = setInterval(function tick() {\n      elapsedSeconds = elapsedSeconds + 1;\n      onTick(formatTime(elapsedSeconds));\n    }, intervalMs);\n  }\n\n  function stop() {\n    clearInterval(timerId);\n    timerId = null;\n  }\n\n  function reset() {\n    stop();\n    elapsedSeconds = 0;\n    onTick(formatTime(0));\n  }\n\n  return { start: start, stop: stop, reset: reset };\n}\n\n// In the browser, intervalMs is 1000 and onTick updates the page:\nconst timer = createTimer(function show(text) {\n  document.getElementById(\"display\").textContent = text;\n}, 1000);\n```\n```html\n<p id=\"display\">00:00:00</p>\n<button onclick=\"timer.start()\">Start</button>\n<button onclick=\"timer.stop()\">Stop</button>\n<button onclick=\"timer.reset()\">Reset</button>\n```\nCalling `start()` twice does nothing the second time (the guard); after `stop()` a new `start()` continues from the same second; `reset()` goes back to `00:00:00`.\n\n**Why not just count the callbacks? (the interviewer's follow-up)**\n`setInterval` is **not exact**: each callback can be late, and the delays add up, so a long-running timer **drifts**. For accuracy store the start time and calculate: `elapsedSeconds = Math.floor((Date.now() - startTime) / 1000)` on every tick; the interval is then only a **trigger** to redraw. Browsers also slow timers in background tabs, which is another reason to use the clock instead of counting.\n\n**Common mistakes**\n- Not storing the interval id, so it can never be cleared.\n- Calling `start` twice and getting **two intervals** (the timer runs twice as fast).\n- Forgetting `padStart` and showing `1:5:3`.\n- Counting ticks and trusting them for accuracy.\n- Not clearing the interval when the component or page is destroyed (a leak).\n- Using `setTimeout` recursion without understanding the same drift problem.\n\n**One-line answer:** keep elapsed seconds, tick with setInterval, format with padStart, keep the id for clearInterval, and compute from Date.now if accuracy matters.",
-          "difficulty": "EASY",
-          "meta": {
-            "group": "5. Browser coding tasks",
-            "followUps": [
-              "Why does setInterval drift, and how do you fix it?",
-              "How do you prevent two intervals from running?",
-              "How would you add lap times?",
-              "How do you clean up the timer in a React or Angular component?",
-              "How would you show days when the hours pass 24?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 5,
-          "publishedAt": "2026-10-15T13:27:51.115Z",
-          "tags": [
-            "Coding Round",
-            "DOM",
-            "padStart",
-            "setInterval",
-            "Timers"
-          ],
-          "related": []
-        },
-        {
-          "slug": "flatten-nested-array",
-          "kind": "QUESTION",
-          "title": "Flatten a nested array (recursive, iterative and with depth)",
-          "summary": "Recursion is simplest, an explicit stack avoids stack overflow on deep nesting, and Array.prototype.flat does it natively.",
-          "body": "**Interview answer:** To flatten a nested array I recurse: for each item, if it is an array flatten it and add the result, otherwise add the item. That is clear but can overflow the call stack on very deep nesting, so I can use an explicit stack for an iterative version, add a depth parameter like Array.prototype.flat, or just call flat(Infinity) when native is allowed.\n\n**Detailed explanation**\n\n**Recursive (reduce)**\n```js\nconst flatten = (arr) =>\n  arr.reduce((acc, x) => (Array.isArray(x) ? acc.concat(flatten(x)) : acc.concat(x)), []);\nflatten([1, [2, [3, [4]], 5]]);          // [1, 2, 3, 4, 5]\n```\n\n**Iterative with an explicit stack (no recursion limit)**\n```js\nfunction flattenIter(arr) {\n  const out = [];\n  const stack = [...arr];\n  while (stack.length) {\n    const x = stack.pop();\n    Array.isArray(x) ? stack.push(...x) : out.push(x);     // arrays go back on the stack, values go to the output\n  }\n  return out.reverse();                                    // popping from the end reversed the order\n}\nflattenIter([1, [2, [3, [4]], 5]]);      // [1, 2, 3, 4, 5]\n```\n\n**With a depth parameter (like `Array.prototype.flat`)**\n```js\nconst flattenDepth = (arr, depth = 1) =>\n  depth < 1 ? arr.slice()\n            : arr.reduce((acc, x) => acc.concat(Array.isArray(x) ? flattenDepth(x, depth - 1) : x), []);\nflattenDepth([1, [2, [3, [4]], 5]], 1);  // [1, 2, [3, [4]], 5]   only one level removed\n```\n\n**Built in**\n```js\n[1, [2, [3, [4]], 5]].flat(Infinity);    // [1, 2, 3, 4, 5]\n[1, , [2, , 3]].flat();                  // [1, 2, 3]   flat() removes holes (empty slots) too\n```\n(All of the above were run; the three hand-written versions and `flat(Infinity)` agree.)\n\n**Stack depth: the interview follow-up**\nOn an array nested **20,000 levels** deep, the recursive version threw a `RangeError` (call stack exceeded), while the iterative version returned `[1]`. Real data is rarely that deep, but it shows you understand recursion limits; the fix is the explicit stack.\n\n**Complexity**\nO(n) in the total number of elements, plus the depth for the stack. Note that `acc.concat(...)` inside `reduce` copies the accumulator each time, which makes the reduce version O(n squared) in the worst case; use `push(...)` onto one output array (as in the iterative version) for linear time:\n```js\nfunction flattenFast(arr, out = []) {\n  for (const x of arr) Array.isArray(x) ? flattenFast(x, out) : out.push(x);\n  return out;\n}\n```\n\n**Edge cases to mention**\nEmpty arrays and nested empty arrays (`[[], [[]]]` gives `[]`), sparse arrays (holes), non-array iterables (strings are not flattened), objects with an `array-like` shape, `null` and `undefined` items (kept), and circular references (infinite loop: track visited arrays in a Set).\n\n**Related tasks**\nFlatten an object (keys like `a.b.c`), deep clone, deep equality, `Array.prototype.myFlat` polyfill, flatten with a generator (`function*` with `yield*`), count the depth of a nested array.\n\n**Real-time example**\nNormalising API responses where categories contain sub-categories, or collecting all comments from a threaded reply tree into one list for a count or a search index.\n\n**Common mistakes**\n- Using `toString().split(\",\")` (turns numbers into strings and breaks other types).\n- Mutating the input array.\n- Forgetting the base case (infinite recursion).\n- Not mentioning stack depth or the `concat` copying cost.\n\n**One-line answer:** recurse (or use an explicit stack for deep input), push into one output array, or call flat(Infinity).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. JavaScript internals and polyfills",
-            "followUps": [
-              "Why can the recursive version overflow the stack?",
-              "How do you implement a depth limit?",
-              "Why is concat inside reduce slower than push?",
-              "What does flat() do with empty slots?",
-              "How would you flatten an object?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 6,
-          "publishedAt": "2026-10-09T17:07:13.869Z",
-          "tags": [
-            "Arrays",
-            "Coding Round",
-            "flat",
-            "Recursion"
-          ],
-          "related": [
-            "coding-round/interview-questions/javascript-output-based-quick-fire",
-            "coding-round/interview-questions/promise-all-polyfill"
-          ]
-        },
-        {
-          "slug": "sum-with-infinite-currying",
-          "kind": "QUESTION",
-          "title": "Write sum(1)(2)(3)(4)...(n) so it returns the sum of all the arguments",
-          "summary": "Each call returns a function that keeps the running total; an empty call () (or number coercion with valueOf) returns the total.",
-          "body": "**Interview answer:** A function cannot know when a chain of calls has ended, so the caller has to signal it. The usual answer returns a function that keeps the running total in a closure and returns the total when it is called with no argument, so sum(1)(2)(3)() is 6; the alternative gives the returned function valueOf and toString so it turns into the total whenever JavaScript coerces it to a number.\n\n**Detailed explanation**\n\n**The problem**\n- `sum(1)(2)(3)` is a chain of calls. After each call JavaScript has a function, not a number.\n- There is no way for the code to know \"this was the last call\", so something has to **mark the end**.\n\n**Solution 1: an empty call ends the chain (the most common interview answer)**\n```js\nfunction sum(total) {\n  return function next(value) {\n    if (value === undefined) {\n      return total;                  // the empty call: return the answer\n    }\n    return sum(total + value);       // another number: continue with the new total\n  };\n}\n\nsum(1)(2)(3)(4)();                   // 10\nsum(5)();                            // 5\nconst startAtTen = sum(10);\nstartAtTen(1)();                     // 11\nstartAtTen(2)(3)();                  // 15   (partial results are reusable)\n```\n- Each step returns a **new** function (it does not change shared state), so a saved partial result such as `startAtTen` always starts again from 10.\n- The version that keeps one mutable `total` in the outer function is shorter, but a saved partial result then keeps growing between uses (`s(2)()` is 3 and `s(3)()` is 6).\n\n**Solution 2: no empty call, using valueOf and toString**\n```js\nfunction sumAuto(total) {\n  function next(value) {\n    return sumAuto(total + value);\n  }\n  next.valueOf = function valueOf() { return total; };\n  next.toString = function toString() { return String(total); };\n  return next;\n}\n\n+sumAuto(1)(2)(3)(4);                // 10\nsumAuto(1)(2)(3) + 0;                // 6\nNumber(sumAuto(1)(2));               // 3\nString(sumAuto(10)(20));              // \"30\"\nsumAuto(1)(2)(3) == 6;               // true\ntypeof sumAuto(1)(2);                // \"function\"\n```\n- The result is still a **function**. JavaScript calls `valueOf` or `toString` only when it needs a primitive (unary plus, arithmetic, `==`, `String()`, template strings, `Number()`).\n- `console.log(sumAuto(1)(2))` prints the function, not 3, and `=== 3` is `false`; that is the weakness of this approach.\n\n**Solution 3: several arguments per call**\n```js\nfunction sumMany(...first) {\n  let total = first.reduce(function add(a, b) { return a + b; }, 0);\n  function next(...more) {\n    if (more.length === 0) return total;\n    total += more.reduce(function add(a, b) { return a + b; }, 0);\n    return next;\n  }\n  return next;\n}\nsumMany(1, 2)(3)(4, 5)();            // 15\n```\n\n**What the interviewer is checking**\n- You understand that a **call returns a function** and that functions are values (higher-order functions).\n- **Closures:** the running total lives in the closure.\n- That you spot the **missing end signal** and name it (empty call, or coercion).\n- Whether you avoid **shared mutable state** between partial results.\n- Optional follow-up: how `valueOf` and `toString` coercion works.\n\n**Try it live**\nSix runnable examples of `Promise.all`, including a polyfill and a concurrency limit, are on the Examples page: JavaScript, Promise.all (`/examples/javascript/promise-all`). The concept question is `promise-all-how-it-works`.\n\n**Common mistakes**\n- Trying to return a number and a function from the same call; JavaScript cannot tell which one the caller wants.\n- Keeping one mutable total in the outer function and reusing a saved partial result (`s(2)()` then `s(3)()` gives 3 and then 6).\n- Forgetting `toString` (template strings use it) or `valueOf` (arithmetic uses it).\n- Expecting `console.log(sum(1)(2)(3))` to print 6 with the coercion version.\n- Not handling `sum(5)()` (one number and an immediate end).\n- Passing `0` as a value and checking `if (!value)` (`0` is falsy: use `value === undefined` or `arguments.length`).\n\n**One-line answer:** return a function that keeps the running total in a closure; an empty call returns the total (or add valueOf and toString so coercion returns it).",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "2. JavaScript internals and polyfills",
-            "followUps": [
-              "Why can't JavaScript know when the chain ends?",
-              "What is the difference between returning total and returning sum(total + value)?",
-              "How does valueOf work when you write +sum(1)(2)?",
-              "How would you support sum(1, 2)(3)(4, 5)()?",
-              "Why must the check be value === undefined and not !value?",
-              "What is the difference between this and currying a fixed-arity function?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 7,
-          "publishedAt": "2026-10-15T05:27:32.832Z",
-          "tags": [
-            "Closures",
-            "Coding Round",
-            "Currying",
-            "Higher-order functions",
-            "valueOf"
-          ],
-          "related": []
-        },
-        {
-          "slug": "promise-all-polyfill",
-          "kind": "QUESTION",
-          "title": "Implement Promise.all (and allSettled, race)",
-          "summary": "Return a promise that resolves with results in input order when all settle, and rejects at once on the first rejection.",
-          "body": "**Interview answer:** Promise.all takes an iterable, wraps each item with Promise.resolve so plain values work too, stores each result at its original index so the output keeps input order, counts how many remain and resolves when the count hits zero, and rejects immediately on the first rejection. An empty input resolves immediately with an empty array. allSettled and race are small variations.\n\n**Detailed explanation**\n\n**Implementation (run and verified)**\n```js\nfunction myAll(iterable) {\n  return new Promise((resolve, reject) => {\n    const items = [...iterable];                 // works with any iterable (Set, generator, array)\n    const results = new Array(items.length);\n    let remaining = items.length;\n    if (remaining === 0) return resolve(results);   // empty input resolves at once with []\n\n    items.forEach((item, i) => {\n      Promise.resolve(item).then(                // accepts promises, thenables and plain values\n        (value) => {\n          results[i] = value;                    // keep the ORIGINAL position, not the completion order\n          if (--remaining === 0) resolve(results);\n        },\n        reject,                                  // the first rejection rejects the whole thing (later ones are ignored)\n      );\n    });\n  });\n}\n```\n\n**Tested behaviour**\n| Case | Result |\n|---|---|\n| `[delay(30,\"slow\"), delay(10,\"fast\"), 42, Promise.resolve(\"p\")]` | `[\"slow\",\"fast\",42,\"p\"]`: input order kept although \"fast\" finished first |\n| `[]` | `[]` |\n| A `Set` as input | works (`[1, 2]`) |\n| One promise rejects after 10 ms while another takes 50 ms | rejected with the first error immediately (\"fail fast\") |\n| Three promises of 60 ms each | resolved after about **60 ms**, not 180 ms: they run in parallel |\n\n**Points to explain**\n- **Why `Promise.resolve(item)`:** it turns plain values and thenables into promises.\n- **Why an index, not `push`:** results would otherwise arrive in completion order.\n- **Why a counter, not `results.length`:** the array is pre-sized and filled out of order, so its length does not show progress.\n- **Why `resolve` is not called inside the loop:** only after the counter reaches zero.\n- **Fail fast, but not cancel:** the other promises keep running; JavaScript promises cannot be cancelled (use `AbortController`).\n- **Each handler runs asynchronously** (a microtask), even for already-resolved values.\n\n**Variations**\n```js\nfunction myAllSettled(iterable) {\n  return Promise.all([...iterable].map((p) =>\n    Promise.resolve(p).then(\n      (value) => ({ status: \"fulfilled\", value }),\n      (reason) => ({ status: \"rejected\", reason }),     // never rejects: failures become data\n    )));\n}\nconst myRace = (iterable) =>\n  new Promise((resolve, reject) => { for (const p of iterable) Promise.resolve(p).then(resolve, reject); });   // first to settle wins\n```\nTested: `allSettled([1, rejectedPromise])` reported `[\"fulfilled\",\"rejected\"]` and `race([slow, quick])` returned the quick one. `Promise.any` is the mirror image: resolve with the first fulfilment, reject with an `AggregateError` if all reject.\n\n**Related interview tasks**\n- **`Promise.all` with a concurrency limit** (run N at a time), **retry with backoff**, **timeout wrapper** (`Promise.race` with a rejecting timer), **sequential execution** with `reduce`, a **simple promise implementation** (`then` chaining and states), **debounced async function**, **memoise promises**.\n- **Event-loop questions** around the order of `then` callbacks.\n\n**Real-time example**\nA dashboard loads the profile, orders and notifications in parallel with `Promise.all`; if notifications are optional it uses `allSettled` so one failure does not hide the other two sections; a search request is wrapped with a timeout using `race`.\n\n**Common mistakes**\n- Pushing results in completion order.\n- Not handling an empty iterable (never resolves).\n- Forgetting `Promise.resolve` for non-promise items.\n- Rejecting inside a loop and then also resolving.\n- Using `forEach` with `await` (it does not wait).\n\n**One-line answer:** wrap each item in Promise.resolve, store results by index, count down to resolve, reject on the first failure, and resolve an empty input immediately.",
-          "difficulty": "HARD",
-          "meta": {
-            "group": "2. JavaScript internals and polyfills",
-            "followUps": [
-              "Why store results by index?",
-              "What does your implementation do with an empty array?",
-              "How is allSettled different?",
-              "Why doesn't Promise.all cancel the other promises?",
-              "How would you limit concurrency to N at a time?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 8,
-          "publishedAt": "2026-10-09T17:07:13.877Z",
-          "tags": [
-            "Async",
-            "Coding Round",
-            "Polyfill",
-            "Promises"
-          ],
-          "related": [
-            "coding-round/interview-questions/flatten-nested-array",
-            "javascript/interview-questions/promises-vs-async-await"
-          ]
-        },
         {
           "slug": "react-machine-coding-autocomplete-debounce",
           "kind": "QUESTION",
@@ -295,7 +22,7 @@
           "body": "**Interview answer:** I build the input as a controlled component, debounce its value with a small hook so the API is called only after typing pauses, fetch inside an effect that aborts the previous request in its cleanup so a slow old response can never overwrite a newer one, show loading, empty and error states, and add keyboard navigation with combobox ARIA attributes. I then demonstrate the protections by turning them off.\n\n**Detailed explanation**\n\n**Try it live:** the [autocomplete demo](/examples/react/autocomplete) is exactly this component, with counters and switches that turn the protections off so you can see each bug. The numbers below were measured in it.\n\n**Requirements to clarify first (say these aloud)**\nDebounce time (300 ms), minimum characters, keyboard support, how many results, what happens on error and when nothing matches, accessibility, whether to cache results, and whether selecting a value should trigger another search.\n\n**The core: a debounce hook**\n```tsx\nfunction useDebouncedValue<T>(value: T, delay: number): T {\n  const [debounced, setDebounced] = useState(value);\n  useEffect(() => {\n    const id = setTimeout(() => setDebounced(value), delay);\n    return () => clearTimeout(id);               // a new keystroke cancels the pending update\n  }, [value, delay]);\n  return debounced;\n}\n```\n\n**The fetch effect (cancel stale requests)**\n```tsx\nconst query = useDebouncedValue(text.trim(), 300);\n\nuseEffect(() => {\n  if (query.length === 0) { setResults([]); setStatus(\"idle\"); return; }\n  const controller = new AbortController();\n  setStatus(\"loading\");\n  searchCountries(query, controller.signal)\n    .then((found) => { setResults(found); setStatus(\"done\"); })\n    .catch((err) => { if (err.name !== \"AbortError\") setStatus(\"error\"); });   // an abort is not an error\n  return () => controller.abort();               // cleanup: runs before the next query's effect, so the old request is cancelled\n}, [query]);\n```\n(With `fetch` you pass `signal` to `fetch(url, { signal })`. A fake API that honours `signal` is used in the demo. A simpler alternative to aborting is an `ignore` flag set in the cleanup, which discards the old response but does not cancel the network call.)\n\n**Measured in the demo (typing key by key, 60 ms apart)**\n| Debounce | Cancel stale | Keystrokes | Requests | Cancelled | Result |\n|---|---|---|---|---|---|\n| ON | ON | 3 (\"uni\") | **1** | 0 | Results for \"uni\" |\n| OFF | ON | 4 (\"unit\") | 4 | **3** | Results for \"unit\" |\n| OFF | OFF | 3 (\"uni\") | 3 | 0 | **Stale:** results for \"u\" shown while \"uni\" is in the box (the slower first request answered last) |\nThat last row is the race condition. Debounce reduces the **number** of requests; cancelling (or ignoring) stale responses makes the **result correct**. You need both.\n\n**Keyboard and accessibility**\n- `ArrowDown` / `ArrowUp` move the highlight (wrapping), `Enter` selects it, `Escape` closes the list. In the test, two ArrowDowns then Enter on \"uni\" selected \"United Kingdom\" and closed the list.\n- ARIA combobox pattern: the input has `role=\"combobox\"`, `aria-expanded`, `aria-controls` (the list id), `aria-autocomplete=\"list\"` and `aria-activedescendant` (the highlighted option's id); the list has `role=\"listbox\"` and options `role=\"option\"` with `aria-selected`.\n- Use `onMouseDown={(e) => e.preventDefault()}` on options so the input does not lose focus before the click registers, and close the list on an outside pointer-down.\n- **Choosing an option must not trigger another search** (a ref flag skips it; the test showed the request count unchanged after choosing).\n\n**States to render**\nIdle (nothing typed), loading (\"Searching…\"), results, **empty** (\"No matches\"), **error** (message with a Retry button; typing \"error\" in the demo triggers it).\n\n**Improvements to mention (senior)**\n- **Caching** recent queries (`Map` or React Query) so deleting a character does not refetch.\n- Use **TanStack Query** with `enabled: query.length > 0` and the query key (it cancels and dedupes for you).\n- **Highlight the matched text**, show recent searches, group results.\n- **Minimum length** and trimming; **throttle** versus debounce discussion; handle **IME composition** (`onCompositionStart/End`).\n- **Server side:** index, rate limit, limit results, return only needed fields.\n- **Virtualise** long lists; **test** with fake timers (`jest.useFakeTimers`) and React Testing Library.\n- **StrictMode** runs effects twice in development: this is why the cleanup must abort.\n\n**Common mistakes**\n- Calling the API on every keystroke.\n- Debouncing but not handling out-of-order responses.\n- Storing the debounced function in render (a new one each time, so it never debounces).\n- Showing an error for an aborted request.\n- No keyboard support, or losing focus when clicking an option.\n- Searching again after the user picks an option.\n\n**One-line answer:** debounce the value, abort the previous request in the effect cleanup, handle loading, empty and error states, and implement the combobox keyboard and ARIA pattern.",
           "difficulty": "HARD",
           "meta": {
-            "group": "3. React machine coding",
+            "group": "1. React machine coding",
             "followUps": [
               "Why do you need both debounce and request cancellation?",
               "How does the effect cleanup prevent a stale response?",
@@ -305,7 +32,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 0,
           "publishedAt": "2026-10-09T17:07:13.884Z",
           "tags": [
             "Autocomplete",
@@ -327,7 +54,7 @@
           "body": "**Interview answer:** I render the items plus a sentinel element at the end of the list and observe it with an IntersectionObserver; when the sentinel becomes visible I load the next page using a cursor, guarded by a loading flag so fast scrolling cannot fire duplicate requests. I show loading, error-with-retry and end-of-list states, keep a button as a keyboard fallback, and for very long lists I add virtualisation so the DOM does not grow without limit.\n\n**Detailed explanation**\n\n**Try it live:** the [infinite scroll demo](/examples/react/infinite-scroll) is this component, with counters and an option that makes page 3 fail once.\n\n**Why IntersectionObserver (not the scroll event)**\nA scroll listener fires dozens of times per second and forces layout reads (`scrollTop`, `getBoundingClientRect`); IntersectionObserver is asynchronous, does not block the main thread, and tells you only when an element enters or leaves a root. Use `rootMargin` (for example `\"100px\"`) to start loading a little **before** the end is reached.\n\n**The component (the demo's core, tested)**\n```tsx\nconst PAGE_SIZE = 20;\n\nfunction InfiniteList() {\n  const [items, setItems] = useState<Item[]>([]);\n  const [status, setStatus] = useState<\"idle\" | \"loading\" | \"error\">(\"idle\");\n  const [done, setDone] = useState(false);\n  const containerRef = useRef<HTMLDivElement>(null);\n  const sentinelRef = useRef<HTMLLIElement>(null);\n  const cursor = useRef(0);                    // where the next page starts (-1 = no more pages)\n  const loading = useRef(false);               // blocks duplicate requests\n  const statusRef = useRef(status); statusRef.current = status;\n\n  const loadMore = useCallback(async () => {\n    if (loading.current || cursor.current === -1) return;\n    loading.current = true;\n    setStatus(\"loading\");\n    try {\n      const page = await fetchPage(cursor.current, PAGE_SIZE);        // { items, nextCursor }\n      setItems((prev) => [...prev, ...page.items]);\n      cursor.current = page.nextCursor ?? -1;\n      setDone(page.nextCursor === null);\n      setStatus(\"idle\");\n    } catch {\n      setStatus(\"error\");                      // stop: no automatic retry loop\n    } finally {\n      loading.current = false;\n    }\n  }, []);\n\n  useEffect(() => {\n    const observer = new IntersectionObserver(\n      (entries) => { if (entries[0].isIntersecting && statusRef.current !== \"error\") void loadMore(); },\n      { root: containerRef.current, rootMargin: \"100px\" },\n    );\n    if (sentinelRef.current) observer.observe(sentinelRef.current);\n    return () => observer.disconnect();       // cleanup on unmount\n  }, [loadMore]);\n\n  return (\n    <div ref={containerRef} className=\"h-80 overflow-y-auto\">\n      <ul>\n        {items.map((item) => <li key={item.id}>{item.title}</li>)}\n        <li ref={sentinelRef}>\n          {status === \"loading\" && \"Loading more…\"}\n          {status === \"error\" && <button onClick={() => void loadMore()}>Retry</button>}\n          {status === \"idle\" && done && \"You have reached the end.\"}\n        </li>\n      </ul>\n    </div>\n  );\n}\n```\n\n**Measured in the demo (87 items, 20 per page)**\n| Action | Items | Requests |\n|---|---|---|\n| Page opens (the sentinel is already visible, so page 1 loads itself) | 20 | 1 |\n| After scrolling to the end four more times | 40, 60, 80, **87** | 2, 3, 4, **5** |\n| End of data | \"You have reached the end.\" | stays 5 |\n| 60 rapid scroll jumps around the end | 87 | still **5** (no duplicates) |\n| Third page forced to fail | error row with Retry, **no automatic retry** while scrolling | Retry loads page 3 (60 items) |\n\n**Design points (what the interviewer looks for)**\n- **Why refs:** the observer callback is created once; reading state from it would be stale, so it reads the latest values from refs (`loading`, `statusRef`, `cursor`).\n- **Duplicate protection:** a ref flag (not state) is set synchronously, so two observer callbacks in the same frame cannot both start a request.\n- **Cursor vs page number:** cursor (or last id) pagination stays correct when items are inserted while scrolling (see the pagination question); page numbers can repeat or skip items.\n- **Stop conditions:** a null next cursor means the end; also stop on an empty page.\n- **Error handling:** show a retry action; never loop automatically.\n- **Accessibility:** a \"Load more\" button for keyboard and screen-reader users, `aria-live=\"polite\"` for status text, and keep focus stable when items are appended.\n- **Scroll position:** appending items does not move the scroll position; for \"load older\" (chat), preserve the scroll offset when prepending.\n- **Cleanup:** disconnect the observer; ignore results that arrive after unmount.\n\n**Senior improvements**\n- **Virtualisation** (`react-window`, TanStack Virtual): thousands of rows in the DOM make scrolling slow and eat memory; render only the visible rows.\n- **TanStack Query's `useInfiniteQuery`** handles pages, caching, refetching, deduping and error states.\n- **Prefetch** the next page, restore scroll on navigation back, SSR the first page for SEO (infinite scroll hurts SEO and footer access, so offer real pagination links where it matters).\n- Add `content-visibility: auto` or fixed row heights for performance, and measure with the Profiler.\n\n**Common mistakes**\n- Using the scroll event without throttling.\n- Triggering the same page twice (no loading guard) or looping on errors.\n- Reading stale state in the observer callback.\n- Offset pagination with changing data.\n- Never disconnecting the observer.\n- Rendering every item forever (no virtualisation) and ignoring accessibility.\n\n**One-line answer:** observe a sentinel with IntersectionObserver, load the next cursor page behind a loading guard, handle end and errors, keep a button fallback, and virtualise very long lists.",
           "difficulty": "HARD",
           "meta": {
-            "group": "3. React machine coding",
+            "group": "1. React machine coding",
             "followUps": [
               "Why use IntersectionObserver instead of a scroll listener?",
               "How do you prevent duplicate page requests?",
@@ -337,7 +64,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 1,
           "publishedAt": "2026-10-09T17:07:13.893Z",
           "tags": [
             "Coding Round",
@@ -359,7 +86,7 @@
           "body": "**Interview answer:** Write a `useFetch(url)` hook that keeps `{data, loading, error}` in state, calls `fetch` inside `useEffect`, treats a non-OK status as an error, and aborts the request in the cleanup so a slow old response cannot overwrite a newer one. The component then only renders the three states, and \"return only the first item\" is a one-line change: an optional `select` function applied to the JSON before it is stored.\n\n**Detailed explanation**\n\n**The task as it was asked in a real interview (Synechron, Frontend/React)**\n1. Fetch data from an API. 2. Put it in a custom data-fetching hook. 3. Handle API errors. 4. Display all titles. 5. Change the hook so it returns only the first item.\n\n**Step 1 and 2: the hook (run and tested)**\n```jsx\nimport { useEffect, useState } from \"react\";\n\nexport function useFetch(url, { select } = {}) {\n  const [state, setState] = useState({ data: null, error: null, loading: true });\n\n  useEffect(() => {\n    const controller = new AbortController();\n    setState({ data: null, error: null, loading: true });\n\n    fetch(url, { signal: controller.signal })\n      .then((res) => {\n        if (!res.ok) throw new Error(\"Request failed: \" + res.status);   // fetch does NOT reject on 404 or 500\n        return res.json();\n      })\n      .then((json) => setState({ data: select ? select(json) : json, error: null, loading: false }))\n      .catch((err) => {\n        if (err.name === \"AbortError\") return;                           // we cancelled it ourselves\n        setState({ data: null, error: err.message, loading: false });\n      });\n\n    return () => controller.abort();                                     // url changed or unmounted\n  }, [url]);                                                             // select: see the note below\n\n  return state;\n}\n```\n\n**Step 3 and 4: show loading, error and the titles**\n```jsx\nfunction Titles({ url }) {\n  const { data, loading, error } = useFetch(url);\n  if (loading) return <p>Loading...</p>;\n  if (error) return <p role=\"alert\">{error}</p>;\n  return <ul>{data.map((p) => <li key={p.id}>{p.title}</li>)}</ul>;\n}\n```\n\n**Step 5: return only the first item**\nQuick answer in the interview: inside the hook, store `Array.isArray(json) ? json[0] : json`. The better answer keeps the hook generic and lets the caller choose, with the `select` option shown above:\n```jsx\nconst first = (list) => list[0];                  // defined outside the component so it is stable\nfunction FirstTitle({ url }) {\n  const { data, loading, error } = useFetch(url, { select: first });\n  if (loading) return <p>Loading...</p>;\n  if (error) return <p role=\"alert\">{error}</p>;\n  return <h2>{data.title}</h2>;\n}\n```\n\n**What I ran (5 tests with Vitest and React Testing Library, all passed)**\n- Shows \"Loading...\" first, then every title.\n- A 500 response shows \"Request failed: 500\".\n- A network failure shows the error message.\n- `select` returns only the first item.\n- Changing the url aborts the previous request (its signal is aborted, the new one is not).\n\n**What the interviewer is really checking**\n- You know `fetch` **does not reject on HTTP errors**, so you check `res.ok`.\n- You model **three states** (loading, error, data), not just data.\n- **Cleanup:** abort on change or unmount, so there is no state update on an unmounted component and no out-of-order overwrite (the race condition).\n- The dependency array is right (`[url]`), and you can explain why `select` is left out: an inline arrow function would change every render and cause an endless refetch. The fixes are a module-level function, `useCallback`, or storing it in a ref.\n- You can say what you would improve with more time.\n\n**What to say you would add next**\n- Caching and de-duplication, retries, refetch on focus: use **TanStack Query** (`useQuery`) instead of a hand-written hook in a real project.\n- A `refetch` function, a typed generic (`useFetch<T>`), and request headers (auth).\n- In Next.js, fetch on the **server** (Server Component) so the client does not need the hook for first load.\n\n**Common mistakes**\n- Forgetting `res.ok` (a 404 page is parsed as data).\n- No cleanup, so a slow first response replaces the newer one.\n- Putting the object or function in the dependency array and causing an infinite loop.\n- Using index as a key, or mutating the array while rendering.\n- Setting `loading` to false only on success, so an error leaves the spinner forever.\n\n**One-line answer:** a hook that returns data, loading and error, checks the status, aborts on cleanup, and reshapes the result through a caller-supplied `select`.",
           "difficulty": "MEDIUM",
           "meta": {
-            "group": "3. React machine coding",
+            "group": "1. React machine coding",
             "followUps": [
               "Why does fetch not reject on a 404 or 500?",
               "What bug does AbortController fix in this hook?",
@@ -369,7 +96,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 2,
           "publishedAt": "2026-10-12T01:44:57.866Z",
           "tags": [
             "Coding Round",
@@ -382,37 +109,6 @@
             "coding-round/interview-questions/react-machine-coding-autocomplete-debounce",
             "react/interview-questions/custom-hooks",
             "react/interview-questions/useeffect-cleanup"
-          ]
-        },
-        {
-          "slug": "javascript-output-based-quick-fire",
-          "kind": "QUESTION",
-          "title": "JavaScript output-based questions (quick-fire)",
-          "summary": "Predict the output of short snippets on coercion, hoisting, closures, the event loop and floating point; each answer below was run.",
-          "body": "**Interview answer:** Output-based questions test whether you know the rules behind the language: type coercion, hoisting and the temporal dead zone, closures in loops, this, the event loop and floating-point arithmetic. For each snippet I state the rule that decides the answer, not just the result; every result in this list was produced by running the code.\n\n**Detailed explanation**\n\n**Coercion and types**\n| Snippet | Output | Rule |\n|---|---|---|\n| `0.1 + 0.2 === 0.3` | `false` (the sum is `0.30000000000000004`) | Binary floating point; compare with a tolerance (`Math.abs(a - b) < Number.EPSILON`) or use integers or a decimal library |\n| `typeof NaN` | `\"number\"` | NaN is a number-type value; check with `Number.isNaN` |\n| `typeof null` | `\"object\"` | A historical bug |\n| `typeof []` | `\"object\"` | Use `Array.isArray` |\n| `[10, 9, 1].sort()` | `[1, 10, 9]` | Default sort compares as **strings**; use `(a, b) => a - b` |\n| `[\"1\",\"2\",\"3\"].map(parseInt)` | `[1, NaN, NaN]` | `map` passes the index as the radix: use `.map(Number)` |\n| `\"b\" + \"a\" + +\"a\" + \"a\"` | `\"baNaNa\"` | `+\"a\"` is `NaN` (unary plus converts) |\n| `[] + []` / `[1, 2] + [3]` | `\"\"` / `\"1,23\"` | Arrays become strings with `+` |\n| `\"5\" - 2` / `\"5\" + 2` | `3` / `\"52\"` | `-` converts to numbers, `+` prefers strings |\n| `true + 1` | `2` | true becomes 1 |\n| `null ?? \"x\"` / `0 ?? \"x\"` / `0 \\|\\| \"x\"` | `\"x\"` / `0` / `\"x\"` | `??` replaces only `null` and `undefined`; `\\|\\|` replaces any falsy value |\n| `!!\"false\"` | `true` | Any non-empty string is truthy |\n| `NaN === NaN` / `[NaN].includes(NaN)` / `[NaN].indexOf(NaN)` | `false` / `true` / `-1` | `===` and `indexOf` treat NaN as unequal; `includes` and `Object.is` do not |\n| `Math.max()` / `Math.min()` | `-Infinity` / `Infinity` | The identity values of an empty comparison |\n| `9007199254740993` | `9007199254740992` | Beyond `2**53` doubles cannot represent every integer (use BigInt) |\n| `[,].length` | `1` | One empty slot |\n\n**Hoisting and closures**\n```js\nvar a = 1;\n(function () { console.log(a); var a = 2; })();     // undefined  (the inner var a is hoisted, but not its value)\n\nfor (var i = 0; i < 3; i++) setTimeout(() => console.log(i));   // 3 3 3\nfor (let j = 0; j < 3; j++) setTimeout(() => console.log(j));   // 0 1 2\n```\nRun together, the output was `v3 v3 v3 l0 l1 l2`: one shared `var` binding versus a new `let` binding per iteration.\n\n**Objects, JSON and misc**\n```js\nJSON.stringify({ x: undefined, y: () => 1, z: NaN, d: new Date(0) });   // {\"z\":null,\"d\":\"1970-01-01T00:00:00.000Z\"}\n(function () { return typeof arguments; })();     // \"object\"\ntypeof (() => {}).prototype;                        // \"undefined\"   (arrow functions have no prototype and no own this or arguments)\nObject.keys(\"ab\");                                  // [\"0\", \"1\"]\n[1, 2, 3, 4].findLast((x) => x % 2);                // 3\n```\nJSON drops `undefined` and functions and turns `NaN` into `null`; dates become strings.\n\n**Event loop order**\n```js\nconst out = [];\nsetTimeout(() => out.push(\"timeout\"), 0);\nawait Promise.resolve();            out.push(\"await\");\nPromise.resolve().then(() => out.push(\"then\"));\nqueueMicrotask(() => out.push(\"micro\"));\n// after everything has settled: await, then, micro, timeout\n```\nSynchronous code first, then microtasks in order of queueing, then the timer (macrotask).\n\n**How to answer well**\n1. Name the rule first (\"this is hoisting\", \"`map` passes three arguments\", \"microtasks run before timers\").\n2. Trace the execution step by step.\n3. State the output **and** the fix when it is a bug (`let`, `Number`, comparator).\n4. If unsure, say what you know and reason from the spec instead of guessing.\n\n**More practice snippets**\n`this` in object methods versus arrow functions, `[1,2,3] == \"1,2,3\"`, closures in a counter factory, `Promise` resolution order with `async` and `await`, `Array(3)` versus `Array.from({ length: 3 })`, `delete` on arrays, `instanceof` with prototypes, getter and setter output, `==` with objects and `valueOf`.\n\n**Common mistakes**\n- Guessing without naming the rule.\n- Forgetting that `let` in a loop creates a new binding per iteration.\n- Believing `sort()` sorts numbers numerically.\n- Mixing up `||` and `??`.\n- Trusting floating-point equality.\n\n**One-line answer:** for each snippet, name the language rule (coercion, hoisting, closure, event loop, floating point), trace it, and state the output and the fix.",
-          "difficulty": "MEDIUM",
-          "meta": {
-            "group": "4. Output-based questions",
-            "followUps": [
-              "Why does 0.1 + 0.2 not equal 0.3 and how do you compare floats?",
-              "Why does [1,2,3].map(parseInt) return [1, NaN, NaN]?",
-              "What is the difference between ?? and ||?",
-              "Why does the var loop print 3 3 3?",
-              "In what order do the await, then, microtask and timeout callbacks run?"
-            ]
-          },
-          "status": "PUBLISHED",
-          "order": 12,
-          "publishedAt": "2026-10-09T17:07:13.901Z",
-          "tags": [
-            "Coding Round",
-            "Interview coding",
-            "JavaScript",
-            "Output questions"
-          ],
-          "related": [
-            "javascript/interview-questions/equality-operators",
-            "javascript/interview-questions/explain-the-event-loop"
           ]
         }
       ]

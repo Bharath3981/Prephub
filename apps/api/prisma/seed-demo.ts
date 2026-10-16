@@ -33,8 +33,8 @@ import { restBasics } from "./seed-content/rest-basics.js";
 import { nodeConcepts } from "./seed-content/node-concepts.js";
 import { infra } from "./seed-content/infra.js";
 import { retiredEntries, retiredEntryTags } from "./seed-content/retired.js";
-import { categoryTags, retiredSections, retiredTagSlugs, sectionTags } from "./seed-content/topics.js";
-import type { CategoryDef } from "./seed-content/types.js";
+import { categoryTags, retiredSections, retiredTagSlugs, sectionTags, standaloneQuestionSections } from "./seed-content/topics.js";
+import type { CategoryDef, SectionDef } from "./seed-content/types.js";
 
 const prisma = new PrismaClient();
 
@@ -152,7 +152,7 @@ function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
     if (category.description && !target.description) target.description = category.description;
 
     for (const section of category.sections) {
-      const folded = section.kind === "QUESTION" && section.slug !== QUESTIONS_SLUG;
+      const folded = section.kind === "QUESTION" && section.slug !== QUESTIONS_SLUG && !standaloneQuestionSections.has(`${category.slug}/${section.slug}`);
       const slug = folded ? QUESTIONS_SLUG : section.slug;
       let dest = target.sections.find((x) => x.slug === slug);
       if (!dest) {
@@ -167,9 +167,10 @@ function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
       }
     }
   }
-  // Concepts first, then questions, then examples.
+  // Concepts first, then questions (Interview Questions before any standalone question section), then examples.
   const rank: Record<string, number> = { CONCEPT: 0, QUESTION: 1, EXAMPLE: 2 };
-  for (const category of categories.values()) category.sections.sort((x, y) => rank[x.kind] - rank[y.kind]);
+  const sectionRank = (s: SectionDef) => rank[s.kind] + (s.kind === "QUESTION" && s.slug !== QUESTIONS_SLUG ? 0.5 : 0);
+  for (const category of categories.values()) category.sections.sort((x, y) => sectionRank(x) - sectionRank(y));
   // Topic order on the home page does not depend on which source file mentions a topic first.
   const order = ["javascript", "typescript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "databases", "caching-redis", "aws-queues-cron", "docker-configs", "project-scenarios", "coding-round"];
   const rankOf = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : order.length);
