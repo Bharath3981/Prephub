@@ -440,6 +440,10 @@
     "slug": "fetch"
   },
   {
+    "name": "Fiber",
+    "slug": "fiber"
+  },
+  {
     "name": "Files",
     "slug": "files"
   },

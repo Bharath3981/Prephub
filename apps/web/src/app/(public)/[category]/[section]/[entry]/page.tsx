@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DifficultyBadge, KindBadge } from "@/components/ui/badge";
 import { EditEntryLink } from "@/components/public/edit-entry-link";
 import { Breadcrumbs } from "@/components/public/breadcrumbs";
+import { CodeBlocks } from "@/components/public/code-blocks";
 import { EntryPager } from "@/components/public/section-shell";
 import { StudyChecklist } from "@/components/public/study-checklist";
 import { TagChip } from "@/components/public/tag-chip";
@@ -11,6 +12,7 @@ import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntryDetail } from "@/lib/api/types";
 import { parseChecklist } from "@/lib/checklist";
 import { env } from "@/lib/env";
+import { PLAYGROUND_SECTIONS } from "@/lib/playground-link";
 import { formatDate } from "@/lib/utils";
 import { Suspense } from "react";
 
@@ -124,7 +126,9 @@ export default async function EntryPage({ params }: Props) {
         bodyHtml is produced by the API: Markdown converted and then sanitized with an allowlist
         (no scripts, no event handlers, no javascript: links). It is the one place we inject HTML.
       */}
-      <div className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
+      <div id="entry-body" className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
+      {/* Coding questions: the code blocks become a code editor view with "Open in playground". */}
+      {PLAYGROUND_SECTIONS.has(`${entry.category.slug}/${entry.section.slug}`) && <CodeBlocks targetId="entry-body" />}
 
       {/* A study checklist from the entry's meta (the Study Roadmap). Ticks live in the visitor's browser. */}
       {checklist && <StudyChecklist storageKey={`prephub:checklist:${entry.category.slug}/${entry.section.slug}`} groups={checklist} />}

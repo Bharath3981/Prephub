@@ -906,6 +906,42 @@
           ]
         },
         {
+          "slug": "react-fiber-architecture",
+          "kind": "QUESTION",
+          "title": "What is React Fiber? How does it make rendering interruptible?",
+          "summary": "Fiber is React's internal work structure since React 16: every component and DOM node is a fiber (a unit of work) linked by child, sibling and return pointers, so React can pause, resume, prioritise and discard rendering work.",
+          "body": "**Interview answer:** Fiber is React's reimplementation of its core algorithm (React 16), where every component and DOM node is a plain JavaScript object, a fiber, linked to its first child, next sibling and parent. Because React walks that linked structure with a loop instead of the call stack, it can pause rendering, resume it, give urgent updates priority and throw unfinished work away, which is what makes transitions and Suspense possible.\n\n**Detailed explanation**\n\n**The problem Fiber solved**\nBefore React 16 the \"stack reconciler\" rendered recursively on the JavaScript call stack. Once an update started it ran to the end in one go, so a big tree could block the main thread for tens of milliseconds: dropped frames, laggy typing. A recursive call stack cannot be paused halfway. Fiber replaces the recursion with a **loop over a linked structure**, so the work can be cut into small units.\n\n**What a fiber is**\nA fiber is a JavaScript object that stands for one unit of work: one per component, DOM element, fragment or context provider. Think of it as a **virtual stack frame that React keeps in memory** and can run whenever it chooses. The fields below were read from a real fiber in a React 19.3.0 development build (see \"See it in your browser\"); the names are internal and can change between versions.\n\n| Field | Meaning |\n|---|---|\n| `type`, `key` | Copied from the element; the inputs to the reconciliation decision (same type and key: reuse, otherwise rebuild) |\n| `stateNode` | The real DOM node for a host fiber (`button`, `div`), or the class instance |\n| `child`, `sibling`, `return` | First child, next sibling, and the parent to go back to |\n| `pendingProps`, `memoizedProps` | Props at the start and at the end of the work; if they are equal React can reuse the previous output |\n| `memoizedState` | The linked list of hooks (function components) or the state |\n| `lanes`, `childLanes` | The priority of pending updates on this fiber and below it |\n| `flags`, `subtreeFlags` | Side effects to apply at commit (place, update, delete...) on this fiber and below it |\n| `alternate` | The other fiber of the pair (current and work-in-progress) |\n\n**Why child, sibling and return**\nA node with many children would need an array, and walking arrays needs recursion or an explicit stack. With three pointers React can walk the whole tree in a flat loop: go to `child` if there is one, otherwise to `sibling`, otherwise climb with `return` and try the parent's sibling. The loop can stop after any fiber and later continue from exactly where it stopped.\n\n**Two trees: current and work-in-progress**\nReact keeps two fiber trees, linked through `alternate`. The **current** tree is what is on screen. During an update React builds a **work-in-progress** tree by cloning or reusing the current fibers and applying the new props and state. When the commit finishes, the pointer swaps: the work-in-progress tree becomes the current one, and the old one is reused for the next update. This is double buffering, and it is why React can abandon a half-built tree without anyone seeing it.\n\n**The work loop (simplified)**\n```js\n// Not the real source: the idea of the loop\nfunction workLoop(shouldYield) {\n  while (nextUnitOfWork !== null && !shouldYield()) {\n    nextUnitOfWork = performUnitOfWork(nextUnitOfWork);   // one fiber\n  }\n  // out of time? yield to the browser and continue later from nextUnitOfWork\n}\n```\nFor each fiber React does two things: **begin work** going down (call the component, reconcile its children, create or reuse child fibers) and **complete work** coming back up (create the DOM node for a host fiber, collect the flags). In a time-sliced (concurrent) render React asks after every fiber whether its time slice is over; the scheduler's default slice is about **5 ms** (read from the installed `scheduler` package), then it yields to the browser so input and painting can happen.\n\n**Render phase and commit phase**\n| Phase | What happens | Can be interrupted? |\n|---|---|---|\n| Render | Components run, the work-in-progress tree is built, the changes are worked out; the real DOM is untouched | Yes, for concurrent renders: it can pause, restart or be discarded |\n| Commit | The flagged changes are applied to the DOM, layout effects run, passive effects are scheduled | No, it runs synchronously in one go |\n\nThis is why [react.dev](https://react.dev/learn/render-and-commit) insists that **rendering must be pure**: React may call a component more than once, or throw its result away. A side effect during render would run at the wrong time or twice.\n\n**Priorities (lanes)**\nEvery update carries a priority (a lane). A click or key press is urgent. An update wrapped in `startTransition` (or the value behind `useDeferredValue`) is not. If an urgent update arrives while a transition render is in progress, React drops the unfinished work-in-progress tree, renders the urgent update first, then restarts the transition. Only transition-priority renders are time-sliced; urgent updates still render in one go.\n\n**See it in your browser (run on this site, React 19.3.0)**\n```js\nconst el = document.querySelector(\"button\");\nconst key = Object.keys(el).find((k) => k.startsWith(\"__reactFiber$\"));\nconst fiber = el[key];                       // the fiber for this DOM node\n\nfiber.type;                                  // \"button\"\nfiber.stateNode === el;                      // true: a host fiber points to its DOM node\nfiber.return;                                // the parent fiber (a component, then providers, ...)\nfiber.alternate.alternate === fiber;         // true: the two trees point at each other\nfiber.child;                                 // null here: a button whose only child is text has no child fiber\n```\nWhat it showed: the fiber's keys include `child`, `sibling`, `return`, `alternate`, `memoizedProps`, `memoizedState`, `lanes` and `flags`; the `return` chain climbs through the component fibers up to the providers at the root; and text-only children do not get their own fiber, React sets the text on the DOM node directly. This is internal and undocumented, so use it to learn, never in application code.\n\n**Fiber and the virtual DOM**\nThey are not two competing ideas. A **React element** is the cheap, short-lived description your component returns (`{ type, props }`). A **fiber** is the longer-lived working node React creates from elements; it holds state, hooks, the DOM node and the scheduling information. The \"virtual DOM\" in a modern React is, in practice, the fiber tree plus the elements that feed it.\n\n**Real-time example**\nA search page filters 10,000 rows as you type. Typing is urgent, but the filtered list is wrapped in `startTransition`. React renders the list in 5 ms slices, and when you press the next key it abandons the half-built list, keeps the input responsive, and starts the list again for the new text. Without Fiber's interruptible loop the input would freeze until the whole list was done.\n\n**Common mistakes**\n- \"Fiber made React faster.\" It made React **schedulable**; the same work is done, but it can be split, prioritised and abandoned.\n- Putting side effects in the render body because \"it only runs once\". With concurrent features and Strict Mode it can run more than once.\n- Mixing up the fiber tree and the DOM tree: fibers also exist for components, fragments and providers, which have no DOM node.\n- Assuming every update is interruptible. Only transition-priority renders are time-sliced, and the commit phase never is.\n- Using `__reactFiber$...` in application code: it is private and changes between versions.\n\n**One-line answer:** Fiber is React's linked work structure and loop, which lets it pause, resume, prioritise and discard rendering work, with a current tree on screen and a work-in-progress tree being built.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "1. Rendering and components",
+            "followUps": [
+              "Why is the render phase interruptible but the commit phase not?",
+              "What are lanes and how does React use them?",
+              "What is the difference between a React element and a fiber?",
+              "Why must components be pure?",
+              "How do useTransition and useDeferredValue rely on Fiber?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-16T13:10:51.556Z",
+          "tags": [
+            "Concurrent rendering",
+            "Fiber",
+            "Internals",
+            "React",
+            "Reconciliation",
+            "Rendering"
+          ],
+          "related": [
+            "react/interview-questions/keys-in-lists",
+            "react/interview-questions/react-18-19-new-features",
+            "react/interview-questions/react-find-and-fix-unnecessary-re-renders",
+            "react/interview-questions/suspense-and-concurrent-rendering-in-react",
+            "react/interview-questions/virtual-dom-reconciliation"
+          ]
+        },
+        {
           "slug": "state-vs-props",
           "kind": "QUESTION",
           "title": "What is the difference between props and state? What is lifting state up?",
@@ -923,7 +959,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-04T16:18:45.057Z",
           "tags": [
             "Data flow",
@@ -953,7 +989,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-04T14:53:36.895Z",
           "tags": [
             "Keys",
@@ -984,7 +1020,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-16T00:01:26.542Z",
           "tags": [
             "Fundamentals",
@@ -1014,7 +1050,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-16T00:01:26.550Z",
           "tags": [
             "Fundamentals",
@@ -1045,7 +1081,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-16T00:01:26.556Z",
           "tags": [
             "Class components",
@@ -1076,7 +1112,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-16T00:01:26.563Z",
           "tags": [
             "Events",
@@ -1106,7 +1142,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T03:16:11.292Z",
           "tags": [
             "Hooks",
@@ -1136,7 +1172,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-04T14:53:36.888Z",
           "tags": [
             "Hooks",
@@ -1167,7 +1203,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-09T16:39:59.645Z",
           "tags": [
             "Batching",
@@ -1198,7 +1234,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-04T14:53:36.901Z",
           "tags": [
             "Performance",
@@ -1230,7 +1266,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-05T03:16:11.317Z",
           "tags": [
             "DOM",
@@ -1261,7 +1297,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-04T16:18:45.077Z",
           "tags": [
             "Custom hooks",
@@ -1291,7 +1327,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 14,
           "publishedAt": "2026-10-09T16:39:59.678Z",
           "tags": [
             "Lifecycle",
@@ -1322,7 +1358,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 14,
+          "order": 15,
           "publishedAt": "2026-10-12T01:44:54.776Z",
           "tags": [
             "Hooks",
@@ -1353,7 +1389,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 15,
+          "order": 16,
           "publishedAt": "2026-10-16T00:01:26.631Z",
           "tags": [
             "Events",
@@ -1385,7 +1421,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 16,
+          "order": 17,
           "publishedAt": "2026-10-16T00:08:14.725Z",
           "tags": [
             "Dependencies",
@@ -1417,7 +1453,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 17,
+          "order": 18,
           "publishedAt": "2026-10-09T16:39:59.685Z",
           "tags": [
             "Context",
@@ -1450,7 +1486,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 18,
+          "order": 19,
           "publishedAt": "2026-10-09T16:39:59.694Z",
           "tags": [
             "React",
@@ -1481,7 +1517,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 19,
+          "order": 20,
           "publishedAt": "2026-10-04T16:18:45.061Z",
           "tags": [
             "Controlled components",
@@ -1511,7 +1547,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 20,
+          "order": 21,
           "publishedAt": "2026-10-16T00:01:26.663Z",
           "tags": [
             "Context",
@@ -1543,7 +1579,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 21,
+          "order": 22,
           "publishedAt": "2026-10-16T00:01:26.670Z",
           "tags": [
             "React",
@@ -1574,7 +1610,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 22,
+          "order": 23,
           "publishedAt": "2026-10-16T00:01:26.677Z",
           "tags": [
             "Data fetching",
@@ -1605,7 +1641,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 23,
+          "order": 24,
           "publishedAt": "2026-10-05T03:16:11.405Z",
           "tags": [
             "Optimisation",
@@ -1635,7 +1671,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 24,
+          "order": 25,
           "publishedAt": "2026-10-04T16:18:45.082Z",
           "tags": [
             "Error boundaries",
@@ -1665,7 +1701,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 25,
+          "order": 26,
           "publishedAt": "2026-10-12T01:44:54.825Z",
           "tags": [
             "Jest",
@@ -1697,7 +1733,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 26,
+          "order": 27,
           "publishedAt": "2026-10-12T01:44:54.834Z",
           "tags": [
             "memo",
@@ -1730,7 +1766,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 27,
+          "order": 28,
           "publishedAt": "2026-10-16T00:01:26.716Z",
           "tags": [
             "Code splitting",
@@ -1763,7 +1799,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 28,
+          "order": 29,
           "publishedAt": "2026-10-16T00:01:26.723Z",
           "tags": [
             "Data fetching",
@@ -1795,7 +1831,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 29,
+          "order": 30,
           "publishedAt": "2026-10-16T00:08:14.831Z",
           "tags": [
             "Lists",
@@ -1827,7 +1863,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 30,
+          "order": 31,
           "publishedAt": "2026-10-09T16:39:59.724Z",
           "tags": [
             "Concurrent",
@@ -1858,7 +1894,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 31,
+          "order": 32,
           "publishedAt": "2026-10-16T00:01:26.738Z",
           "tags": [
             "React",
@@ -1889,7 +1925,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 32,
+          "order": 33,
           "publishedAt": "2026-10-16T00:01:26.744Z",
           "tags": [
             "Concurrent rendering",
@@ -1922,7 +1958,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 33,
+          "order": 34,
           "publishedAt": "2026-10-09T16:39:59.731Z",
           "tags": [
             "Authentication",
@@ -1953,7 +1989,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 34,
+          "order": 35,
           "publishedAt": "2026-10-09T16:39:59.738Z",
           "tags": [
             "Authentication",

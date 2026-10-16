@@ -158,7 +158,8 @@ setTimeout(() => out.push("timeout"), 0);
 await Promise.resolve();            out.push("await");
 Promise.resolve().then(() => out.push("then"));
 queueMicrotask(() => out.push("micro"));
-// after everything has settled: await, then, micro, timeout
+await new Promise((resolve) => setTimeout(resolve, 10));   // let everything settle
+console.log(out);                   // [ 'await', 'then', 'micro', 'timeout' ]
 §§§
 Synchronous code first, then microtasks in order of queueing, then the timer (macrotask).
 
@@ -213,8 +214,8 @@ flattenDepth([1, [2, [3, [4]], 5]], 1);  // [1, 2, [3, [4]], 5]   only one level
 
 **Built in**
 §§§js
-[1, [2, [3, [4]], 5]].flat(Infinity);    // [1, 2, 3, 4, 5]
-[1, , [2, , 3]].flat();                  // [1, 2, 3]   flat() removes holes (empty slots) too
+console.log([1, [2, [3, [4]], 5]].flat(Infinity));    // [1, 2, 3, 4, 5]
+console.log([1, , [2, , 3]].flat());                  // [1, 2, 3]   flat() removes holes (empty slots) too
 §§§
 (All of the above were run; the three hand-written versions and §flat(Infinity)§ agree.)
 
@@ -228,6 +229,7 @@ function flattenFast(arr, out = []) {
   for (const x of arr) Array.isArray(x) ? flattenFast(x, out) : out.push(x);
   return out;
 }
+console.log(flattenFast([1, [2, [3, [4]], 5]]));      // [1, 2, 3, 4, 5]
 §§§
 
 **Edge cases to mention**
@@ -350,6 +352,8 @@ function myAll(iterable) {
     });
   });
 }
+myAll([1, Promise.resolve(2), new Promise((resolve) => setTimeout(() => resolve(3), 10))]).then((r) => console.log(r));   // [1, 2, 3]
+myAll([1, Promise.reject(new Error("boom"))]).catch((e) => console.log("rejected:", e.message));                          // rejected: boom
 §§§
 
 **Tested behaviour**
@@ -380,6 +384,8 @@ function myAllSettled(iterable) {
 }
 const myRace = (iterable) =>
   new Promise((resolve, reject) => { for (const p of iterable) Promise.resolve(p).then(resolve, reject); });   // first to settle wins
+myAllSettled([1, Promise.reject(new Error("x"))]).then((r) => console.log(r));
+myRace([new Promise((resolve) => setTimeout(() => resolve("slow"), 20)), "fast"]).then((v) => console.log(v));   // fast
 §§§
 Tested: §allSettled([1, rejectedPromise])§ reported §["fulfilled","rejected"]§ and §race([slow, quick])§ returned the quick one. §Promise.any§ is the mirror image: resolve with the first fulfilment, reject with an §AggregateError§ if all reject.
 
@@ -540,7 +546,7 @@ function groupAnagrams(words) {
   }
   return [...groups.values()];
 }
-groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"]);
+console.log(groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"]));
 // [["eat","tea","ate"], ["tan","nat"], ["bat"]]
 §§§
 
@@ -556,6 +562,7 @@ function groupAnagrams2(words) {
   }
   return [...groups.values()];
 }
+console.log(groupAnagrams2(["eat", "tea", "tan", "ate", "nat", "bat"]));   // same groups as above
 §§§
 Both produced the same grouping for the sample input.
 
@@ -610,8 +617,12 @@ console.log(JSON.stringify(obj1));
 
 **Other ways**
 §§§js
-Object.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) });   // the same result, older syntax
+const obj1 = { name: "Asha", emp: { empid: 101, loc: "Pune" } };
+const obj2 = { skills: ["JS", "Angular"] };
+
+console.log(Object.assign({}, obj1, { emp: Object.assign({}, obj1.emp, obj2) }));   // the same result, older syntax
 const skillsOnly = { ...obj1, emp: { ...obj1.emp, skills: obj2.skills } };   // explicit: only the skills key
+console.log(skillsOnly);
 §§§
 
 **Common wrong answers (run and verified)**
@@ -642,11 +653,19 @@ const people = [
   { name: "Rohit", city: "Bangalore" },
   { name: "Ram", city: "Bangalore" },
 ];
+console.log(people.length);          // 4
 // expected: { Bangalore: ["Rahul", "Rohit", "Ram"], Mumbai: ["James"] }
 §§§
 
 **Answer with reduce (run and verified)**
 §§§js
+const people = [
+  { name: "Rahul", city: "Bangalore" },
+  { name: "James", city: "Mumbai" },
+  { name: "Rohit", city: "Bangalore" },
+  { name: "Ram", city: "Bangalore" },
+];
+
 const byCity = people.reduce(function group(acc, person) {
   if (!acc[person.city]) {
     acc[person.city] = [];            // first person of this city: make the array
@@ -670,9 +689,18 @@ Shorter, with logical assignment: §(acc[person.city] ||= []).push(person.name);
 
 **The built-in way (recent engines, including Node 22)**
 §§§js
+const people = [
+  { name: "Rahul", city: "Bangalore" },
+  { name: "James", city: "Mumbai" },
+  { name: "Rohit", city: "Bangalore" },
+  { name: "Ram", city: "Bangalore" },
+];
+
 const grouped = Object.groupBy(people, function byCity(person) { return person.city; });
+console.log(grouped);
 // { Bangalore: [ {name, city}, ... ], Mumbai: [ {name, city} ] }   whole objects, and a null-prototype object
 const names = Map.groupBy(people, function byCity(p) { return p.city; }).get("Bangalore").map(function getName(p) { return p.name; });
+console.log(names);
 // [ 'Rahul', 'Rohit', 'Ram' ]
 §§§
 - §Object.groupBy§ keeps **whole objects**, not just names, and returns an object with **no prototype**.

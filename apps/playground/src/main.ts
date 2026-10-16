@@ -68,7 +68,18 @@ const themeFor = (isDark: boolean) => (isDark ? oneDark : []);
 
 const params = new URLSearchParams(location.search);
 const fromUrl = PRESETS.find((p) => p.id === params.get("preset"));
-const startCode = fromUrl?.code ?? store.get() ?? PRESETS[0]!.code;
+// A snippet sent from a PrepHub page: `#code=<base64url of the UTF-8 source>`. It is only loaded, never run automatically.
+const fromHash = (() => {
+  const m = /^#code=([\w-]+)$/.exec(location.hash);
+  if (!m) return null;
+  try {
+    const bin = atob(m[1]!.replaceAll("-", "+").replaceAll("_", "/"));
+    return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+})();
+const startCode = fromUrl?.code ?? fromHash ?? store.get() ?? PRESETS[0]!.code;
 
 const view = new EditorView({
   parent: $("editor"),
@@ -103,7 +114,8 @@ for (const p of PRESETS) {
   }
   group.appendChild(new Option(p.title, p.id));
 }
-presetSel.value = fromUrl?.id ?? PRESETS[0]!.id;
+if (fromHash && !fromUrl) presetSel.insertBefore(new Option("Snippet from PrepHub", "snippet"), presetSel.firstChild);
+presetSel.value = fromUrl?.id ?? (fromHash ? "snippet" : PRESETS[0]!.id);
 presetSel.addEventListener("change", () => {
   const p = PRESETS.find((x) => x.id === presetSel.value);
   if (p) setDoc(p.code);
@@ -111,8 +123,8 @@ presetSel.addEventListener("change", () => {
   statusEl.textContent = "";
 });
 resetBtn.addEventListener("click", () => {
-  const p = PRESETS.find((x) => x.id === presetSel.value) ?? PRESETS[0]!;
-  setDoc(p.code);
+  const p = PRESETS.find((x) => x.id === presetSel.value);
+  setDoc(p?.code ?? (presetSel.value === "snippet" && fromHash ? fromHash : PRESETS[0]!.code));
 });
 
 // ---- running -------------------------------------------------------------------------------------------------

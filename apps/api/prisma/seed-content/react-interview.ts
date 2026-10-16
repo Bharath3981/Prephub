@@ -40,6 +40,83 @@ A dashboard table of 500 orders re-renders when one order's status changes. Reac
 
 **One-line answer:** React diffs the new element tree against the old one by type and key and commits only the differences to the real DOM.`,
           ["Why does changing an element's type destroy its state?", "What is a React element vs a component vs an instance?", "Why is defining a component inside another component a bug?", "What are the render and commit phases?", "Is the virtual DOM the reason React is fast?"], ["keys-in-lists", "react-usestate-batching-functional-updates"]),
+        iq("1. Rendering and components", "react-fiber-architecture", "What is React Fiber? How does it make rendering interruptible?", "Fiber is React's internal work structure since React 16: every component and DOM node is a fiber (a unit of work) linked by child, sibling and return pointers, so React can pause, resume, prioritise and discard rendering work.", "HARD", ["Fiber", "Reconciliation", "Concurrent rendering", "Internals", "Rendering"],
+`Fiber is React's reimplementation of its core algorithm (React 16), where every component and DOM node is a plain JavaScript object, a fiber, linked to its first child, next sibling and parent. Because React walks that linked structure with a loop instead of the call stack, it can pause rendering, resume it, give urgent updates priority and throw unfinished work away, which is what makes transitions and Suspense possible.`,
+`**The problem Fiber solved**
+Before React 16 the "stack reconciler" rendered recursively on the JavaScript call stack. Once an update started it ran to the end in one go, so a big tree could block the main thread for tens of milliseconds: dropped frames, laggy typing. A recursive call stack cannot be paused halfway. Fiber replaces the recursion with a **loop over a linked structure**, so the work can be cut into small units.
+
+**What a fiber is**
+A fiber is a JavaScript object that stands for one unit of work: one per component, DOM element, fragment or context provider. Think of it as a **virtual stack frame that React keeps in memory** and can run whenever it chooses. The fields below were read from a real fiber in a React 19.3.0 development build (see "See it in your browser"); the names are internal and can change between versions.
+
+| Field | Meaning |
+|---|---|
+| §type§, §key§ | Copied from the element; the inputs to the reconciliation decision (same type and key: reuse, otherwise rebuild) |
+| §stateNode§ | The real DOM node for a host fiber (§button§, §div§), or the class instance |
+| §child§, §sibling§, §return§ | First child, next sibling, and the parent to go back to |
+| §pendingProps§, §memoizedProps§ | Props at the start and at the end of the work; if they are equal React can reuse the previous output |
+| §memoizedState§ | The linked list of hooks (function components) or the state |
+| §lanes§, §childLanes§ | The priority of pending updates on this fiber and below it |
+| §flags§, §subtreeFlags§ | Side effects to apply at commit (place, update, delete...) on this fiber and below it |
+| §alternate§ | The other fiber of the pair (current and work-in-progress) |
+
+**Why child, sibling and return**
+A node with many children would need an array, and walking arrays needs recursion or an explicit stack. With three pointers React can walk the whole tree in a flat loop: go to §child§ if there is one, otherwise to §sibling§, otherwise climb with §return§ and try the parent's sibling. The loop can stop after any fiber and later continue from exactly where it stopped.
+
+**Two trees: current and work-in-progress**
+React keeps two fiber trees, linked through §alternate§. The **current** tree is what is on screen. During an update React builds a **work-in-progress** tree by cloning or reusing the current fibers and applying the new props and state. When the commit finishes, the pointer swaps: the work-in-progress tree becomes the current one, and the old one is reused for the next update. This is double buffering, and it is why React can abandon a half-built tree without anyone seeing it.
+
+**The work loop (simplified)**
+§§§js
+// Not the real source: the idea of the loop
+function workLoop(shouldYield) {
+  while (nextUnitOfWork !== null && !shouldYield()) {
+    nextUnitOfWork = performUnitOfWork(nextUnitOfWork);   // one fiber
+  }
+  // out of time? yield to the browser and continue later from nextUnitOfWork
+}
+§§§
+For each fiber React does two things: **begin work** going down (call the component, reconcile its children, create or reuse child fibers) and **complete work** coming back up (create the DOM node for a host fiber, collect the flags). In a time-sliced (concurrent) render React asks after every fiber whether its time slice is over; the scheduler's default slice is about **5 ms** (read from the installed §scheduler§ package), then it yields to the browser so input and painting can happen.
+
+**Render phase and commit phase**
+| Phase | What happens | Can be interrupted? |
+|---|---|---|
+| Render | Components run, the work-in-progress tree is built, the changes are worked out; the real DOM is untouched | Yes, for concurrent renders: it can pause, restart or be discarded |
+| Commit | The flagged changes are applied to the DOM, layout effects run, passive effects are scheduled | No, it runs synchronously in one go |
+
+This is why [react.dev](https://react.dev/learn/render-and-commit) insists that **rendering must be pure**: React may call a component more than once, or throw its result away. A side effect during render would run at the wrong time or twice.
+
+**Priorities (lanes)**
+Every update carries a priority (a lane). A click or key press is urgent. An update wrapped in §startTransition§ (or the value behind §useDeferredValue§) is not. If an urgent update arrives while a transition render is in progress, React drops the unfinished work-in-progress tree, renders the urgent update first, then restarts the transition. Only transition-priority renders are time-sliced; urgent updates still render in one go.
+
+**See it in your browser (run on this site, React 19.3.0)**
+§§§js
+const el = document.querySelector("button");
+const key = Object.keys(el).find((k) => k.startsWith("__reactFiber$"));
+const fiber = el[key];                       // the fiber for this DOM node
+
+fiber.type;                                  // "button"
+fiber.stateNode === el;                      // true: a host fiber points to its DOM node
+fiber.return;                                // the parent fiber (a component, then providers, ...)
+fiber.alternate.alternate === fiber;         // true: the two trees point at each other
+fiber.child;                                 // null here: a button whose only child is text has no child fiber
+§§§
+What it showed: the fiber's keys include §child§, §sibling§, §return§, §alternate§, §memoizedProps§, §memoizedState§, §lanes§ and §flags§; the §return§ chain climbs through the component fibers up to the providers at the root; and text-only children do not get their own fiber, React sets the text on the DOM node directly. This is internal and undocumented, so use it to learn, never in application code.
+
+**Fiber and the virtual DOM**
+They are not two competing ideas. A **React element** is the cheap, short-lived description your component returns (§{ type, props }§). A **fiber** is the longer-lived working node React creates from elements; it holds state, hooks, the DOM node and the scheduling information. The "virtual DOM" in a modern React is, in practice, the fiber tree plus the elements that feed it.
+
+**Real-time example**
+A search page filters 10,000 rows as you type. Typing is urgent, but the filtered list is wrapped in §startTransition§. React renders the list in 5 ms slices, and when you press the next key it abandons the half-built list, keeps the input responsive, and starts the list again for the new text. Without Fiber's interruptible loop the input would freeze until the whole list was done.
+
+**Common mistakes**
+- "Fiber made React faster." It made React **schedulable**; the same work is done, but it can be split, prioritised and abandoned.
+- Putting side effects in the render body because "it only runs once". With concurrent features and Strict Mode it can run more than once.
+- Mixing up the fiber tree and the DOM tree: fibers also exist for components, fragments and providers, which have no DOM node.
+- Assuming every update is interruptible. Only transition-priority renders are time-sliced, and the commit phase never is.
+- Using §__reactFiber$...§ in application code: it is private and changes between versions.
+
+**One-line answer:** Fiber is React's linked work structure and loop, which lets it pause, resume, prioritise and discard rendering work, with a current tree on screen and a work-in-progress tree being built.`,
+          ["Why is the render phase interruptible but the commit phase not?", "What are lanes and how does React use them?", "What is the difference between a React element and a fiber?", "Why must components be pure?", "How do useTransition and useDeferredValue rely on Fiber?"], ["virtual-dom-reconciliation", "suspense-and-concurrent-rendering-in-react", "react-find-and-fix-unnecessary-re-renders", "react-18-19-new-features", "keys-in-lists"]),
         iq("1. Rendering and components", "state-vs-props", "What is the difference between props and state? What is lifting state up?", "Props come in from the parent and are read-only; state belongs to the component and changes over time; shared state moves up to the nearest common parent.", "EASY", ["Props", "State", "Data flow"],
 `Props are inputs a parent passes down to a child and the child must treat them as read-only, while state is memory owned by a component that triggers a re-render when it changes. When two components need the same data, you lift the state up to their nearest common parent and pass it down as props, with callbacks to change it.`,
 `**Props**
