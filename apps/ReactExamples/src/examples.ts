@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { Counter } from "./examples/Counter";
 import { ListKeys } from "./examples/ListKeys";
+import { TimerControls } from "./examples/TimerControls";
 
 export type Level = "Easy" | "Medium" | "Hard";
 export const LEVELS: Level[] = ["Easy", "Medium", "Hard"];
@@ -18,6 +19,7 @@ export interface ReactExample {
 export const REACT_EXAMPLES: ReactExample[] = [
   { id: "counter", title: "Counter", summary: "useState: state kept in the component, changed by events.", level: "Easy", Component: Counter },
   { id: "list-keys", title: "List keys: index vs id", summary: "Remove the first row: with index keys the typed text and instance stay at the position (the wrong row), with id keys they leave with the person.", level: "Medium", Component: ListKeys },
+  { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
 ];
 
 export function findExample(id: string | undefined) {

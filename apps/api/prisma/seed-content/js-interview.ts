@@ -1624,6 +1624,99 @@ React uses delegation internally: since React 17 it attaches listeners to the **
 
 **One-line answer:** events capture down, hit the target, then bubble up; delegation uses that bubbling to handle many children with one listener on a parent.`,
           ["What is the difference between target and currentTarget?", "How do you listen during the capture phase?", "Which events don't bubble and what do you use instead?", "How does React handle events internally?", "What is the difference between stopPropagation and preventDefault?"], ["this-keyword", "map-filter-reduce"]),
+        iq("4. Data and the DOM", "localstorage-vs-sessionstorage-vs-cookies", "What is the difference between localStorage and sessionStorage? When do you use each, and what about cookies?", "Both are synchronous string key-value stores per origin that are never sent to the server; localStorage lasts until cleared and is shared by every tab, sessionStorage lives and dies with one tab.", "EASY", ["Web Storage", "localStorage", "sessionStorage", "Cookies", "Browser"],
+`Both are key-value stores in the browser: strings only, synchronous, limited to roughly 5 MB per origin, and never sent to the server. localStorage persists until you clear it and is shared by every tab of the same origin, while sessionStorage belongs to one tab and is gone when that tab closes, so I use localStorage for a theme or preferences and sessionStorage for temporary state such as a wizard step.`,
+`**Side by side**
+| | localStorage | sessionStorage | Cookie |
+|---|---|---|---|
+| Lifetime | Until cleared by code or the user | Until the **tab** closes (a reload keeps it) | Until it expires (or the session ends) |
+| Scope | The origin (scheme + host + port), **all tabs** | The origin, **one tab** | The site, sent to the server |
+| Shared between tabs | Yes | No: every tab has its own copy | Yes |
+| Size | About 5 MB per origin (varies by browser) | About 5 MB per origin (varies by browser) | About 4 KB each |
+| Sent with every request | No | No | **Yes** |
+| Readable by JavaScript | Yes (so XSS can read it) | Yes | Not if it is §HttpOnly§ |
+| Same API | §setItem§, §getItem§, §removeItem§, §clear§, §key§, §length§ | the same | §document.cookie§ (awkward) |
+| Fires an event in other tabs | Yes: the §storage§ event | No | No |
+
+**Practical examples**
+- **localStorage:** the theme (dark or light), the language, a cart for a guest, "do not show this banner again".
+- **sessionStorage:** the current step of a multi-step form, a draft the user should lose when the tab closes, a one-time redirect target after login.
+- **Cookie:** the session id or refresh token (with §HttpOnly§, §Secure§ and §SameSite§), because the server needs it on every request. Never put tokens in localStorage: any XSS can read them (see the JWT storage question).
+
+**It stores strings only (measured in a real browser)**
+§§§js
+localStorage.setItem("count", 5);
+typeof localStorage.getItem("count");      // "string"  (the number was converted)
+localStorage.setItem("obj", { a: 1 });
+localStorage.getItem("obj");               // "[object Object]"  (not JSON!)
+localStorage.getItem("missing");           // null      (not undefined)
+§§§
+So objects must go through §JSON.stringify§ and §JSON.parse§, and reading must handle a missing or broken value. A safe pair of helpers (run in the browser):
+§§§js
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;                       // bad JSON, or storage blocked
+  }
+}
+function writeJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;                          // quota exceeded, or storage blocked (private mode)
+  }
+}
+
+writeJson("prefs", { theme: "dark", fontSize: 16 });   // true
+readJson("prefs", {});                                 // { theme: "dark", fontSize: 16 }
+readJson("nothing", { theme: "light" });               // { theme: "light" }
+localStorage.setItem("broken", "{not json");
+readJson("broken", "fallback");                        // "fallback"
+§§§
+
+**What I measured with two tabs on the same origin**
+| Step | Result |
+|---|---|
+| Tab 1 sets §localStorage.theme = "dark"§ and §sessionStorage.wizardStep = "2"§ | |
+| Tab 2 (a new tab, same origin) reads them | §theme§ is §"dark"§; §wizardStep§ is §null§ and §sessionStorage.length§ is 0 |
+| Tab 2 sets §theme = "light"§ and §wizardStep = "9"§ | Tab 1 sees §theme§ as §"light"§ after the change; its own §wizardStep§ is still §"2"§ |
+| Tab 1 reloads | §sessionStorage§ is still there (reload keeps it) |
+| §storage§ event | Fired in the **other** tab for §localStorage§ only: §{ key: "theme", oldValue: "light", newValue: "dark" }§; nothing for §sessionStorage§, and never in the tab that made the change |
+
+**The storage event (sync tabs)**
+§§§js
+window.addEventListener("storage", (e) => {
+  if (e.key === "theme") applyTheme(e.newValue);   // runs in the OTHER tabs only
+});
+§§§
+This is how a logout or a theme change in one tab reaches the others.
+
+**In React and Next.js**
+- Wrap it in a hook (§useLocalStorage§) with the try/catch helpers above, and update state and storage together.
+- On the server there is no §window§ or §localStorage§. In Next.js read it in an effect (or a client-only component), otherwise the server and client HTML differ and hydration warns. Reading it during the first render of a client component is the classic hydration mismatch.
+
+**Limits and gotchas**
+- **Strings only**, so numbers, booleans and objects need conversion.
+- **Synchronous**: a large read or write blocks the main thread. For big or structured data use IndexedDB.
+- **Quota**: §setItem§ throws a §QuotaExceededError§ when it is full, and storage can be blocked entirely (some private modes, blocked cookies). Always wrap it.
+- **No expiry**: store a timestamp next to the value if you need one.
+- **Per origin**: §http§ and §https§, and a different subdomain or port, have separate storage.
+- **Not available in web workers or service workers.**
+- **Not secret**: any script on the page can read it.
+- The 5 MB figure is the commonly documented limit; I did not measure it here (the embedded browser I tested in accepted far more), so say "around 5 MB, browser dependent".
+
+**Common mistakes**
+- Storing JWTs or other secrets in localStorage.
+- Forgetting §JSON.parse§ and getting a string (or §"false"§, which is truthy).
+- Reading storage during render on the server (§window is not defined§).
+- Expecting sessionStorage to be shared between tabs, or localStorage to expire by itself.
+- Not catching §QuotaExceededError§.
+
+**One-line answer:** localStorage is a per-origin string store that persists and is shared across tabs; sessionStorage is the same API scoped to one tab and cleared when it closes; neither is sent to the server, and neither is a safe place for secrets.`,
+          ["Where would you store an access token, and why not in localStorage?", "How do you keep the theme in sync across tabs?", "What happens if the storage is full or blocked?", "What is the difference between localStorage and IndexedDB?", "Why does reading localStorage during render break hydration in Next.js?"], ["javascript-web-apis", "jwt-storage", "hydration-what-it-is-and-why-it-matters"]),
       ]),
     ],
   },

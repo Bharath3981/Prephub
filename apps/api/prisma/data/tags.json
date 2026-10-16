@@ -36,6 +36,10 @@
     "slug": "api"
   },
   {
+    "name": "API design",
+    "slug": "api-design"
+  },
+  {
     "name": "App Router",
     "slug": "app-router"
   },
@@ -388,6 +392,10 @@
     "slug": "effects"
   },
   {
+    "name": "ELK",
+    "slug": "elk"
+  },
+  {
     "name": "enum",
     "slug": "enum"
   },
@@ -420,6 +428,10 @@
     "slug": "event-delegation"
   },
   {
+    "name": "Event-driven",
+    "slug": "event-driven"
+  },
+  {
     "name": "Event Loop",
     "slug": "event-loop"
   },
@@ -434,6 +446,10 @@
   {
     "name": "Express",
     "slug": "express"
+  },
+  {
+    "name": "Feed",
+    "slug": "feed"
   },
   {
     "name": "fetch",
@@ -676,6 +692,10 @@
     "slug": "live-coding"
   },
   {
+    "name": "localStorage",
+    "slug": "localstorage"
+  },
+  {
     "name": "Logging",
     "slug": "logging"
   },
@@ -716,6 +736,10 @@
     "slug": "metrics"
   },
   {
+    "name": "Microservices",
+    "slug": "microservices"
+  },
+  {
     "name": "Microtasks",
     "slug": "microtasks"
   },
@@ -744,8 +768,16 @@
     "slug": "monitoring"
   },
   {
+    "name": "Monolith",
+    "slug": "monolith"
+  },
+  {
     "name": "Mutations",
     "slug": "mutations"
+  },
+  {
+    "name": "Mutex",
+    "slug": "mutex"
   },
   {
     "name": "N+1",
@@ -794,6 +826,10 @@
   {
     "name": "NoSQL",
     "slug": "nosql"
+  },
+  {
+    "name": "Notifications",
+    "slug": "notifications"
   },
   {
     "name": "npm",
@@ -850,6 +886,10 @@
   {
     "name": "Optimisation",
     "slug": "optimisation"
+  },
+  {
+    "name": "Optimistic locking",
+    "slug": "optimistic-locking"
   },
   {
     "name": "ORM",
@@ -950,6 +990,10 @@
   {
     "name": "Project walkthrough",
     "slug": "project-walkthrough"
+  },
+  {
+    "name": "Prometheus",
+    "slug": "prometheus"
   },
   {
     "name": "Promise.all",
@@ -1084,6 +1128,10 @@
     "slug": "refs"
   },
   {
+    "name": "Regex",
+    "slug": "regex"
+  },
+  {
     "name": "Reliability",
     "slug": "reliability"
   },
@@ -1180,12 +1228,20 @@
     "slug": "sessions"
   },
   {
+    "name": "sessionStorage",
+    "slug": "sessionstorage"
+  },
+  {
     "name": "Set",
     "slug": "set"
   },
   {
     "name": "setInterval",
     "slug": "setinterval"
+  },
+  {
+    "name": "setTimeout",
+    "slug": "settimeout"
   },
   {
     "name": "Shallow copy",
@@ -1200,8 +1256,16 @@
     "slug": "sns"
   },
   {
+    "name": "Socket.IO",
+    "slug": "socket-io"
+  },
+  {
     "name": "Special files",
     "slug": "special-files"
+  },
+  {
+    "name": "split map join",
+    "slug": "split-map-join"
   },
   {
     "name": "Spread operator",
@@ -1340,6 +1404,10 @@
     "slug": "tooling"
   },
   {
+    "name": "Trade-offs",
+    "slug": "trade-offs"
+  },
+  {
     "name": "Transactions",
     "slug": "transactions"
   },
@@ -1378,6 +1446,10 @@
   {
     "name": "TypeScript",
     "slug": "typescript"
+  },
+  {
+    "name": "Unicode",
+    "slug": "unicode"
   },
   {
     "name": "Union types",
@@ -1466,6 +1538,10 @@
   {
     "name": "WebSockets",
     "slug": "websockets"
+  },
+  {
+    "name": "Web Storage",
+    "slug": "web-storage"
   },
   {
     "name": "Window functions",

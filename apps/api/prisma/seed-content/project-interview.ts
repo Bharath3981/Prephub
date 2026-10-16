@@ -387,6 +387,128 @@ PrepHub follows exactly this layering with prefixed file names (§route.x.ts§, 
 
 **One-line answer:** a client and a layered API, with config, validation, errors, logging, security, tests, Docker and CI built in from the start.`,
           ["Why separate controllers from services?", "How do you handle configuration and secrets?", "How would you test the API layers?", "When would you pick PostgreSQL instead of MongoDB in a MERN stack?", "What do health and readiness endpoints do?"], ["scale-system-to-10x-traffic", "application-is-slow-find-the-cause", "secure-a-node-express-api"]),
+        iq("2. Design and debugging scenarios", "design-architecture-for-a-large-scale-web-application", "How did you design the architecture for a large-scale web application? Walk through the layers and the trade-offs", "Clarify requirements and numbers first, then build up the layers (CDN, load balancer, stateless app tier, cache, database with replicas, queue and workers, observability), scale in steps, and name the trade-off at each step.", "HARD", ["System design", "Architecture", "Scalability", "Trade-offs"],
+`I start with the requirements and rough numbers (users, requests per second, read/write ratio, latency and availability goals), then build the architecture in layers: a CDN and load balancer in front, a stateless app tier that scales horizontally, a cache, a database with read replicas, and a queue with workers for slow or unreliable work, all with logging, metrics and tracing. I scale in steps only when a measurement shows a bottleneck, and I say the trade-off of every step (cost, consistency, complexity).`,
+`**A framework you can follow out loud**
+1. **Clarify:** who are the users, what are the main flows, what is read-heavy and what is write-heavy, what must never be lost, what are the latency and availability targets?
+2. **Estimate:** turn users into requests per second and storage per year (below).
+3. **Draw the happy path:** browser to CDN to load balancer to app to cache to database.
+4. **Find the bottleneck and scale that:** one step at a time, with the trade-off.
+5. **Handle failure:** what if a node, a database, a dependency or a region goes down?
+6. **Make it observable and deployable:** logs, metrics, traces, CI/CD, rollbacks.
+7. **Say what you would do later:** what you deliberately did not build yet.
+
+**Back-of-the-envelope numbers (an illustration with assumed figures)**
+Suppose 1,000,000 daily users and 20 requests each: 20,000,000 requests a day, divided by 86,400 seconds, is about 230 requests per second on average. Peak is often 3 times the average, so plan for about 700 requests per second. A single well-tuned Node.js instance can serve a good part of that for simple reads, so the first problem is rarely CPU: it is usually the database, a slow query, or a dependency. State your assumptions and invite the interviewer to change them.
+
+**The layers**
+| Layer | What it does | Why it is there | Trade-off |
+|---|---|---|---|
+| Browser and CDN | Caches static files and pages close to the user | Lower latency, less load on origin | Stale content until invalidated |
+| Load balancer | Spreads traffic, health checks, TLS | No single app server, rolling deploys | One more hop; must itself be redundant |
+| Stateless app tier | Runs the code; keeps no session in memory | Scale by adding instances | Session and state must live elsewhere (cookie, JWT, Redis) |
+| Cache (Redis) | Answers repeated reads from memory | Cuts database load and latency | Invalidation and stale data |
+| Database | The source of truth | Durability, transactions | Single writer limits writes; replicas lag |
+| Queue and workers | Do slow work later (email, reports, notifications) | Fast responses, retries, absorb spikes | Eventual consistency; at-least-once means idempotent workers |
+| Object storage | Files and images | Cheap, scalable | Served through a CDN, not through the app |
+| Observability | Logs, metrics, traces, alerts | You cannot fix what you cannot see | Cost and noise; needs discipline |
+
+**Scaling path, in the order you would reach for it**
+1. **Measure first** (a profiler, slow query log, p95 latency per endpoint).
+2. **Fix the obvious:** indexes, N+1 queries, payload size, caching headers.
+3. **Make the app stateless and add instances** behind the load balancer.
+4. **Cache** hot reads (cache-aside) and put a CDN in front of static and public pages.
+5. **Add read replicas** for read-heavy traffic (accept replica lag).
+6. **Move slow work to a queue** with workers and retries.
+7. **Partition (shard) or split the data** only when one primary cannot keep up; this is the expensive step.
+8. **Multi-region** for latency or availability, accepting replication and consistency complexity.
+
+**Failure and consistency decisions to mention**
+- Timeouts, retries with backoff and jitter, circuit breakers, bulkheads between dependencies.
+- Idempotency keys for anything a client can retry (payments, orders).
+- Where you accept eventual consistency (counters, feeds, search) and where you do not (money, stock).
+- Backups with a tested restore, and a rollback plan for every deploy.
+
+**A real example: how this site (PrepHub) is laid out**
+PrepHub is deliberately small, but the shape is the same: a Next.js web app and a separate Express API (two independently deployed apps); public pages are Server Components with ISR so most visitors are served from cache; the API is split into a read-only Delivery API and an authenticated Management API; PostgreSQL holds the content with a generated full-text search column and index; Redis is used for caching and rate limits; the audit log is written asynchronously through a queue; sessions are JWTs in httpOnly cookies. What it would add first if traffic grew: measure, then a CDN for the public pages, then read replicas, while keeping the API stateless.
+
+**How to answer without sounding like a diagram dump**
+- Start from the user flow and the numbers, not from a technology list.
+- Say "because" after every box: why a cache here, why a queue there.
+- Name what you would **not** build yet (microservices, sharding, Kubernetes) and what signal would make you build it.
+- Show you know the failure modes, not only the happy path.
+
+**Common mistakes**
+- Jumping to microservices, Kubernetes or Kafka before any measurement.
+- No numbers: "it must scale" with no requests per second.
+- Stateful servers (sessions in memory) that cannot be scaled out or restarted safely.
+- A cache with no invalidation story.
+- Ignoring the database, which is usually the real limit.
+- No observability, so the first outage is also the first time anyone looks.
+
+**One-line answer:** clarify and estimate, build the stateless layered path (CDN, load balancer, app, cache, database with replicas, queue and workers, observability), scale one measured bottleneck at a time, and state the trade-off of each step.`,
+          ["How would you estimate the load for a new feature?", "Where is the first bottleneck in most web applications?", "How do you keep the app tier stateless?", "When would you shard a database?", "What would you monitor on day one?"], ["scale-system-to-10x-traffic", "structure-a-production-ready-mern-application", "application-is-slow-find-the-cause", "design-checkout-no-duplicate-orders-no-overselling", "monolith-vs-microservices-how-do-you-decide"]),
+        iq("2. Design and debugging scenarios", "monolith-vs-microservices-how-do-you-decide", "What is the difference between monolithic and microservices architecture, and how do you decide between them?", "A monolith is one deployable unit with one codebase and usually one database; microservices are many small independently deployed services that own their data; start with a (modular) monolith and split only when team size, scaling or deploy independence demands it.", "MEDIUM", ["Architecture", "Microservices", "Monolith", "System design", "Trade-offs"],
+`A monolith is one codebase deployed as one unit, usually with one database, while microservices split the system into small services that are deployed, scaled and owned independently and own their own data. I start with a well-structured modular monolith and move to microservices only when team size, different scaling needs or the need for independent deploys justify the cost of a distributed system.`,
+`**Side by side**
+| | Monolith | Microservices |
+|---|---|---|
+| Deploy | One unit; every change redeploys everything | Each service on its own schedule |
+| Scaling | Scale the whole app together | Scale only the hot service |
+| Data | One shared database, easy joins and transactions | A database per service; no cross-service joins or ACID transactions |
+| Calls between parts | In-process function calls (fast, reliable) | Network calls (slower, can fail, need timeouts and retries) |
+| Team fit | One small or medium team | Many teams that must not block each other |
+| Testing | Simple end to end | Needs contract tests and an environment with many services |
+| Operations | One thing to run and monitor | Service discovery, tracing, versioning, many pipelines, many dashboards |
+| Failure | One bug can take everything down | Failures can be contained, but also cascade through calls |
+| Technology | One stack | Each service may use its own stack |
+
+**What you pay for with microservices (the part people forget)**
+- **Distributed transactions:** one database transaction becomes a saga of local transactions with compensating steps.
+- **Eventual consistency:** one service sees another's data late.
+- **Network failure is normal:** timeouts, retries, circuit breakers, idempotency.
+- **Observability is mandatory:** correlation ids, distributed tracing, centralised logs.
+- **Versioning and contracts:** an API change can break a consumer you do not own.
+- **Operational cost:** pipelines, environments, infrastructure and on-call for every service.
+
+**When a monolith is the right answer**
+- A new product with unclear boundaries (you will draw them wrong).
+- One team, or a few, who can still talk to each other.
+- You need to move fast and refactor freely.
+- Traffic that one well-tuned instance (and its replicas) can serve.
+
+**When microservices start to make sense**
+- Separate teams keep blocking each other's releases.
+- One part has very different scaling, security or availability needs (video processing, payments, search).
+- The boundaries are clear and stable (bounded contexts).
+- A part needs a different technology, or you need to deploy it many times a day.
+
+**The middle path: a modular monolith**
+One deployable unit, but with strict internal module boundaries: each module owns its tables, exposes a small interface, and other modules do not reach into its internals. You keep simple deploys and transactions and you can extract a module later if you need to. This is often the best answer for "how do you decide".
+
+**Moving from one to the other**
+- **Strangler fig:** put a facade in front, move one capability at a time to a new service, then retire the old code.
+- **Extract by bounded context** (orders, billing, notifications), not by technical layer.
+- Give each service its own data and communicate through APIs or events, not through a shared database.
+- **The anti-pattern to avoid is the distributed monolith:** services that must be deployed together or share a database. You get all the cost of microservices and none of the benefit.
+
+**A real example: how this site (PrepHub) is built**
+PrepHub is intentionally a small layered monolith for the API (routes, controllers, services, repos, DTOs in one Express app), plus a separate Next.js web app that talks to it over HTTP. The layers keep the boundaries clear, and the audit log is already asynchronous through a queue, so if one part ever needed to be a service it could be split out. Splitting earlier would add network calls and operational work with no problem to solve.
+
+**How to answer a "which one" question**
+1. Ask about team size, expected traffic, how clear the domain is, and the cost of downtime.
+2. Default to the simplest thing that works (a modular monolith).
+3. List the specific signals that would make you split, and what you would extract first.
+
+**Common mistakes**
+- "Microservices are modern, so use them": they solve organisational and scaling problems, not code quality problems.
+- Splitting by technical layer (a "database service") instead of by business capability.
+- Sharing one database between services.
+- Splitting before the boundaries are understood.
+- No tracing or central logging, so nobody can follow a request.
+
+**One-line answer:** a monolith is one deployable unit and the simplest thing to build and run; microservices trade that simplicity for independent deploys and scaling at the cost of a distributed system, so start with a modular monolith and split along clear business boundaries when the team or scaling needs prove it.`,
+          ["What is a distributed monolith?", "How do you handle a transaction that spans two services?", "What is a modular monolith?", "How would you migrate a monolith to services step by step?", "Which part would you extract first, and why?"], ["design-architecture-for-a-large-scale-web-application", "scale-system-to-10x-traffic", "structure-a-production-ready-mern-application", "why-use-a-queue"]),
         iq("3. Interview conversation", "rate-yourself-and-describe-your-experience-javascript-react-node", "The interviewer asks: rate yourself out of 5 in JavaScript, and describe how much Node.js you have worked with", "Give an honest number with a reason, show depth with two concrete examples, and name what you are still learning.", "MEDIUM", ["Interview tips", "Communication", "JavaScript", "Node.js"],
 `I give a number I can defend, usually 4 out of 5, and immediately back it with what I can do (closures, async behaviour, the event loop, performance) and one thing I am still improving. For Node.js I describe the scope in terms of what I built: the APIs, the data layer, authentication, and how it ran in production, rather than only the years.`,
 `**Why they ask**

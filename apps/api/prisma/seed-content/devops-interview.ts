@@ -282,6 +282,102 @@ On a pull request: type-check, lint, tests with a Postgres service, build, and a
 
 **One-line answer:** CI tests and builds every change; CD ships one versioned artifact through environments with approvals, health checks and fast rollback.`,
           ["What is the difference between continuous delivery and continuous deployment?", "Why build the artifact once and promote it?", "How do you handle database migrations in a pipeline?", "How do you avoid storing cloud keys in CI?", "How would you speed up a slow pipeline?"], ["docker-image-vs-container-dockerfile-compose", "git-merge-vs-rebase-resolve-conflicts"]),
+        iq("Senior deep dives", "monitoring-and-logging-production-prometheus-elk", "How do you monitor and log performance issues in production with tools like Prometheus or the ELK Stack?", "Metrics (Prometheus and Grafana) tell you that something is wrong, logs (ELK or EFK) tell you what happened, and traces tell you where the time went; alert on user-facing symptoms such as error rate and p95 latency, and tie the three together with a request id.", "HARD", ["Monitoring", "Logging", "Prometheus", "ELK", "Observability", "Production"],
+`I use the three pillars together: metrics in Prometheus with Grafana dashboards and alerts to see that error rate or latency has changed, structured JSON logs shipped to Elasticsearch and viewed in Kibana to see what happened to a particular request, and distributed traces to see where the time went. I alert on symptoms users feel (error rate, p95 latency, saturation), keep a request id in every log line and trace, and follow a dashboard to a trace to the logs to the cause.`,
+`**The three pillars (observability)**
+| Pillar | Question it answers | Typical tools | Strength | Weakness |
+|---|---|---|---|---|
+| **Metrics** | Is something wrong, and how bad? | Prometheus, Grafana, CloudWatch, Datadog | Cheap, fast, good for alerts and trends | No detail about one request |
+| **Logs** | What happened to this request or error? | ELK or EFK (Elasticsearch, Logstash or Fluentd, Kibana), Loki, CloudWatch Logs | Full detail and context | Large and expensive; hard to see trends |
+| **Traces** | Where did the time go across services? | OpenTelemetry with Jaeger, Tempo, X-Ray | Shows each hop and its duration | Needs instrumentation; usually sampled |
+
+**What to measure: RED for services, USE for resources**
+- **RED (a service):** **R**ate (requests per second), **E**rrors (failed requests per second or percent), **D**uration (latency, as percentiles).
+- **USE (a resource such as CPU, memory, disk, a connection pool):** **U**tilisation, **S**aturation (queueing), **E**rrors.
+- **Percentiles, not the average:** an average of 120 ms can hide a p99 of 3 seconds. Use histograms and watch p95 and p99.
+- **Node.js specifics:** event loop lag (§perf_hooks.monitorEventLoopDelay§), heap used (§process.memoryUsage()§ and GC pauses), active handles, database pool wait time, queue depth.
+
+**Prometheus in one minute**
+- It **pulls** (scrapes) a §/metrics§ endpoint from each instance at an interval and stores time series; instances are found through service discovery (Kubernetes, EC2).
+- Metric types: **counter** (only goes up: requests, errors), **gauge** (goes up and down: memory, queue size), **histogram** (counts observations in buckets: request duration), summary.
+- **Labels** slice a metric (§method§, §route§, §status§). **Never label by user id, request id or full URL with ids**: every distinct value creates a new series (cardinality explosion) and can take Prometheus down. Use the route pattern §/orders/:id§.
+- **PromQL** examples (shown for the idea, not run here):
+§§§
+# requests per second by route, over the last 5 minutes
+sum by (route) (rate(http_requests_total[5m]))
+
+# error ratio (percent of requests that are 5xx)
+sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))
+
+# 95th percentile latency from a histogram
+histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
+§§§
+- **Alertmanager** routes alerts (to Slack, PagerDuty), groups and silences them. **Grafana** draws the dashboards.
+
+**Exposing metrics from Node.js (a sketch with prom-client; not run here, because it is not installed in this repository)**
+§§§js
+import client from "prom-client";
+client.collectDefaultMetrics();                       // event loop lag, heap, GC, CPU
+
+const duration = new client.Histogram({
+  name: "http_request_duration_seconds",
+  help: "Request latency",
+  labelNames: ["method", "route", "status"],
+  buckets: [0.05, 0.1, 0.3, 0.5, 1, 2, 5],
+});
+
+app.use((req, res, next) => {
+  const end = duration.startTimer();
+  res.on("finish", () => end({ method: req.method, route: req.route?.path ?? "unmatched", status: res.statusCode }));
+  next();
+});
+
+app.get("/metrics", async (_req, res) => {            // Prometheus scrapes this
+  res.set("Content-Type", client.register.contentType);
+  res.end(await client.register.metrics());
+});
+§§§
+Protect §/metrics§ (internal network only), and use the **route pattern** as the label.
+
+**Logging that can be searched (ELK or EFK)**
+- **Structured JSON logs**, one object per line, not free text. This repository's API already uses **pino**, which writes JSON and is fast.
+- **A request id** (and trace id) in every line, created at the edge and passed down, so one search shows the whole story of a request.
+- **Levels** (§error§, §warn§, §info§, §debug§) and a sensible default level in production.
+- **Never log secrets or personal data** (tokens, passwords, card numbers); redact fields.
+- **The pipeline:** the app writes to stdout, an agent (Filebeat, Fluent Bit) ships it, optionally Logstash or Fluentd parses it, Elasticsearch indexes it, Kibana searches it. In containers, log to stdout and let the platform collect it.
+- **Cost control:** index lifecycle management (hot, warm, delete), sampling noisy debug logs, retention per environment.
+
+A log line that is useful during an incident:
+§§§json
+{"level":"error","time":"2026-01-01T10:15:02.113Z","reqId":"9f3a1c","route":"/orders/:id","userId":"7","durationMs":2310,"msg":"order query timed out"}
+§§§
+
+**Tracing**
+OpenTelemetry instruments HTTP, the database driver and queue clients; each request becomes a trace of spans (API, service, SQL, cache). Put the trace id in the logs so you can jump from a slow trace to its log lines. Sample (for example 5 percent plus every error) to control cost.
+
+**Alerting that people can live with**
+- **Alert on symptoms**: error rate above a threshold for 5 minutes, p95 latency above the SLO, saturation (queue age, pool wait), and "no data" for a service. Use causes (CPU 80 percent) only as dashboards or low-priority warnings.
+- Every alert needs an owner and a **runbook** (what to check first). Page only for things that need a human now.
+- Define **SLOs** (for example 99.9 percent of requests under 500 ms) and alert on the **error budget burn rate**.
+
+**A debugging walk-through (the story to tell)**
+1. The latency alert fires: p95 for §/orders§ rose from normal to several seconds (Grafana).
+2. The RED dashboard shows the rate is normal and errors are low, so it is slow, not failing.
+3. A trace of a slow request shows most of the time in one SQL span.
+4. The log line with the same request id shows the query and its parameters; the slow query log and §EXPLAIN§ show a missing index.
+5. Fix with an index, verify p95 falls on the dashboard, and add an alert on that query's latency.
+
+**Common mistakes**
+- Alerting on every cause (CPU, memory) and burning out the team.
+- High-cardinality labels (user id, raw URL) in Prometheus.
+- Averages instead of percentiles.
+- Unstructured text logs with no request id.
+- Logging secrets or full request bodies.
+- Metrics, logs and traces that cannot be linked to each other.
+- No retention or cost plan for logs.
+
+**One-line answer:** metrics and alerts (Prometheus and Grafana) show that and when something is wrong, structured logs (ELK or EFK) show what happened, traces show where the time went, all tied by a request id, with alerts on symptoms and a runbook for each.`,
+          ["What is the difference between metrics, logs and traces?", "Why is high label cardinality a problem in Prometheus?", "Which metrics would you add to a Node.js API first?", "Why p95 or p99 and not the average?", "What makes a good alert?"], ["application-is-slow-find-the-cause", "scale-system-to-10x-traffic", "ci-cd-pipeline-for-a-full-stack-app", "nodejs-event-loop-phases", "design-architecture-for-a-large-scale-web-application"]),
       ]),
     ],
   },
@@ -409,6 +505,101 @@ A media platform: the API and Next.js run on ECS Fargate behind an ALB, uploads 
 
 **One-line answer:** know compute (ECS, Lambda, EC2), S3 and CloudFront, VPC and ALB, RDS and Redis, SQS and EventBridge, IAM and Secrets Manager, CloudWatch, and how they combine securely.`,
           ["ECS Fargate vs Lambda vs EC2: how do you choose?", "How do browsers upload to S3 safely?", "Why is a database in a private subnet?", "What is the difference between SQS and SNS?", "How do you avoid storing AWS keys in CI?"], ["aws-core-services", "aws-iam", "ec2-vs-lambda"]),
+        iq("Senior deep dives", "design-event-driven-notification-system-slack-discord", "Design an event-driven architecture for a notification system like Slack or Discord", "Services publish domain events to a broker, a notification service decides who is notified and how (preferences, mute, presence), channel queues feed workers for in-app, push and email delivery, and retries, a dead-letter queue and idempotent consumers make at-least-once delivery safe.", "HARD", ["System design", "Event-driven", "Queues", "Notifications", "Idempotency", "Architecture"],
+`Other services publish events such as "message sent" or "user mentioned" to a broker instead of calling the notification code directly. A notification service consumes them, works out the recipients and applies preferences, mute and presence, then puts one job per channel (in-app, push, email) on its own queue; workers deliver with retries and backoff, failures end in a dead-letter queue, and every consumer is idempotent because the broker delivers at least once.`,
+`**Requirements to clarify first**
+- Which events notify: direct message, mention, reply, channel message, invite?
+- Channels: in-app in real time, mobile push, email (digest or instant)?
+- User control: preferences per channel, mute, do-not-disturb, working hours?
+- Scale: how many events per second, how big is the biggest fan-out (an "@everyone" in a channel of 100,000)?
+- Guarantees: a notification may arrive twice, but it must not be lost; order matters per user, not globally.
+
+**The architecture**
+§§§
+ Chat / Posts / Billing services
+        | publish domain event (outbox)
+        v
+  [ Event broker / topic ]  ---->  Audit, analytics, search (other consumers)
+        |
+        v
+ Notification service (consumer)
+   1. resolve recipients (fan-out)
+   2. apply preferences, mute, do-not-disturb, presence
+   3. dedupe (event id), build the message from a template
+   4. save to the notification inbox (unread state)
+        |
+        +--> [ in-app queue ] --> WebSocket gateway --> online user's browser
+        +--> [ push queue   ] --> worker --> FCM / APNs --> phone
+        +--> [ email queue  ] --> worker --> email provider (instant or digest)
+                      |
+              retries with backoff --> [ dead-letter queue ] --> alert, inspect, replay
+§§§
+On AWS the same shape is an SNS topic fanning out to one SQS queue per channel, with workers (containers or Lambda) reading each queue; on Kafka it is a topic partitioned by user id with a consumer group per channel.
+
+**The data flow for "Ravi mentions Asha in #general"**
+1. The chat service saves the message, and in the **same database transaction** writes an event row to an **outbox** table (so the event is never lost if the broker is down); a relay publishes it to the broker.
+2. The notification service reads §message.mention{ messageId, from, to, channelId }§ with an **event id**.
+3. It checks Asha's preferences: is the channel muted? is she in do-not-disturb? is she **online and looking at that channel** (then skip the push, the in-app badge is enough)?
+4. It writes the notification to Asha's inbox and enqueues a job for each allowed channel.
+5. Workers deliver. A push worker calls the provider; on a timeout it retries with backoff; after the last attempt the job goes to the dead-letter queue.
+6. When Asha opens the app, the in-app list and unread count come from the inbox, which is the source of truth, and live delivery is only an optimisation.
+
+**Delivery guarantees, in words you can defend**
+- **At-least-once** from the broker, so the same event can arrive twice. Every consumer must be **idempotent**: remember the event id (a unique key in the database or a Redis set) and skip duplicates.
+- **Ordering** only where it matters: use the user id as the partition key so one user's notifications are processed in order, and do not try to order globally.
+- **Retries** with exponential backoff and jitter, a maximum number of attempts, then a **dead-letter queue** so one bad message cannot block the queue.
+- **Poison messages and permanent errors** (an invalid device token) should not be retried: mark the token invalid instead.
+
+**Retry, deduplication and dead-letter handling (run in Node)**
+A small in-process version of the worker logic: the broker delivers event §n1§ twice, §n2§ fails twice before succeeding, and §n3§ always fails.
+§§§js
+const MAX_ATTEMPTS = 3;
+const processed = new Set();           // idempotency: a Redis SET or a unique key in real life
+const dlq = [];
+
+async function handle(event) {
+  if (processed.has(event.id)) { console.log("skip duplicate", event.id); return; }
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      await sendPush(event);
+      processed.add(event.id);         // mark done only AFTER success
+      return;
+    } catch (err) {
+      if (attempt === MAX_ATTEMPTS) { dlq.push({ event, error: err.message }); return; }
+      await sleep(10 * 2 ** (attempt - 1));   // exponential backoff
+    }
+  }
+}
+§§§
+What it printed: §n1§ delivered then "skip duplicate n1"; §n2§ failed on attempt 1, then delivered; §n3§ failed on attempts 1, 2 and 3 and landed in the dead-letter queue. Final state: processed §n1, n2§, dead-letter queue §n3 (device token invalid)§.
+
+**Handling very large fan-out (@everyone in a big channel)**
+Do not loop over 100,000 members inside one request. The notification service publishes **batched fan-out jobs** (for example 1,000 members each), each job resolves its members and enqueues deliveries. This keeps every unit of work small, retryable and parallel. For huge channels, notify only people who opted in, or show a badge without a push.
+
+**Reducing noise (the part users notice)**
+- **Batching and digests:** group "5 new messages in #general" instead of five pushes.
+- **Presence-aware:** skip push when the user is active on the same channel.
+- **Rate limits per user** and per channel to stop a flood.
+- **Preferences and mute** are checked **before** enqueueing, not at send time, to save work.
+
+**Storage and scale**
+- Inbox table keyed by §(user_id, created_at, id)§ with keyset pagination, and a TTL or archive for old rows.
+- Unread counts are kept as a counter (Redis or a column), not recomputed with §COUNT(*)§.
+- Scale each queue's workers separately; autoscale on queue depth and the age of the oldest message.
+
+**What to monitor**
+Queue depth and **age of the oldest message**, dead-letter queue size, delivery success rate per channel and provider, end-to-end latency (event to delivery, p95), duplicate rate.
+
+**Common mistakes**
+- Calling the notification code synchronously from the chat request: a slow email provider slows chat.
+- Publishing the event after the database commit without an outbox, so a crash loses it.
+- Non-idempotent consumers, so a redelivery sends two pushes.
+- Retrying forever (no maximum, no dead-letter queue).
+- Treating the real-time socket as the source of truth instead of the inbox.
+- One giant fan-out job for a huge channel.
+
+**One-line answer:** events go through a broker to a notification service that applies preferences and presence, fans out to per-channel queues, and workers deliver with retries and a dead-letter queue, with an outbox for reliable publishing and idempotent consumers because delivery is at-least-once.`,
+          ["Why use an outbox instead of publishing the event directly?", "How do you make the consumer idempotent?", "How do you avoid sending a push to someone who is already looking at the channel?", "How would you handle a message that mentions everyone in a 100,000-member channel?", "What would you do about a push provider that is down for an hour?"], ["why-use-a-queue", "sqs-standard-vs-fifo", "sqs-visibility-timeout", "idempotent-workers", "design-real-time-chat-application-websockets-socket-io"]),
       ]),
     ],
   },

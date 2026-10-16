@@ -438,6 +438,86 @@ An e-commerce checkout: §POST /orders§ with an idempotency key (no duplicates 
 
 **One-line answer:** resources as nouns, methods as verbs, accurate status codes, and idempotency (keys for POST) so retries are safe.`,
           ["Which HTTP methods are idempotent and why does it matter?", "PUT vs PATCH?", "401 vs 403 vs 404?", "How do you make POST safe to retry?", "What is the difference between 400 and 422?"], ["put-vs-patch", "idempotency"]),
+        iq("Senior deep dives", "rest-api-design-social-media-feed-node-express", "How would you design a RESTful API for a social media feed using Node.js and Express?", "Resource-based endpoints, cursor (keyset) pagination on (created_at, id), a feed built by fan-out on read or on write (hybrid for huge accounts), Redis for hot timelines and counters, plus validation, auth, rate limits and idempotent writes.", "HARD", ["REST", "API design", "Feed", "Pagination", "Express", "System design"],
+`I model the feed as resources (posts, likes, comments, follows) with plural nouns and the right HTTP methods, and serve the timeline from a cursor-paginated endpoint that sorts by created_at and id so pages stay stable while new posts arrive. Behind it I choose how the feed is built: query the posts of followed users on read for small graphs, or precompute each user's timeline on write (a Redis list) for read-heavy traffic, with a hybrid for accounts with millions of followers, and I protect it with validation, auth, rate limiting, caching and idempotent writes.`,
+`**Resources and endpoints**
+| Method and path | Purpose | Notes |
+|---|---|---|
+| §GET /feed?limit=20&cursor=...§ | The signed-in user's home timeline | Cursor pagination, newest first, default and max limit |
+| §POST /posts§ | Create a post | Validate the body; accept an §Idempotency-Key§ header; returns §201§ and §Location§ |
+| §GET /posts/:id§ | One post | Cacheable, §404§ if hidden or deleted |
+| §DELETE /posts/:id§ | Delete my post | §204§; only the author (or a moderator) |
+| §GET /users/:id/posts§ | A profile's posts | Same cursor shape as the feed |
+| §PUT /posts/:id/like§ and §DELETE /posts/:id/like§ | Like and unlike | **Idempotent**: liking twice is still one like |
+| §GET /posts/:id/comments§ and §POST /posts/:id/comments§ | Comments | Paginated the same way |
+| §PUT /users/:id/follow§ and §DELETE /users/:id/follow§ | Follow and unfollow | Idempotent |
+
+Nouns in the path, the method as the verb, §401§ without a session, §403§ when not allowed, §404§ when not found, §422§ for a validation error, §429§ when rate limited.
+
+**Response shape**
+§§§json
+{
+  "items": [{ "id": "15", "author": { "id": "7", "name": "Asha" }, "text": "...", "createdAt": "2026-01-01T00:03:00.000Z", "likeCount": 12, "likedByMe": false }],
+  "nextCursor": "eyJ0IjoiMjAyNi0wMS0wMVQwMDowMzowMC4wMDBaIiwiaWQiOjE1fQ",
+  "hasMore": true
+}
+§§§
+The cursor is **opaque**: the client just sends it back. Behind it is a base64url of §{ t: createdAt, id }§ (encode and decode were run: the example above decodes to §{ t: "2026-01-01T00:03:00.000Z", id: 15 }§).
+
+**Pagination: why a two-column cursor (measured on PostgreSQL)**
+Posts can share the same §created_at§, so sorting and cutting by time alone is not enough. Use the pair as a keyset:
+§§§sql
+-- page 1
+SELECT id, created_at FROM posts ORDER BY created_at DESC, id DESC LIMIT 10;
+
+-- next page: everything strictly after the last row of the previous page
+SELECT id, created_at FROM posts
+WHERE (created_at, id) < ($1, $2)
+ORDER BY created_at DESC, id DESC
+LIMIT 10;
+§§§
+I ran this on 25 posts where every group of 5 shares a timestamp. Page 1 returned ids 25 down to 16, page 2 returned 15 down to 6: no duplicates, no gaps, even though the tie group at 00:03 was split across the two pages. A cursor on §created_at§ alone left **14** rows after the cut when **15** should remain, so it silently skipped one. Create an index on §(created_at DESC, id DESC)§ (or §(user_id, created_at DESC, id DESC)§ for profiles) so each page is an index range scan. On a 25-row table the planner prefers a sequential scan, so check §EXPLAIN§ on realistic data. Offset pagination is fine for small admin lists but gets slower with depth and shifts when a new post is inserted.
+
+**How the feed is built: three strategies**
+| Strategy | How | Good for | Cost |
+|---|---|---|---|
+| **Fan-out on read** (pull) | On request: find the accounts I follow, query their latest posts, merge by time | Simple, always fresh, small graphs | Slow for users who follow thousands; expensive query per view |
+| **Fan-out on write** (push) | On post: append the post id to every follower's timeline list (Redis list or table) | Very fast reads | A post by a user with millions of followers means millions of writes |
+| **Hybrid** | Push for normal accounts, pull for huge ones and merge at read time | What large social apps do | More moving parts |
+
+Start with fan-out on read and an index, add a Redis timeline cache when the numbers say so, and use a queue and workers for the push fan-out so a post is accepted immediately.
+
+**Making it fast**
+- **Cache** the first page of each user's timeline in Redis with a short TTL (or keep the precomputed list), and cache single posts.
+- **Avoid N+1:** load authors and like counts for the whole page in one batched query, not one per post.
+- **Counters:** keep §likeCount§ denormalised on the post and update it atomically (§likes = likes + 1§ or Redis §INCR§, flushed to the database), instead of counting rows on every request.
+- **Return only what the page needs** (a small payload, ids for images served through a CDN).
+- **ETags and §Cache-Control§** on public reads.
+
+**Express structure (follows the layers used in this repo)**
+- Route: §GET /feed§ with auth middleware and a rate limiter.
+- Controller: parse and validate §limit§ and §cursor§ with Zod (cap §limit§ at 50), call the service, map to a response DTO. Never return database rows directly.
+- Service: decide the strategy (cache hit, timeline list, or query), apply blocks and mutes, build §nextCursor§.
+- Repo: the keyset query above.
+- Error middleware: one place that turns errors into §4xx§ and §5xx§ JSON.
+
+**Writes done safely**
+- Validate and sanitise text (length, no raw HTML) to prevent XSS when rendering.
+- §POST /posts§ with an §Idempotency-Key§ so a retried request does not create two posts.
+- Rate limit posting and liking per user, and add abuse controls.
+- Deleting is a soft delete plus cache invalidation, so feeds stop showing the post.
+
+**Common mistakes**
+- Offset pagination on a feed that is constantly changing (duplicates and skips).
+- A cursor on a single non-unique column.
+- N+1 queries for authors and counts.
+- Computing counts with §COUNT(*)§ on every request.
+- Verbs in the path (§/getFeed§, §/likePost§) and §200§ for everything.
+- Returning the user's password hash or private fields because a row was serialised directly.
+- No limit cap, so §?limit=100000§ takes the server down.
+
+**One-line answer:** resource endpoints with the right methods, a cursor-paginated §GET /feed§ keyed on §(created_at, id)§ with an index, a fan-out strategy chosen by the numbers (read, write or hybrid), Redis for hot timelines and counters, and validation, auth, rate limits and idempotent writes around it.`,
+          ["Why is offset pagination a bad fit for a feed?", "Fan-out on read or on write: how do you choose?", "How do you handle a user who follows millions, or is followed by millions?", "How do you keep like counts fast and correct?", "How would you make POST /posts safe to retry?"], ["rest-api-design-methods-status-codes-idempotency", "pagination-offset-vs-cursor-node", "pagination-offset-vs-cursor", "cache-aside", "api-rate-limiting-in-express"]),
       ]),
     ],
   },

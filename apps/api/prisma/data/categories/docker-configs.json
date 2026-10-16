@@ -1087,6 +1087,42 @@
           ]
         },
         {
+          "slug": "monitoring-and-logging-production-prometheus-elk",
+          "kind": "QUESTION",
+          "title": "How do you monitor and log performance issues in production with tools like Prometheus or the ELK Stack?",
+          "summary": "Metrics (Prometheus and Grafana) tell you that something is wrong, logs (ELK or EFK) tell you what happened, and traces tell you where the time went; alert on user-facing symptoms such as error rate and p95 latency, and tie the three together with a request id.",
+          "body": "**Interview answer:** I use the three pillars together: metrics in Prometheus with Grafana dashboards and alerts to see that error rate or latency has changed, structured JSON logs shipped to Elasticsearch and viewed in Kibana to see what happened to a particular request, and distributed traces to see where the time went. I alert on symptoms users feel (error rate, p95 latency, saturation), keep a request id in every log line and trace, and follow a dashboard to a trace to the logs to the cause.\n\n**Detailed explanation**\n\n**The three pillars (observability)**\n| Pillar | Question it answers | Typical tools | Strength | Weakness |\n|---|---|---|---|---|\n| **Metrics** | Is something wrong, and how bad? | Prometheus, Grafana, CloudWatch, Datadog | Cheap, fast, good for alerts and trends | No detail about one request |\n| **Logs** | What happened to this request or error? | ELK or EFK (Elasticsearch, Logstash or Fluentd, Kibana), Loki, CloudWatch Logs | Full detail and context | Large and expensive; hard to see trends |\n| **Traces** | Where did the time go across services? | OpenTelemetry with Jaeger, Tempo, X-Ray | Shows each hop and its duration | Needs instrumentation; usually sampled |\n\n**What to measure: RED for services, USE for resources**\n- **RED (a service):** **R**ate (requests per second), **E**rrors (failed requests per second or percent), **D**uration (latency, as percentiles).\n- **USE (a resource such as CPU, memory, disk, a connection pool):** **U**tilisation, **S**aturation (queueing), **E**rrors.\n- **Percentiles, not the average:** an average of 120 ms can hide a p99 of 3 seconds. Use histograms and watch p95 and p99.\n- **Node.js specifics:** event loop lag (`perf_hooks.monitorEventLoopDelay`), heap used (`process.memoryUsage()` and GC pauses), active handles, database pool wait time, queue depth.\n\n**Prometheus in one minute**\n- It **pulls** (scrapes) a `/metrics` endpoint from each instance at an interval and stores time series; instances are found through service discovery (Kubernetes, EC2).\n- Metric types: **counter** (only goes up: requests, errors), **gauge** (goes up and down: memory, queue size), **histogram** (counts observations in buckets: request duration), summary.\n- **Labels** slice a metric (`method`, `route`, `status`). **Never label by user id, request id or full URL with ids**: every distinct value creates a new series (cardinality explosion) and can take Prometheus down. Use the route pattern `/orders/:id`.\n- **PromQL** examples (shown for the idea, not run here):\n```\n# requests per second by route, over the last 5 minutes\nsum by (route) (rate(http_requests_total[5m]))\n\n# error ratio (percent of requests that are 5xx)\nsum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))\n\n# 95th percentile latency from a histogram\nhistogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))\n```\n- **Alertmanager** routes alerts (to Slack, PagerDuty), groups and silences them. **Grafana** draws the dashboards.\n\n**Exposing metrics from Node.js (a sketch with prom-client; not run here, because it is not installed in this repository)**\n```js\nimport client from \"prom-client\";\nclient.collectDefaultMetrics();                       // event loop lag, heap, GC, CPU\n\nconst duration = new client.Histogram({\n  name: \"http_request_duration_seconds\",\n  help: \"Request latency\",\n  labelNames: [\"method\", \"route\", \"status\"],\n  buckets: [0.05, 0.1, 0.3, 0.5, 1, 2, 5],\n});\n\napp.use((req, res, next) => {\n  const end = duration.startTimer();\n  res.on(\"finish\", () => end({ method: req.method, route: req.route?.path ?? \"unmatched\", status: res.statusCode }));\n  next();\n});\n\napp.get(\"/metrics\", async (_req, res) => {            // Prometheus scrapes this\n  res.set(\"Content-Type\", client.register.contentType);\n  res.end(await client.register.metrics());\n});\n```\nProtect `/metrics` (internal network only), and use the **route pattern** as the label.\n\n**Logging that can be searched (ELK or EFK)**\n- **Structured JSON logs**, one object per line, not free text. This repository's API already uses **pino**, which writes JSON and is fast.\n- **A request id** (and trace id) in every line, created at the edge and passed down, so one search shows the whole story of a request.\n- **Levels** (`error`, `warn`, `info`, `debug`) and a sensible default level in production.\n- **Never log secrets or personal data** (tokens, passwords, card numbers); redact fields.\n- **The pipeline:** the app writes to stdout, an agent (Filebeat, Fluent Bit) ships it, optionally Logstash or Fluentd parses it, Elasticsearch indexes it, Kibana searches it. In containers, log to stdout and let the platform collect it.\n- **Cost control:** index lifecycle management (hot, warm, delete), sampling noisy debug logs, retention per environment.\n\nA log line that is useful during an incident:\n```json\n{\"level\":\"error\",\"time\":\"2026-01-01T10:15:02.113Z\",\"reqId\":\"9f3a1c\",\"route\":\"/orders/:id\",\"userId\":\"7\",\"durationMs\":2310,\"msg\":\"order query timed out\"}\n```\n\n**Tracing**\nOpenTelemetry instruments HTTP, the database driver and queue clients; each request becomes a trace of spans (API, service, SQL, cache). Put the trace id in the logs so you can jump from a slow trace to its log lines. Sample (for example 5 percent plus every error) to control cost.\n\n**Alerting that people can live with**\n- **Alert on symptoms**: error rate above a threshold for 5 minutes, p95 latency above the SLO, saturation (queue age, pool wait), and \"no data\" for a service. Use causes (CPU 80 percent) only as dashboards or low-priority warnings.\n- Every alert needs an owner and a **runbook** (what to check first). Page only for things that need a human now.\n- Define **SLOs** (for example 99.9 percent of requests under 500 ms) and alert on the **error budget burn rate**.\n\n**A debugging walk-through (the story to tell)**\n1. The latency alert fires: p95 for `/orders` rose from normal to several seconds (Grafana).\n2. The RED dashboard shows the rate is normal and errors are low, so it is slow, not failing.\n3. A trace of a slow request shows most of the time in one SQL span.\n4. The log line with the same request id shows the query and its parameters; the slow query log and `EXPLAIN` show a missing index.\n5. Fix with an index, verify p95 falls on the dashboard, and add an alert on that query's latency.\n\n**Common mistakes**\n- Alerting on every cause (CPU, memory) and burning out the team.\n- High-cardinality labels (user id, raw URL) in Prometheus.\n- Averages instead of percentiles.\n- Unstructured text logs with no request id.\n- Logging secrets or full request bodies.\n- Metrics, logs and traces that cannot be linked to each other.\n- No retention or cost plan for logs.\n\n**One-line answer:** metrics and alerts (Prometheus and Grafana) show that and when something is wrong, structured logs (ELK or EFK) show what happened, traces show where the time went, all tied by a request id, with alerts on symptoms and a runbook for each.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "What is the difference between metrics, logs and traces?",
+              "Why is high label cardinality a problem in Prometheus?",
+              "Which metrics would you add to a Node.js API first?",
+              "Why p95 or p99 and not the average?",
+              "What makes a good alert?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-16T15:49:33.639Z",
+          "tags": [
+            "ELK",
+            "Logging",
+            "Monitoring",
+            "Observability",
+            "Production",
+            "Prometheus"
+          ],
+          "related": [
+            "docker-configs/interview-questions/ci-cd-pipeline-for-a-full-stack-app",
+            "node-js/interview-questions/nodejs-event-loop-phases",
+            "project-scenarios/interview-questions/application-is-slow-find-the-cause",
+            "project-scenarios/interview-questions/design-architecture-for-a-large-scale-web-application",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
           "slug": "image-vs-container",
           "kind": "QUESTION",
           "title": "Image vs container",
@@ -1097,7 +1133,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.159Z",
           "tags": [
             "Docker"
@@ -1115,7 +1151,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.164Z",
           "tags": [
             "Docker"
@@ -1133,7 +1169,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.169Z",
           "tags": [
             "Docker"
@@ -1151,7 +1187,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.174Z",
           "tags": [
             "Docker"
@@ -1169,7 +1205,7 @@
             "group": "Docker"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.178Z",
           "tags": [
             "Docker"
@@ -1187,7 +1223,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.183Z",
           "tags": [
             "Environment Configs"
@@ -1205,7 +1241,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.187Z",
           "tags": [
             "Environment Configs"
@@ -1223,7 +1259,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.192Z",
           "tags": [
             "AWS",
@@ -1243,7 +1279,7 @@
             "group": "Environment Configs"
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-05T02:13:27.198Z",
           "tags": [
             "Environment Configs"

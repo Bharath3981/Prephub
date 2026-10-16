@@ -1547,6 +1547,40 @@
             "javascript/interview-questions/map-filter-reduce",
             "javascript/interview-questions/this-keyword"
           ]
+        },
+        {
+          "slug": "localstorage-vs-sessionstorage-vs-cookies",
+          "kind": "QUESTION",
+          "title": "What is the difference between localStorage and sessionStorage? When do you use each, and what about cookies?",
+          "summary": "Both are synchronous string key-value stores per origin that are never sent to the server; localStorage lasts until cleared and is shared by every tab, sessionStorage lives and dies with one tab.",
+          "body": "**Interview answer:** Both are key-value stores in the browser: strings only, synchronous, limited to roughly 5 MB per origin, and never sent to the server. localStorage persists until you clear it and is shared by every tab of the same origin, while sessionStorage belongs to one tab and is gone when that tab closes, so I use localStorage for a theme or preferences and sessionStorage for temporary state such as a wizard step.\n\n**Detailed explanation**\n\n**Side by side**\n| | localStorage | sessionStorage | Cookie |\n|---|---|---|---|\n| Lifetime | Until cleared by code or the user | Until the **tab** closes (a reload keeps it) | Until it expires (or the session ends) |\n| Scope | The origin (scheme + host + port), **all tabs** | The origin, **one tab** | The site, sent to the server |\n| Shared between tabs | Yes | No: every tab has its own copy | Yes |\n| Size | About 5 MB per origin (varies by browser) | About 5 MB per origin (varies by browser) | About 4 KB each |\n| Sent with every request | No | No | **Yes** |\n| Readable by JavaScript | Yes (so XSS can read it) | Yes | Not if it is `HttpOnly` |\n| Same API | `setItem`, `getItem`, `removeItem`, `clear`, `key`, `length` | the same | `document.cookie` (awkward) |\n| Fires an event in other tabs | Yes: the `storage` event | No | No |\n\n**Practical examples**\n- **localStorage:** the theme (dark or light), the language, a cart for a guest, \"do not show this banner again\".\n- **sessionStorage:** the current step of a multi-step form, a draft the user should lose when the tab closes, a one-time redirect target after login.\n- **Cookie:** the session id or refresh token (with `HttpOnly`, `Secure` and `SameSite`), because the server needs it on every request. Never put tokens in localStorage: any XSS can read them (see the JWT storage question).\n\n**It stores strings only (measured in a real browser)**\n```js\nlocalStorage.setItem(\"count\", 5);\ntypeof localStorage.getItem(\"count\");      // \"string\"  (the number was converted)\nlocalStorage.setItem(\"obj\", { a: 1 });\nlocalStorage.getItem(\"obj\");               // \"[object Object]\"  (not JSON!)\nlocalStorage.getItem(\"missing\");           // null      (not undefined)\n```\nSo objects must go through `JSON.stringify` and `JSON.parse`, and reading must handle a missing or broken value. A safe pair of helpers (run in the browser):\n```js\nfunction readJson(key, fallback) {\n  try {\n    const raw = localStorage.getItem(key);\n    return raw === null ? fallback : JSON.parse(raw);\n  } catch {\n    return fallback;                       // bad JSON, or storage blocked\n  }\n}\nfunction writeJson(key, value) {\n  try {\n    localStorage.setItem(key, JSON.stringify(value));\n    return true;\n  } catch {\n    return false;                          // quota exceeded, or storage blocked (private mode)\n  }\n}\n\nwriteJson(\"prefs\", { theme: \"dark\", fontSize: 16 });   // true\nreadJson(\"prefs\", {});                                 // { theme: \"dark\", fontSize: 16 }\nreadJson(\"nothing\", { theme: \"light\" });               // { theme: \"light\" }\nlocalStorage.setItem(\"broken\", \"{not json\");\nreadJson(\"broken\", \"fallback\");                        // \"fallback\"\n```\n\n**What I measured with two tabs on the same origin**\n| Step | Result |\n|---|---|\n| Tab 1 sets `localStorage.theme = \"dark\"` and `sessionStorage.wizardStep = \"2\"` | |\n| Tab 2 (a new tab, same origin) reads them | `theme` is `\"dark\"`; `wizardStep` is `null` and `sessionStorage.length` is 0 |\n| Tab 2 sets `theme = \"light\"` and `wizardStep = \"9\"` | Tab 1 sees `theme` as `\"light\"` after the change; its own `wizardStep` is still `\"2\"` |\n| Tab 1 reloads | `sessionStorage` is still there (reload keeps it) |\n| `storage` event | Fired in the **other** tab for `localStorage` only: `{ key: \"theme\", oldValue: \"light\", newValue: \"dark\" }`; nothing for `sessionStorage`, and never in the tab that made the change |\n\n**The storage event (sync tabs)**\n```js\nwindow.addEventListener(\"storage\", (e) => {\n  if (e.key === \"theme\") applyTheme(e.newValue);   // runs in the OTHER tabs only\n});\n```\nThis is how a logout or a theme change in one tab reaches the others.\n\n**In React and Next.js**\n- Wrap it in a hook (`useLocalStorage`) with the try/catch helpers above, and update state and storage together.\n- On the server there is no `window` or `localStorage`. In Next.js read it in an effect (or a client-only component), otherwise the server and client HTML differ and hydration warns. Reading it during the first render of a client component is the classic hydration mismatch.\n\n**Limits and gotchas**\n- **Strings only**, so numbers, booleans and objects need conversion.\n- **Synchronous**: a large read or write blocks the main thread. For big or structured data use IndexedDB.\n- **Quota**: `setItem` throws a `QuotaExceededError` when it is full, and storage can be blocked entirely (some private modes, blocked cookies). Always wrap it.\n- **No expiry**: store a timestamp next to the value if you need one.\n- **Per origin**: `http` and `https`, and a different subdomain or port, have separate storage.\n- **Not available in web workers or service workers.**\n- **Not secret**: any script on the page can read it.\n- The 5 MB figure is the commonly documented limit; I did not measure it here (the embedded browser I tested in accepted far more), so say \"around 5 MB, browser dependent\".\n\n**Common mistakes**\n- Storing JWTs or other secrets in localStorage.\n- Forgetting `JSON.parse` and getting a string (or `\"false\"`, which is truthy).\n- Reading storage during render on the server (`window is not defined`).\n- Expecting sessionStorage to be shared between tabs, or localStorage to expire by itself.\n- Not catching `QuotaExceededError`.\n\n**One-line answer:** localStorage is a per-origin string store that persists and is shared across tabs; sessionStorage is the same API scoped to one tab and cleared when it closes; neither is sent to the server, and neither is a safe place for secrets.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "4. Data and the DOM",
+            "followUps": [
+              "Where would you store an access token, and why not in localStorage?",
+              "How do you keep the theme in sync across tabs?",
+              "What happens if the storage is full or blocked?",
+              "What is the difference between localStorage and IndexedDB?",
+              "Why does reading localStorage during render break hydration in Next.js?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-16T15:40:07.363Z",
+          "tags": [
+            "Browser",
+            "Cookies",
+            "JavaScript",
+            "localStorage",
+            "sessionStorage",
+            "Web Storage"
+          ],
+          "related": [
+            "javascript/interview-questions/javascript-web-apis",
+            "jwt-authentication/interview-questions/jwt-storage",
+            "next-js/interview-questions/hydration-what-it-is-and-why-it-matters"
+          ]
         }
       ]
     },
@@ -1722,6 +1756,42 @@
           ]
         },
         {
+          "slug": "print-numbers-1-to-10-with-a-one-second-delay",
+          "kind": "QUESTION",
+          "title": "Print the numbers 1 to 10 with a 1-second delay between each (1... 2... 3...)",
+          "summary": "Use let (not var) in a loop of setTimeout with i * 1000, or a sleep promise with await, or setInterval with a counter; all four patterns were run and timed.",
+          "body": "**Interview answer:** The simplest correct way is a `for (let i = 1; i <= 10; i++)` loop that calls `setTimeout(() => console.log(i), i * 1000)`: `let` gives every iteration its own `i`, and the delay grows with `i` so the prints are one second apart. The other clean options are an `async` loop that awaits a `sleep(1000)` promise, or a `setInterval` with a counter that clears itself at 10; with `var` the loop prints 11 ten times.\n\n**Detailed explanation**\n\n**What the interviewer is testing:** closures in loops, how the timer queue works, and whether you know more than one way. First ask: should 1 appear **immediately** or after the first second?\n\n**Option 1: setTimeout with let (all timers set up front)**\n```js\nfor (let i = 1; i <= 10; i++) {\n  setTimeout(() => console.log(i), i * 1000);   // 1 at 1 s, 2 at 2 s, ... 10 at 10 s\n}\n```\nAll ten timers are registered at once with delays of 1000, 2000, ... 10000 ms. `let` creates a new `i` per iteration, so each callback keeps its own number.\n\n**The trap: var instead of let**\n```js\nfor (var j = 1; j <= 10; j++) {\n  setTimeout(() => console.log(j), j * 1000);\n}\n// 11 11 11 11 11 11 11 11 11 11   (one per second)\n```\n`var` has one shared `j`. By the time the first callback runs, the loop has finished and `j` is 11. Fixes: use `let`, or wrap in an IIFE that captures the value, or pass the value as the third argument: `setTimeout(console.log, j * 1000, j)`.\n\n**Option 2: async/await with a sleep helper (reads top to bottom)**\n```js\nconst sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n\nasync function countTo10() {\n  for (let i = 1; i <= 10; i++) {\n    console.log(i);           // 1 prints immediately, then one per second\n    await sleep(1000);\n  }\n}\ncountTo10();\n```\nHere 1 prints at 0 s and 10 at 9 s. If the first number must wait one second, put the `await sleep(1000)` line **before** the `console.log`.\n\n**Option 3: setInterval with a counter**\n```js\nlet n = 0;\nconst id = setInterval(() => {\n  n++;\n  console.log(n);\n  if (n === 10) clearInterval(id);   // forgetting this runs forever\n}, 1000);\n```\n\n**Option 4: a chain of setTimeout calls (each schedules the next)**\n```js\nfunction step(i) {\n  if (i > 10) return;\n  setTimeout(() => {\n    console.log(i);\n    step(i + 1);\n  }, 1000);\n}\nstep(1);\n```\n\n**What I measured (Node 22, all four running together)**\n| Version | Prints | Timing |\n|---|---|---|\n| setTimeout with let | 1 to 10 | 1 at 1 s ... 10 at 10 s |\n| setTimeout with var | 11 ten times | one per second |\n| await sleep (log first) | 1 to 10 | 1 at 0 s ... 10 at 9 s |\n| setInterval | 1 to 10 | 1 at 1 s ... 10 at 10 s |\n| chained setTimeout | 1 to 10 | 1 at 1 s ... 10 at 10 s |\n\n**Which one to pick**\n| Option | Good for | Watch out for |\n|---|---|---|\n| setTimeout with let | Shortest, no state | Ten timers exist at once; cannot easily pause |\n| async sleep | Readable, easy to add steps, easy to stop (a flag or AbortSignal) | Drifts slightly because each wait starts after the previous work |\n| setInterval | A repeating job with a clear stop | Must clear it; can bunch up if the tab was throttled |\n| Chained setTimeout | Next delay can depend on the last result | A bit more code |\n\n**Timer accuracy (senior note):** a timer is \"not earlier than\", not \"exactly at\". The delay is a minimum, and busy code, background-tab throttling and nested timers can add more. For a clock or stopwatch, store the start time and compute `Date.now() - start` instead of counting ticks.\n\n**Interview approach**\n1. Clarify the first print and what \"delay\" means.\n2. Write Option 1, say why `let`, and mention the `var` trap before they ask.\n3. Show the async version as the readable alternative, and say when you would stop it.\n\n**Common mistakes**\n- `var` in the loop (prints 11 ten times).\n- A constant delay (`setTimeout(..., 1000)` inside the loop): all ten print together after one second.\n- `setInterval` without `clearInterval`.\n- Forgetting `await` before `sleep(1000)`, so the loop does not wait.\n- Using `forEach` with `async` and expecting it to wait.\n\n**One-line answer:** `for (let i = 1; i <= 10; i++) setTimeout(() => console.log(i), i * 1000)`, because `let` gives each callback its own `i` and `i * 1000` spaces them one second apart.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. JavaScript internals and polyfills",
+            "followUps": [
+              "Why does the var version print 11 ten times, and how do you fix it without let?",
+              "What changes if 1 must print after one second, not immediately?",
+              "How would you let the user stop the countdown?",
+              "What is the difference between setInterval and a chain of setTimeout?",
+              "Why is a timer not exact?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-16T15:40:07.439Z",
+          "tags": [
+            "async await",
+            "Closures",
+            "Coding Round",
+            "JavaScript",
+            "setInterval",
+            "setTimeout",
+            "Timers"
+          ],
+          "related": [
+            "javascript/coding-questions/timer-hh-mm-ss-with-setinterval",
+            "javascript/interview-questions/explain-the-event-loop",
+            "javascript/interview-questions/promises-vs-async-await",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
           "slug": "two-sum",
           "kind": "QUESTION",
           "title": "Two Sum: find two numbers that add up to a target",
@@ -1739,7 +1809,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-16T12:52:33.075Z",
           "tags": [
             "Arrays",
@@ -1771,7 +1841,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-16T12:52:33.084Z",
           "tags": [
             "Arrays",
@@ -1784,6 +1854,38 @@
           "related": [
             "javascript/coding-questions/group-anagrams",
             "javascript/coding-questions/two-sum"
+          ]
+        },
+        {
+          "slug": "capitalize-first-letter-of-each-word",
+          "kind": "QUESTION",
+          "title": "Capitalize the first letter of each word: \"India is my country.\" becomes \"India Is My Country.\"",
+          "summary": "Split on spaces, upper-case the first character of each word, join back; a regex is shorter but \\b\\w breaks on apostrophes and accents.",
+          "body": "**Interview answer:** Split the sentence on spaces, upper-case the first character of each word, keep the rest, and join with spaces: `split(\" \").map(...).join(\" \")`, O(n). Splitting on a single space keeps the original spacing, and taking the first character with array destructuring (not `word[0]`) keeps accented letters and emoji intact; a regex like `/\\b\\w/g` looks shorter but gives \"Don'T\" and \"éClair\".\n\n**Detailed explanation**\n\n**Solution: split, map, join (run and verified)**\n```js\nfunction capitalizeWords(sentence) {\n  return sentence\n    .split(\" \")\n    .map((word) => {\n      const [first = \"\", ...rest] = word;      // code points, so an emoji or accented letter is not cut in half\n      return first.toUpperCase() + rest.join(\"\");\n    })\n    .join(\" \");\n}\n\nconsole.log(capitalizeWords(\"India is my country.\"));   // India Is My Country.\nconsole.log(capitalizeWords(\"  hello   world \"));       // \"  Hello   World \" (the spaces are kept)\nconsole.log(capitalizeWords(\"don't stop\"));             // Don't Stop\nconsole.log(capitalizeWords(\"éclair au chocolat\"));     // Éclair Au Chocolat\nconsole.log(capitalizeWords(\"\"));                       // \"\" (an empty string is fine)\n```\n**How to explain it:** a sentence is words separated by spaces. Break it into words, fix the first letter of each, put it back together. The default value `first = \"\"` handles the empty words that appear when there are several spaces in a row.\n\n**Shorter version with a regex that works**\n```js\nconst capitalizeRegex = (s) => s.replace(/(^|\\s)\\S/g, (m) => m.toUpperCase());\n\nconsole.log(capitalizeRegex(\"India is my country.\"));   // India Is My Country.\nconsole.log(capitalizeRegex(\"don't stop\"));             // Don't Stop\n```\nIt matches \"the start of the string or a space, followed by a non-space\" and upper-cases that match.\n\n**The regex that looks right but is not**\n```js\nconst naive = (s) => s.replace(/\\b\\w/g, (c) => c.toUpperCase());\n\nconsole.log(naive(\"don't stop\"));    // Don'T Stop   (\\b matches between ' and t)\nconsole.log(naive(\"éclair au\"));     // éClair Au    (\\w is ASCII only, so \\b lands inside the word)\n```\n\n**Title case (also lower-case the rest)**\n```js\nconst titleCase = (s) =>\n  s.split(\" \").map((w) => { const [f = \"\", ...r] = w; return f.toUpperCase() + r.join(\"\").toLowerCase(); }).join(\" \");\n\nconsole.log(titleCase(\"iNDIA iS mY\"));   // India Is My\n```\nAsk the interviewer which one they want: \"capitalize the first letter\" leaves the rest alone, \"title case\" lowers it.\n\n**Edge cases to mention**\n| Case | Behaviour |\n|---|---|\n| Several spaces | Kept, because we split on a single space |\n| Empty string | Returns `\"\"` |\n| Apostrophes and hyphens | `\"don't\"` stays `\"Don't\"`; `\"well-known\"` becomes `\"Well-known\"` (the part after the hyphen is not a new word here) |\n| Accents and emoji | Safe with destructuring; `word[0]` would split a surrogate pair |\n| `\"ß\".toUpperCase()` | `\"SS\"`: upper-casing can change the length |\n\n**For display only: CSS**\nIn a web page, `text-transform: capitalize` does this visually without changing the text (no code, and the original string is kept for search and copy).\n\n**Complexity:** O(n) time and O(n) extra space (strings are immutable).\n\n**Interview approach**\n1. Repeat the example and ask about spacing, punctuation and what happens to the other letters.\n2. Write split, map, join. Trace \"India is my country.\" once.\n3. Mention the regex shortcut and its trap, and the CSS option.\n\n**Common mistakes**\n- `word[0].toUpperCase() + word.slice(1)` crashes on an empty word when you split on several spaces (`undefined.toUpperCase`).\n- `split(\" \")` followed by `join(\"\")` (forgetting the space).\n- Using `\\b\\w` and getting \"Don'T\".\n- Mutating a string: strings are immutable, you must build a new one.\n\n**One-line answer:** `sentence.split(\" \").map((w) => { const [f = \"\", ...r] = w; return f.toUpperCase() + r.join(\"\"); }).join(\" \")`.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. Arrays, strings and hash maps",
+            "followUps": [
+              "How do you handle several spaces or punctuation?",
+              "What is the difference between capitalizing and title case?",
+              "Why does /\\b\\w/g give \"Don'T\"?",
+              "How would you do it without split?",
+              "How do you do it in CSS?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-16T15:40:07.475Z",
+          "tags": [
+            "Coding Round",
+            "JavaScript",
+            "Regex",
+            "split map join",
+            "Strings",
+            "Unicode"
+          ],
+          "related": [
+            "javascript/coding-questions/string-problems-palindrome-reverse-duplicates-frequency"
           ]
         },
         {
@@ -1804,7 +1906,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 9,
           "publishedAt": "2026-10-16T12:52:33.093Z",
           "tags": [
             "Coding Round",
@@ -1836,7 +1938,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 10,
           "publishedAt": "2026-10-16T12:52:33.101Z",
           "tags": [
             "Coding Round",
@@ -1866,7 +1968,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 11,
           "publishedAt": "2026-10-16T12:52:33.110Z",
           "tags": [
             "Coding Round",
@@ -1896,7 +1998,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 12,
           "publishedAt": "2026-10-16T12:52:33.119Z",
           "tags": [
             "Coding Round",

@@ -18,6 +18,8 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - The same core keeps returning: hooks and custom hooks, re-renders, state management choices, testing, closures, API
   error handling, React 18/19, Node.js depth, and AI-assisted work.
 - Angular roles (report 3) pair a JavaScript output and coding warm-up with RxJS, router guards and reactive forms; the JavaScript half is covered here.
+- Larger companies (report 7) ask **system design in plain words**: architecture, a feed, notifications, chat, microservices, monitoring. Answer with requirements, numbers, a layered design and the trade-off of each choice.
+- Small timer tasks keep returning (JavaScript hh:mm:ss in report 2, a "print 1 to 10 with a delay" and a React start/pause/resume timer in report 6): know `setTimeout` vs `setInterval`, cleanup, and the `let` vs `var` loop trap.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -260,3 +262,70 @@ context, trade-offs and why you chose the approach.
 - [ ] Large list: windowing, cheap rows, server pagination
 - [ ] Effect dependencies: stabilise, do not silence the lint rule
 - [ ] A production-ready API checklist (config, validation, errors, logging, auth, security, tests, Docker, CI)
+
+---
+
+## Report 6: Frontend Developer interview (a friend's experience, LinkedIn post; React and JavaScript)
+
+- **Source:** LinkedIn post, pasted 2026-10-16. The company is not named.
+- **Style:** conceptual and hands-on, mainly React hooks and asynchronous JavaScript.
+- **Status:** `added`
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is the useRef hook? | `react-useref` | covered |
+| 2 | Use cases of useRef other than accessing DOM elements | `react-useref` (mutable value that persists: previous value, timer ids, counters) | covered |
+| 3 | Explain the useEffect hook | `useeffect-cleanup`, `useeffect-dependency-array-pitfalls` | covered |
+| 4 | What is the cleanup function inside useEffect? | `useeffect-cleanup` | covered |
+| 5 | localStorage vs sessionStorage, with practical examples | `localstorage-vs-sessionstorage-vs-cookies` (new; two tabs measured: shared vs per-tab, the storage event, strings only) | added |
+| 6 | Explain closures in JavaScript | `what-is-a-closure` | covered |
+| 7 | Event bubbling vs event capturing | `event-bubbling-capturing-delegation` | covered |
+| 8 | Capitalize the first letter of each word: "India is my country." | `capitalize-first-letter-of-each-word` (new; split/map/join, the `\b\w` regex trap, run) | added |
+| 9 | Print 1 to 10 with a 1-second delay | `print-numbers-1-to-10-with-a-one-second-delay` (new; let vs var, await sleep, setInterval, chained setTimeout, all timed) | added |
+| 10 | **React coding:** Start, Stop, Pause and Resume buttons with a counter that ticks every second | `react-machine-coding-timer-start-stop-pause-resume` (new; demo `apps/ReactExamples` `/examples/timer-controls`, measured in the browser) | added |
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] useRef: a value that survives renders without causing one (previous value, interval id), plus DOM access
+- [ ] useEffect cleanup runs before the next effect and on unmount
+- [ ] localStorage persists and is shared across tabs; sessionStorage is per tab; both are strings only and never sent to the server
+- [ ] Printing 1 to 10 with a delay: `let` in the loop, and why `var` prints 11 ten times
+- [ ] Capitalize words: split, map, join, and the `\b\w` trap
+- [ ] Timer component: status in state, interval in an effect that depends on it, cleanup clears it, functional update
+
+---
+
+## Report 7: Walmart, Full Stack Engineering (CTC 32 LPA, 4+ years), LinkedIn question list
+
+- **Source:** LinkedIn post, pasted 2026-10-16. The post skips numbers 9 and 12.
+- **Style:** system design and architecture across React, Node.js, data, DevOps and observability.
+- **Status:** `added`
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | How did you design the architecture for a large-scale web application? | `design-architecture-for-a-large-scale-web-application` (new; layers, scaling path, trade-offs) | added |
+| 2 | How would you optimize a React application that is rendering slowly? | `react-performance-optimisation`, `react-find-and-fix-unnecessary-re-renders` | covered |
+| 3 | Manage state across components (Redux vs Context API) | `context-vs-redux-zustand-react-query`, `redux-toolkit-and-managing-global-state-in-large-apps` | covered |
+| 4 | Design a RESTful API for a social media feed (Node.js, Express) | `rest-api-design-social-media-feed-node-express` (new; keyset cursor measured on PostgreSQL) | added |
+| 5 | How does Docker help deploy full stack applications in a scalable way? | `docker-image-vs-container-dockerfile-compose`, `docker-compose`, `dockerfile-best-practices`, `ci-cd-pipeline-for-a-full-stack-app`; scaling part in the new architecture entry | covered |
+| 6 | Design an event-driven notification system like Slack or Discord | `design-event-driven-notification-system-slack-discord` (new; retry, dedupe and dead-letter logic run) | added |
+| 7 | Implement caching with Redis to reduce API response time | `cache-aside`, `redis-cache-aside-node-example` | covered |
+| 8 | SSR vs CSR, and when to use each | `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how`, `rsc-ssr-ssg-isr-csr-ppr-explained` | covered |
+| 10 | React reconciliation and the Virtual DOM | `virtual-dom-reconciliation`, `react-fiber-architecture` | covered |
+| 11 | Race conditions and concurrency in Node.js with shared data | `nodejs-race-conditions-shared-data-concurrency` (new; lost update measured, mutex and SQL locking run), `design-checkout-no-duplicate-orders-no-overselling` | added |
+| 13 | SQL vs NoSQL in a full stack project | `sql-vs-nosql` | covered |
+| 14 | CI/CD with GitHub Actions or Jenkins | `ci-cd-pipeline-for-a-full-stack-app` (mentions both) | covered |
+| 15 | Monitor and log performance issues (Prometheus, ELK) | `monitoring-and-logging-production-prometheus-elk` (new; the Prometheus and Socket.IO snippets are sketches, not run) | added |
+| 16 | Monolith vs microservices, and how to decide | `monolith-vs-microservices-how-do-you-decide` (new) | added |
+| 17 | Design a real-time chat app with WebSockets or Socket.IO | `design-real-time-chat-application-websockets-socket-io` (new; server code is a sketch, not run), `websockets-vs-polling-vs-sse` | added |
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] System design steps: clarify, estimate, layers, scale one bottleneck at a time, failure, observability
+- [ ] Monolith vs microservices: start with a modular monolith; the signals that justify a split; the distributed monolith trap
+- [ ] Feed API: resources, keyset cursor on (created_at, id), fan-out on read vs write vs hybrid
+- [ ] Notification system: broker, preferences and presence, per-channel queues, retries and a dead-letter queue, idempotent consumers, outbox
+- [ ] Node race conditions: the await gap, mutex in one process, atomic SQL or Redis across processes, optimistic locking
+- [ ] Chat: authenticate on connect, persist then ack then broadcast, Redis adapter and sticky sessions, history by id
+- [ ] Observability: metrics, logs, traces; RED and USE; percentiles; alert on symptoms; label cardinality
+

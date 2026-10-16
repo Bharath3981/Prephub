@@ -769,6 +769,176 @@ An interview platform's live proctoring dashboard (violation events pushed to a 
 
 **One-line answer:** polling for rare updates, SSE for one-way streams, WebSockets for frequent two-way messages; scaling needs a pub/sub backplane.`,
           ["Why is SSE often enough for notifications?", "How do you scale WebSocket servers across several instances?", "How does EventSource reconnect?", "What is long polling?", "How do you authenticate a WebSocket connection?"], ["is-node-single-threaded", "secure-a-node-express-api"]),
+        iq("3. Security, data and real time", "nodejs-race-conditions-shared-data-concurrency", "How do you handle race conditions and concurrency issues in Node.js when multiple requests modify shared data?", "Node runs your JavaScript on one thread, but every await lets another request run, so a read-await-write sequence can lose updates; fix it by avoiding shared state, keeping the critical section free of awaits, serialising with a mutex or queue in one process, and moving the atomicity into the database or Redis when there is more than one process.", "HARD", ["Concurrency", "Race conditions", "Node.js", "Mutex", "Optimistic locking", "Transactions"],
+`Node executes JavaScript on one thread, so two lines of synchronous code never run at the same moment, but every await hands control to another request, so a read, await, write sequence can overwrite someone else's update (a lost update). Inside one process I serialise the critical section with a mutex or a queue, and with more than one process or instance I put the atomicity in the datastore: a guarded atomic UPDATE, a transaction with row locks, optimistic locking with a version column, a unique key, or a Redis atomic operation.`,
+`**Why Node still has race conditions**
+JavaScript code between two awaits cannot be interrupted, so a plain §balance = balance - 30§ is safe. The problem is any gap between "read the value" and "write it back" that contains an §await§: a database call, an HTTP call, a timer. While one request waits, another request reads the same old value.
+
+**The bug, measured (run in Node)**
+Three withdrawals of 30 from a balance of 100 should leave 10:
+§§§js
+let balance = 100;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function withdrawBroken(amount) {
+  const current = balance;        // read
+  await sleep(10);                // any async work: a DB call, an API call
+  balance = current - amount;     // write back an OLD value
+}
+await Promise.all([withdrawBroken(30), withdrawBroken(30), withdrawBroken(30)]);
+console.log(balance);             // 70, not 10: two updates were lost
+§§§
+Without the §await§ between the read and the write (§balance = balance - amount§ three times in a row) the result is **10**, because synchronous code is atomic in Node.
+
+**Fix 1: a mutex or queue inside one process (run in Node)**
+§§§js
+class Mutex {
+  #last = Promise.resolve();
+  run(fn) {
+    const result = this.#last.then(fn);
+    this.#last = result.catch(() => {});   // a failure must not block the queue
+    return result;
+  }
+}
+const lock = new Mutex();
+
+async function withdraw(amount) {
+  return lock.run(async () => {
+    if (balance < amount) throw new Error("insufficient funds");   // the check is INSIDE the lock
+    const current = balance;
+    await sleep(10);
+    balance = current - amount;
+    return balance;
+  });
+}
+// five withdrawals of 30 from 100, all started at once:
+// [ 70, 40, 10, 'insufficient funds', 'insufficient funds' ]   and the final balance is 10
+§§§
+The critical section (check, read, write) runs one request at a time, and the check is inside it so two requests cannot both pass it.
+
+**Why an in-process mutex is not enough**
+It protects one JavaScript heap. The moment you run **several instances** (PM2 or the cluster module, several containers, serverless functions), each has its own memory and its own lock, so the race is back. The same is true for in-memory caches and counters: they are per process. The lock must live where all instances can see it.
+
+**Fix 2: make the datastore do it atomically (the real answer for production)**
+| Technique | How it works | Use it for |
+|---|---|---|
+| **Guarded atomic update** | §UPDATE accounts SET balance = balance - 30 WHERE id = 1 AND balance >= 30§; zero rows updated means refused | Stock, balances, seats, counters |
+| **Transaction with a row lock** | §BEGIN; SELECT ... FOR UPDATE; UPDATE ...; COMMIT;§ other writers wait for the lock | Read-then-decide logic that needs the value |
+| **Optimistic locking** | A §version§ column: §UPDATE ... WHERE id = 1 AND version = 1§ then §version = version + 1§; zero rows updated means someone else got there first, so re-read and retry | Low-conflict updates, long user "edit" flows |
+| **Unique constraint or idempotency key** | §INSERT ... ON CONFLICT DO NOTHING§ | Duplicate orders, double submits |
+| **Redis atomic commands** | §INCR§, §DECR§, §SET key value NX PX 30000§ (a lock with an expiry), Lua scripts for multi-step logic | Counters, rate limits, short-lived locks |
+| **Serialise per key with a queue** | Route all work for one account or product to the same queue partition | When ordering per entity matters |
+
+I ran the SQL ones on PostgreSQL. Optimistic locking: the first writer's §UPDATE ... WHERE version = 1§ updated 1 row (balance 100 to 70, version 2); the second writer, which had also read version 1, updated **0 rows**, so it must re-read and retry (the balance stayed 70). The guarded update §WHERE balance >= 500§ returned **0 rows** and changed nothing. A §BEGIN; SELECT ... FOR UPDATE; UPDATE; COMMIT;§ block took the balance from 70 to 60. The checkout question in this list measured the same idea with 50 parallel buyers and a stock of 10: the naive version placed 50 orders, the guarded atomic update placed 10.
+
+**Optimistic vs pessimistic locking**
+- **Pessimistic** (§FOR UPDATE§): take the lock first, others wait. Safe, but holding locks while you call a slow API is a bad idea and can deadlock; keep transactions short.
+- **Optimistic** (version column): no waiting, detect the conflict at write time and retry. Best when conflicts are rare.
+
+**A Redis lock, with its caveats**
+§SET lock:order:42 <random-token> NX PX 30000§ acquires it only if free, and it expires so a crashed holder cannot block forever; release it only if the token still matches (a small Lua script), otherwise you may free someone else's lock. A lock that expires while the work is still running is a classic bug; for strict correctness use a **fencing token** or prefer a database constraint.
+
+**Other concurrency issues in Node**
+- **Shared module-level variables** (a cache object, a request counter, "current user") are shared by every request: never store request data in them.
+- **Thundering herd** on a cold cache: many requests recompute the same value; coalesce with a single in-flight promise per key.
+- **§worker_threads§** share memory only through §SharedArrayBuffer§ with §Atomics§; messages are copied otherwise.
+- **Cluster and cron:** a job that runs in every instance runs N times; use a lock or one scheduler (see the cron questions).
+
+**Interview approach**
+1. Explain why single-threaded does not mean race-free (the await gap).
+2. Show the lost update and name the fix for one process (mutex or queue).
+3. Say that it breaks with more than one instance, and move the atomicity into the database or Redis.
+4. Give the guarded update and optimistic locking as concrete answers.
+
+**Common mistakes**
+- Believing "Node is single-threaded, so no race conditions".
+- Doing the check outside the lock or transaction.
+- An in-memory lock or counter in an app that runs on several instances.
+- Read-modify-write in application code (§SELECT§ then §UPDATE§) instead of one atomic statement.
+- Holding a database transaction open across an HTTP call.
+- A Redis lock with no expiry, or released without checking the token.
+
+**One-line answer:** the await gap lets requests interleave, so avoid shared state, serialise the critical section with a mutex in one process, and for more than one instance make the datastore atomic with a guarded UPDATE, row locks, optimistic locking, unique keys or Redis atomic commands.`,
+          ["Node is single-threaded, so how can a race condition happen?", "Why does an in-memory mutex fail with PM2 cluster mode?", "Optimistic or pessimistic locking: how do you choose?", "How does a Redis lock go wrong, and how do you reduce the risk?", "How do you stop two requests from creating the same order?"], ["design-checkout-no-duplicate-orders-no-overselling", "acid-transactions-order-placement", "nodejs-clustering-when-to-use-it", "cron-multiple-instances", "idempotent-workers"]),
+        iq("3. Security, data and real time", "design-real-time-chat-application-websockets-socket-io", "Can you design a real-time chat application using WebSockets or Socket.IO? Explain the data flow", "Authenticate on connect, join rooms, save each message on the server (which assigns the id and time), acknowledge the sender, broadcast to the room, and scale across instances with sticky sessions and a Redis adapter, while history, offline users and presence are handled outside the socket.", "HARD", ["WebSockets", "Socket.IO", "Real-time", "System design", "Scaling"],
+`The client opens an authenticated WebSocket (Socket.IO adds rooms, acknowledgements and reconnection), joins its rooms, and sends a message; the server validates and authorises it, saves it to the database with a server-side id and timestamp, acknowledges the sender, and broadcasts it to everyone in the room. To scale past one server I add a Redis adapter (pub/sub) so a broadcast reaches sockets on every instance, and I treat the database as the source of truth, so history, offline users and reconnects are served from it rather than from the live socket.`,
+`**Requirements to clarify**
+1:1 and group rooms? Message history? Read receipts, typing and presence? Attachments? How many concurrent connections and messages per second? Must messages survive a restart (yes, they are saved)?
+
+**Why WebSockets (and Socket.IO)**
+HTTP is request and response. A WebSocket is one long-lived, two-way connection, so the server can push a message the moment it arrives. **Socket.IO** is a library on top (it is **not** plain WebSocket and needs its own client) that adds rooms, named events, acknowledgements, automatic reconnection with backoff, and a fallback to HTTP long polling. For protocol choices see the WebSockets vs polling vs SSE question.
+
+**The data flow, step by step**
+1. **Connect and authenticate.** The client opens the socket with a token (cookie or an auth value in the handshake). The server verifies it in a middleware **before** accepting the connection and attaches the user id to the socket.
+2. **Join rooms.** The server looks up the user's rooms and calls §socket.join(roomId)§ for each (rooms are cheap server-side groups).
+3. **Send.** The client emits §"message:send"§ with §{ clientId, roomId, text }§ (the §clientId§ is generated on the client so a retry can be recognised).
+4. **Validate and authorise.** The server checks the text (length, not empty), that the user is a **member of that room**, and applies a rate limit. Never trust the room id the client sends.
+5. **Persist.** Insert the message with a **server-assigned id and timestamp**. The id gives the room a single, stable order.
+6. **Acknowledge the sender.** The server answers the emit's acknowledgement callback with the saved message, so the sender replaces the "sending..." state with the real id (or shows "failed, retry").
+7. **Broadcast.** §io.to(roomId).emit("message:new", message)§ delivers it to everyone in the room, on every server instance (through the adapter).
+8. **Receivers.** The client appends the message, and may emit a "delivered" or "read" event, which the server stores and forwards.
+9. **Offline users.** They are not in the room's live sockets, so a notification is created for them (see the notification system question). When they reconnect, the client asks for messages **after the last id it has** and fills the gap from the database.
+
+**A server sketch (written from the Socket.IO API; not run here, because Socket.IO is not installed in this repository)**
+§§§js
+import { createServer } from "node:http";
+import { Server } from "socket.io";
+
+const httpServer = createServer();
+const io = new Server(httpServer, { cors: { origin: "https://app.example.com", credentials: true } });
+
+io.use(async (socket, next) => {                 // 1. authenticate before the connection is accepted
+  try {
+    socket.data.user = await verifyToken(socket.handshake.auth.token);
+    next();
+  } catch {
+    next(new Error("unauthorized"));
+  }
+});
+
+io.on("connection", async (socket) => {
+  for (const roomId of await roomsOf(socket.data.user.id)) socket.join(roomId);   // 2. join rooms
+
+  socket.on("message:send", async ({ clientId, roomId, text }, ack) => {
+    if (!socket.rooms.has(roomId) || !text?.trim()) return ack({ ok: false });    // 4. authorise and validate
+    const saved = await saveMessage({ roomId, userId: socket.data.user.id, clientId, text }); // 5. persist
+    ack({ ok: true, message: saved });                                            // 6. acknowledge the sender
+    socket.to(roomId).emit("message:new", saved);                                 // 7. everyone else in the room
+  });
+});
+§§§
+
+**Scaling to many servers**
+- **The problem:** a socket lives on one server. A message from a user on server A must reach a user on server B.
+- **Redis adapter (pub/sub):** every instance publishes room events to Redis and subscribes to the others', so §io.to(room).emit§ reaches all of them. For higher volume use a stream-based adapter or Kafka.
+- **Sticky sessions:** if Socket.IO may use HTTP long polling first, the load balancer must send every request of a session to the same instance (cookie or IP hash). If you allow only the WebSocket transport, stickiness is not needed.
+- **Connection limits:** each connection holds a file descriptor and some memory. Raise the OS limits, set heartbeats (ping and pong) to drop dead connections, and scale out by adding instances.
+- **Backpressure:** cap message size, rate limit per socket, and never broadcast unbounded payloads.
+
+**Reliability**
+- **At-least-once with deduplication:** the client retries a send until acknowledged, and the server ignores a repeated §clientId§ (a unique key), so a retry never creates a duplicate.
+- **Ordering:** use the database id (or a per-room sequence) as the order, not arrival time.
+- **Reconnects:** Socket.IO reconnects with backoff; the client then fetches missed messages by id, because the live stream alone can miss messages while disconnected.
+
+**Presence and typing**
+Ephemeral state: keep it in Redis with a short TTL (a key refreshed by heartbeats), not in the main database. Throttle typing events (for example one per second) and do not persist them.
+
+**Data model (short)**
+§rooms§, §room_members§ (room, user), §messages§ (§id§, §room_id§, §user_id§, §client_id§ unique with the user, §text§, §created_at§) with an index on §(room_id, id DESC)§, and keyset pagination for history (the same cursor idea as in the feed question).
+
+**Security**
+Authenticate on connect, authorise every room action on the server, validate and escape text (XSS when rendering), check the §Origin§, rate limit, and expire tokens (re-authenticate long-lived sockets).
+
+**Common mistakes**
+- Trusting the client for the room id or the sender id.
+- Using the live socket as the only record: a missed message is lost forever.
+- Several instances without an adapter, so users on different servers cannot see each other's messages.
+- Long polling behind a load balancer with no sticky sessions (random "session ID unknown" errors).
+- Broadcasting to everyone instead of a room.
+- Ordering by arrival time on the client.
+
+**One-line answer:** authenticate on connect, join rooms, validate and persist every message on the server, acknowledge the sender and broadcast to the room, scale with a Redis adapter and sticky sessions, and rely on the database (with ids) for history, ordering, reconnects and offline users.`,
+          ["WebSocket or Socket.IO: what is the difference?", "How does a message reach a user connected to a different server?", "How do you stop duplicate messages when the client retries?", "How do you handle a user who was offline?", "Why do you need sticky sessions with Socket.IO, and when do you not?"], ["websockets-vs-polling-vs-sse", "design-event-driven-notification-system-slack-discord", "rest-api-design-social-media-feed-node-express", "api-rate-limiting-in-express"]),
       ]),
     ],
   },

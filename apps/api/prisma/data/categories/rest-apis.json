@@ -852,6 +852,43 @@
           ]
         },
         {
+          "slug": "rest-api-design-social-media-feed-node-express",
+          "kind": "QUESTION",
+          "title": "How would you design a RESTful API for a social media feed using Node.js and Express?",
+          "summary": "Resource-based endpoints, cursor (keyset) pagination on (created_at, id), a feed built by fan-out on read or on write (hybrid for huge accounts), Redis for hot timelines and counters, plus validation, auth, rate limits and idempotent writes.",
+          "body": "**Interview answer:** I model the feed as resources (posts, likes, comments, follows) with plural nouns and the right HTTP methods, and serve the timeline from a cursor-paginated endpoint that sorts by created_at and id so pages stay stable while new posts arrive. Behind it I choose how the feed is built: query the posts of followed users on read for small graphs, or precompute each user's timeline on write (a Redis list) for read-heavy traffic, with a hybrid for accounts with millions of followers, and I protect it with validation, auth, rate limiting, caching and idempotent writes.\n\n**Detailed explanation**\n\n**Resources and endpoints**\n| Method and path | Purpose | Notes |\n|---|---|---|\n| `GET /feed?limit=20&cursor=...` | The signed-in user's home timeline | Cursor pagination, newest first, default and max limit |\n| `POST /posts` | Create a post | Validate the body; accept an `Idempotency-Key` header; returns `201` and `Location` |\n| `GET /posts/:id` | One post | Cacheable, `404` if hidden or deleted |\n| `DELETE /posts/:id` | Delete my post | `204`; only the author (or a moderator) |\n| `GET /users/:id/posts` | A profile's posts | Same cursor shape as the feed |\n| `PUT /posts/:id/like` and `DELETE /posts/:id/like` | Like and unlike | **Idempotent**: liking twice is still one like |\n| `GET /posts/:id/comments` and `POST /posts/:id/comments` | Comments | Paginated the same way |\n| `PUT /users/:id/follow` and `DELETE /users/:id/follow` | Follow and unfollow | Idempotent |\n\nNouns in the path, the method as the verb, `401` without a session, `403` when not allowed, `404` when not found, `422` for a validation error, `429` when rate limited.\n\n**Response shape**\n```json\n{\n  \"items\": [{ \"id\": \"15\", \"author\": { \"id\": \"7\", \"name\": \"Asha\" }, \"text\": \"...\", \"createdAt\": \"2026-01-01T00:03:00.000Z\", \"likeCount\": 12, \"likedByMe\": false }],\n  \"nextCursor\": \"eyJ0IjoiMjAyNi0wMS0wMVQwMDowMzowMC4wMDBaIiwiaWQiOjE1fQ\",\n  \"hasMore\": true\n}\n```\nThe cursor is **opaque**: the client just sends it back. Behind it is a base64url of `{ t: createdAt, id }` (encode and decode were run: the example above decodes to `{ t: \"2026-01-01T00:03:00.000Z\", id: 15 }`).\n\n**Pagination: why a two-column cursor (measured on PostgreSQL)**\nPosts can share the same `created_at`, so sorting and cutting by time alone is not enough. Use the pair as a keyset:\n```sql\n-- page 1\nSELECT id, created_at FROM posts ORDER BY created_at DESC, id DESC LIMIT 10;\n\n-- next page: everything strictly after the last row of the previous page\nSELECT id, created_at FROM posts\nWHERE (created_at, id) < ($1, $2)\nORDER BY created_at DESC, id DESC\nLIMIT 10;\n```\nI ran this on 25 posts where every group of 5 shares a timestamp. Page 1 returned ids 25 down to 16, page 2 returned 15 down to 6: no duplicates, no gaps, even though the tie group at 00:03 was split across the two pages. A cursor on `created_at` alone left **14** rows after the cut when **15** should remain, so it silently skipped one. Create an index on `(created_at DESC, id DESC)` (or `(user_id, created_at DESC, id DESC)` for profiles) so each page is an index range scan. On a 25-row table the planner prefers a sequential scan, so check `EXPLAIN` on realistic data. Offset pagination is fine for small admin lists but gets slower with depth and shifts when a new post is inserted.\n\n**How the feed is built: three strategies**\n| Strategy | How | Good for | Cost |\n|---|---|---|---|\n| **Fan-out on read** (pull) | On request: find the accounts I follow, query their latest posts, merge by time | Simple, always fresh, small graphs | Slow for users who follow thousands; expensive query per view |\n| **Fan-out on write** (push) | On post: append the post id to every follower's timeline list (Redis list or table) | Very fast reads | A post by a user with millions of followers means millions of writes |\n| **Hybrid** | Push for normal accounts, pull for huge ones and merge at read time | What large social apps do | More moving parts |\n\nStart with fan-out on read and an index, add a Redis timeline cache when the numbers say so, and use a queue and workers for the push fan-out so a post is accepted immediately.\n\n**Making it fast**\n- **Cache** the first page of each user's timeline in Redis with a short TTL (or keep the precomputed list), and cache single posts.\n- **Avoid N+1:** load authors and like counts for the whole page in one batched query, not one per post.\n- **Counters:** keep `likeCount` denormalised on the post and update it atomically (`likes = likes + 1` or Redis `INCR`, flushed to the database), instead of counting rows on every request.\n- **Return only what the page needs** (a small payload, ids for images served through a CDN).\n- **ETags and `Cache-Control`** on public reads.\n\n**Express structure (follows the layers used in this repo)**\n- Route: `GET /feed` with auth middleware and a rate limiter.\n- Controller: parse and validate `limit` and `cursor` with Zod (cap `limit` at 50), call the service, map to a response DTO. Never return database rows directly.\n- Service: decide the strategy (cache hit, timeline list, or query), apply blocks and mutes, build `nextCursor`.\n- Repo: the keyset query above.\n- Error middleware: one place that turns errors into `4xx` and `5xx` JSON.\n\n**Writes done safely**\n- Validate and sanitise text (length, no raw HTML) to prevent XSS when rendering.\n- `POST /posts` with an `Idempotency-Key` so a retried request does not create two posts.\n- Rate limit posting and liking per user, and add abuse controls.\n- Deleting is a soft delete plus cache invalidation, so feeds stop showing the post.\n\n**Common mistakes**\n- Offset pagination on a feed that is constantly changing (duplicates and skips).\n- A cursor on a single non-unique column.\n- N+1 queries for authors and counts.\n- Computing counts with `COUNT(*)` on every request.\n- Verbs in the path (`/getFeed`, `/likePost`) and `200` for everything.\n- Returning the user's password hash or private fields because a row was serialised directly.\n- No limit cap, so `?limit=100000` takes the server down.\n\n**One-line answer:** resource endpoints with the right methods, a cursor-paginated `GET /feed` keyed on `(created_at, id)` with an index, a fan-out strategy chosen by the numbers (read, write or hybrid), Redis for hot timelines and counters, and validation, auth, rate limits and idempotent writes around it.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Why is offset pagination a bad fit for a feed?",
+              "Fan-out on read or on write: how do you choose?",
+              "How do you handle a user who follows millions, or is followed by millions?",
+              "How do you keep like counts fast and correct?",
+              "How would you make POST /posts safe to retry?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-16T15:49:32.130Z",
+          "tags": [
+            "API design",
+            "Express",
+            "Feed",
+            "Pagination",
+            "REST",
+            "REST APIs",
+            "System design"
+          ],
+          "related": [
+            "caching-redis/interview-questions/cache-aside",
+            "node-js/interview-questions/api-rate-limiting-in-express",
+            "node-js/interview-questions/pagination-offset-vs-cursor-node",
+            "rest-apis/interview-questions/pagination-offset-vs-cursor",
+            "rest-apis/interview-questions/rest-api-design-methods-status-codes-idempotency"
+          ]
+        },
+        {
           "slug": "put-vs-patch",
           "kind": "QUESTION",
           "title": "PUT vs PATCH",
@@ -860,7 +897,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-04T16:18:45.130Z",
           "tags": [
             "HTTP",
@@ -877,7 +914,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-04T16:18:45.136Z",
           "tags": [
             "HTTP",
@@ -894,7 +931,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-04T16:18:45.141Z",
           "tags": [
             "HTTP",
@@ -911,7 +948,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-04T16:18:45.147Z",
           "tags": [
             "Database",
@@ -928,7 +965,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-04T16:18:45.152Z",
           "tags": [
             "REST APIs"
@@ -944,7 +981,7 @@
           "difficulty": "MEDIUM",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-04T16:18:45.157Z",
           "tags": [
             "REST APIs"
@@ -960,7 +997,7 @@
           "difficulty": "EASY",
           "meta": null,
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-04T16:18:45.162Z",
           "tags": [
             "REST APIs",

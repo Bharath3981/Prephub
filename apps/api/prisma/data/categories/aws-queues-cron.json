@@ -1143,6 +1143,42 @@
           ]
         },
         {
+          "slug": "design-event-driven-notification-system-slack-discord",
+          "kind": "QUESTION",
+          "title": "Design an event-driven architecture for a notification system like Slack or Discord",
+          "summary": "Services publish domain events to a broker, a notification service decides who is notified and how (preferences, mute, presence), channel queues feed workers for in-app, push and email delivery, and retries, a dead-letter queue and idempotent consumers make at-least-once delivery safe.",
+          "body": "**Interview answer:** Other services publish events such as \"message sent\" or \"user mentioned\" to a broker instead of calling the notification code directly. A notification service consumes them, works out the recipients and applies preferences, mute and presence, then puts one job per channel (in-app, push, email) on its own queue; workers deliver with retries and backoff, failures end in a dead-letter queue, and every consumer is idempotent because the broker delivers at least once.\n\n**Detailed explanation**\n\n**Requirements to clarify first**\n- Which events notify: direct message, mention, reply, channel message, invite?\n- Channels: in-app in real time, mobile push, email (digest or instant)?\n- User control: preferences per channel, mute, do-not-disturb, working hours?\n- Scale: how many events per second, how big is the biggest fan-out (an \"@everyone\" in a channel of 100,000)?\n- Guarantees: a notification may arrive twice, but it must not be lost; order matters per user, not globally.\n\n**The architecture**\n```\n Chat / Posts / Billing services\n        | publish domain event (outbox)\n        v\n  [ Event broker / topic ]  ---->  Audit, analytics, search (other consumers)\n        |\n        v\n Notification service (consumer)\n   1. resolve recipients (fan-out)\n   2. apply preferences, mute, do-not-disturb, presence\n   3. dedupe (event id), build the message from a template\n   4. save to the notification inbox (unread state)\n        |\n        +--> [ in-app queue ] --> WebSocket gateway --> online user's browser\n        +--> [ push queue   ] --> worker --> FCM / APNs --> phone\n        +--> [ email queue  ] --> worker --> email provider (instant or digest)\n                      |\n              retries with backoff --> [ dead-letter queue ] --> alert, inspect, replay\n```\nOn AWS the same shape is an SNS topic fanning out to one SQS queue per channel, with workers (containers or Lambda) reading each queue; on Kafka it is a topic partitioned by user id with a consumer group per channel.\n\n**The data flow for \"Ravi mentions Asha in #general\"**\n1. The chat service saves the message, and in the **same database transaction** writes an event row to an **outbox** table (so the event is never lost if the broker is down); a relay publishes it to the broker.\n2. The notification service reads `message.mention{ messageId, from, to, channelId }` with an **event id**.\n3. It checks Asha's preferences: is the channel muted? is she in do-not-disturb? is she **online and looking at that channel** (then skip the push, the in-app badge is enough)?\n4. It writes the notification to Asha's inbox and enqueues a job for each allowed channel.\n5. Workers deliver. A push worker calls the provider; on a timeout it retries with backoff; after the last attempt the job goes to the dead-letter queue.\n6. When Asha opens the app, the in-app list and unread count come from the inbox, which is the source of truth, and live delivery is only an optimisation.\n\n**Delivery guarantees, in words you can defend**\n- **At-least-once** from the broker, so the same event can arrive twice. Every consumer must be **idempotent**: remember the event id (a unique key in the database or a Redis set) and skip duplicates.\n- **Ordering** only where it matters: use the user id as the partition key so one user's notifications are processed in order, and do not try to order globally.\n- **Retries** with exponential backoff and jitter, a maximum number of attempts, then a **dead-letter queue** so one bad message cannot block the queue.\n- **Poison messages and permanent errors** (an invalid device token) should not be retried: mark the token invalid instead.\n\n**Retry, deduplication and dead-letter handling (run in Node)**\nA small in-process version of the worker logic: the broker delivers event `n1` twice, `n2` fails twice before succeeding, and `n3` always fails.\n```js\nconst MAX_ATTEMPTS = 3;\nconst processed = new Set();           // idempotency: a Redis SET or a unique key in real life\nconst dlq = [];\n\nasync function handle(event) {\n  if (processed.has(event.id)) { console.log(\"skip duplicate\", event.id); return; }\n  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {\n    try {\n      await sendPush(event);\n      processed.add(event.id);         // mark done only AFTER success\n      return;\n    } catch (err) {\n      if (attempt === MAX_ATTEMPTS) { dlq.push({ event, error: err.message }); return; }\n      await sleep(10 * 2 ** (attempt - 1));   // exponential backoff\n    }\n  }\n}\n```\nWhat it printed: `n1` delivered then \"skip duplicate n1\"; `n2` failed on attempt 1, then delivered; `n3` failed on attempts 1, 2 and 3 and landed in the dead-letter queue. Final state: processed `n1, n2`, dead-letter queue `n3 (device token invalid)`.\n\n**Handling very large fan-out (@everyone in a big channel)**\nDo not loop over 100,000 members inside one request. The notification service publishes **batched fan-out jobs** (for example 1,000 members each), each job resolves its members and enqueues deliveries. This keeps every unit of work small, retryable and parallel. For huge channels, notify only people who opted in, or show a badge without a push.\n\n**Reducing noise (the part users notice)**\n- **Batching and digests:** group \"5 new messages in #general\" instead of five pushes.\n- **Presence-aware:** skip push when the user is active on the same channel.\n- **Rate limits per user** and per channel to stop a flood.\n- **Preferences and mute** are checked **before** enqueueing, not at send time, to save work.\n\n**Storage and scale**\n- Inbox table keyed by `(user_id, created_at, id)` with keyset pagination, and a TTL or archive for old rows.\n- Unread counts are kept as a counter (Redis or a column), not recomputed with `COUNT(*)`.\n- Scale each queue's workers separately; autoscale on queue depth and the age of the oldest message.\n\n**What to monitor**\nQueue depth and **age of the oldest message**, dead-letter queue size, delivery success rate per channel and provider, end-to-end latency (event to delivery, p95), duplicate rate.\n\n**Common mistakes**\n- Calling the notification code synchronously from the chat request: a slow email provider slows chat.\n- Publishing the event after the database commit without an outbox, so a crash loses it.\n- Non-idempotent consumers, so a redelivery sends two pushes.\n- Retrying forever (no maximum, no dead-letter queue).\n- Treating the real-time socket as the source of truth instead of the inbox.\n- One giant fan-out job for a huge channel.\n\n**One-line answer:** events go through a broker to a notification service that applies preferences and presence, fans out to per-channel queues, and workers deliver with retries and a dead-letter queue, with an outbox for reliable publishing and idempotent consumers because delivery is at-least-once.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Why use an outbox instead of publishing the event directly?",
+              "How do you make the consumer idempotent?",
+              "How do you avoid sending a push to someone who is already looking at the channel?",
+              "How would you handle a message that mentions everyone in a 100,000-member channel?",
+              "What would you do about a push provider that is down for an hour?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-16T15:49:33.263Z",
+          "tags": [
+            "Architecture",
+            "Event-driven",
+            "Idempotency",
+            "Notifications",
+            "Queues",
+            "System design"
+          ],
+          "related": [
+            "aws-queues-cron/interview-questions/idempotent-workers",
+            "aws-queues-cron/interview-questions/sqs-standard-vs-fifo",
+            "aws-queues-cron/interview-questions/sqs-visibility-timeout",
+            "aws-queues-cron/interview-questions/why-use-a-queue",
+            "node-js/interview-questions/design-real-time-chat-application-websockets-socket-io"
+          ]
+        },
+        {
           "slug": "aws-core-services",
           "kind": "QUESTION",
           "title": "Which AWS services would you use to host a Node API?",
@@ -1153,7 +1189,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-05T02:13:27.103Z",
           "tags": [
             "AWS"
@@ -1171,7 +1207,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.108Z",
           "tags": [
             "AWS",
@@ -1190,7 +1226,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.114Z",
           "tags": [
             "AWS"
@@ -1208,7 +1244,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.118Z",
           "tags": [
             "AWS"
@@ -1226,7 +1262,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.123Z",
           "tags": [
             "Queues",
@@ -1245,7 +1281,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.128Z",
           "tags": [
             "Queues",
@@ -1264,7 +1300,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.133Z",
           "tags": [
             "Queues",
@@ -1283,7 +1319,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.138Z",
           "tags": [
             "Queues",
@@ -1302,7 +1338,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.143Z",
           "tags": [
             "Cron"
@@ -1320,7 +1356,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-05T02:13:27.148Z",
           "tags": [
             "Cron",
@@ -1339,7 +1375,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-05T02:13:27.153Z",
           "tags": [
             "Cron"

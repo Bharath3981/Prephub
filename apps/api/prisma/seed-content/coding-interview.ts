@@ -405,6 +405,96 @@ A dashboard loads the profile, orders and notifications in parallel with §Promi
 
 **One-line answer:** wrap each item in Promise.resolve, store results by index, count down to resolve, reject on the first failure, and resolve an empty input immediately.`,
           ["Why store results by index?", "What does your implementation do with an empty array?", "How is allSettled different?", "Why doesn't Promise.all cancel the other promises?", "How would you limit concurrency to N at a time?"], ["flatten-nested-array", "promises-vs-async-await"]),
+        iq("2. JavaScript internals and polyfills", "print-numbers-1-to-10-with-a-one-second-delay", "Print the numbers 1 to 10 with a 1-second delay between each (1... 2... 3...)", "Use let (not var) in a loop of setTimeout with i * 1000, or a sleep promise with await, or setInterval with a counter; all four patterns were run and timed.", "MEDIUM", ["Timers", "setTimeout", "setInterval", "Closures", "async await"],
+`The simplest correct way is a §for (let i = 1; i <= 10; i++)§ loop that calls §setTimeout(() => console.log(i), i * 1000)§: §let§ gives every iteration its own §i§, and the delay grows with §i§ so the prints are one second apart. The other clean options are an §async§ loop that awaits a §sleep(1000)§ promise, or a §setInterval§ with a counter that clears itself at 10; with §var§ the loop prints 11 ten times.`,
+`**What the interviewer is testing:** closures in loops, how the timer queue works, and whether you know more than one way. First ask: should 1 appear **immediately** or after the first second?
+
+**Option 1: setTimeout with let (all timers set up front)**
+§§§js
+for (let i = 1; i <= 10; i++) {
+  setTimeout(() => console.log(i), i * 1000);   // 1 at 1 s, 2 at 2 s, ... 10 at 10 s
+}
+§§§
+All ten timers are registered at once with delays of 1000, 2000, ... 10000 ms. §let§ creates a new §i§ per iteration, so each callback keeps its own number.
+
+**The trap: var instead of let**
+§§§js
+for (var j = 1; j <= 10; j++) {
+  setTimeout(() => console.log(j), j * 1000);
+}
+// 11 11 11 11 11 11 11 11 11 11   (one per second)
+§§§
+§var§ has one shared §j§. By the time the first callback runs, the loop has finished and §j§ is 11. Fixes: use §let§, or wrap in an IIFE that captures the value, or pass the value as the third argument: §setTimeout(console.log, j * 1000, j)§.
+
+**Option 2: async/await with a sleep helper (reads top to bottom)**
+§§§js
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function countTo10() {
+  for (let i = 1; i <= 10; i++) {
+    console.log(i);           // 1 prints immediately, then one per second
+    await sleep(1000);
+  }
+}
+countTo10();
+§§§
+Here 1 prints at 0 s and 10 at 9 s. If the first number must wait one second, put the §await sleep(1000)§ line **before** the §console.log§.
+
+**Option 3: setInterval with a counter**
+§§§js
+let n = 0;
+const id = setInterval(() => {
+  n++;
+  console.log(n);
+  if (n === 10) clearInterval(id);   // forgetting this runs forever
+}, 1000);
+§§§
+
+**Option 4: a chain of setTimeout calls (each schedules the next)**
+§§§js
+function step(i) {
+  if (i > 10) return;
+  setTimeout(() => {
+    console.log(i);
+    step(i + 1);
+  }, 1000);
+}
+step(1);
+§§§
+
+**What I measured (Node 22, all four running together)**
+| Version | Prints | Timing |
+|---|---|---|
+| setTimeout with let | 1 to 10 | 1 at 1 s ... 10 at 10 s |
+| setTimeout with var | 11 ten times | one per second |
+| await sleep (log first) | 1 to 10 | 1 at 0 s ... 10 at 9 s |
+| setInterval | 1 to 10 | 1 at 1 s ... 10 at 10 s |
+| chained setTimeout | 1 to 10 | 1 at 1 s ... 10 at 10 s |
+
+**Which one to pick**
+| Option | Good for | Watch out for |
+|---|---|---|
+| setTimeout with let | Shortest, no state | Ten timers exist at once; cannot easily pause |
+| async sleep | Readable, easy to add steps, easy to stop (a flag or AbortSignal) | Drifts slightly because each wait starts after the previous work |
+| setInterval | A repeating job with a clear stop | Must clear it; can bunch up if the tab was throttled |
+| Chained setTimeout | Next delay can depend on the last result | A bit more code |
+
+**Timer accuracy (senior note):** a timer is "not earlier than", not "exactly at". The delay is a minimum, and busy code, background-tab throttling and nested timers can add more. For a clock or stopwatch, store the start time and compute §Date.now() - start§ instead of counting ticks.
+
+**Interview approach**
+1. Clarify the first print and what "delay" means.
+2. Write Option 1, say why §let§, and mention the §var§ trap before they ask.
+3. Show the async version as the readable alternative, and say when you would stop it.
+
+**Common mistakes**
+- §var§ in the loop (prints 11 ten times).
+- A constant delay (§setTimeout(..., 1000)§ inside the loop): all ten print together after one second.
+- §setInterval§ without §clearInterval§.
+- Forgetting §await§ before §sleep(1000)§, so the loop does not wait.
+- Using §forEach§ with §async§ and expecting it to wait.
+
+**One-line answer:** §for (let i = 1; i <= 10; i++) setTimeout(() => console.log(i), i * 1000)§, because §let§ gives each callback its own §i§ and §i * 1000§ spaces them one second apart.`,
+          ["Why does the var version print 11 ten times, and how do you fix it without let?", "What changes if 1 must print after one second, not immediately?", "How would you let the user stop the countdown?", "What is the difference between setInterval and a chain of setTimeout?", "Why is a timer not exact?"], ["what-is-a-closure", "explain-the-event-loop", "promises-vs-async-await", "timer-hh-mm-ss-with-setinterval"]),
         iq("3. Arrays, strings and hash maps", "two-sum", "Two Sum: find two numbers that add up to a target", "Use a hash map of seen values to find the complement in one pass: O(n) time instead of O(n squared).", "EASY", ["Arrays", "Hash map", "Two Sum"],
 `Given an array and a target, return the indices of the two numbers that add up to it. The brute force checks every pair in O(n squared); the standard solution walks the array once and, for each number, looks up its complement (target minus the number) in a hash map of values already seen, giving O(n) time and O(n) space. If the array is sorted, two pointers solve it in O(n) time and O(1) space.`,
 `**Solution: one pass with a hash map (run and verified)**
@@ -533,6 +623,81 @@ Anagram check (compare frequency maps or sorted strings), longest substring with
 
 **One-line answer:** two pointers for palindromes, spread to reverse, Set or Map to dedupe and count, all O(n), with the Unicode and case edge cases handled.`,
           ["Why does split('').reverse() break emoji?", "How do you dedupe an array of objects?", "How do you find the first non-repeating character?", "How would you check for anagrams?", "Map or plain object for counting?"], ["two-sum", "group-anagrams"]),
+        iq("3. Arrays, strings and hash maps", "capitalize-first-letter-of-each-word", "Capitalize the first letter of each word: \"India is my country.\" becomes \"India Is My Country.\"", "Split on spaces, upper-case the first character of each word, join back; a regex is shorter but \\b\\w breaks on apostrophes and accents.", "EASY", ["Strings", "split map join", "Regex", "Unicode"],
+`Split the sentence on spaces, upper-case the first character of each word, keep the rest, and join with spaces: §split(" ").map(...).join(" ")§, O(n). Splitting on a single space keeps the original spacing, and taking the first character with array destructuring (not §word[0]§) keeps accented letters and emoji intact; a regex like §/\\b\\w/g§ looks shorter but gives "Don'T" and "éClair".`,
+`**Solution: split, map, join (run and verified)**
+§§§js
+function capitalizeWords(sentence) {
+  return sentence
+    .split(" ")
+    .map((word) => {
+      const [first = "", ...rest] = word;      // code points, so an emoji or accented letter is not cut in half
+      return first.toUpperCase() + rest.join("");
+    })
+    .join(" ");
+}
+
+console.log(capitalizeWords("India is my country."));   // India Is My Country.
+console.log(capitalizeWords("  hello   world "));       // "  Hello   World " (the spaces are kept)
+console.log(capitalizeWords("don't stop"));             // Don't Stop
+console.log(capitalizeWords("éclair au chocolat"));     // Éclair Au Chocolat
+console.log(capitalizeWords(""));                       // "" (an empty string is fine)
+§§§
+**How to explain it:** a sentence is words separated by spaces. Break it into words, fix the first letter of each, put it back together. The default value §first = ""§ handles the empty words that appear when there are several spaces in a row.
+
+**Shorter version with a regex that works**
+§§§js
+const capitalizeRegex = (s) => s.replace(/(^|\\s)\\S/g, (m) => m.toUpperCase());
+
+console.log(capitalizeRegex("India is my country."));   // India Is My Country.
+console.log(capitalizeRegex("don't stop"));             // Don't Stop
+§§§
+It matches "the start of the string or a space, followed by a non-space" and upper-cases that match.
+
+**The regex that looks right but is not**
+§§§js
+const naive = (s) => s.replace(/\\b\\w/g, (c) => c.toUpperCase());
+
+console.log(naive("don't stop"));    // Don'T Stop   (\\b matches between ' and t)
+console.log(naive("éclair au"));     // éClair Au    (\\w is ASCII only, so \\b lands inside the word)
+§§§
+
+**Title case (also lower-case the rest)**
+§§§js
+const titleCase = (s) =>
+  s.split(" ").map((w) => { const [f = "", ...r] = w; return f.toUpperCase() + r.join("").toLowerCase(); }).join(" ");
+
+console.log(titleCase("iNDIA iS mY"));   // India Is My
+§§§
+Ask the interviewer which one they want: "capitalize the first letter" leaves the rest alone, "title case" lowers it.
+
+**Edge cases to mention**
+| Case | Behaviour |
+|---|---|
+| Several spaces | Kept, because we split on a single space |
+| Empty string | Returns §""§ |
+| Apostrophes and hyphens | §"don't"§ stays §"Don't"§; §"well-known"§ becomes §"Well-known"§ (the part after the hyphen is not a new word here) |
+| Accents and emoji | Safe with destructuring; §word[0]§ would split a surrogate pair |
+| §"ß".toUpperCase()§ | §"SS"§: upper-casing can change the length |
+
+**For display only: CSS**
+In a web page, §text-transform: capitalize§ does this visually without changing the text (no code, and the original string is kept for search and copy).
+
+**Complexity:** O(n) time and O(n) extra space (strings are immutable).
+
+**Interview approach**
+1. Repeat the example and ask about spacing, punctuation and what happens to the other letters.
+2. Write split, map, join. Trace "India is my country." once.
+3. Mention the regex shortcut and its trap, and the CSS option.
+
+**Common mistakes**
+- §word[0].toUpperCase() + word.slice(1)§ crashes on an empty word when you split on several spaces (§undefined.toUpperCase§).
+- §split(" ")§ followed by §join("")§ (forgetting the space).
+- Using §\\b\\w§ and getting "Don'T".
+- Mutating a string: strings are immutable, you must build a new one.
+
+**One-line answer:** §sentence.split(" ").map((w) => { const [f = "", ...r] = w; return f.toUpperCase() + r.join(""); }).join(" ")§.`,
+          ["How do you handle several spaces or punctuation?", "What is the difference between capitalizing and title case?", "Why does /\\b\\w/g give \"Don'T\"?", "How would you do it without split?", "How do you do it in CSS?"], ["string-problems-palindrome-reverse-duplicates-frequency"]),
         iq("3. Arrays, strings and hash maps", "group-anagrams", "Group anagrams", "Words that are anagrams share a canonical key (sorted letters or letter counts): group them in a Map by that key.", "MEDIUM", ["Strings", "Hash map", "Grouping"],
 `Anagrams contain the same letters, so I compute a canonical key for each word (its letters sorted, or its 26 letter counts) and group words in a Map by that key, returning the map's values. The sorted-key version costs O(n k log k) for n words of length k; the count-key version is O(n k).`,
 `**Solution with a sorted key (run and verified)**
@@ -1052,6 +1217,89 @@ function FirstTitle({ url }) {
 
 **One-line answer:** a hook that returns data, loading and error, checks the status, aborts on cleanup, and reshapes the result through a caller-supplied §select§.`,
           ["Why does fetch not reject on a 404 or 500?", "What bug does AbortController fix in this hook?", "Why is select not in the dependency array, and how would you make it safe?", "How would this change with TanStack Query?", "How would you test this hook?"], ["custom-hooks", "useeffect-cleanup", "react-machine-coding-autocomplete-debounce"]),
+        iq("1. React machine coding", "react-machine-coding-timer-start-stop-pause-resume", "React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second", "Keep the count and a status (idle, running, paused) in state, run setInterval in a useEffect that depends on the status, and let the effect cleanup stop the interval on pause, stop and unmount.", "MEDIUM", ["Machine coding", "React", "useEffect", "setInterval", "Timers"],
+`I keep two pieces of state, the count and a status of idle, running or paused. A useEffect that depends on the status starts a setInterval when the status is running and returns a cleanup that clears it, so Pause and Stop stop the ticking automatically, Pause keeps the count, Stop resets it to 0, and Resume just sets the status back to running.`,
+`**The task:** a counter that starts at 0. **Start** begins counting up every second. **Pause** freezes it, **Resume** continues from the same number, **Stop** resets it to 0.
+
+**Solution (built in the ReactExamples app and run in the browser)**
+§§§tsx
+import { useEffect, useState } from "react";
+
+type Status = "idle" | "running" | "paused";
+
+export function TimerControls() {
+  const [seconds, setSeconds] = useState(0);
+  const [status, setStatus] = useState<Status>("idle");
+
+  useEffect(() => {
+    if (status !== "running") return;
+    const id = setInterval(() => setSeconds((s) => s + 1), 1000); // functional update: never a stale count
+    return () => clearInterval(id);                              // runs on pause, stop and unmount
+  }, [status]);
+
+  const stop = () => {
+    setStatus("idle");
+    setSeconds(0);
+  };
+
+  return (
+    <div>
+      <p>{seconds}</p>
+      {status === "idle" && <button onClick={() => setStatus("running")}>Start</button>}
+      {status === "running" && <button onClick={() => setStatus("paused")}>Pause</button>}
+      {status === "paused" && <button onClick={() => setStatus("running")}>Resume</button>}
+      <button onClick={stop} disabled={status === "idle" && seconds === 0}>Stop</button>
+    </div>
+  );
+}
+§§§
+The full component with styling is §apps/ReactExamples/src/examples/TimerControls.tsx§ (route §/examples/timer-controls§, run it with §yarn dev§ in §apps/ReactExamples§).
+
+**How it works, step by step**
+1. **Start:** §setStatus("running")§ re-renders; the effect sees §status === "running"§ and starts the interval.
+2. **Each tick:** §setSeconds((s) => s + 1)§ re-renders with the next number.
+3. **Pause:** the status becomes §"paused"§; React runs the old effect's cleanup (§clearInterval§) before running the effect again, which now returns early. The count stays.
+4. **Resume:** the status becomes §"running"§ again; a new interval starts and continues from the kept count.
+5. **Stop:** the status goes to §"idle"§ and the count to 0; the cleanup clears the interval.
+
+**What I measured in the browser**
+| Action | Count | Status | Buttons |
+|---|---|---|---|
+| Open the page | 0 | idle | Start, Stop (disabled) |
+| Start, wait 3.3 s | 3 | running | Pause, Stop |
+| Pause, wait 2.2 s | 3 (frozen) | paused | Resume, Stop |
+| Resume, wait 2.2 s | 5 | running | Pause, Stop |
+| Stop | 0 | idle | Start, Stop (disabled) |
+| Start again, wait 1.2 s | 1 | running | Pause, Stop |
+
+**Why status in state and the interval inside the effect**
+- The effect depends on §[status]§, so React starts and stops the interval exactly when the status changes. No manual bookkeeping of "is it running".
+- The interval id lives in the effect (a local §const§), so there is nowhere for a stale id to hide. The alternative is keeping the id in a §useRef§ and clearing it in the handlers; it works, but you must remember to clear it in three places and on unmount.
+- §setSeconds((s) => s + 1)§ reads the latest count. §setSeconds(seconds + 1)§ would capture the count from the render that created the interval and get stuck at 1.
+
+**Common mistakes**
+- **No cleanup:** every Start adds an interval and nothing clears the old one, so the counter speeds up (two intervals, then three).
+- **Stale closure:** §setSeconds(seconds + 1)§ inside the interval shows 1, 1, 1.
+- **Stop does not reset** because only the interval was cleared, not the count.
+- **Starting the interval in the click handler** and losing the id: Pause cannot clear it.
+- **Resume restarts from 0** because the reset lives in Start.
+- Forgetting §disabled§ rules, so Stop at 0 or Pause when idle does something odd.
+
+**Senior notes**
+- **Accuracy:** §setInterval§ ticks drift and are throttled in background tabs. For a real stopwatch, store the start time and the time already elapsed, and compute the display from §Date.now()§ on each tick (tick faster than 1 s, show the floor).
+- **A reducer** (§START§, §PAUSE§, §RESUME§, §STOP§, §TICK§) is a good refactor when the rules grow (lap times, limits).
+- **Testing:** use fake timers: render, click Start, advance the timers by 3000 ms inside §act§, expect 3; click Pause, advance again, expect it unchanged.
+- **Strict Mode:** in development the effect mounts, cleans up and mounts again. It is safe here because the effect returns early when the status is idle and the cleanup always clears what it started.
+- **Accessibility:** keep the number in a plain element, give the buttons real text, and avoid announcing every second to screen readers (the demo sets §aria-live="off"§).
+
+**How to answer in an interview**
+1. Say the states out loud: count and status (or "running" boolean plus "paused" if you want fewer states, but a status is clearer).
+2. Write the effect with cleanup first, then the buttons.
+3. Walk through Pause and Resume to show the cleanup does the work.
+4. Mention drift, a reducer and a fake-timers test.
+
+**One-line answer:** state for the count and the status, an effect on the status that starts an interval and clears it in its cleanup, a functional update for the count, and Stop resets both.`,
+          ["Why is the interval inside useEffect and not in the click handler?", "Why setSeconds((s) => s + 1) and not setSeconds(seconds + 1)?", "How would you make the timer accurate?", "How would you add lap times or a countdown?", "How would you test it?"], ["useeffect-cleanup", "react-useref", "react-usereducer-cart", "timer-hh-mm-ss-with-setinterval"]),
 ];
 
 /**
