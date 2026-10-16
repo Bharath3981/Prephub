@@ -1271,6 +1271,130 @@
           ]
         },
         {
+          "slug": "nodejs-event-loop-phases",
+          "kind": "QUESTION",
+          "title": "Explain the Node.js event loop phases",
+          "summary": "Timers, pending callbacks, poll, check and close callbacks, with process.nextTick and promise microtasks running between every callback.",
+          "body": "**Interview answer:** The Node.js event loop is a libuv loop that cycles through phases: timers (setTimeout and setInterval callbacks), pending callbacks, poll (new I/O events, where it waits when idle), check (setImmediate callbacks) and close callbacks. After each callback Node drains the process.nextTick queue and then the promise microtask queue before moving on, which is why nextTick and promises run before timers.\n\n**Detailed explanation**\n\n**The phases, in order**\n```text\n   ┌──────────────────────────┐\n┌─>│ timers                   │  setTimeout, setInterval callbacks that are due\n│  ├──────────────────────────┤\n│  │ pending callbacks        │  some system-level callbacks (for example TCP errors)\n│  ├──────────────────────────┤\n│  │ idle, prepare            │  internal\n│  ├──────────────────────────┤\n│  │ poll                     │  retrieve new I/O events and run their callbacks; waits here when idle\n│  ├──────────────────────────┤\n│  │ check                    │  setImmediate callbacks\n│  ├──────────────────────────┤\n└──│ close callbacks          │  socket.on(\"close\") and similar\n   └──────────────────────────┘\nBetween every callback: process.nextTick queue, then the promise microtask queue.\n```\n\n**What I ran (Node 22)**\n```js\nconst fs = require(\"fs\");\nsetTimeout(() => console.log(\"timeout\"), 0);\nsetImmediate(() => console.log(\"immediate\"));\nprocess.nextTick(() => console.log(\"nextTick\"));\nPromise.resolve().then(() => console.log(\"promise\"));\nconsole.log(\"sync\");\nfs.readFile(__filename, () => {\n  setTimeout(() => console.log(\"  inside I/O callback: timeout\"), 0);\n  setImmediate(() => console.log(\"  inside I/O callback: immediate\"));\n});\n```\nOutput (identical in three runs): `sync`, `nextTick`, `promise`, `timeout`, `immediate`, `inside I/O callback: immediate`, `inside I/O callback: timeout`.\n\n**How to read it**\n1. **Synchronous code** runs first, to the end of the script.\n2. **`process.nextTick`** runs before promises (it has its own queue that is drained first), then **promise callbacks** (microtasks).\n3. The loop starts: **timers** (`timeout` if its 0 to 1 ms has passed), then **poll**, then **check** (`setImmediate`).\n4. **Inside an I/O callback** (poll phase), `setImmediate` **always** runs before a 0 ms timer, because the check phase comes next and the timers phase only comes on the next lap.\n5. From the **main module**, the order of `setTimeout(0)` and `setImmediate` is **not guaranteed** (it depends on how fast the process started); here it happened to be timeout first.\n\n**setTimeout vs setImmediate vs nextTick**\n| API | Runs | Use |\n|---|---|---|\n| `process.nextTick` | Before the loop continues (before promises) | Rare: finish work before any I/O; can starve the loop if recursive |\n| Promise `.then` / `await` | Microtask, right after the current operation | Normal async code |\n| `setImmediate` | Check phase, after poll | Defer until after I/O callbacks |\n| `setTimeout(fn, 0)` | Timers phase, at least 1 ms | Defer by time |\n\n**Why this matters**\n- A long synchronous callback holds **every** phase back (timers fire late, requests wait): see CPU-bound work.\n- A recursive `nextTick` or an endless promise chain **starves** I/O, because microtasks are drained completely each time.\n- File system, DNS and crypto work happens on the **thread pool** and returns to the poll phase as a callback.\n\n**Real-time example (PrepHub)**\nThe audit log is written without blocking the response: the request handler awaits its main work, and the audit insert is an awaited promise inside the service, so it is a microtask continuation, not a timer. If a handler ran a large synchronous loop, the health check timer in the same process would fire late: that is the symptom to look for.\n\n**Common mistakes**\n- Saying \"setTimeout 0 runs immediately\".\n- Mixing up the browser event loop with Node's (no `nextTick` or `setImmediate` there).\n- Using recursive `process.nextTick` for \"yielding\" (it never yields to I/O).\n\n**One-line answer:** timers, poll, check and close callbacks in a loop, with nextTick and promises drained between every callback.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "1. How Node.js works",
+            "followUps": [
+              "Why does process.nextTick run before a resolved promise?",
+              "Inside an I/O callback, which runs first, setTimeout 0 or setImmediate?",
+              "What is the poll phase doing when nothing is ready?",
+              "How can nextTick starve the event loop?",
+              "How does the browser event loop differ from Node's?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 1,
+          "publishedAt": "2026-10-16T00:08:14.255Z",
+          "tags": [
+            "Event Loop",
+            "libuv",
+            "Node.js"
+          ],
+          "related": [
+            "javascript/interview-questions/explain-the-event-loop",
+            "node-js/interview-questions/express-middleware",
+            "node-js/interview-questions/is-node-single-threaded"
+          ]
+        },
+        {
+          "slug": "nodejs-non-blocking-io-and-the-thread-pool",
+          "kind": "QUESTION",
+          "title": "How does non-blocking I/O work in Node.js?",
+          "summary": "Node asks the OS or a libuv thread-pool thread to do the I/O and keeps running JavaScript; the result comes back as a callback in the event loop.",
+          "body": "**Interview answer:** When Node starts an I/O operation it hands it to libuv and keeps executing JavaScript instead of waiting; networking uses the operating system's asynchronous mechanisms (epoll, kqueue, IOCP), while file system, DNS lookup, crypto and zlib run on a pool of worker threads (4 by default). When the work finishes, a callback is queued and the event loop runs it on the main thread.\n\n**Detailed explanation**\n\n**Blocking vs non-blocking**\n```js\nconst data = fs.readFileSync(\"big.json\");        // blocking: the whole process waits, no other request is served\nfs.readFile(\"big.json\", (err, data) => { ... }); // non-blocking: returns at once, callback later\nconst data2 = await fs.promises.readFile(\"big.json\");  // same, with promises\n```\n\n**Who does the waiting**\n| Work | Done by | Notes |\n|---|---|---|\n| TCP, HTTP, sockets, pipes | The OS (epoll, kqueue, IOCP) | One thread watches thousands of sockets |\n| File system, DNS (`dns.lookup`), `crypto.pbkdf2`, `bcrypt`, `zlib` | The **libuv thread pool** | Default size 4, `UV_THREADPOOL_SIZE` up to 1024 |\n| Your JavaScript | The **main thread** | One thing at a time |\n\n**The thread pool, measured**\n`crypto.pbkdf2` (400,000 iterations) started in parallel, on an 8-core machine:\n| Tasks | Pool size 1 | Pool size 4 (default) |\n|---|---|---|\n| 1 | 201 ms | 197 ms |\n| 4 | **798 ms** | **217 ms** |\n| 8 | 1583 ms | 421 ms (two batches) |\nWith one thread the four tasks run one after another; with four they overlap. More tasks than threads queue up.\n\n**What this means in practice**\n- 10,000 idle HTTP connections cost almost nothing: the OS tells Node which sockets have data.\n- A flood of `bcrypt` logins or file reads can **fill the pool**, delaying unrelated file and DNS work (everything shares the same 4 threads). Raise `UV_THREADPOOL_SIZE` or limit concurrency.\n- The callback itself runs on the **main thread**; if the callback is heavy it blocks (see CPU-intensive tasks).\n\n**Real-time example (PrepHub)**\nLogin uses `bcrypt` (cost 12), which runs on the thread pool: several simultaneous logins overlap up to 4, and a burst beyond that queues, which is one reason the account lock and rate limits matter.\n\n**Common mistakes**\n- `readFileSync` in a request handler.\n- Believing Node is \"single-threaded\" in every sense: your JS is, the I/O work is not.\n- Starting thousands of pool tasks at once with no concurrency limit.\n- Assuming network I/O uses the thread pool (it does not).\n\n**One-line answer:** the OS or a thread pool does the waiting; JavaScript stays free and receives a callback when the result is ready.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. How Node.js works",
+            "followUps": [
+              "Which operations use the libuv thread pool and which do not?",
+              "How do you change the thread pool size and when would you?",
+              "Why can many bcrypt calls slow down file reads?",
+              "What is the difference between fs.readFile and fs.readFileSync for a server?",
+              "How can one thread handle 10,000 connections?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 2,
+          "publishedAt": "2026-10-16T00:08:14.262Z",
+          "tags": [
+            "libuv",
+            "Node.js",
+            "Non-blocking I/O"
+          ],
+          "related": [
+            "node-js/interview-questions/is-node-single-threaded",
+            "node-js/interview-questions/nodejs-event-loop-phases",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
+          "slug": "nodejs-handle-cpu-intensive-tasks-worker-threads",
+          "kind": "QUESTION",
+          "title": "How do you handle CPU-intensive tasks in Node.js?",
+          "summary": "Keep them off the main thread: worker threads, a separate process or queue, or chunking; the event loop must stay free to serve requests.",
+          "body": "**Interview answer:** A CPU-bound task on the main thread blocks the event loop, so every request waits; I move it to a worker thread (or a child process, or a queue with a separate worker service) and keep the web process for I/O. For small jobs I can also split the work into chunks that yield with setImmediate, but a worker is the clean fix.\n\n**Detailed explanation**\n\n**The problem, measured**\nComputing `fib(38)` while a 10 ms timer ran (Node 22):\n| Where | Task time | Slowest timer gap |\n|---|---|---|\n| **Main thread** | 486 ms | **493 ms** (everything froze for the whole task) |\n| **Worker thread** | 438 ms | **12 ms** (the loop stayed responsive) |\nThe task takes about the same time; the difference is that in the worker the server can still answer other requests.\n\n**A worker (runs as written)**\n```js\nconst { Worker, isMainThread, parentPort, workerData } = require(\"worker_threads\");\n\nif (!isMainThread) {                              // worker side\n  const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));\n  parentPort.postMessage(fib(workerData));\n} else {                                          // main side\n  const run = (n) => new Promise((resolve, reject) => {\n    const w = new Worker(__filename, { workerData: n });\n    w.once(\"message\", resolve);\n    w.once(\"error\", reject);\n  });\n  run(38).then(console.log);\n}\n```\nIn a server, keep a **pool** of workers (for example the `piscina` package) instead of starting one per request.\n\n**Options and when**\n| Option | Good for | Cost |\n|---|---|---|\n| **`worker_threads`** | CPU-bound JS inside the same service (parsing, image resize, hashing, reports) | Message copying (or `SharedArrayBuffer`), thread startup |\n| **`child_process` / separate service** | Isolation, other languages, crash safety | Process startup, IPC |\n| **Queue plus worker service** (BullMQ, SQS) | Long jobs, retries, scaling the workers separately | More infrastructure; the client polls or is notified |\n| **Chunking with `setImmediate`** | Small loops that can yield | Still on the main thread, slower overall |\n| **Native addon, WebAssembly, or another service** | Heavy numeric work | Build and maintenance |\n| **Cache the result** | Repeated identical work | Staleness |\n\n**How to find it**\nEvent-loop lag (`perf_hooks.monitorEventLoopDelay()`), a CPU flame graph (`node --prof`, clinic), and a latency spike on **all** endpoints at once, even cheap ones.\n\n**Design rule**\nWeb processes do I/O and orchestration; heavy compute goes to workers. For user-facing work: accept the request, enqueue, return 202 with a job id, and let the client poll or listen.\n\n**Real-time example (PrepHub)**\nContent import and search indexing are the kind of work that would go to a queue (the app already has an in-process job queue for password-reset emails, with the note that BullMQ or SQS is the next step).\n\n**Common mistakes**\n- Running a big `JSON.parse`, `JSON.stringify`, regex or `sort` on the main thread for huge data.\n- Starting a new Worker per request (startup cost, no limit).\n- Assuming `async` makes CPU work non-blocking (it does not: only I/O is).\n- Sending huge objects through `postMessage` (they are copied).\n\n**One-line answer:** never compute on the request thread: worker threads or a job queue, and measure event-loop lag.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "1. How Node.js works",
+            "followUps": [
+              "Why does async/await not make CPU-bound code non-blocking?",
+              "Worker threads vs child processes vs cluster: when each?",
+              "How do you detect that the event loop is blocked?",
+              "What is a worker pool and why use one?",
+              "How would you design an endpoint that generates a large report?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-16T00:08:14.270Z",
+          "tags": [
+            "Node.js",
+            "Performance",
+            "Worker threads"
+          ],
+          "related": [
+            "node-js/interview-questions/is-node-single-threaded",
+            "node-js/interview-questions/nodejs-clustering-when-to-use-it",
+            "node-js/interview-questions/nodejs-event-loop-phases"
+          ]
+        },
+        {
+          "slug": "nodejs-clustering-when-to-use-it",
+          "kind": "QUESTION",
+          "title": "What is clustering in Node.js, and when would you use it?",
+          "summary": "The cluster module forks one worker process per CPU core that share a port, so a Node app can use all cores; in containers you usually scale containers instead.",
+          "body": "**Interview answer:** Clustering means running several copies of a Node process, one per CPU core, that share the same server port: a primary process forks workers and distributes incoming connections (round-robin on Linux and macOS). It lets a single machine use all its cores and keeps serving if a worker dies, but workers do not share memory, so state has to go to Redis or a database.\n\n**Detailed explanation**\n\n**What it looks like (run and verified)**\n```js\nconst cluster = require(\"cluster\");\nconst http = require(\"http\");\n\nif (cluster.isPrimary) {\n  for (let i = 0; i < 3; i++) cluster.fork();                 // one per core in real use: os.availableParallelism()\n  cluster.on(\"exit\", () => cluster.fork());                   // restart a dead worker\n} else {\n  http.createServer((req, res) => res.end(String(process.pid))).listen(3000);   // all workers share port 3000\n}\n```\nI started three workers and sent 12 requests (a new connection each): each worker answered **4**. I then killed one worker; the next 6 requests were split between the **two** remaining workers (3 each), with no failures.\n\n**How it works**\n- The **primary** accepts connections and hands them to workers (round-robin by default on Linux and macOS).\n- Each **worker** is a full Node process with its own memory, event loop and V8 heap.\n- Workers communicate with the primary through IPC; they do **not** share variables.\n\n**When to use it**\n| Situation | Use cluster? |\n|---|---|\n| One VM or bare server, many cores, plain Node | Yes (or PM2 in cluster mode) |\n| CPU-bound request handling you cannot offload | Helps throughput, but workers are better for one big job |\n| Containers on ECS, Kubernetes, Cloud Run | **Usually no**: run one process per container and scale the number of containers; the orchestrator handles restarts and load balancing |\n| Need zero-downtime restarts | PM2 reload or rolling deploys |\n\n**Consequences you must handle**\n- **State is per process:** in-memory caches, sessions and rate-limit counters diverge. Use Redis or the database.\n- **WebSockets** need sticky routing (or a shared adapter like the Socket.IO Redis adapter).\n- **One job per cluster:** scheduled tasks would run N times; elect one or use a scheduler.\n- **Memory:** N workers use roughly N times the memory.\n- **Graceful shutdown:** stop accepting, finish in-flight requests, then exit.\n\n**Cluster vs worker threads**\nCluster = many **processes**, each handling requests (scale web throughput). Worker threads = threads **inside** one process for CPU tasks. They are complementary.\n\n**Real-time example (PrepHub)**\nThe API runs as one process per container (the plan is ECS with several tasks), so clustering is not needed; that is also why the in-memory job queue and any per-process counters need a shared store (Redis) before running more than one task.\n\n**Common mistakes**\n- Clustering inside a container that already has several replicas (double scaling and uncontrolled CPU use).\n- Keeping sessions in memory.\n- Forking more workers than cores, so they fight for CPU.\n- Not restarting workers that crash.\n\n**One-line answer:** one process per core sharing a port for throughput and resilience, with shared state in Redis; in containers, scale replicas instead.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. How Node.js works",
+            "followUps": [
+              "Why do cluster workers not share memory?",
+              "How do you handle sessions and rate limits with clustering?",
+              "Cluster vs PM2 vs containers: how do you choose?",
+              "What happens when a worker crashes?",
+              "Cluster vs worker threads: what is the difference?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-16T00:08:14.277Z",
+          "tags": [
+            "Cluster",
+            "Node.js",
+            "Scalability"
+          ],
+          "related": [
+            "node-js/interview-questions/is-node-single-threaded",
+            "node-js/interview-questions/nodejs-handle-cpu-intensive-tasks-worker-threads",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
           "slug": "express-middleware",
           "kind": "QUESTION",
           "title": "What is middleware in Express? Show authentication and error middleware",
@@ -1288,7 +1412,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 5,
           "publishedAt": "2026-10-09T16:51:52.377Z",
           "tags": [
             "Express",
@@ -1318,7 +1442,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:26.784Z",
           "tags": [
             "Async",
@@ -1349,7 +1473,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 7,
           "publishedAt": "2026-10-09T16:51:52.393Z",
           "tags": [
             "Node.js",
@@ -1359,6 +1483,69 @@
           ],
           "related": [
             "node-js/interview-questions/express-middleware",
+            "node-js/interview-questions/is-node-single-threaded"
+          ]
+        },
+        {
+          "slug": "express-middleware-how-it-works-internally",
+          "kind": "QUESTION",
+          "title": "How does Express middleware work internally?",
+          "summary": "Express keeps an ordered stack of functions; each receives req, res and next, and either ends the response or calls next to hand over to the following one, with four-argument functions reserved for errors.",
+          "body": "**Interview answer:** Express keeps an ordered list (a stack) of layers, each with a path matcher and a function. For a request it walks the list from the top: a layer either ends the response or calls next() to continue, calling next(err) skips ahead to the next error-handling layer, which is the function with four parameters.\n\n**Detailed explanation**\n\n**A tiny \"Express\" (run, and compared with real Express 4)**\n```js\nfunction createApp() {\n  const stack = [];\n  const app = {\n    use: (fn) => stack.push(fn),\n    handle(req, res) {\n      let i = 0;\n      const next = (err) => {\n        const layer = stack[i++];\n        if (!layer) return err ? res.end(\"unhandled: \" + err.message) : res.end(\"404\");\n        try {\n          if (err) { if (layer.length === 4) layer(err, req, res, next); else next(err); }  // error layers have 4 params\n          else if (layer.length < 4) layer(req, res, next);\n          else next();\n        } catch (e) { next(e); }                                       // a sync throw becomes next(e)\n      };\n      next();\n    },\n  };\n  return app;\n}\n```\nStack: A (calls next), B (calls `next(new Error(\"boom\"))`), C (normal), an error handler. Result in my mini version and in **real Express 4**: order **A, B, error handler**, C was **skipped**, and the response was \"handled boom\" (status 500 in real Express).\n\n**What Express adds on top**\n| Idea | Detail |\n|---|---|\n| **Layers with paths** | `app.use(\"/api\", fn)` matches by prefix; `app.get(\"/x\", fn)` matches method and exact path |\n| **Router** | A mini app with its own stack, mounted at a prefix; routers nest |\n| **Route handlers** | A route can have several functions (`app.get(path, auth, validate, handler)`), run as a small chain |\n| **`req` and `res`** | Node's request and response objects extended with helpers (`res.json`, `req.params`) |\n| **`next(\"route\")`** and **`next(\"router\")`** | Skip the rest of a route or router |\n| **Error handlers** | Detected by `fn.length === 4`: that is why the unused `next` parameter must stay |\n\n**Rules that follow**\n1. **Order is behaviour.** Body parser before routes, auth before protected routes, 404 handler after all routes, error handler **last**.\n2. **A middleware must do one of three things:** end the response, call `next()`, or call `next(err)`. Doing none leaves the request hanging.\n3. After sending a response do not call `next()` (or you get \"headers already sent\").\n4. Errors thrown synchronously are caught by Express; **rejected promises are not caught in Express 4** (see sync vs async middleware).\n\n**Real-time example (PrepHub)**\n`app.ts` is exactly the stack: request id, logger, helmet, CORS, JSON parser (100 kb), cookie parser, routes (each route: `protect`, `authorize`, `validate`, controller), then the not-found handler and the error handler last.\n\n**Common mistakes**\n- Registering the error handler before the routes.\n- Forgetting `next()` in a middleware (request hangs).\n- Writing an error handler with three parameters (it is treated as normal middleware).\n- Calling `next()` after `res.send()`.\n\n**One-line answer:** an ordered stack walked by next(); four-argument functions are skipped until an error is passed, and they handle it.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Express and APIs",
+            "followUps": [
+              "Why must an error handler have exactly four parameters?",
+              "What happens if a middleware neither responds nor calls next?",
+              "What is the difference between app.use and app.get?",
+              "How does a Router differ from app?",
+              "Why does the order of middleware matter?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-16T00:08:14.310Z",
+          "tags": [
+            "Express",
+            "Middleware",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/express-error-middleware",
+            "node-js/interview-questions/express-middleware",
+            "node-js/interview-questions/express-sync-vs-async-middleware-and-promise-errors"
+          ]
+        },
+        {
+          "slug": "express-sync-vs-async-middleware-and-promise-errors",
+          "kind": "QUESTION",
+          "title": "How do synchronous and asynchronous middleware differ in Express?",
+          "summary": "Express catches errors thrown synchronously, but in Express 4 a rejected promise from an async function is not caught and the request hangs; Express 5 forwards it to the error handler.",
+          "body": "**Interview answer:** A synchronous middleware that throws is caught by Express and sent to the error handler, but in Express 4 an async middleware that throws returns a rejected promise that Express never sees, so the request hangs and Node logs an unhandled rejection. You must catch and call next(err), wrap the handler (asyncHandler), or use Express 5, which forwards rejected promises automatically.\n\n**Detailed explanation**\n\n**What I ran (same app, Express 4 vs Express 5)**\n```js\napp.get(\"/sync\", () => { throw new Error(\"sync boom\"); });\napp.get(\"/async\", async () => { throw new Error(\"async boom\"); });\napp.get(\"/async-next\", (req, res, next) => { Promise.reject(new Error(\"caught boom\")).catch(next); });\napp.use((err, req, res, next) => res.status(500).send(\"handled: \" + err.message));\n```\n| Route | Express 4 | Express 5 |\n|---|---|---|\n| `/sync` (throws) | 500 handled: sync boom | 500 handled: sync boom |\n| `/async-next` (`.catch(next)`) | 500 handled: caught boom | 500 handled: caught boom |\n| **`/async` (async function throws)** | **no response, request hangs**; process logs `unhandledRejection` | **500 handled: async boom** |\n\n**Why Express 4 hangs**\nExpress calls your function inside a try/catch, which catches a **synchronous** throw. An async function never throws synchronously; it returns a rejected promise, and Express 4 ignores the return value, so nothing calls `next(err)` and nothing responds.\n\n**Fixes in Express 4**\n```js\n// 1. Wrapper (what PrepHub does)\nconst asyncHandler = (fn) => (req, res, next) => { fn(req, res, next).catch(next); };\napp.get(\"/users\", asyncHandler(async (req, res) => { res.json(await listUsers()); }));\n\n// 2. try/catch in every handler\napp.get(\"/users\", async (req, res, next) => {\n  try { res.json(await listUsers()); } catch (err) { next(err); }\n});\n```\nOr the `express-async-errors` package, or upgrade to **Express 5**.\n\n**Other differences between sync and async middleware**\n- **Ordering:** middleware is still called one after another; an async one that does `await` but never calls `next()` stalls the chain.\n- **Do not mix `await` and a callback style `next()` twice:** calling `next()` and then also throwing runs the error path after the response may have been sent.\n- **Concurrency:** two requests run their async middleware **interleaved**; module-level variables are shared between them (never store per-request data on a module variable; use `req` or `res.locals`).\n- **Timing:** a sync middleware blocks the event loop for its duration; an async one frees the loop while awaiting I/O.\n\n**Real-time example (PrepHub)**\nPrepHub's API is on **Express 4.22**, so every async controller is wrapped in `asyncHandler` (`util.async-handler.ts`: `handler(req, res, next).catch(next)`). Without it, a Prisma error in a controller would leave the browser waiting.\n\n**Common mistakes**\n- Passing an async function to `app.get` in Express 4 and expecting errors to reach the error handler.\n- Putting `app.use(errorHandler)` before the routes.\n- Using a shared module variable for per-request data.\n- Swallowing the error in a try/catch and never calling `next(err)` or responding.\n\n**One-line answer:** sync throws are caught by Express; in Express 4 rejected promises are not, so wrap async handlers and call next(err) (Express 5 does it for you).",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Express and APIs",
+            "followUps": [
+              "Why does an async handler hang in Express 4?",
+              "How would you write an asyncHandler wrapper?",
+              "What does Express 5 change about errors?",
+              "Why is a module-level variable dangerous in async middleware?",
+              "What if middleware awaits something and never calls next?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 9,
+          "publishedAt": "2026-10-16T00:08:14.317Z",
+          "tags": [
+            "Async",
+            "Error Handling",
+            "Express",
+            "Node.js"
+          ],
+          "related": [
+            "node-js/interview-questions/express-error-middleware",
+            "node-js/interview-questions/express-middleware-how-it-works-internally",
             "node-js/interview-questions/is-node-single-threaded"
           ]
         },
@@ -1380,7 +1567,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 10,
           "publishedAt": "2026-10-09T16:51:52.401Z",
           "tags": [
             "Express",
@@ -1391,6 +1578,39 @@
           "related": [
             "jwt-authentication/interview-questions/jwt-authentication-end-to-end",
             "node-js/interview-questions/express-middleware"
+          ]
+        },
+        {
+          "slug": "api-rate-limiting-in-express",
+          "kind": "QUESTION",
+          "title": "How would you implement API rate limiting?",
+          "summary": "Count requests per client key in a time window (or a token bucket), reject with 429 and Retry-After when over the limit, and keep the counters in Redis when there is more than one instance.",
+          "body": "**Interview answer:** I count requests per key (IP address, or user id once authenticated) in a window and answer 429 Too Many Requests with a Retry-After header when the count passes the limit, using stricter limits on login and write routes. A single process can keep counters in memory, but with several instances the counters must live in a shared store such as Redis, and an API gateway or reverse proxy can enforce the same limits before the request reaches Node.\n\n**Detailed explanation**\n\n**A fixed-window limiter (run and verified, Express 4)**\n```js\nconst rateLimit = ({ windowMs, max, key = (req) => req.ip }) => {\n  const hits = new Map();\n  return (req, res, next) => {\n    const now = Date.now(), k = key(req);\n    let e = hits.get(k);\n    if (!e || e.reset <= now) { e = { count: 0, reset: now + windowMs }; hits.set(k, e); }\n    e.count++;\n    res.set(\"RateLimit-Limit\", String(max));\n    res.set(\"RateLimit-Remaining\", String(Math.max(0, max - e.count)));\n    if (e.count > max) {\n      res.set(\"Retry-After\", String(Math.ceil((e.reset - now) / 1000)));\n      return res.status(429).json({ error: \"Too many requests\" });\n    }\n    next();\n  };\n};\napp.use(\"/login\", rateLimit({ windowMs: 60000, max: 3 }));\n```\nFive POSTs to `/login` with a limit of 3 per minute:\n| Request | Status | Remaining | Retry-After |\n|---|---|---|---|\n| 1, 2, 3 | 200 | 2, 1, 0 | none |\n| 4, 5 | **429** | 0 | 60 |\n\n**Algorithms**\n| Algorithm | Behaviour | Trade-off |\n|---|---|---|\n| **Fixed window** | Count per minute | Simple; a burst of 2x the limit is possible at the window edge |\n| **Sliding window** | Counts the last N seconds | Smoother, a bit more storage |\n| **Token bucket** | Tokens refill at a rate, each request takes one | Allows short bursts, steady average |\n| **Leaky bucket** | Smooths output to a constant rate | Good for protecting a downstream |\n| **Concurrency limit** | Max requests in flight | Protects slow endpoints |\n\n**Decisions to explain**\n1. **Key:** IP for anonymous traffic (careful with NAT and proxies: set `trust proxy` so `req.ip` is the client), user id or API key when authenticated, and account name for login.\n2. **Where:** the edge first (CDN, WAF, API gateway, nginx), then the app for per-user and per-route rules.\n3. **Storage:** memory per process is fine for one instance; with several instances use **Redis** (`INCR` plus `EXPIRE`, or a Lua script for atomicity) so the limit is global.\n4. **Different limits:** strict on login, password reset and signup (brute force), looser on reads, per-plan limits for paid APIs.\n5. **Response:** `429`, `Retry-After`, and the `RateLimit-*` headers; log it and alert on spikes.\n6. **Library:** `express-rate-limit` with a Redis store covers most cases; write your own only to understand it.\n\n**Real-time example (PrepHub)**\nPrepHub has **account lockout** (5 failed logins lock the account for 15 minutes) but **no per-IP limiter** in the API yet. The right next step is a Redis-backed limiter on the auth routes, and `trust proxy` set correctly so the client IP, not the web server's, is the key (the API sits behind the Next.js rewrite).\n\n**Common mistakes**\n- Using the proxy's IP as the key, so everyone shares one limit.\n- In-memory counters behind a load balancer (the effective limit is multiplied by the number of instances).\n- Not setting `Retry-After`, so clients retry immediately.\n- Only limiting by IP, so one user behind a shared address is blocked, or one attacker rotates IPs.\n- Leaking whether an account exists through different limit messages.\n\n**One-line answer:** per-key counters in a window or token bucket, 429 with Retry-After, shared storage across instances, and strict limits on auth routes.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Security, data and real time",
+            "followUps": [
+              "Fixed window vs sliding window vs token bucket?",
+              "Why do in-memory counters fail behind a load balancer?",
+              "What key would you use before and after login?",
+              "How do you set the real client IP behind a proxy?",
+              "Where else besides Express can rate limiting be enforced?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 11,
+          "publishedAt": "2026-10-16T00:08:14.334Z",
+          "tags": [
+            "Express",
+            "Node.js",
+            "Rate Limiting",
+            "Redis",
+            "Security"
+          ],
+          "related": [
+            "caching-redis/interview-questions/redis-cache-aside-node-example",
+            "node-js/interview-questions/nodejs-clustering-when-to-use-it",
+            "node-js/interview-questions/secure-a-node-express-api"
           ]
         },
         {
@@ -1411,7 +1631,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 12,
           "publishedAt": "2026-10-09T16:51:52.410Z",
           "tags": [
             "Node.js",

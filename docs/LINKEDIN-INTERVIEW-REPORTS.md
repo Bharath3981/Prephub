@@ -159,3 +159,104 @@ context, trade-offs and why you chose the approach.
 - [ ] TypeScript generics with a constraint and an example
 - [ ] (If you take Angular roles) `switchMap` vs `mergeMap` vs `concatMap`, Subject types, `CanActivate` / `CanMatch`, `resolve`, cross-field validators
 - [ ] (CSS) Sass mixin and centring an element with flex, grid and `position: fixed`
+
+---
+
+## Report 4: React.js developer question list (LinkedIn "important questions" post)
+
+- **Source:** LinkedIn post, pasted 2026-10-16. A topic list, not one person's interview.
+- **Style:** six groups from fundamentals to advanced concepts.
+- **Status:** `added`
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is React.js and what are its key features? | `react-what-is-react-and-its-key-features` (new) | added |
+| 2 | What is JSX, and how does it work? | `jsx-what-it-is-and-how-it-compiles` (new; compiled output checked with esbuild) | added |
+| 3 | State vs props | `state-vs-props` | covered |
+| 4 | Functional vs class components | `functional-vs-class-components-and-why-hooks-were-introduced` (new) | added |
+| 5 | What is the Virtual DOM? | `virtual-dom-reconciliation` | covered |
+| 6 | Controlled vs uncontrolled components | `controlled-vs-uncontrolled` | covered |
+| 7 | What are hooks, and why were they introduced? | `functional-vs-class-components-and-why-hooks-were-introduced` (new), `react-rules-of-hooks` | added |
+| 8 | useState and useEffect with examples | `react-usestate-batching-functional-updates`, `useeffect-cleanup` | covered |
+| 9 | useEffect vs useLayoutEffect | `react-lifecycle-to-hooks-uselayouteffect` | covered |
+| 10 | When to use useMemo and useCallback | `memo-usememo-usecallback` | covered |
+| 11 | What is useRef and when to use it | `react-useref` | covered |
+| 12 | How do you create and use custom hooks? | `custom-hooks`, `react-machine-coding-usefetch-custom-hook` | covered |
+| 13 | What is React.memo, and when to use it | `memo-usememo-usecallback` | covered |
+| 14 | What causes unnecessary re-renders? | `react-find-and-fix-unnecessary-re-renders` (counts measured) | covered |
+| 15 | How do you optimise a slow React app? / identify and fix performance issues | `react-performance-optimisation`, `react-find-and-fix-unnecessary-re-renders` | covered |
+| 16 | What is lazy loading, and how does React.lazy work? | `react-lazy-loading-and-code-splitting` (new; fallback then component tested) | added |
+| 17 | Why are keys important? | `keys-in-lists` | covered |
+| 18 | What is Context API, and when to use it? | `context-vs-redux-zustand-react-query`, `prop-drilling-and-how-to-avoid-it` (new) | covered + added |
+| 19 | Context API vs Redux | `context-vs-redux-zustand-react-query` | covered |
+| 20 | What is Redux Toolkit? | `redux-toolkit-and-managing-global-state-in-large-apps` (new; slice, immer and selector tested) | added |
+| 21 | How do you manage global state in a large application? | `redux-toolkit-and-managing-global-state-in-large-apps` (new) | added |
+| 22 | What is prop drilling, and how to avoid it? | `prop-drilling-and-how-to-avoid-it` (new) | added |
+| 23 | What is React Router? | `react-router-basics-routes-links-params` (new; params and a protected route tested) | added |
+| 24 | How do you implement protected routes? | `react-protected-routes-rbac`, `react-router-basics-routes-links-params` | covered |
+| 25 | How do you fetch API data in React? / loading and error states | `react-machine-coding-usefetch-custom-hook`, lesson `fetching-data-in-react` | covered |
+| 26 | How do you manage authentication using JWT? | `react-axios-interceptor-token-refresh`, `jwt-authentication-end-to-end`, `prephub-login-session-token-flow-end-to-end` | covered |
+| 27 | How do you handle API calls and avoid race conditions? | `api-calls-and-race-conditions-in-react` (new; wrong and fixed behaviour tested) | added |
+| 28 | Pagination and infinite scrolling | `pagination-in-react-page-based-and-cursor` (new; hook tested), `react-machine-coding-infinite-scroll` | added |
+| 29 | What is reconciliation? | `virtual-dom-reconciliation` | covered |
+| 30 | What are Synthetic Events? | `react-synthetic-events` (new; event order and stopPropagation tested) | added |
+| 31 | useEffect vs event handlers | `useeffect-vs-event-handlers-in-react` (new) | added |
+| 32 | What are Error Boundaries? | `error-boundaries` | covered |
+| 33 | Client-side vs server-side rendering | `server-rendering-client-rendering-and-hydration` (Next.js section) | covered |
+| 34 | Suspense and concurrent rendering | `suspense-and-concurrent-rendering-in-react` (new; transition render log measured) | added |
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] What React is, in 20 seconds, with four key features
+- [ ] JSX compiles to `jsx()` or `createElement()` calls (say what the output looks like)
+- [ ] Why hooks exist (wrapper hell, scattered lifecycle logic, `this`)
+- [ ] Handler or effect: the rule "because the user did X" vs "because this is on screen"
+- [ ] Prop drilling: composition first, then context, then a store
+- [ ] The five kinds of state: server, URL, form, local UI, shared client
+- [ ] `React.lazy` plus `Suspense`, and where to put the error boundary
+- [ ] Race condition: the cleanup flag and `AbortController`
+- [ ] A transition: urgent update first, pending flag, then the result
+- [ ] Offset vs cursor pagination
+
+---
+
+## Report 5: Backend, React, Node and system design question list (LinkedIn "interview focus" post)
+
+- **Source:** LinkedIn post, pasted 2026-10-16. A topic list in five groups, each with an "interview focus" line.
+- **Note:** the first group ("Data modeling, query optimization, and scalability") was pasted without its heading and questions, so it is not
+  mapped. Paste it again if you want it covered (it is likely MongoDB or SQL).
+- **Status:** `added`
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | How does middleware work internally? | `express-middleware-how-it-works-internally` (new; a mini Express compared with real Express 4) | added |
+| 2 | How do you implement centralized error handling? | `express-error-middleware`, `express-middleware` | covered |
+| 3 | How would you implement API rate limiting? | `api-rate-limiting-in-express` (new; 200, 200, 200, 429, 429 with Retry-After) | added |
+| 4 | How do synchronous and asynchronous middleware differ? | `express-sync-vs-async-middleware-and-promise-errors` (new; Express 4 hangs, Express 5 handles) | added |
+| 5 | What causes unnecessary re-renders? | `react-find-and-fix-unnecessary-re-renders` | covered |
+| 6 | Explain reconciliation and the virtual DOM | `virtual-dom-reconciliation` | covered |
+| 7 | Common useEffect dependency pitfalls | `useeffect-dependency-array-pitfalls` (new; run counts and a stale closure measured), `useeffect-cleanup` | added |
+| 8 | How would you optimize rendering a large list? | `react-render-a-large-list-virtualisation` (new; 10,000 rows vs 13 in the DOM) | added |
+| 9 | Explain the Node.js event loop phases | `nodejs-event-loop-phases` (new; output run), `explain-the-event-loop` | added |
+| 10 | How does non-blocking I/O work? | `nodejs-non-blocking-io-and-the-thread-pool` (new; pool size 1 vs 4 measured) | added |
+| 11 | How do you handle CPU-intensive tasks? | `nodejs-handle-cpu-intensive-tasks-worker-threads` (new; main vs worker measured) | added |
+| 12 | What is clustering, and when would you use it? | `nodejs-clustering-when-to-use-it` (new; 3 workers, one killed) | added |
+| 13 | JWT vs sessions: which would you choose and why? | `session-vs-jwt` (Backend basics), `jwt-authentication-end-to-end` | covered |
+| 14 | How do you secure REST APIs? | `secure-a-node-express-api` | covered |
+| 15 | How would you structure a production-ready MERN application? | `structure-a-production-ready-mern-application` (new) | added |
+| 16 | How would you design CI/CD pipelines and manage environment configurations? | `ci-cd-pipeline-for-a-full-stack-app`, `manage-environment-configuration-and-secrets` (new; PrepHub env schema run) | covered + added |
+
+**What the post says matters most:** explaining why you chose a solution, what trade-offs you considered, and how it performs in production.
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] Middleware is an ordered stack walked by `next()`; four-argument functions are error handlers
+- [ ] Express 4: an async handler that throws hangs the request; wrap it or use Express 5
+- [ ] Rate limiting: key, window or bucket, 429 with `Retry-After`, shared store across instances
+- [ ] Event loop phases: timers, pending, poll, check, close; `nextTick` and promises run between callbacks
+- [ ] Which work uses the libuv thread pool (fs, DNS lookup, crypto, zlib) and which does not (network)
+- [ ] CPU work: worker threads or a queue, never on the request thread
+- [ ] Cluster: one process per core sharing a port; state in Redis; in containers scale replicas instead
+- [ ] Large list: windowing, cheap rows, server pagination
+- [ ] Effect dependencies: stabilise, do not silence the lint rule
+- [ ] A production-ready API checklist (config, validation, errors, logging, auth, security, tests, Docker, CI)

@@ -152,6 +152,10 @@
     "slug": "ci-cd"
   },
   {
+    "name": "Class components",
+    "slug": "class-components"
+  },
+  {
     "name": "Classes",
     "slug": "classes"
   },
@@ -170,6 +174,14 @@
   {
     "name": "Cloud",
     "slug": "cloud"
+  },
+  {
+    "name": "Cluster",
+    "slug": "cluster"
+  },
+  {
+    "name": "Code splitting",
+    "slug": "code-splitting"
   },
   {
     "name": "Coding Round",
@@ -206,6 +218,10 @@
   {
     "name": "Concurrent",
     "slug": "concurrent"
+  },
+  {
+    "name": "Concurrent rendering",
+    "slug": "concurrent-rendering"
   },
   {
     "name": "Config",
@@ -302,6 +318,10 @@
   {
     "name": "Debugging",
     "slug": "debugging"
+  },
+  {
+    "name": "Dependencies",
+    "slug": "dependencies"
   },
   {
     "name": "Deployment",
@@ -446,6 +466,10 @@
   {
     "name": "Functions",
     "slug": "functions"
+  },
+  {
+    "name": "Fundamentals",
+    "slug": "fundamentals"
   },
   {
     "name": "Garbage collection",
@@ -620,6 +644,10 @@
     "slug": "layouts"
   },
   {
+    "name": "Lazy loading",
+    "slug": "lazy-loading"
+  },
+  {
     "name": "Learning path",
     "slug": "learning-path"
   },
@@ -670,6 +698,10 @@
   {
     "name": "Merge",
     "slug": "merge"
+  },
+  {
+    "name": "MERN",
+    "slug": "mern"
   },
   {
     "name": "Messaging",
@@ -750,6 +782,10 @@
   {
     "name": "Node.js",
     "slug": "node-js"
+  },
+  {
+    "name": "Non-blocking I/O",
+    "slug": "non-blocking-i-o"
   },
   {
     "name": "NoSQL",
@@ -960,6 +996,10 @@
     "slug": "queues"
   },
   {
+    "name": "Race conditions",
+    "slug": "race-conditions"
+  },
+  {
     "name": "Rate Limiting",
     "slug": "rate-limiting"
   },
@@ -986,6 +1026,10 @@
   {
     "name": "React.memo",
     "slug": "react-memo"
+  },
+  {
+    "name": "React Router",
+    "slug": "react-router"
   },
   {
     "name": "React Testing Library",
@@ -1022,6 +1066,10 @@
   {
     "name": "Redux",
     "slug": "redux"
+  },
+  {
+    "name": "Redux Toolkit",
+    "slug": "redux-toolkit"
   },
   {
     "name": "Reference",
@@ -1102,6 +1150,10 @@
   {
     "name": "Search",
     "slug": "search"
+  },
+  {
+    "name": "Secrets",
+    "slug": "secrets"
   },
   {
     "name": "Security",
@@ -1292,6 +1344,10 @@
     "slug": "tsconfig"
   },
   {
+    "name": "Twelve-factor",
+    "slug": "twelve-factor"
+  },
+  {
     "name": "Two Sum",
     "slug": "two-sum"
   },
@@ -1356,6 +1412,10 @@
     "slug": "usestate"
   },
   {
+    "name": "useTransition",
+    "slug": "usetransition"
+  },
+  {
     "name": "Utility types",
     "slug": "utility-types"
   },
@@ -1374,6 +1434,10 @@
   {
     "name": "Virtual DOM",
     "slug": "virtual-dom"
+  },
+  {
+    "name": "Virtualisation",
+    "slug": "virtualisation"
   },
   {
     "name": "VPC",
@@ -1402,6 +1466,10 @@
   {
     "name": "Window functions",
     "slug": "window-functions"
+  },
+  {
+    "name": "Worker threads",
+    "slug": "worker-threads"
   },
   {
     "name": "XSS",

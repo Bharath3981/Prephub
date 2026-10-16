@@ -967,6 +967,128 @@
           ]
         },
         {
+          "slug": "react-what-is-react-and-its-key-features",
+          "kind": "QUESTION",
+          "title": "What is React.js, and what are its key features?",
+          "summary": "A JavaScript library for building user interfaces from components, with declarative rendering, a virtual DOM, one-way data flow and hooks.",
+          "body": "**Interview answer:** React is a JavaScript library (not a full framework) for building user interfaces out of small reusable components: you describe what the UI should look like for the current state, and React works out how to update the DOM. Its key features are components, JSX, declarative rendering with a virtual DOM and reconciliation, one-way data flow, and hooks for state and side effects.\n\n**Detailed explanation**\n\n**What it is**\nReact is a **library for the view layer**. It does not include routing, data fetching or a build system; you add those (React Router or a framework such as Next.js, TanStack Query, Vite). That is why people say \"library, not framework\".\n\n**Key features**\n| Feature | What it means | Why it matters |\n|---|---|---|\n| **Components** | The UI is split into small functions that return UI | Reuse, testing, one place per piece of UI |\n| **JSX** | HTML-like syntax inside JavaScript | Markup and logic that belong together live together |\n| **Declarative** | You describe the UI for a state, not the DOM steps | Fewer bugs than manually updating the DOM |\n| **Virtual DOM and reconciliation** | React compares the new tree with the old and applies the minimal DOM changes | Updates are predictable and fast enough |\n| **One-way data flow** | Data goes down through props; events go up through callbacks | Easy to trace where a value came from |\n| **Hooks** | State and effects in function components (React 16.8) | Reusable logic without classes |\n| **Ecosystem and portability** | React Native for mobile, React Server Components through frameworks | One mental model across targets |\n| **Concurrent features (18+)** | Transitions, Suspense, automatic batching | Responsive UI under heavy updates |\n\n**A tiny example**\n```jsx\nfunction Counter() {\n  const [count, setCount] = useState(0);              // state\n  return <button onClick={() => setCount(count + 1)}>Clicked {count}</button>;\n}\n```\nYou never touch the DOM: changing state re-renders the component and React updates only the text.\n\n**How to say it in an interview**\n\"React gives me a component model and a declarative way to describe the UI. State changes cause a re-render, React diffs the result against the previous tree, and only the necessary DOM changes happen. Everything else (routing, data, state) I choose per project.\"\n\n**Real-time example (PrepHub)**\nThe admin console is React components plus TanStack Query for server data and react-hook-form for forms; the public site uses the same components as Server Components, rendered on the server.\n\n**Common mistakes**\n- Calling React a framework, or saying the virtual DOM is always faster than the real DOM (it is a way to make updates predictable, not magic).\n- Mutating state directly instead of setting a new value.\n- Confusing props (inputs from the parent) with state (owned by the component).\n\n**One-line answer:** a component-based, declarative UI library where state changes re-render components and React updates only what changed.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Rendering and components",
+            "followUps": [
+              "Why is React called a library and not a framework?",
+              "What does declarative mean in React?",
+              "What is one-way data flow?",
+              "What problem did hooks solve?",
+              "How is React different from Angular or Vue?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 3,
+          "publishedAt": "2026-10-16T00:01:26.542Z",
+          "tags": [
+            "Fundamentals",
+            "React"
+          ],
+          "related": [
+            "react/interview-questions/react-rules-of-hooks",
+            "react/interview-questions/state-vs-props",
+            "react/interview-questions/virtual-dom-reconciliation"
+          ]
+        },
+        {
+          "slug": "jsx-what-it-is-and-how-it-compiles",
+          "kind": "QUESTION",
+          "title": "What is JSX, and how does it work?",
+          "summary": "JSX is syntax that a compiler turns into plain function calls that create React elements; it is JavaScript, not HTML.",
+          "body": "**Interview answer:** JSX is an HTML-like syntax extension for JavaScript that a compiler (Babel, esbuild, SWC) turns into ordinary function calls which return plain objects called React elements. Browsers never see JSX; it exists so markup and logic can live in one component.\n\n**Detailed explanation**\n\n**What the compiler produces (run with esbuild)**\nSource:\n```jsx\n<Button kind=\"primary\">Save {count}</Button>\n```\nClassic transform (older projects, needs `React` in scope):\n```js\nReact.createElement(Button, { kind: \"primary\" }, \"Save \", count);\n```\nAutomatic runtime (React 17+, the default now; no need to import React):\n```js\nimport { jsxs } from \"react/jsx-runtime\";\njsxs(Button, { kind: \"primary\", children: [\"Save \", count] });\n```\nBoth return an **element**: a plain object that describes what to render (`type`, `props`). React reads it, and the reconciler decides what to do to the DOM.\n\n**Rules that follow from this**\n- It is an **expression**, so you can assign it, return it, or put it in a ternary.\n- A component returns **one root** (wrap in a fragment `<>...</>` when you need siblings).\n- Attributes are JavaScript names: `className`, `htmlFor`, `onClick` (camelCase).\n- **`{ }` holds any JavaScript expression**, not statements: use `condition ? a : b` or `&&` rather than `if`.\n- Components start with a capital letter (`<Button />` is a component, `<button />` is the DOM tag).\n- Every tag must close (`<img />`).\n- Lists need a stable `key`.\n- Values are **escaped** by default, which prevents most XSS (`dangerouslySetInnerHTML` is the explicit exception).\n\n**Is JSX required?**\nNo. `createElement` works without it, but JSX is far easier to read. Other tools (Preact, Solid) use JSX with different runtimes.\n\n**Real-time example (PrepHub)**\nThe Next.js build compiles every `.tsx` file with the automatic runtime; nothing imports `React` just for JSX.\n\n**Common mistakes**\n- Using `class` instead of `className`.\n- Returning two adjacent elements without a wrapper.\n- Putting a statement (`if`, `for`) inside `{ }`.\n- Thinking JSX is a template language with its own loops; it is JavaScript.\n- Inserting user HTML with `dangerouslySetInnerHTML` without sanitising.\n\n**One-line answer:** JSX is JavaScript with markup syntax that compiles to `jsx()` or `createElement()` calls returning element objects.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Rendering and components",
+            "followUps": [
+              "What does JSX compile to?",
+              "Why can't you use an if statement inside curly braces?",
+              "What is the difference between the classic and automatic JSX runtime?",
+              "Why does JSX use className?",
+              "How does JSX protect against XSS?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 4,
+          "publishedAt": "2026-10-16T00:01:26.550Z",
+          "tags": [
+            "Fundamentals",
+            "JSX",
+            "React"
+          ],
+          "related": [
+            "react/interview-questions/keys-in-lists",
+            "react/interview-questions/react-what-is-react-and-its-key-features",
+            "react/interview-questions/state-vs-props"
+          ]
+        },
+        {
+          "slug": "functional-vs-class-components-and-why-hooks-were-introduced",
+          "kind": "QUESTION",
+          "title": "Functional components vs class components, and why were hooks introduced?",
+          "summary": "Function components with hooks do everything classes did with less code and reusable logic; hooks arrived in React 16.8 to fix wrapper hell, scattered lifecycle logic and this-binding.",
+          "body": "**Interview answer:** A function component is a plain function that returns UI and uses hooks for state and effects, while a class component extends React.Component and uses this.state and lifecycle methods. Hooks were introduced in React 16.8 so stateful logic can be reused without wrapper components, related code stays together instead of being split across lifecycle methods, and developers do not have to fight this.\n\n**Detailed explanation**\n\n**Side by side**\n```jsx\n// Class\nclass Timer extends React.Component {\n  state = { seconds: 0 };\n  componentDidMount() { this.id = setInterval(() => this.setState((s) => ({ seconds: s.seconds + 1 })), 1000); }\n  componentWillUnmount() { clearInterval(this.id); }\n  render() { return <p>{this.state.seconds}s</p>; }\n}\n\n// Function with hooks\nfunction Timer() {\n  const [seconds, setSeconds] = useState(0);\n  useEffect(() => {\n    const id = setInterval(() => setSeconds((s) => s + 1), 1000);\n    return () => clearInterval(id);          // cleanup next to the setup\n  }, []);\n  return <p>{seconds}s</p>;\n}\n```\n\n**Why hooks were introduced (the three problems)**\n1. **Reusing stateful logic was clumsy.** Classes needed higher-order components or render props, which wrap the tree in layers (\"wrapper hell\"). A custom hook is just a function.\n2. **Related code was split apart.** Setup in `componentDidMount`, cleanup in `componentWillUnmount`, and unrelated logic mixed in the same method. An effect keeps setup and cleanup together, one effect per concern.\n3. **Classes were confusing.** `this` binding, constructors, and they are harder for tools to optimise and minify.\n\n**Mapping**\n| Class | Function component |\n|---|---|\n| `this.state` and `setState` | `useState`, `useReducer` |\n| `componentDidMount`, `DidUpdate`, `WillUnmount` | `useEffect` (and cleanup) |\n| `shouldComponentUpdate` / `PureComponent` | `React.memo` |\n| Instance fields, refs | `useRef` |\n| Context consumer | `useContext` |\n\n**Do classes still matter?**\n- They still work and are not removed; old code bases have many.\n- **Error boundaries must still be classes** (there is no hook for `componentDidCatch` / `getDerivedStateFromError`).\n- New code uses function components; Server Components cannot be classes at all.\n\n**Real-time example (PrepHub)**\nThe admin tables share one custom hook, `useTableSort`, for click-to-sort. With classes this would have been a higher-order component.\n\n**Common mistakes**\n- Saying hooks \"replace\" classes completely (error boundaries are the exception).\n- Stale closures in effects after moving from classes (no more `this` always reading the latest).\n- Calling hooks conditionally.\n\n**One-line answer:** function components with hooks give the same power with less code and shareable logic; classes remain only for error boundaries and legacy code.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "1. Rendering and components",
+            "followUps": [
+              "Which lifecycle method does useEffect with an empty array replace?",
+              "Why can an error boundary not be a function component?",
+              "What is wrapper hell?",
+              "How do hooks reuse logic compared with HOCs?",
+              "Can you mix class and function components?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 5,
+          "publishedAt": "2026-10-16T00:01:26.556Z",
+          "tags": [
+            "Class components",
+            "Hooks",
+            "React"
+          ],
+          "related": [
+            "react/interview-questions/custom-hooks",
+            "react/interview-questions/react-lifecycle-to-hooks-uselayouteffect",
+            "react/interview-questions/react-rules-of-hooks"
+          ]
+        },
+        {
+          "slug": "react-synthetic-events",
+          "kind": "QUESTION",
+          "title": "What are Synthetic Events in React?",
+          "summary": "A cross-browser wrapper around the native event, delegated from the root, with the same interface as the browser event.",
+          "body": "**Interview answer:** A SyntheticEvent is React's cross-browser wrapper around the browser's native event: it has the same properties and methods (preventDefault, stopPropagation, target) and exposes the original through nativeEvent. React attaches one listener per event type at the root container and dispatches to your handlers, which is called event delegation.\n\n**Detailed explanation**\n\n**What you get**\n```jsx\n<button onClick={(e) => {\n  e.preventDefault();          // same names as the DOM\n  e.stopPropagation();\n  console.log(e.target, e.nativeEvent);   // nativeEvent is the browser event\n}}>Save</button>\n```\n\n**How it works**\n- React does not add a listener to every element. Since **React 17** it adds one per event type to the **root container** (before it was `document`), and finds the right handlers by walking the React tree.\n- Handlers run in the **React** tree order (child then parent for bubbling), and `onClickCapture` exists for the capture phase.\n- Names are camelCase (`onClick`, `onChange`); `onChange` on an input behaves like the native `input` event (fires on every keystroke).\n- React 17 removed **event pooling**: you can read the event object asynchronously.\n\n**Ordering with native listeners (run and verified)**\nI rendered a button with a child `onClick`, a parent `onClick` and a native `document.addEventListener(\"click\")`:\n| Handler | Result |\n|---|---|\n| Order | button handler, parent handler, then the **document** listener |\n| With `e.stopPropagation()` in the button handler | the document listener **did not run** |\nSo React's handlers run at the root container, before a listener on `document`, and `stopPropagation` also stops the native event from reaching `document`.\n\n**Practical consequences**\n- Mixing native listeners (`document.addEventListener`) and React handlers: a native listener on `document` runs **after** React's; one on `window` later still.\n- A click-outside-to-close menu usually listens on `document`; be careful that a React `stopPropagation` hides the click from it.\n- `e.target` is the element clicked; `e.currentTarget` is the element the handler is attached to.\n\n**Real-time example (PrepHub)**\nThe admin dialogs close on Escape and on outside click: the Escape handler is a keyboard listener attached while the dialog is open and removed in the effect cleanup.\n\n**Common mistakes**\n- Calling a handler instead of passing it: `onClick={save()}` runs on render; use `onClick={save}` or `() => save(id)`.\n- Forgetting `preventDefault` on form submit.\n- Expecting `onChange` to fire only on blur (as in plain HTML).\n- Adding a native listener and not removing it.\n\n**One-line answer:** a normalised wrapper over native events, delegated from the root, with nativeEvent as the escape hatch.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Rendering and components",
+            "followUps": [
+              "Why does React delegate events from the root?",
+              "What changed about event delegation in React 17?",
+              "Which runs first: a React onClick or a document listener?",
+              "What is the difference between target and currentTarget?",
+              "Why does onClick={save()} run on every render?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-16T00:01:26.563Z",
+          "tags": [
+            "Events",
+            "React"
+          ],
+          "related": [
+            "react/interview-questions/controlled-vs-uncontrolled",
+            "react/interview-questions/react-rules-of-hooks",
+            "react/interview-questions/useeffect-vs-event-handlers-in-react"
+          ]
+        },
+        {
           "slug": "react-rules-of-hooks",
           "kind": "QUESTION",
           "title": "What are the Rules of Hooks, and why do they exist?",
@@ -984,7 +1106,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 7,
           "publishedAt": "2026-10-05T03:16:11.292Z",
           "tags": [
             "Hooks",
@@ -1014,7 +1136,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 8,
           "publishedAt": "2026-10-04T14:53:36.888Z",
           "tags": [
             "Hooks",
@@ -1045,7 +1167,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 9,
           "publishedAt": "2026-10-09T16:39:59.645Z",
           "tags": [
             "Batching",
@@ -1076,7 +1198,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 10,
           "publishedAt": "2026-10-04T14:53:36.901Z",
           "tags": [
             "Performance",
@@ -1108,7 +1230,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 11,
           "publishedAt": "2026-10-05T03:16:11.317Z",
           "tags": [
             "DOM",
@@ -1139,7 +1261,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 12,
           "publishedAt": "2026-10-04T16:18:45.077Z",
           "tags": [
             "Custom hooks",
@@ -1169,7 +1291,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 13,
           "publishedAt": "2026-10-09T16:39:59.678Z",
           "tags": [
             "Lifecycle",
@@ -1200,7 +1322,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 14,
           "publishedAt": "2026-10-12T01:44:54.776Z",
           "tags": [
             "Hooks",
@@ -1211,6 +1333,70 @@
             "react/interview-questions/memo-usememo-usecallback",
             "react/interview-questions/react-18-19-new-features",
             "react/interview-questions/react-rules-of-hooks"
+          ]
+        },
+        {
+          "slug": "useeffect-vs-event-handlers-in-react",
+          "kind": "QUESTION",
+          "title": "What is the difference between useEffect and event handlers?",
+          "summary": "Event handlers respond to a specific user action; effects synchronise the component with an outside system because it is on screen.",
+          "body": "**Interview answer:** An event handler runs because of a specific interaction (a click, a submit) and is where you do the work that interaction caused, such as sending a request. An effect runs because the component rendered and needs to stay synchronised with an external system (a subscription, the document title, a fetch for what is on screen), and it re-runs when its dependencies change.\n\n**Detailed explanation**\n\n**The rule of thumb**\n- **\"Because the user did X\"** goes in an **event handler**.\n- **\"Because this component is showing, keep Y in sync\"** goes in an **effect**.\n\n**Example: the same page, done both ways**\n```jsx\nfunction Save({ draft }) {\n  // Event handler: runs once, because the user clicked\n  const onSave = async () => { await api.save(draft); toast(\"Saved\"); };\n\n  // Effect: runs because this component is on screen with this id\n  useEffect(() => {\n    const unsubscribe = socket.subscribe(\"drafts:\" + draft.id, show);\n    return unsubscribe;                       // cleanup\n  }, [draft.id]);\n\n  return <button onClick={onSave}>Save</button>;\n}\n```\n\n**Comparison**\n| | Event handler | useEffect |\n|---|---|---|\n| Triggered by | A specific event | A render whose dependencies changed |\n| Runs | Exactly when the event fires | After the render is committed, and again when dependencies change |\n| Cleanup | None | Return a function (runs before the next run and on unmount) |\n| Good for | POST, navigation, toast, reset a form | Subscriptions, timers, fetch on screen, DOM sync, analytics page view |\n| Can see | The latest state at that moment | The values of the render it belongs to |\n\n**Common wrong uses of useEffect**\n1. **Reacting to a click:** `onClick` sets a flag, an effect watches the flag and sends the POST. Put the POST in the handler.\n2. **Deriving data:** an effect that sets state from props. Compute it during render (or `useMemo`).\n3. **Resetting state when a prop changes:** use a `key` on the component instead.\n4. **Chains of effects** that set state for the next effect.\n\n**Strict Mode**\nIn development React runs effects twice (setup, cleanup, setup) to expose missing cleanups. Event handlers are not affected.\n\n**Real-time example (PrepHub)**\nThe search box saves nothing in an effect: typing updates state, a debounced value changes, and TanStack Query fetches from that key. The Save button in the entry editor is an event handler that calls the API and then invalidates the cache.\n\n**Common mistakes**\n- A missing or wrong dependency array.\n- No cleanup for subscriptions, timers and fetches.\n- Making the effect async directly (`useEffect(async () => ...)` returns a promise instead of a cleanup).\n- Using an effect to fire an analytics event that belongs to a click.\n\n**One-line answer:** handlers answer a user action; effects keep the component in sync with something outside React.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Hooks",
+            "followUps": [
+              "Why should a POST on submit be in the handler rather than an effect?",
+              "What does the effect cleanup run before?",
+              "Why is useEffect(async () => {}) wrong?",
+              "What do you use instead of an effect to derive data?",
+              "Why does Strict Mode run effects twice?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 15,
+          "publishedAt": "2026-10-16T00:01:26.631Z",
+          "tags": [
+            "Events",
+            "Hooks",
+            "React",
+            "useEffect"
+          ],
+          "related": [
+            "react/interview-questions/react-lifecycle-to-hooks-uselayouteffect",
+            "react/interview-questions/react-synthetic-events",
+            "react/interview-questions/useeffect-cleanup"
+          ]
+        },
+        {
+          "slug": "useeffect-dependency-array-pitfalls",
+          "kind": "QUESTION",
+          "title": "What are the common useEffect dependency pitfalls?",
+          "summary": "New object or function dependencies re-run the effect on every render, missing dependencies cause stale closures, and silencing the linter hides both.",
+          "body": "**Interview answer:** The dependency array must list every reactive value the effect uses. The common pitfalls are objects, arrays and functions created during render (a new reference each time, so the effect runs on every render), missing dependencies (a stale closure that keeps reading old values), effects that set state they depend on (loops), and turning off the lint rule instead of fixing the cause.\n\n**Detailed explanation**\n\n**Pitfall 1: an object or function dependency re-runs every render (measured)**\n```jsx\nconst optionsBad = { page: 1 };                         // new object each render\nconst optionsGood = useMemo(() => ({ page: 1 }), []);   // same reference\n\nuseEffect(() => { ... }, [optionsBad]);       // runs on EVERY render\nuseEffect(() => { ... }, [optionsGood]);      // runs once\nuseEffect(() => { ... }, [optionsBad.page]);  // depend on the primitive instead: runs once\n```\nAfter 3 renders I counted: `bad: 3`, `good: 1`, `primitive: 1`. If the effect also sets state, the \"bad\" one becomes an **infinite loop**.\n\n**Pitfall 2: stale closure from a missing dependency (measured)**\n```jsx\nuseEffect(() => {\n  const id = setInterval(() => { log(count); setCount((c) => c + 1); }, 10);   // count is captured once\n  return () => clearInterval(id);\n}, []);                                                                        // count is missing\n```\nThe interval logged **0** every time while the state kept increasing. The fix depends on intent:\n- Use the **functional update** (`setCount((c) => c + 1)`) when you only need the previous value.\n- Add the dependency (and accept the effect re-runs).\n- Keep the latest value in a **ref** when the effect must not re-run.\n\n**Pitfall list**\n| Pitfall | Symptom | Fix |\n|---|---|---|\n| Object, array or function created in render as a dependency | Effect runs every render, loops | Depend on primitives, `useMemo` or `useCallback`, or move it inside the effect or outside the component |\n| Missing dependency | Stale values, bugs that appear later | Add it; follow `react-hooks/exhaustive-deps` |\n| Silencing the lint rule | Same as above, hidden | Restructure instead |\n| Setting state that is also a dependency | Infinite loop | Functional update, or derive instead of storing |\n| No cleanup (subscription, timer, fetch) | Leaks, duplicate handlers, race conditions | Return a cleanup |\n| `useEffect(async () => ...)` | A promise is returned as cleanup | Define an async function inside and call it |\n| Effect to compute derived data | Extra render and flicker | Compute during render (`useMemo` if costly) |\n| Effect to respond to a click | Hard to follow | Put it in the event handler |\n| Depending on a prop callback from the parent | Re-runs when the parent re-renders | Stable callback in the parent, or read it through a ref |\n\n**How I decide**\n1. Write what the effect **uses**: that is its dependency list.\n2. If a dependency changes too often, **do not remove it**; change what it is (primitive, memoised value, ref, or move the logic).\n3. Ask whether it should be an effect at all (handler, render, or key).\n\n**Real-time example (PrepHub)**\nThe admin query keys are arrays of primitives (`[\"users\", page, status, debounced]`), so TanStack Query's key comparison is stable; building the key from a new object each render would defeat caching in the same way.\n\n**Common mistakes**\n- Adding `// eslint-disable-next-line` to \"fix\" the warning.\n- Passing an inline object to a custom hook and using it as a dependency inside.\n- Using an empty array to mean \"run once\" while reading state inside.\n- Forgetting that in Strict Mode effects run twice in development.\n\n**One-line answer:** list everything the effect uses, stabilise or reduce what changes too often, and never silence the rule.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. Hooks",
+            "followUps": [
+              "Why does an inline object dependency re-run the effect each render?",
+              "What is a stale closure and how do you fix it?",
+              "When is a ref better than adding a dependency?",
+              "Why is an empty dependency array not the same as run once safely?",
+              "What does exhaustive-deps check?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 16,
+          "publishedAt": "2026-10-16T00:08:14.725Z",
+          "tags": [
+            "Dependencies",
+            "Hooks",
+            "React",
+            "useEffect"
+          ],
+          "related": [
+            "react/interview-questions/memo-usememo-usecallback",
+            "react/interview-questions/useeffect-cleanup",
+            "react/interview-questions/useeffect-vs-event-handlers-in-react"
           ]
         },
         {
@@ -1231,7 +1417,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 17,
           "publishedAt": "2026-10-09T16:39:59.685Z",
           "tags": [
             "Context",
@@ -1264,7 +1450,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 18,
           "publishedAt": "2026-10-09T16:39:59.694Z",
           "tags": [
             "React",
@@ -1295,7 +1481,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 19,
           "publishedAt": "2026-10-04T16:18:45.061Z",
           "tags": [
             "Controlled components",
@@ -1305,6 +1491,100 @@
           "related": [
             "react/interview-questions/custom-hooks",
             "react/interview-questions/react-usestate-batching-functional-updates"
+          ]
+        },
+        {
+          "slug": "prop-drilling-and-how-to-avoid-it",
+          "kind": "QUESTION",
+          "title": "What is prop drilling, and how can you avoid it?",
+          "summary": "Passing props through components that do not use them; avoid it with composition, context, or a state library.",
+          "body": "**Interview answer:** Prop drilling is passing data through several intermediate components that do not need it, only so a deeply nested child can receive it. You avoid it by restructuring with composition (pass children or elements), by using Context for values many components read, or by using a state library with selectors for shared client state.\n\n**Detailed explanation**\n\n**What it looks like**\n```jsx\n<App user={user}>\n  <Layout user={user}>\n    <Sidebar user={user}>\n      <Avatar user={user} />      // the only component that uses it\n```\n`Layout` and `Sidebar` just forward the prop. Changing the shape of `user` means touching all of them.\n\n**Ways to avoid it (in the order I try them)**\n1. **Colocate and restructure:** keep state near where it is used, or move the component closer.\n2. **Composition (children or slots):** the parent builds the deep element and passes it down, so middle layers never see the data.\n   ```jsx\n   <Layout sidebar={<Sidebar><Avatar user={user} /></Sidebar>} />   // Layout does not know about user\n   ```\n3. **Context:** a provider high up, `useContext` low down. Good for **low-change** values (theme, current user, locale).\n4. **A state library** (Zustand, Redux Toolkit, Jotai): components subscribe to just the slice they need, so only they re-render.\n5. **Server state tool** (TanStack Query): each component asks for the data it needs by key; the cache de-duplicates the request.\n\n**Trade-offs**\n| Option | Gain | Cost |\n|---|---|---|\n| Props | Explicit, easy to trace | Verbose when deep |\n| Composition | No library, no extra render cost | Needs a restructure |\n| Context | No drilling | Every consumer re-renders when the value changes; the dependency is hidden |\n| State library | Fine-grained updates | Another dependency and concepts |\n\n**Is prop drilling always bad?**\nNo. Two or three levels of explicit props are clear and fast. It becomes a problem when many layers only forward values or the value changes often.\n\n**Real-time example (PrepHub)**\nThe current user and permissions live in an auth context (`useAuth()`), so a button deep in a table can call `can(\"user.manage\")` without the page passing it down. The server data (users, roles) is fetched by the component that shows it, through TanStack Query.\n\n**Common mistakes**\n- Putting everything in one big context, so any change re-renders the whole tree.\n- Using context for fast-changing values (typing, pointer position).\n- Creating an object in the provider's `value` on every render (new reference each time).\n\n**One-line answer:** composition first, context for low-change shared values, and a store with selectors for hot shared state.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "3. State and data",
+            "followUps": [
+              "Is prop drilling always a problem?",
+              "How does composition avoid drilling?",
+              "Why can context cause extra re-renders?",
+              "When would you pick Zustand or Redux over context?",
+              "How does TanStack Query reduce prop drilling for server data?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-16T00:01:26.663Z",
+          "tags": [
+            "Context",
+            "Props",
+            "React",
+            "State management"
+          ],
+          "related": [
+            "react/interview-questions/context-vs-redux-zustand-react-query",
+            "react/interview-questions/react-find-and-fix-unnecessary-re-renders",
+            "react/interview-questions/state-vs-props"
+          ]
+        },
+        {
+          "slug": "redux-toolkit-and-managing-global-state-in-large-apps",
+          "kind": "QUESTION",
+          "title": "What is Redux Toolkit, and how do you manage global state in a large application?",
+          "summary": "RTK is the official, opinionated way to write Redux (slices, immer, thunks, RTK Query); in a large app split server state, client state, URL and form state and keep each in the right tool.",
+          "body": "**Interview answer:** Redux Toolkit (RTK) is the official, batteries-included way to use Redux: configureStore sets up the store with dev tools, createSlice writes reducers and actions together with immer so you can write 'mutating' code safely, and createAsyncThunk and RTK Query handle async work and server data. In a large application I do not put everything in one store: server state goes to a query cache, URL and form state stay where they are, and only genuinely shared client state goes to a global store.\n\n**Detailed explanation**\n\n**What RTK gives you**\n| API | What it does |\n|---|---|\n| `configureStore` | Creates the store with sensible defaults and Redux DevTools |\n| `createSlice` | Reducer and action creators in one place; immer lets you write `state.items.push(x)` |\n| `createAsyncThunk` | Standard pending, fulfilled, rejected actions for async work |\n| `createSelector` | Memoised derived data |\n| RTK Query (`createApi`) | Data fetching and caching, like TanStack Query, inside Redux |\n\n**A slice (run and verified)**\n```jsx\nimport { configureStore, createSlice } from \"@reduxjs/toolkit\";\nimport { Provider, useSelector, useDispatch } from \"react-redux\";\n\nconst cart = createSlice({\n  name: \"cart\",\n  initialState: { items: [] },\n  reducers: {\n    added(state, action) {\n      const found = state.items.find((i) => i.id === action.payload.id);\n      if (found) found.qty += 1;                       // looks like mutation, immer makes it immutable\n      else state.items.push({ ...action.payload, qty: 1 });\n    },\n  },\n});\n\nconst store = configureStore({ reducer: { cart: cart.reducer } });\n\nfunction Count() {\n  const n = useSelector((s) => s.cart.items.reduce((t, i) => t + i.qty, 0));   // subscribe to a slice\n  const dispatch = useDispatch();\n  return <button onClick={() => dispatch(cart.actions.added({ id: 2, name: \"tea\" }))}>count {n}</button>;\n}\n// <Provider store={store}><Count /></Provider>\n```\nI checked that two `added` dispatches give `qty: 2`, that the **previous state object stays unchanged** (immer), and that the component re-rendered with the new count.\n\n**Managing global state in a large app: split by kind**\n1. **Server state** (data from an API): TanStack Query or RTK Query. Caching, refetching, loading and error states come for free. Do **not** copy it into a store.\n2. **URL state** (page, filters, selected id): the router and search params, so links are shareable.\n3. **Form state**: react-hook-form or the component.\n4. **Local UI state** (open dialog, hover): `useState` in the component.\n5. **Shared client state** (cart, theme, current user, wizard progress): Context for low-change values, Zustand or RTK for the rest.\n\n**Large-app practices**\n- Organise by **feature** (a folder per feature with its slice, components and tests).\n- Keep state **normalised** (by id) and derive the rest with selectors.\n- Select the **smallest slice** so components re-render only when they must.\n- Put side effects in thunks, listeners or Query, not in components.\n- Use typed hooks (`useAppSelector`, `useAppDispatch`) with TypeScript.\n\n**Context vs RTK, briefly**\nContext is a transport (no update optimisation); RTK is a store with subscriptions, middleware and DevTools. Choose context for a few low-change values; RTK when many components share complex, frequently changing state.\n\n**Real-time example (PrepHub)**\nPrepHub does not use Redux: server data is in TanStack Query, the signed-in user is a small context, forms are react-hook-form, and filters are component state. That is the decision above applied to a mid-size app; Redux would be justified if a lot of cross-page client state appeared.\n\n**Common mistakes**\n- Storing API responses in Redux by hand and writing loading flags.\n- One huge slice that everything subscribes to.\n- Mutating state outside a slice reducer.\n- Putting non-serialisable values (functions, class instances) in the store.\n\n**One-line answer:** RTK is Redux without the boilerplate; in big apps split server, URL, form and shared client state, and use a store only for the last.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. State and data",
+            "followUps": [
+              "Why can you write state.items.push() inside createSlice?",
+              "What is the difference between RTK Query and TanStack Query?",
+              "When is Redux not needed?",
+              "How do selectors prevent unnecessary re-renders?",
+              "What belongs in the URL rather than in global state?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 21,
+          "publishedAt": "2026-10-16T00:01:26.670Z",
+          "tags": [
+            "React",
+            "Redux Toolkit",
+            "State management"
+          ],
+          "related": [
+            "react/interview-questions/context-vs-redux-zustand-react-query",
+            "react/interview-questions/prop-drilling-and-how-to-avoid-it",
+            "react/interview-questions/react-usereducer-cart"
+          ]
+        },
+        {
+          "slug": "pagination-in-react-page-based-and-cursor",
+          "kind": "QUESTION",
+          "title": "How do you implement pagination in React?",
+          "summary": "Keep the page in the URL or state, include it in the query key, fetch one page at a time, and use cursors instead of page numbers for large or changing lists.",
+          "body": "**Interview answer:** I keep the current page in state (better, in the URL), pass it to the API as page and limit, include it in the query key so each page is cached, and keep the previous page on screen while the next loads. For very large or frequently changing lists I use cursor-based pagination, because offsets skip or repeat rows when data changes.\n\n**Detailed explanation**\n\n**Page-based (offset) pagination**\nThe API takes `page` and `limit` and returns the rows plus a total:\n```json\nGET /api/v1/management/users?page=2&limit=20\n{ \"data\": { \"users\": [ ... ] }, \"meta\": { \"page\": 2, \"limit\": 20, \"total\": 45, \"totalPages\": 3 } }\n```\nThe React side needs little logic. A hook I ran with React Testing Library:\n```jsx\nfunction usePagination(total, pageSize, initial = 1) {\n  const [page, setPage] = useState(initial);\n  const pages = Math.max(1, Math.ceil(total / pageSize));\n  const clamp = (p) => Math.min(Math.max(1, p), pages);\n  return {\n    page, pages,\n    from: (page - 1) * pageSize,                     // offset\n    next: () => setPage((p) => clamp(p + 1)),\n    prev: () => setPage((p) => clamp(p - 1)),\n    go: (p) => setPage(clamp(p)),\n  };\n}\n```\nTested: 45 rows with a page size of 20 gives 3 pages; calling `next` three times stops at page 3 (offset 40); `go(-5)` clamps to page 1.\n\n**Wiring it to data (TanStack Query)**\n```jsx\nconst users = useQuery({\n  queryKey: [\"users\", page, status],                 // each page is its own cache entry\n  queryFn: () => apiFetch(\"/api/v1/management/users?page=\" + page + \"&limit=20\"),\n  placeholderData: (previous) => previous,           // keep the old rows visible while the next page loads\n});\n```\n\n**Offset vs cursor**\n| | Offset (page and limit) | Cursor (after an id or token) |\n|---|---|---|\n| UI | Page numbers, jump to page 7 | Next, previous, infinite scroll |\n| Cost | Large offsets are slow in the database | Index seek, stays fast |\n| Data changes | Rows can repeat or be skipped between pages | Stable |\n| Needs total | Yes (`COUNT`) | No |\n\n**Things to do properly**\n- Put the page in the **URL** (`?page=2`) so refresh, back and share work.\n- **Reset to page 1** when the filter or search changes.\n- Show loading without layout jumps; disable Next on the last page.\n- Handle an **empty page** after deleting the last row on it.\n- Debounce search before it changes the query key.\n\n**Pagination vs infinite scroll**\nPagination suits admin tables and anything people need to navigate back to; infinite scroll suits feeds. Both can use the same cursor API.\n\n**Real-time example (PrepHub)**\nThe users table calls `GET /api/v1/management/users?page=&limit=20`, which returns `meta: { page, limit, total, totalPages }`; the page uses `placeholderData` to keep the previous rows while the next page loads, and resets the page to 1 when the search or status filter changes.\n\n**Common mistakes**\n- Forgetting to reset the page when a filter changes (landing on page 9 of 2).\n- Putting the page only in state, so refresh loses it.\n- Using offsets for a feed that is inserted into constantly.\n- Fetching all rows and slicing on the client for large data.\n\n**One-line answer:** page and limit in the URL and query key, previous data kept while loading, and cursors for large or live lists.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. State and data",
+            "followUps": [
+              "Why do large offsets get slow?",
+              "How do you keep the previous page visible while the next loads?",
+              "Why put the page in the URL?",
+              "Pagination or infinite scroll: how do you choose?",
+              "What do you do when the current page becomes empty after a delete?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 22,
+          "publishedAt": "2026-10-16T00:01:26.677Z",
+          "tags": [
+            "Data fetching",
+            "Pagination",
+            "React"
+          ],
+          "related": [
+            "coding-round/interview-questions/react-machine-coding-infinite-scroll",
+            "coding-round/interview-questions/react-machine-coding-usefetch-custom-hook",
+            "react/interview-questions/context-vs-redux-zustand-react-query"
           ]
         },
         {
@@ -1325,7 +1605,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 14,
+          "order": 23,
           "publishedAt": "2026-10-05T03:16:11.405Z",
           "tags": [
             "Optimisation",
@@ -1355,7 +1635,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 15,
+          "order": 24,
           "publishedAt": "2026-10-04T16:18:45.082Z",
           "tags": [
             "Error boundaries",
@@ -1385,7 +1665,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 16,
+          "order": 25,
           "publishedAt": "2026-10-12T01:44:54.825Z",
           "tags": [
             "Jest",
@@ -1417,7 +1697,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 17,
+          "order": 26,
           "publishedAt": "2026-10-12T01:44:54.834Z",
           "tags": [
             "memo",
@@ -1429,6 +1709,103 @@
           "related": [
             "react/interview-questions/context-vs-redux-zustand-react-query",
             "react/interview-questions/memo-usememo-usecallback",
+            "react/interview-questions/react-performance-optimisation"
+          ]
+        },
+        {
+          "slug": "react-lazy-loading-and-code-splitting",
+          "kind": "QUESTION",
+          "title": "What is lazy loading, and how does React.lazy work?",
+          "summary": "React.lazy loads a component's code on first render through a dynamic import, and Suspense shows a fallback until the chunk arrives.",
+          "body": "**Interview answer:** Lazy loading means downloading code only when it is needed. React.lazy takes a function that returns a dynamic import() of a module whose default export is a component; the bundler splits that module into its own chunk, and the component suspends on first render until the chunk loads, so you wrap it in Suspense with a fallback.\n\n**Detailed explanation**\n\n**How to use it (run and verified)**\n```jsx\nimport { Suspense, lazy } from \"react\";\n\nconst Heavy = lazy(() => import(\"./Heavy.jsx\"));      // the module must have a default export\n\nfunction Page() {\n  return (\n    <Suspense fallback={<p>loading chunk</p>}>\n      <Heavy />\n    </Suspense>\n  );\n}\n```\nIn the test the fallback \"loading chunk\" showed first, then the component's text appeared when the import resolved.\n\n**What happens**\n1. The bundler sees `import()` and emits a **separate chunk** for that module.\n2. On the first render of `<Heavy />`, `lazy` calls the loader; the component **suspends**.\n3. The nearest `Suspense` above it renders its **fallback**.\n4. When the promise resolves, React renders the real component. Later renders are instant (the module is cached).\n\n**Where to split**\n- **Routes** first (each page is a chunk): the biggest win with the least effort.\n- Heavy widgets used rarely: charts, rich text editors, maps, PDF viewers, modals.\n- **Do not** split tiny components: each chunk costs a request.\n\n**Make it good**\n- Put the `Suspense` boundary **close** to the lazy part so the rest of the page stays visible.\n- Add an **error boundary**: a chunk can fail to load (offline, new deploy removed the old file).\n- **Prefetch** on hover or when idle (`import(\"./Heavy.jsx\")` early) to hide the delay.\n- Use a skeleton that matches the layout, to avoid layout shift.\n\n**Next.js**\nIn Next.js the App Router splits per route automatically; for a client widget use `next/dynamic` (it wraps the same idea, with `ssr: false` if it needs the browser).\n\n**Real-time example (PrepHub)**\nThe Markdown editor with live preview is only needed on the entry editor page; it is loaded only there, so the list pages do not pay for it.\n\n**Common mistakes**\n- Lazy-loading a named export (it needs a default export, or a small wrapper: `import(\"./X\").then(m => ({ default: m.X }))`).\n- No Suspense boundary: React throws an error.\n- One Suspense at the top of the app, so the whole page flashes.\n- No error boundary for failed chunk loads.\n- Splitting everything into tiny chunks.\n\n**One-line answer:** dynamic import plus Suspense: the code is fetched on first use, with a fallback shown meanwhile.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Performance and quality",
+            "followUps": [
+              "Why must the lazy module have a default export?",
+              "What happens if you forget the Suspense boundary?",
+              "How do you handle a chunk that fails to load?",
+              "How would you prefetch a lazy component?",
+              "Where do you split first, and why?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 27,
+          "publishedAt": "2026-10-16T00:01:26.716Z",
+          "tags": [
+            "Code splitting",
+            "Lazy loading",
+            "Performance",
+            "React",
+            "Suspense"
+          ],
+          "related": [
+            "react/interview-questions/error-boundaries",
+            "react/interview-questions/react-18-19-new-features",
+            "react/interview-questions/react-performance-optimisation"
+          ]
+        },
+        {
+          "slug": "api-calls-and-race-conditions-in-react",
+          "kind": "QUESTION",
+          "title": "How do you handle API calls in React and avoid race conditions?",
+          "summary": "Cancel or ignore stale responses in the effect cleanup (AbortController or an ignore flag), or let a query library do it for you.",
+          "body": "**Interview answer:** A race condition happens when a slower earlier request finishes after a faster newer one and overwrites the newer data. I prevent it by cleaning up the effect: abort the previous request with an AbortController, or set an ignore flag so a stale response is dropped; in production code I prefer a library such as TanStack Query that keys results by their inputs.\n\n**Detailed explanation**\n\n**The bug (run and verified)**\nThe user types \"a\" then \"ab\". Two requests start; the \"ab\" response arrives **first**, then the older \"a\" response arrives and wins:\n```jsx\nuseEffect(() => {\n  fetchResults(q).then((r) => setData(r));      // no cleanup: last to ARRIVE wins, not last to START\n}, [q]);\n```\nIn my test with out-of-order resolution the screen ended on the result for \"a\", which is wrong for the query \"ab\".\n\n**Fix 1: ignore the stale response (cleanup flag)**\n```jsx\nuseEffect(() => {\n  let ignore = false;\n  fetchResults(q).then((r) => { if (!ignore) setData(r); });\n  return () => { ignore = true; };              // runs before the next effect and on unmount\n}, [q]);\n```\nSame test: the screen ended on the result for \"ab\".\n\n**Fix 2: cancel the request (AbortController)**\n```jsx\nuseEffect(() => {\n  const controller = new AbortController();\n  fetch(\"/api/search?q=\" + q, { signal: controller.signal })\n    .then((r) => r.json()).then(setData)\n    .catch((err) => { if (err.name !== \"AbortError\") setError(err); });\n  return () => controller.abort();              // the browser also stops the network work\n}, [q]);\n```\nAbort saves bandwidth; the flag only ignores. For libraries that cannot abort, use the flag.\n\n**Fix 3: use a data library**\nTanStack Query or SWR key the result by `[\"search\", q]`, so a response can never land in the wrong slot, and they add caching, retries, de-duplication and loading and error state.\n\n**Other things around API calls**\n- Model **three states**: loading, error, data (and empty).\n- Check `res.ok`: `fetch` does not reject on 404 or 500.\n- **Debounce** typing before calling.\n- **Disable the button** or use idempotency for writes, so a double click does not post twice.\n- Handle **unmount**: no state updates after the component is gone.\n- Send credentials and handle 401 centrally (an interceptor or the fetch wrapper).\n\n**Real-time example (PrepHub)**\nThe admin tables use TanStack Query with the page and filters in the query key, so quickly changing the filter cannot show the previous filter's rows. The login and refresh calls share a single in-flight refresh promise so parallel 401s do not refresh the token several times.\n\n**Common mistakes**\n- No cleanup in the effect.\n- Treating AbortError as a real error.\n- Putting the whole async function in `useEffect` without handling the unmount.\n- Resetting loading to false only on success.\n\n**One-line answer:** make only the latest request count: abort or ignore the old one in cleanup, or use a keyed query library.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Performance and quality",
+            "followUps": [
+              "Why does the last response to arrive not equal the last request sent?",
+              "What is the difference between aborting and ignoring?",
+              "Why must you handle AbortError separately?",
+              "How does TanStack Query avoid this class of bug?",
+              "How would you stop a double-click from posting twice?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 28,
+          "publishedAt": "2026-10-16T00:01:26.723Z",
+          "tags": [
+            "Data fetching",
+            "Race conditions",
+            "React",
+            "useEffect"
+          ],
+          "related": [
+            "coding-round/interview-questions/react-machine-coding-autocomplete-debounce",
+            "coding-round/interview-questions/react-machine-coding-usefetch-custom-hook",
+            "react/interview-questions/useeffect-cleanup"
+          ]
+        },
+        {
+          "slug": "react-render-a-large-list-virtualisation",
+          "kind": "QUESTION",
+          "title": "How would you optimise rendering a large list in React?",
+          "summary": "Render only the rows in view (windowing or virtualisation), keep rows cheap and keys stable, and paginate or load in pages when the data is huge.",
+          "body": "**Interview answer:** For a large list I render only what is visible: windowing (virtualisation) with a library such as react-window, react-virtuoso or TanStack Virtual keeps a few dozen DOM nodes no matter how many rows exist. I also keep each row cheap (memo, stable keys and callbacks), and paginate, filter or load in pages on the server when the data set is very large.\n\n**Detailed explanation**\n\n**Why a big list is slow**\n10,000 rows means 10,000 components and DOM nodes: a slow first render, slow updates (every state change may re-render all rows), high memory, and a slow layout. The cost is the **DOM and layout**, not just React.\n\n**Windowing, measured**\nA list of 10,000 items with 40 px rows in a 400 px viewport:\n| Approach | DOM rows rendered |\n|---|---|\n| Naive `items.map` | **10,000** |\n| Windowed (visible rows plus 3 overscan) | **13** |\n| After scrolling to row 5000 | 16 rows (`Row 4997` to `Row 5012`) |\n\nThe idea in a few lines:\n```jsx\nfunction Windowed({ items, rowHeight = 40, height = 400, overscan = 3 }) {\n  const [top, setTop] = useState(0);\n  const first = Math.max(0, Math.floor(top / rowHeight) - overscan);\n  const last = Math.min(items.length, Math.ceil((top + height) / rowHeight) + overscan);\n  return (\n    <div style={{ height, overflow: \"auto\" }} onScroll={(e) => setTop(e.currentTarget.scrollTop)}>\n      <ul style={{ height: items.length * rowHeight, position: \"relative\", margin: 0 }}>   {/* full scroll height */}\n        {items.slice(first, last).map((it) => (\n          <li key={it.id} style={{ position: \"absolute\", top: it.id * rowHeight, height: rowHeight }}>{it.label}</li>\n        ))}\n      </ul>\n    </div>\n  );\n}\n```\nIn real projects use a library: `react-window` (fixed or variable size), `react-virtuoso` (dynamic heights, grouping), `@tanstack/react-virtual` (headless).\n\n**A checklist, in order**\n1. **Do you need all rows at once?** Pagination, server filtering and search are cheaper than any client trick.\n2. **Virtualise** if the user really scrolls through thousands of rows.\n3. **Cheap rows:** `React.memo` on the row, stable `key` (the id, never the index), stable callbacks (`useCallback` or a single delegated handler), no heavy work in render.\n4. **Do not re-render the list on unrelated state:** colocate state, or move the list into its own component.\n5. **CSS `content-visibility: auto`** lets the browser skip rendering off-screen blocks (a cheap win for long static pages).\n6. **Images:** lazy load and give them dimensions.\n7. **Measure** with the React Profiler and the browser performance panel before and after.\n\n**Trade-offs of virtualisation**\n- Browser **find-in-page** does not see unrendered rows.\n- **Accessibility:** announce the total count and keep focus management working (`aria-rowcount`, `aria-rowindex`).\n- **Variable heights** need measurement or estimates.\n- **Scroll position restore** needs care; scroll-to-item APIs help.\n- More complex than a plain list: do not use it for 50 rows.\n\n**Real-time example (PrepHub)**\nThe admin tables are **server-paginated** (20 rows per page), which is the first item of the checklist; virtualisation would only be considered for a long unpaginated list such as the full tag list.\n\n**Common mistakes**\n- Rendering thousands of rows \"because React is fast\".\n- Index as key in a list that is sorted or filtered.\n- Virtualising but also re-creating every row on each scroll event.\n- Forgetting a fixed container height (the viewport needs one).\n\n**One-line answer:** render only visible rows (virtualisation), keep rows cheap with stable keys and memo, and paginate on the server when you can.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "4. Performance and quality",
+            "followUps": [
+              "Why is a long list slow even if React is fast?",
+              "What does overscan do?",
+              "Pagination vs virtualisation: how do you choose?",
+              "What accessibility issues come with virtualised lists?",
+              "Why is the index a bad key here?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 29,
+          "publishedAt": "2026-10-16T00:08:14.831Z",
+          "tags": [
+            "Lists",
+            "Performance",
+            "React",
+            "Virtualisation"
+          ],
+          "related": [
+            "react/interview-questions/keys-in-lists",
+            "react/interview-questions/react-find-and-fix-unnecessary-re-renders",
             "react/interview-questions/react-performance-optimisation"
           ]
         },
@@ -1450,7 +1827,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 18,
+          "order": 30,
           "publishedAt": "2026-10-09T16:39:59.724Z",
           "tags": [
             "Concurrent",
@@ -1461,6 +1838,70 @@
           "related": [
             "react/interview-questions/react-performance-optimisation",
             "react/interview-questions/react-usestate-batching-functional-updates"
+          ]
+        },
+        {
+          "slug": "react-router-basics-routes-links-params",
+          "kind": "QUESTION",
+          "title": "What is React Router, and how do you use it?",
+          "summary": "A client-side routing library: you map URL paths to components, navigate with Link without a page reload, and read params and nested routes with hooks.",
+          "body": "**Interview answer:** React Router is the standard client-side routing library for React: you declare which component renders for which URL path, navigate with Link or useNavigate without a full page reload, and read dynamic parts of the URL with useParams. Nested routes render children inside a parent layout through Outlet, and protected routes are a layout route that redirects when the user is not signed in.\n\n**Detailed explanation**\n\n**The pieces (run and verified with React Router 7 and a memory router)**\n```jsx\nimport { MemoryRouter, Routes, Route, Navigate, Outlet, useParams, Link } from \"react-router\";\n\nfunction Protected({ user }) {\n  return user ? <Outlet /> : <Navigate to=\"/login\" replace />;   // layout route: gate its children\n}\nconst Post = () => <h1>post {useParams().id}</h1>;\n\n<MemoryRouter initialEntries={[\"/posts/7\"]}>     // BrowserRouter in a real app\n  <Routes>\n    <Route path=\"/login\" element={<p>login page</p>} />\n    <Route element={<Protected user={user} />}>\n      <Route path=\"/posts/:id\" element={<Post />} />\n    </Route>\n    <Route path=\"*\" element={<p>not found</p>} />\n  </Routes>\n</MemoryRouter>\n```\nResults: signed out, `/posts/7` rendered the login page; signed in, it rendered \"post 7\".\n\n**Core concepts**\n| Concept | What it is |\n|---|---|\n| Router (`BrowserRouter`, `createBrowserRouter`) | Listens to the History API and provides routing context |\n| `Routes` and `Route` | Path to element mapping; the best match wins |\n| `Link` and `NavLink` | Navigate without a reload; NavLink knows when it is active |\n| `useNavigate` | Navigate from code (after a form submit) |\n| `useParams`, `useSearchParams` | Read `:id` and `?page=2` |\n| `Outlet` | Where a child route renders inside a parent layout |\n| `*` route | Not found page |\n| Data APIs (loaders and actions) | Fetch before render and handle mutations in the route definition (data routers) |\n\n**How it works**\nThe browser URL changes through the **History API** (`pushState`), no document request is made, and the router re-renders the matching tree. For a refresh or direct link to `/posts/7`, **the server must return the app's HTML** for any path (a fallback to `index.html`), otherwise you get a 404.\n\n**Protected routes**\nA layout route that checks authentication and renders `<Outlet />` or `<Navigate to=\"/login\" />`, and passes the original location so you can return after login. The real security is the **API**; the route guard only hides screens.\n\n**React Router vs Next.js routing**\nReact Router is configuration in code and client-side; Next.js App Router is the **file system** and also covers server rendering, layouts, loading and error files. In PrepHub the router is Next.js; React Router is what you meet in plain React (Vite) projects.\n\n**Common mistakes**\n- Using `<a href>` for internal links (full page reload).\n- Forgetting the server fallback, so a refresh gives 404.\n- Treating the client route guard as security.\n- Not resetting scroll or focus on navigation.\n- Reading `useParams` values as numbers (they are strings).\n\n**One-line answer:** declare path to component, navigate with Link, read params with hooks, nest layouts with Outlet, and gate with a layout route.",
+          "difficulty": "EASY",
+          "meta": {
+            "group": "5. Routing, auth and framework",
+            "followUps": [
+              "Why must the server return index.html for deep links in a single-page app?",
+              "What is the difference between Link and a normal anchor?",
+              "How do you implement a protected route and return the user after login?",
+              "What does Outlet do?",
+              "How is React Router different from Next.js routing?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 31,
+          "publishedAt": "2026-10-16T00:01:26.738Z",
+          "tags": [
+            "React",
+            "React Router",
+            "Routing"
+          ],
+          "related": [
+            "react/interview-questions/react-18-19-new-features",
+            "react/interview-questions/react-axios-interceptor-token-refresh",
+            "react/interview-questions/react-protected-routes-rbac"
+          ]
+        },
+        {
+          "slug": "suspense-and-concurrent-rendering-in-react",
+          "kind": "QUESTION",
+          "title": "What are Suspense and concurrent rendering?",
+          "summary": "Suspense declares a loading boundary for code or data that is not ready; concurrent rendering lets React prepare updates in the background so urgent ones, such as typing, are not blocked.",
+          "body": "**Interview answer:** Suspense lets a component say 'I am not ready' (lazy code, or data through a Suspense-enabled library or framework) and shows a fallback from the nearest boundary until it is ready. Concurrent rendering is React's ability to work on an update without blocking the screen and to interrupt it for something more urgent; useTransition and useDeferredValue mark updates as non-urgent so typing stays responsive while a heavy result renders.\n\n**Detailed explanation**\n\n**Suspense**\n```jsx\n<Suspense fallback={<Skeleton />}>\n  <Comments />          // may suspend: lazy(), a data library, or a Server Component stream\n</Suspense>\n```\n- A component that is **not ready** suspends; React shows the fallback of the **nearest** boundary above it and keeps the rest of the page.\n- Boundaries can be **nested** to reveal parts as they arrive (a shell first, details later).\n- With **streaming SSR** (Next.js) the server sends the shell and streams the suspended parts when they resolve.\n- It is a mechanism, not a fetching library: data must come from something that supports it (TanStack Query with suspense, Relay, Server Components, the `use` API).\n\n**Concurrent rendering**\nBefore React 18 a render was one uninterrupted job. Now React can **start rendering, pause, throw it away and restart** with newer input, because render is pure. It enables:\n| Feature | What it does |\n|---|---|\n| `useTransition` | Marks a state update as non-urgent and gives you an `isPending` flag |\n| `useDeferredValue` | Gives you a lagging copy of a value for the heavy part |\n| Automatic batching | Several updates in one event or promise become one render |\n| Suspense for transitions | Keeps the old UI while the new one loads, instead of the fallback |\n\n**A transition, measured**\n```jsx\nconst [input, setInput] = useState(\"\");\nconst [q, setQ] = useState(\"\");\nconst [pending, start] = useTransition();\n\n<input value={input} onChange={(e) => {\n  setInput(e.target.value);                  // urgent: the input updates at once\n  start(() => setQ(e.target.value));         // non-urgent: the list may lag\n}} />\n```\nI logged each render while typing \"a\": `{input: \"\", q: \"\", pending: false}`, then `{input: \"a\", q: \"\", pending: true}` (the input already shows the letter while the list still has the old query), then `{input: \"a\", q: \"a\", pending: false}`.\n\n**Transition vs debounce**\nDebounce delays the work by time; a transition starts it immediately but lets urgent updates go first and can **interrupt** it. They solve different problems and can be combined.\n\n**Gotchas**\n- Rendering must stay **pure** (Strict Mode renders twice in development to check).\n- A transition does not make a slow render faster; it keeps input responsive.\n- If an update inside a transition suspends, React keeps the old UI instead of the fallback (that is the point).\n- Do not put a controlled input's own state in a transition; the input must stay urgent.\n\n**Real-time example (PrepHub)**\nPublic pages use Suspense boundaries so the static shell appears instantly and the personalised part (the signed-in staff edit link) streams in behind a `<Suspense fallback={null}>`. In an admin table with a big search list, typing would use `useTransition` for the filtered result.\n\n**Common mistakes**\n- Wrapping the whole app in one Suspense (everything flashes).\n- Expecting Suspense to fetch data by itself.\n- Using a transition for an update the user must see immediately.\n- Side effects during render, which break under interruption.\n\n**One-line answer:** Suspense is where React waits; concurrent rendering is how React stays responsive while it works, with transitions marking what can wait.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "5. Routing, auth and framework",
+            "followUps": [
+              "What happens to a component that suspends?",
+              "What is the difference between useTransition and useDeferredValue?",
+              "How is a transition different from debouncing?",
+              "Why must render be pure for concurrent rendering?",
+              "How does Suspense work with streaming server rendering?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 32,
+          "publishedAt": "2026-10-16T00:01:26.744Z",
+          "tags": [
+            "Concurrent rendering",
+            "React",
+            "React 18",
+            "Suspense",
+            "useTransition"
+          ],
+          "related": [
+            "react/interview-questions/react-18-19-new-features",
+            "react/interview-questions/react-find-and-fix-unnecessary-re-renders",
+            "react/interview-questions/react-lazy-loading-and-code-splitting"
           ]
         },
         {
@@ -1481,7 +1922,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 19,
+          "order": 33,
           "publishedAt": "2026-10-09T16:39:59.731Z",
           "tags": [
             "Authentication",
@@ -1512,7 +1953,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 20,
+          "order": 34,
           "publishedAt": "2026-10-09T16:39:59.738Z",
           "tags": [
             "Authentication",

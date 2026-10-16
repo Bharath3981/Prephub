@@ -291,6 +291,67 @@ On a pull request: type-check, lint, tests with a Postgres service, build, and a
     description: "",
     sections: [
       interviewSection("AWS services you are expected to know.", [
+        iq("Senior deep dives", "manage-environment-configuration-and-secrets", "How do you manage environment configuration and secrets across dev, staging and production?", "Build one artifact, inject configuration at runtime from environment variables or a secrets manager, validate it at startup, and keep secrets out of the repository and images.", "MEDIUM", ["Configuration", "Secrets", "DevOps", "CI/CD", "Twelve-factor"],
+`I build the artifact once and inject configuration at runtime: plain settings as environment variables per environment, and secrets from a secrets manager (AWS Secrets Manager or SSM Parameter Store), never from the repository or the image. The app validates its configuration at startup and refuses to run with a missing or unsafe value, so a bad deploy fails fast instead of failing in production.`,
+`**The rules (twelve-factor style)**
+1. **One build, many environments:** the same Docker image goes to staging and production; only the configuration differs.
+2. **Config in the environment**, not in code or committed files.
+3. **Secrets are not config files:** a secrets manager, injected at runtime, rotated, with access limited by IAM role.
+4. **Validate at startup:** fail fast with a clear message.
+5. **Parity:** keep dev, staging and production as similar as possible; differences are values, not code paths.
+
+**What goes where**
+| Kind | Example | Where |
+|---|---|---|
+| Plain settings | §PORT§, §LOG_LEVEL§, §WEB_URL§, §CORS_ORIGINS§ | Environment variables per environment (task definition, Helm values, CI variables) |
+| Secrets | §DATABASE_URL§ with password, §ACCESS_TOKEN_SECRET§, API keys | Secrets manager or encrypted CI secrets, injected as env vars at start |
+| Feature flags | New checkout on or off | A flag service or config, changeable without a deploy |
+| Local development | A developer's own values | §.env§ (git-ignored) plus a committed §.env.example§ with names and safe defaults |
+| Build-time values | §NEXT_PUBLIC_*§ in a front end | Baked into the bundle at build: no secrets here, and a build per environment may be needed |
+
+**Validate at startup (PrepHub's env schema, run)**
+§§§ts
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DATABASE_URL: z.string().url().startsWith("postgresql://"),
+  ACCESS_TOKEN_SECRET: z.string().min(32, "must be at least 32 characters"),
+  EMAIL_PROVIDER: z.enum(["log"]).default("log"),
+}).superRefine((env, ctx) => {
+  if (env.NODE_ENV === "production" && env.EMAIL_PROVIDER === "log")
+    ctx.addIssue({ code: "custom", path: ["EMAIL_PROVIDER"], message: "the log email provider must not be used in production" });
+});
+§§§
+Started with §NODE_ENV=production§ and a short secret, the API refused to boot and printed: §ACCESS_TOKEN_SECRET: must be at least 32 characters§ and §EMAIL_PROVIDER: the log email provider must not be used in production§.
+
+**Pipeline view**
+§§§text
+commit -> CI: test, lint, build image (tag = git sha) -> push to registry
+       -> deploy to staging: same image + staging config and secrets
+       -> smoke tests -> promote the SAME image to production with production config
+§§§
+- CI authenticates to the cloud with **OIDC** (short-lived credentials), not long-lived keys.
+- Secrets are masked in logs; production secrets are only readable by the production role.
+- **Rotation:** secrets can be changed without a code change (restart or reload).
+
+**Things people forget**
+- **Never log** configuration objects (they contain secrets).
+- **Defaults:** safe defaults for development, no default for secrets in production.
+- **Per-environment resources:** separate databases, buckets and keys per environment, so staging cannot touch production data.
+- **Access:** who can read production secrets, and an audit trail.
+- **Drift:** one place describes the configuration (infrastructure as code).
+
+**Real-time example (PrepHub)**
+§apps/api/src/config/env.ts§ parses the environment once with Zod and exits on error; the repository has §.env.example§ files and ignores §.env§; the first admin's password comes from the environment (never the repo); the plan for AWS is one image with values and secrets from SSM or Secrets Manager.
+
+**Common mistakes**
+- Committing a §.env§ or baking it into the image.
+- A different build per environment for the back end.
+- Putting a secret in a §NEXT_PUBLIC_§ variable (it ships to every browser).
+- Reading §process.env§ all over the code instead of one validated object.
+- Long-lived cloud keys in CI secrets.
+
+**One-line answer:** one image, runtime configuration from env and a secrets manager, validated at boot, with no secrets in git or images.`,
+          ["Why validate environment variables at startup?", "What is the difference between config and secrets?", "Why is a NEXT_PUBLIC variable not a secret?", "How does the same image run in staging and production?", "How would you rotate a database password without downtime?"], ["ci-cd-pipeline-for-a-full-stack-app", "docker-image-vs-container-dockerfile-compose", "secure-a-node-express-api"]),
         iq("Senior deep dives", "aws-services-full-stack-developer-should-know", "Which AWS services should a full-stack developer know?", "Compute, storage, network, data, messaging, security and observability services, and how they fit together for a typical web app.", "MEDIUM", ["AWS", "Cloud", "Architecture"],
 `A full-stack developer should know the services that host and connect a typical web app: compute (EC2, ECS and Fargate, Lambda), storage and delivery (S3, CloudFront), networking (VPC, ALB, Route 53), data (RDS, DynamoDB, ElastiCache), messaging (SQS, SNS, EventBridge), security (IAM, Secrets Manager, ACM) and observability (CloudWatch), plus the container registry and CI/CD services. I can draw how they fit together and say why each is chosen.`,
 `**A typical architecture**

@@ -1079,6 +1079,39 @@
       "order": 1,
       "entries": [
         {
+          "slug": "manage-environment-configuration-and-secrets",
+          "kind": "QUESTION",
+          "title": "How do you manage environment configuration and secrets across dev, staging and production?",
+          "summary": "Build one artifact, inject configuration at runtime from environment variables or a secrets manager, validate it at startup, and keep secrets out of the repository and images.",
+          "body": "**Interview answer:** I build the artifact once and inject configuration at runtime: plain settings as environment variables per environment, and secrets from a secrets manager (AWS Secrets Manager or SSM Parameter Store), never from the repository or the image. The app validates its configuration at startup and refuses to run with a missing or unsafe value, so a bad deploy fails fast instead of failing in production.\n\n**Detailed explanation**\n\n**The rules (twelve-factor style)**\n1. **One build, many environments:** the same Docker image goes to staging and production; only the configuration differs.\n2. **Config in the environment**, not in code or committed files.\n3. **Secrets are not config files:** a secrets manager, injected at runtime, rotated, with access limited by IAM role.\n4. **Validate at startup:** fail fast with a clear message.\n5. **Parity:** keep dev, staging and production as similar as possible; differences are values, not code paths.\n\n**What goes where**\n| Kind | Example | Where |\n|---|---|---|\n| Plain settings | `PORT`, `LOG_LEVEL`, `WEB_URL`, `CORS_ORIGINS` | Environment variables per environment (task definition, Helm values, CI variables) |\n| Secrets | `DATABASE_URL` with password, `ACCESS_TOKEN_SECRET`, API keys | Secrets manager or encrypted CI secrets, injected as env vars at start |\n| Feature flags | New checkout on or off | A flag service or config, changeable without a deploy |\n| Local development | A developer's own values | `.env` (git-ignored) plus a committed `.env.example` with names and safe defaults |\n| Build-time values | `NEXT_PUBLIC_*` in a front end | Baked into the bundle at build: no secrets here, and a build per environment may be needed |\n\n**Validate at startup (PrepHub's env schema, run)**\n```ts\nconst EnvSchema = z.object({\n  NODE_ENV: z.enum([\"development\", \"test\", \"production\"]).default(\"development\"),\n  DATABASE_URL: z.string().url().startsWith(\"postgresql://\"),\n  ACCESS_TOKEN_SECRET: z.string().min(32, \"must be at least 32 characters\"),\n  EMAIL_PROVIDER: z.enum([\"log\"]).default(\"log\"),\n}).superRefine((env, ctx) => {\n  if (env.NODE_ENV === \"production\" && env.EMAIL_PROVIDER === \"log\")\n    ctx.addIssue({ code: \"custom\", path: [\"EMAIL_PROVIDER\"], message: \"the log email provider must not be used in production\" });\n});\n```\nStarted with `NODE_ENV=production` and a short secret, the API refused to boot and printed: `ACCESS_TOKEN_SECRET: must be at least 32 characters` and `EMAIL_PROVIDER: the log email provider must not be used in production`.\n\n**Pipeline view**\n```text\ncommit -> CI: test, lint, build image (tag = git sha) -> push to registry\n       -> deploy to staging: same image + staging config and secrets\n       -> smoke tests -> promote the SAME image to production with production config\n```\n- CI authenticates to the cloud with **OIDC** (short-lived credentials), not long-lived keys.\n- Secrets are masked in logs; production secrets are only readable by the production role.\n- **Rotation:** secrets can be changed without a code change (restart or reload).\n\n**Things people forget**\n- **Never log** configuration objects (they contain secrets).\n- **Defaults:** safe defaults for development, no default for secrets in production.\n- **Per-environment resources:** separate databases, buckets and keys per environment, so staging cannot touch production data.\n- **Access:** who can read production secrets, and an audit trail.\n- **Drift:** one place describes the configuration (infrastructure as code).\n\n**Real-time example (PrepHub)**\n`apps/api/src/config/env.ts` parses the environment once with Zod and exits on error; the repository has `.env.example` files and ignores `.env`; the first admin's password comes from the environment (never the repo); the plan for AWS is one image with values and secrets from SSM or Secrets Manager.\n\n**Common mistakes**\n- Committing a `.env` or baking it into the image.\n- A different build per environment for the back end.\n- Putting a secret in a `NEXT_PUBLIC_` variable (it ships to every browser).\n- Reading `process.env` all over the code instead of one validated object.\n- Long-lived cloud keys in CI secrets.\n\n**One-line answer:** one image, runtime configuration from env and a secrets manager, validated at boot, with no secrets in git or images.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "Senior deep dives",
+            "followUps": [
+              "Why validate environment variables at startup?",
+              "What is the difference between config and secrets?",
+              "Why is a NEXT_PUBLIC variable not a secret?",
+              "How does the same image run in staging and production?",
+              "How would you rotate a database password without downtime?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 0,
+          "publishedAt": "2026-10-16T00:08:17.342Z",
+          "tags": [
+            "CI/CD",
+            "Configuration",
+            "DevOps",
+            "Secrets",
+            "Twelve-factor"
+          ],
+          "related": [
+            "docker-configs/interview-questions/ci-cd-pipeline-for-a-full-stack-app",
+            "docker-configs/interview-questions/docker-image-vs-container-dockerfile-compose",
+            "node-js/interview-questions/secure-a-node-express-api"
+          ]
+        },
+        {
           "slug": "aws-services-full-stack-developer-should-know",
           "kind": "QUESTION",
           "title": "Which AWS services should a full-stack developer know?",
@@ -1096,7 +1129,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 0,
+          "order": 1,
           "publishedAt": "2026-10-09T16:58:11.367Z",
           "tags": [
             "Architecture",
@@ -1120,7 +1153,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 1,
+          "order": 2,
           "publishedAt": "2026-10-05T02:13:27.103Z",
           "tags": [
             "AWS"
@@ -1138,7 +1171,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 2,
+          "order": 3,
           "publishedAt": "2026-10-05T02:13:27.108Z",
           "tags": [
             "AWS",
@@ -1157,7 +1190,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 3,
+          "order": 4,
           "publishedAt": "2026-10-05T02:13:27.114Z",
           "tags": [
             "AWS"
@@ -1175,7 +1208,7 @@
             "group": "AWS"
           },
           "status": "PUBLISHED",
-          "order": 4,
+          "order": 5,
           "publishedAt": "2026-10-05T02:13:27.118Z",
           "tags": [
             "AWS"
@@ -1193,7 +1226,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 5,
+          "order": 6,
           "publishedAt": "2026-10-05T02:13:27.123Z",
           "tags": [
             "Queues",
@@ -1212,7 +1245,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-05T02:13:27.128Z",
           "tags": [
             "Queues",
@@ -1231,7 +1264,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-05T02:13:27.133Z",
           "tags": [
             "Queues",
@@ -1250,7 +1283,7 @@
             "group": "SQS"
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-05T02:13:27.138Z",
           "tags": [
             "Queues",
@@ -1269,7 +1302,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-05T02:13:27.143Z",
           "tags": [
             "Cron"
@@ -1287,7 +1320,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-05T02:13:27.148Z",
           "tags": [
             "Cron",
@@ -1306,7 +1339,7 @@
             "group": "Cron"
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-05T02:13:27.153Z",
           "tags": [
             "Cron"

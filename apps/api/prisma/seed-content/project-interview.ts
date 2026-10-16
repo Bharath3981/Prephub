@@ -325,6 +325,68 @@ An online coding interview platform: the candidate enters fullscreen, the page l
 
 **One-line answer:** log visibility, focus, fullscreen and clipboard events with server timestamps and heartbeats, add consented camera checks, and treat everything as evidence for human review, since the browser can only detect, not enforce.`,
           ["Why are blur events unreliable on their own?", "How do you make sure events were not faked by the client?", "What can't a browser-based proctoring system detect?", "How do you handle privacy and consent?", "Why use sendBeacon for logging violations?"], ["secure-a-node-express-api", "websockets-vs-polling-vs-sse"]),
+        iq("2. Design and debugging scenarios", "structure-a-production-ready-mern-application", "How would you structure a production-ready MERN application?", "Separate client and API, layer the API (routes, controllers, services, data access), validate config and input, centralise errors and logging, and ship it with tests, Docker and CI.", "HARD", ["MERN", "Architecture", "Node.js", "Production"],
+`I would split a client app and an API, and layer the API into routes, controllers, services and a data-access layer so each part has one job. Around that I add the production concerns: validated configuration, input validation, centralised error handling, structured logging, authentication and authorisation, security middleware, health checks and graceful shutdown, tests, Docker and a CI/CD pipeline.`,
+`**Top-level layout**
+§§§text
+repo/
+  apps/
+    api/                      Node + Express (+ TypeScript)
+      src/
+        config/               env validation, constants, permissions
+        routes/               URL to controller mapping, middleware per route
+        controllers/          HTTP only: read req, call service, send res
+        services/             business rules, transactions, calls repos and adapters
+        repos/                data access (Mongoose or Prisma), the only code that talks to the DB
+        dtos/ (or schemas/)   request and response shapes with validation (Zod)
+        mappers/              entity to response (never return DB documents directly)
+        middlewares/          auth, validate, error, request id, logging, security
+        adapters/             email, queue, storage, payment: swappable outside services
+        utils/ errors/ jobs/
+        app.ts                builds the Express app (no listen, easy to test)
+        server.ts             listens, graceful shutdown
+      tests/
+    web/                      React or Next.js client with its own package.json
+  docker/ or Dockerfile       one image per app
+  .github/workflows/          CI/CD
+§§§
+
+**The request path**
+route, then middleware (§protect§, §authorize§, §validate§), controller, service, repo, database, mapper, response. Each layer can be tested alone, and the controller never contains business rules.
+
+**Production concerns checklist**
+| Concern | What I do |
+|---|---|
+| **Configuration** | Environment variables validated at startup (Zod), fail fast; no secrets in the repo |
+| **Validation** | Validate body, params and query at the edge; reject unknown fields |
+| **Errors** | One error middleware; typed application errors; no stack traces to clients |
+| **Logging** | Structured JSON logs with a request id (pino); no secrets or tokens |
+| **Auth** | httpOnly cookie sessions or short-lived JWT plus refresh, role and permission checks on the server |
+| **Security** | helmet, CORS allow-list, rate limiting, parameterised queries, size limits, dependency audit |
+| **Data** | Migrations, indexes for real queries, transactions for multi-step writes, pagination |
+| **Performance** | Caching (Redis), compression, no N+1 queries, background jobs for slow work |
+| **Reliability** | Health and readiness endpoints, timeouts, retries with backoff, graceful shutdown |
+| **Observability** | Metrics, error tracking (Sentry), tracing for slow requests |
+| **Quality** | Unit tests for services, integration tests with a test database, lint, type check |
+| **Delivery** | Docker image, CI (test, build, scan), CD with the same image to staging then production |
+| **Docs** | OpenAPI (Swagger) generated from the schemas |
+
+**On the "M"**
+MongoDB suits flexible, document-shaped data. If the data is relational (users, roles, content, orders), PostgreSQL with Prisma is often the better fit; the same structure applies, only the repo layer changes.
+
+**Real-time example (PrepHub)**
+PrepHub follows exactly this layering with prefixed file names (§route.x.ts§, §controller.x.ts§, §service.x.ts§, §repo.x.ts§, §dto.x.ts§, §mapper.x.ts§, §middleware.x.ts§), Zod DTOs that also generate the Swagger docs, an env schema that fails startup on bad values, an append-only audit log written through a queue, and a separate Next.js app for the web. The database is PostgreSQL rather than MongoDB.
+
+**Common mistakes**
+- Business logic in routes or controllers.
+- The ORM used directly from handlers all over the code base.
+- Returning database documents to the client (leaks fields).
+- No env validation, so a missing variable fails at 2 a.m.
+- One giant file for the Express app, so nothing can be tested.
+- Secrets in the repository or the image.
+
+**One-line answer:** a client and a layered API, with config, validation, errors, logging, security, tests, Docker and CI built in from the start.`,
+          ["Why separate controllers from services?", "How do you handle configuration and secrets?", "How would you test the API layers?", "When would you pick PostgreSQL instead of MongoDB in a MERN stack?", "What do health and readiness endpoints do?"], ["scale-system-to-10x-traffic", "application-is-slow-find-the-cause", "secure-a-node-express-api"]),
         iq("3. Interview conversation", "rate-yourself-and-describe-your-experience-javascript-react-node", "The interviewer asks: rate yourself out of 5 in JavaScript, and describe how much Node.js you have worked with", "Give an honest number with a reason, show depth with two concrete examples, and name what you are still learning.", "MEDIUM", ["Interview tips", "Communication", "JavaScript", "Node.js"],
 `I give a number I can defend, usually 4 out of 5, and immediately back it with what I can do (closures, async behaviour, the event loop, performance) and one thing I am still improving. For Node.js I describe the scope in terms of what I built: the APIs, the data layer, authentication, and how it ran in production, rather than only the years.`,
 `**Why they ask**

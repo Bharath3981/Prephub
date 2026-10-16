@@ -199,6 +199,39 @@
           ]
         },
         {
+          "slug": "structure-a-production-ready-mern-application",
+          "kind": "QUESTION",
+          "title": "How would you structure a production-ready MERN application?",
+          "summary": "Separate client and API, layer the API (routes, controllers, services, data access), validate config and input, centralise errors and logging, and ship it with tests, Docker and CI.",
+          "body": "**Interview answer:** I would split a client app and an API, and layer the API into routes, controllers, services and a data-access layer so each part has one job. Around that I add the production concerns: validated configuration, input validation, centralised error handling, structured logging, authentication and authorisation, security middleware, health checks and graceful shutdown, tests, Docker and a CI/CD pipeline.\n\n**Detailed explanation**\n\n**Top-level layout**\n```text\nrepo/\n  apps/\n    api/                      Node + Express (+ TypeScript)\n      src/\n        config/               env validation, constants, permissions\n        routes/               URL to controller mapping, middleware per route\n        controllers/          HTTP only: read req, call service, send res\n        services/             business rules, transactions, calls repos and adapters\n        repos/                data access (Mongoose or Prisma), the only code that talks to the DB\n        dtos/ (or schemas/)   request and response shapes with validation (Zod)\n        mappers/              entity to response (never return DB documents directly)\n        middlewares/          auth, validate, error, request id, logging, security\n        adapters/             email, queue, storage, payment: swappable outside services\n        utils/ errors/ jobs/\n        app.ts                builds the Express app (no listen, easy to test)\n        server.ts             listens, graceful shutdown\n      tests/\n    web/                      React or Next.js client with its own package.json\n  docker/ or Dockerfile       one image per app\n  .github/workflows/          CI/CD\n```\n\n**The request path**\nroute, then middleware (`protect`, `authorize`, `validate`), controller, service, repo, database, mapper, response. Each layer can be tested alone, and the controller never contains business rules.\n\n**Production concerns checklist**\n| Concern | What I do |\n|---|---|\n| **Configuration** | Environment variables validated at startup (Zod), fail fast; no secrets in the repo |\n| **Validation** | Validate body, params and query at the edge; reject unknown fields |\n| **Errors** | One error middleware; typed application errors; no stack traces to clients |\n| **Logging** | Structured JSON logs with a request id (pino); no secrets or tokens |\n| **Auth** | httpOnly cookie sessions or short-lived JWT plus refresh, role and permission checks on the server |\n| **Security** | helmet, CORS allow-list, rate limiting, parameterised queries, size limits, dependency audit |\n| **Data** | Migrations, indexes for real queries, transactions for multi-step writes, pagination |\n| **Performance** | Caching (Redis), compression, no N+1 queries, background jobs for slow work |\n| **Reliability** | Health and readiness endpoints, timeouts, retries with backoff, graceful shutdown |\n| **Observability** | Metrics, error tracking (Sentry), tracing for slow requests |\n| **Quality** | Unit tests for services, integration tests with a test database, lint, type check |\n| **Delivery** | Docker image, CI (test, build, scan), CD with the same image to staging then production |\n| **Docs** | OpenAPI (Swagger) generated from the schemas |\n\n**On the \"M\"**\nMongoDB suits flexible, document-shaped data. If the data is relational (users, roles, content, orders), PostgreSQL with Prisma is often the better fit; the same structure applies, only the repo layer changes.\n\n**Real-time example (PrepHub)**\nPrepHub follows exactly this layering with prefixed file names (`route.x.ts`, `controller.x.ts`, `service.x.ts`, `repo.x.ts`, `dto.x.ts`, `mapper.x.ts`, `middleware.x.ts`), Zod DTOs that also generate the Swagger docs, an env schema that fails startup on bad values, an append-only audit log written through a queue, and a separate Next.js app for the web. The database is PostgreSQL rather than MongoDB.\n\n**Common mistakes**\n- Business logic in routes or controllers.\n- The ORM used directly from handlers all over the code base.\n- Returning database documents to the client (leaks fields).\n- No env validation, so a missing variable fails at 2 a.m.\n- One giant file for the Express app, so nothing can be tested.\n- Secrets in the repository or the image.\n\n**One-line answer:** a client and a layered API, with config, validation, errors, logging, security, tests, Docker and CI built in from the start.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "2. Design and debugging scenarios",
+            "followUps": [
+              "Why separate controllers from services?",
+              "How do you handle configuration and secrets?",
+              "How would you test the API layers?",
+              "When would you pick PostgreSQL instead of MongoDB in a MERN stack?",
+              "What do health and readiness endpoints do?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-16T00:08:17.863Z",
+          "tags": [
+            "Architecture",
+            "MERN",
+            "Node.js",
+            "Production",
+            "Project Scenarios"
+          ],
+          "related": [
+            "node-js/interview-questions/secure-a-node-express-api",
+            "project-scenarios/interview-questions/application-is-slow-find-the-cause",
+            "project-scenarios/interview-questions/scale-system-to-10x-traffic"
+          ]
+        },
+        {
           "slug": "rate-yourself-and-describe-your-experience-javascript-react-node",
           "kind": "QUESTION",
           "title": "The interviewer asks: rate yourself out of 5 in JavaScript, and describe how much Node.js you have worked with",
@@ -216,7 +249,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 7,
           "publishedAt": "2026-10-12T01:44:57.788Z",
           "tags": [
             "Communication",
@@ -248,7 +281,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 8,
           "publishedAt": "2026-10-12T01:44:57.796Z",
           "tags": [
             "AI tools",
