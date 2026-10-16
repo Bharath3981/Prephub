@@ -696,6 +696,113 @@ A form field value is always a string. §if (age == 18)§ happens to work when �
 
 **One-line answer:** use === to avoid coercion, know the eight falsy values, and compare objects by reference.`,
           ["Why is == not transitive? Give an example.", "What are the falsy values?", "How do you compare two objects for equality?", "How is Object.is different from ===?", "When is x == null a good idea?"], ["var-let-const", "what-is-a-closure"]),
+        iq("1. Language fundamentals", "iterators-generators-and-symbol-iterator", "What are iterators, generators and Symbol.iterator?", "An iterable has a [Symbol.iterator]() method that returns an iterator with next() giving { value, done }; a generator function (function*) is a shortcut that builds such an iterator, runs lazily, pauses at each yield and can receive values back.", "MEDIUM", ["Iterators", "Generators", "Symbol.iterator", "for...of", "Lazy evaluation", "JavaScript"],
+`An iterable is any object with a method under Symbol.iterator that returns an iterator, an object whose next() returns { value, done }; for...of, spread, destructuring, Array.from, Map and Set all consume that protocol. A generator function (function*) is a shortcut for writing iterators: it runs lazily, pauses at every yield, can receive values through next(value), and also underlies async/await.`,
+`**The two protocols**
+| Term | What it is | Required shape |
+|---|---|---|
+| **Iterable** | An object you can loop over | A method at §[Symbol.iterator]§ that returns an iterator |
+| **Iterator** | The thing that produces values one at a time | §next()§ returning §{ value, done }§ (optionally §return()§ and §throw()§) |
+Everything that works with §for...of§ follows this: arrays, strings, Maps, Sets, NodeLists, §arguments§ and generators.
+
+**Writing an iterable by hand, and what consumes it (run and verified)**
+§§§js
+// 1) the iterator protocol by hand
+const range = {
+  from: 1, to: 4,
+  [Symbol.iterator]() {
+    let current = this.from;
+    const last = this.to;
+    return { next: () => (current <= last ? { value: current++, done: false } : { value: undefined, done: true }) };
+  },
+};
+console.log([...range], Array.from(range), Math.max(...range));
+const [first, second] = range;
+console.log(first, second);
+for (const n of range) if (n > 2) break;           // break calls iterator.return() if it exists
+§§§
+The object printed as §[1, 2, 3, 4]§ through spread and §Array.from§, §Math.max§ received 4, and destructuring took the first two values. A plain object is **not** iterable (spreading §{ a: 1 }§ throws a §TypeError§), while arrays, Maps and strings are.
+
+**Generators, laziness and two-way communication (run and verified)**
+§§§js
+// 2) a generator is an iterator factory (lazy, pausable)
+function* count(from, to) { for (let i = from; i <= to; i++) yield i; }
+console.log([...count(1, 5)]);
+const it = count(1, 2);
+console.log(it.next(), it.next(), it.next());
+console.log("generator is its own iterator:", it[Symbol.iterator]() === it);
+
+// 3) lazy and infinite
+function* naturals() { let n = 1; while (true) yield n++; }
+function* take(iterable, n) { let i = 0; for (const x of iterable) { if (i++ >= n) return; yield x; } }
+function* map(iterable, fn) { for (const x of iterable) yield fn(x); }
+console.log([...take(map(naturals(), (x) => x * x), 5)]);
+
+// 4) two-way communication, return and throw
+function* conversation() {
+  const name = yield "what is your name?";
+  const age = yield §hello \${name}, your age?§;
+  return §\${name} is \${age}§;
+}
+const c = conversation();
+console.log(c.next().value, "|", c.next("Asha").value, "|", c.next(30));
+function* cleanup() { try { yield 1; yield 2; } finally { console.log("cleanup ran"); } }
+const k = cleanup(); k.next(); console.log(k.return("stopped"));
+function* guarded() { try { yield 1; } catch (e) { console.log("caught inside:", e.message); yield "recovered"; } }
+const gd = guarded(); gd.next(); console.log(gd.throw(new Error("injected")));
+
+// 5) yield* delegates; objects are not iterable by default
+function* inner() { yield "a"; yield "b"; }
+function* outer() { yield 1; yield* inner(); yield 2; }
+console.log([...outer()]);
+try { [...{ a: 1 }]; } catch (e) { console.log(e.constructor.name + ":", e.message); }
+console.log(typeof [][Symbol.iterator], typeof new Map()[Symbol.iterator], typeof ""[Symbol.iterator]);
+console.log([..."a😀b"].length, "a😀b".length);   // string iteration is by code point
+§§§
+What it showed:
+- A generator object is **its own iterator** (§it[Symbol.iterator]() === it§ is §true§), and once finished it stays finished (§done: true§).
+- It is **lazy**: §naturals()§ is infinite, but §take(map(naturals(), square), 5)§ produced §[1, 4, 9, 16, 25]§ and stopped, because values are pulled one at a time.
+- **Two-way:** the value passed to §next(value)§ becomes the result of the §yield§ expression, so the generator received "Asha" and 30 and returned "Asha is 30".
+- §return()§ ended the generator early and ran its §finally§ block ("cleanup ran"), which is how §for...of§ cleans up on §break§. §throw()§ raised an error **inside** the generator, where it was caught.
+- §yield*§ delegates to another iterable: §[1, "a", "b", 2]§.
+- Strings iterate by **code point**: §[..."a😀b"].length§ is 3 while §"a😀b".length§ is 4.
+
+**Async iterators and a class that is iterable (run and verified)**
+§§§js
+// 6) async generator and for await
+async function* ticks() { for (let i = 1; i <= 3; i++) { await new Promise((r) => setTimeout(r, 5)); yield i; } }
+const got = []; for await (const t of ticks()) got.push(t);
+console.log("for await:", got);
+
+// 7) a linked list made iterable; spread and destructuring just work
+class List {
+  #items = [];
+  add(x) { this.#items.push(x); return this; }
+  *[Symbol.iterator]() { yield* this.#items; }
+}
+const list = new List().add("x").add("y");
+console.log([...list], new Set(list).size);
+§§§
+§for await...of§ consumed an async generator (values arriving over time) and printed §[1, 2, 3]§. A class can implement §*[Symbol.iterator]()§ with §yield*§ and then works with spread, §Set§ and destructuring.
+
+**Where you use them**
+- **Custom collections:** make a list, tree or graph iterable so it works with §for...of§ and spread.
+- **Lazy pipelines and infinite sequences:** ids, pagination, "take the first n matches" without building arrays.
+- **Paging through an API:** an async generator that fetches page after page and yields items.
+- **Streams and large files** (async iteration over chunks).
+- **State machines and coroutines:** pausing and resuming logic, the same mechanism behind async/await.
+- **Redux-saga** style flows (generators as a way to describe effects).
+
+**Common mistakes**
+- Iterating an object with §for...of§ (use §Object.entries§ or make it iterable).
+- Expecting a generator to restart: it is **single-use**; call the generator function again.
+- Spreading or collecting an **infinite** generator (it never ends).
+- Thinking §return§ values appear in §for...of§: the value of §return§ is ignored by §for...of§ and spread.
+- Forgetting §function*§ and §yield§ must be inside a generator function (a callback inside it cannot yield).
+- Using §for...in§ (keys) instead of §for...of§ (values).
+
+**One-line answer:** an iterable returns, from §[Symbol.iterator]§, an iterator whose §next()§ gives §{ value, done }§; a generator is the easy way to write one, lazy, pausable and two-way, and it is what async/await is built on.`,
+          ["What is the difference between an iterable and an iterator?", "How does a generator pause and resume?", "How does for...of clean up when you break out of the loop?", "How would you page through an API with an async generator?", "How are generators related to async/await?"], ["map-set-weakmap-weakset-vs-objects-and-arrays", "how-async-await-works-internally", "higher-order-functions", "map-filter-reduce"]),
         iq("2. Functions and this", "higher-order-functions", "What is a higher-order function? Give examples.", "A function that takes a function as an argument, returns a function, or both.", "EASY", ["Higher-order functions", "Callbacks", "Closures", "Functional programming"],
 `A higher-order function is a function that either takes another function as an argument, returns a function, or does both. JavaScript allows this because functions are values (first-class), and it is how map, filter, reduce, sort, setTimeout, event listeners and wrappers like once or withLogging work.`,
 `**What it is (simple words)**
@@ -1461,6 +1568,228 @@ A dashboard needs profile, orders and notifications. §Promise.all([getProfile()
 
 **One-line answer:** async/await is syntax over promises; all fails fast, allSettled reports everything, race takes the first to settle, any takes the first success.`,
           ["What does an async function return?", "How do you run independent requests in parallel?", "Does Promise.all cancel the other promises when one rejects?", "How do you add a timeout to a fetch with Promise.race?", "Why doesn't forEach wait for async callbacks?"], ["explain-the-event-loop", "what-is-a-closure"]),
+        iq("3. Async JavaScript", "how-async-await-works-internally", "What happens internally when you use async/await?", "An async function runs synchronously until its first await and always returns a promise; each await pauses it and schedules the rest as a microtask when the awaited promise settles, which is a generator driven by promises, and a throw becomes a rejection.", "MEDIUM", ["async await", "Promises", "Generators", "Microtasks", "Event loop", "JavaScript"],
+`An async function always returns a promise and runs synchronously until its first await. At each await it pauses and registers the rest of the function as a continuation (a microtask) on the awaited promise, and when the promise settles the function resumes with the value, or the error is thrown back into it so try and catch work. In effect it is a generator driven by promises.`,
+`**The mental model: a generator plus a promise runner**
+async and await are syntax on top of promises. The engine suspends and resumes the function the way a generator does, and a small runner connects the two: it takes what the function yields (the awaited value), waits for that promise, and then resumes the function with the result or throws the error into it. Here is a simplified runner (the idea behind Babel's older async transform), run next to the real thing:
+§§§js
+// 1) async/await is generators + promises (a simplified runner, like Babel's asyncToGenerator)
+function spawn(genFn) {
+  return new Promise((resolve, reject) => {
+    const it = genFn();
+    function step(method, arg) {
+      let r;
+      try { r = it[method](arg); } catch (err) { return reject(err); }   // the generator threw: reject
+      if (r.done) return resolve(r.value);                              // returned: resolve
+      Promise.resolve(r.value).then((v) => step("next", v), (e) => step("throw", e));   // await: wait, then resume
+    }
+    step("next");
+  });
+}
+const sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
+
+async function realVersion() {
+  console.log("real: start");
+  const a = await sleep(10, 1);
+  try { await Promise.reject(new Error("boom")); } catch (e) { console.log("real: caught", e.message); }
+  return a + 1;
+}
+function generatorVersion() {
+  return spawn(function* () {
+    console.log("gen:  start");
+    const a = yield sleep(10, 1);
+    try { yield Promise.reject(new Error("boom")); } catch (e) { console.log("gen:  caught", e.message); }
+    return a + 1;
+  });
+}
+console.log("results:", await realVersion(), await generatorVersion());
+§§§
+Both versions printed the same: start, "caught boom" (the rejected promise was thrown **into** the function, so §try/catch§ worked) and the result §2§.
+
+**The rules that follow from this (each one measured)**
+§§§js
+const sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
+
+// 2) ordering: the part before the first await is synchronous, the rest is a microtask
+const order = [];
+const f = async () => { order.push("f start"); await null; order.push("f after await"); };
+f(); order.push("sync after calling f");
+await Promise.resolve();
+console.log(order.join(" | "));
+
+// 3) ticks: await of a native promise / plain value / thenable (microtask turns before the continuation runs)
+async function ticks(label, value) {
+  let n = 0, running = true;
+  (function tick() { if (running) Promise.resolve().then(() => { n++; tick(); }); })();
+  await value;
+  running = false;
+  console.log(label.padEnd(26), "microtask turns while waiting:", n);
+}
+await ticks("await 42", 42);
+await ticks("await Promise.resolve()", Promise.resolve());
+await ticks("await a thenable", { then(res) { res(); } });
+await ticks("await async fn returning", (async () => 1)());
+
+// 4) return value is always a promise; throw inside becomes a rejection
+const g = async () => { throw new Error("x"); };
+const p = g(); console.log("async fn returns a promise:", p instanceof Promise);
+await p.catch((e) => console.log("rejected with:", e.message));
+§§§
+| Rule | What I measured |
+|---|---|
+| The part before the first §await§ runs **synchronously** | Order: §f start§, then §sync after calling f§, then §f after await§ |
+| An async function **returns a promise**, always | §true§ |
+| A throw inside becomes a **rejection** | §rejected with: x§ |
+| The code after an §await§ is a **microtask** | it ran after the synchronous code, before any timer |
+| Awaiting a plain value or a native promise costs **one** microtask turn | §await 42§: 1 turn, §await Promise.resolve()§: 1 turn, awaiting an async function's promise: 1 turn |
+| Awaiting a **thenable** (an object with §then§) costs **two** turns | §await { then(res) { res(); } }§: 2 turns |
+
+**Step by step for §const a = await sleep(10, 1)§**
+1. §sleep(10, 1)§ is evaluated and returns a promise.
+2. §await§ passes it through §Promise.resolve§ (a native promise is used as it is) and attaches the continuation.
+3. The function is **suspended**: control returns to the caller, which gets the function's own promise.
+4. The call stack empties and the event loop continues with other work.
+5. When the promise resolves, a microtask resumes the function with §a = 1§.
+6. A §return§ resolves the function's promise; a throw rejects it.
+
+**Sequential or parallel**
+§§§js
+const sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));
+
+// 5) sequential vs parallel awaits
+let t = Date.now();
+await sleep(100); await sleep(100); await sleep(100);
+console.log("3 awaits in a row ms:", Math.round((Date.now() - t) / 50) * 50);
+t = Date.now();
+await Promise.all([sleep(100), sleep(100), sleep(100)]);
+console.log("Promise.all ms:", Math.round((Date.now() - t) / 50) * 50);
+
+// 6)forEach does not wait
+const seen = [];
+[1, 2, 3].forEach(async (n) => { await sleep(10); seen.push(n); });
+seen.push("after forEach");
+await sleep(50);
+console.log(seen.join(","));
+for (const n of [4, 5]) { await sleep(5); seen.push(n); }
+console.log(seen.join(","));
+§§§
+Three awaits in a row took about **300 ms**, §Promise.all§ about **100 ms**: awaits run one after the other unless you start the promises first. And §forEach§ does **not** wait: it printed "after forEach" first, then 1, 2, 3, while §for...of§ with §await§ ran each step in order.
+
+**Where it matters**
+- **Performance:** independent requests belong in §Promise.all§, not in a chain of awaits.
+- **Error handling:** §try/catch§ around an await catches a rejection; an un-awaited promise that rejects is an unhandled rejection.
+- **Ordering puzzles:** "which logs first" questions depend on the synchronous part and the microtask turns above.
+- **Top-level await** in modules works because the module itself is treated as an async body.
+
+**Common mistakes**
+- Awaiting independent calls one by one.
+- §await§ inside §forEach§ (use §for...of§ or §Promise.all§ with §map§).
+- Forgetting that the function returns a promise, so §return value§ must be awaited by the caller.
+- Thinking the whole async function is asynchronous: the start is synchronous.
+- A floating promise (no await, no catch).
+- §return await§ outside a §try§ when not needed: it adds a turn, and it is only needed to catch the error in the same function.
+
+**One-line answer:** an async function is a promise-returning generator: it runs synchronously to the first await, then each await suspends it and resumes it in a microtask with the value or the thrown error.`,
+          ["Why is the code before the first await synchronous?", "How many microtask turns does await take, and why does a thenable take more?", "How do you run three requests in parallel with async/await?", "Why does forEach not wait for an async callback?", "What is the difference between return and return await inside try?"], ["promises-vs-async-await", "explain-the-event-loop", "what-is-a-promise-in-javascript", "event-loop-output-order-timeout-promise-microtask-async", "iterators-generators-and-symbol-iterator"]),
+        iq("3. Async JavaScript", "abortcontroller-cancel-requests-and-async-race-conditions", "How does AbortController help cancel ongoing requests? How do you handle race conditions in asynchronous code?", "Pass controller.signal to fetch and call abort() to cancel it (the promise rejects with an AbortError); for races, make the latest request win by aborting the previous one or by comparing a request counter before using the result.", "MEDIUM", ["AbortController", "fetch", "Race conditions", "Async", "Cancellation", "JavaScript"],
+`An AbortController gives you a signal that you pass to fetch (or any API that accepts one); calling controller.abort() cancels the request and rejects its promise with an AbortError, which you ignore. Race conditions happen when responses arrive in a different order than the requests were made, so I make the latest request win by aborting the previous one (or by checking a request counter) before I use a result.`,
+`**The API (all measured against a local HTTP server I could slow down)**
+§§§js
+const controller = new AbortController();
+const promise = fetch(url, { signal: controller.signal });
+controller.abort();                          // cancel it (or: controller.abort(new Error("user pressed cancel")))
+// promise rejects with a DOMException whose name is "AbortError"
+§§§
+| What I ran | Result |
+|---|---|
+| §abort()§ 30 ms into a 500 ms request | rejected with §AbortError§ ("This operation was aborted"), §signal.aborted§ is §true§ |
+| §abort(new Error("user pressed cancel"))§ | the promise rejected with that error: the **reason** is yours |
+| §fetch(url, { signal: AbortSignal.timeout(40) })§ | rejected with §TimeoutError§ ("The operation was aborted due to timeout") |
+| §AbortSignal.any([userSignal, AbortSignal.timeout(1000)])§ and the user aborted after 20 ms | rejected with §AbortError§ (the first of several signals wins) |
+| An already aborted signal | rejects at once, before any work starts |
+
+**What abort() really does**
+- It rejects the promise and **closes the connection**, so the browser stops waiting and the server can notice (my test server saw the close and stopped its work).
+- It does **not** undo what the server already did. A cancelled POST may still have been processed, so make writes idempotent.
+- It only works with APIs that accept a signal. Wrapping a promise in §Promise.race§ with a timeout does **not** cancel the real work.
+
+**Handling the error**
+§§§js
+try {
+  const res = await fetch(url, { signal });
+  render(await res.json());
+} catch (err) {
+  if (err.name === "AbortError") return;     // we cancelled it ourselves: not a failure
+  if (err.name === "TimeoutError") showTimeout();
+  else throw err;
+}
+§§§
+
+**Making your own function cancellable**
+§§§js
+function delay(ms, { signal } = {}) {
+  return new Promise((resolve, reject) => {
+    signal?.throwIfAborted();                          // already aborted: fail at once
+    const timer = setTimeout(resolve, ms, "done");
+    signal?.addEventListener("abort", () => {          // abort later: clean up and reject
+      clearTimeout(timer);
+      reject(signal.reason);
+    }, { once: true });
+  });
+}
+§§§
+This printed §AbortError§ when aborted after 10 ms (the timer was cleared) and when given an already aborted signal.
+
+**The race condition (measured)**
+The user types "a" and then "ab". The request for "a" is slow (150 ms), the request for "ab" is fast (30 ms), so the **old** answer arrives last.
+| Approach | Responses arrived | On screen |
+|---|---|---|
+| No protection | "ab", then "a" | **"a" (stale: wrong)** |
+| Abort the previous request when a new one starts | only "ab" completed | "ab" |
+| A request counter: ignore a response unless it belongs to the latest request | "ab", then "a" (ignored) | "ab" |
+§§§js
+// latest wins by aborting
+let controller;
+async function search(q) {
+  controller?.abort();                       // cancel the previous request
+  controller = new AbortController();
+  try {
+    const res = await fetch("/search?q=" + q, { signal: controller.signal });
+    show(await res.json());
+  } catch (err) {
+    if (err.name !== "AbortError") throw err;
+  }
+}
+
+// latest wins without cancelling (works for any async work)
+let latest = 0;
+async function search2(q) {
+  const mine = ++latest;
+  const data = await load(q);
+  if (mine === latest) show(data);           // a newer call exists: drop this result
+}
+§§§
+
+**Other ways to deal with races**
+| Situation | Technique |
+|---|---|
+| Typing, tab switches, route changes | Latest wins: abort or compare a counter |
+| Many clicks on a "save" button | Disable it while saving, or send an idempotency key |
+| Updates that must run in order | A promise queue that runs one at a time (see the Node race-condition question) |
+| Same request from several places | Share the in-flight promise (cache by key) |
+| Data libraries | TanStack Query cancels and de-duplicates for you |
+| React effects | Abort in the effect cleanup (see the React race-condition question) |
+
+**Common mistakes**
+- Treating §AbortError§ as a real failure and showing an error message.
+- One controller reused after it was aborted: a signal can only abort **once**; create a new controller per request.
+- No timeout at all on a request (§AbortSignal.timeout(ms)§ is one line).
+- Believing abort undoes a write on the server.
+- Using a flag like §ignore = true§ but still letting the request finish and use the network: abort saves the work too.
+- Never removing the abort listener on a long-lived signal.
+
+**One-line answer:** pass §controller.signal§ to fetch and call §abort()§ to cancel; for races make the latest request win by aborting the previous one or by ignoring any response whose request is no longer the latest, and make writes idempotent because abort does not undo them.`,
+          ["How do you add a timeout to a fetch?", "What error does an aborted fetch throw, and how do you tell it from a real failure?", "Does aborting a POST undo it on the server?", "How do you cancel a request in a React useEffect?", "How is a request counter different from AbortController?"], ["api-calls-and-race-conditions-in-react", "nodejs-race-conditions-shared-data-concurrency", "promise-allsettled-race-any", "debounce-vs-throttle", "javascript-web-apis"]),
         iq("4. Data and the DOM", "shallow-vs-deep-copy", "Shallow copy vs deep copy: what is the difference and how do you deep copy?", "A shallow copy duplicates the top level only and shares nested objects; a deep copy duplicates everything.", "MEDIUM", ["Copying", "Objects", "structuredClone"],
 `A shallow copy (spread, Object.assign, slice) copies only the top-level properties, so nested objects and arrays are still shared with the original; a deep copy duplicates the whole structure. structuredClone is the modern built-in deep copy; JSON.parse(JSON.stringify(x)) is a quick hack that loses dates, functions, undefined, Maps and Sets, and fails on circular references.`,
 `**Shallow copy**
@@ -1717,6 +2046,78 @@ This is how a logout or a theme change in one tab reaches the others.
 
 **One-line answer:** localStorage is a per-origin string store that persists and is shared across tabs; sessionStorage is the same API scoped to one tab and cleared when it closes; neither is sent to the server, and neither is a safe place for secrets.`,
           ["Where would you store an access token, and why not in localStorage?", "How do you keep the theme in sync across tabs?", "What happens if the storage is full or blocked?", "What is the difference between localStorage and IndexedDB?", "Why does reading localStorage during render break hydration in Next.js?"], ["javascript-web-apis", "jwt-storage", "hydration-what-it-is-and-why-it-matters"]),
+        iq("4. Data and the DOM", "garbage-collection-and-memory-leaks-in-javascript", "How does garbage collection work in JavaScript, and what causes memory leaks (including closures)?", "The engine frees values that are no longer reachable from the roots (mark and sweep, generational in V8); a leak is memory you no longer need but can still reach, such as forgotten timers and listeners, closures holding big data, unbounded caches and detached DOM nodes.", "HARD", ["Garbage collection", "Memory leaks", "Closures", "WeakMap", "Performance", "JavaScript"],
+`JavaScript frees memory automatically: the engine finds the values that are still reachable from the roots (globals, the call stack, active closures) and frees the rest, using mark and sweep with generations in V8. A memory leak is memory you no longer need but that is still reachable, typically a forgotten timer or listener, a closure that keeps a large variable alive, an unbounded cache, or a detached DOM node.`,
+`**How garbage collection works**
+- **Reachability, not reference counting.** A value stays alive while a chain of references leads to it from a **root** (global object, the current call stack, active timers and listeners, module variables). Two objects that only point at each other are still collected if no root reaches them, so cycles are fine.
+- **Mark and sweep.** The collector **marks** everything reachable from the roots, then **sweeps** (frees) what was not marked.
+- **Generational (V8).** Most objects die young, so V8 splits the heap into a **young generation** (new space, cleaned often and quickly by a scavenger that copies the survivors) and an **old generation** (long-lived objects, cleaned less often by mark-sweep-compact). V8 reports spaces such as §new_space§ and §old_space§. Marking is **incremental and concurrent**, so pauses are short.
+- **You cannot call it** in normal code. It runs when the engine decides. (For experiments, Node has §--expose-gc§ and §global.gc()§; never use that in production.)
+
+**What I measured (Node 22, heap size from §process.memoryUsage().heapUsed§ after forcing a collection; numbers vary by machine)**
+| Experiment | Heap |
+|---|---|
+| Baseline | 3 MB |
+| 5 million small objects allocated and referenced | 232 MB, and **194 MB after a collection** (still reachable, so not freed) |
+| The reference set to §null§, then a collection | **4 MB** (freed) |
+| A closure that only uses a small number copied out of a big array | 4 MB (the array was freed) |
+| A closure that uses the big array itself | **194 MB**; after the closure was released, 4 MB |
+| A §Map§ with 50,000 entries whose keys became unreachable | 48 MB before and **47 MB after** (the Map still held every entry: a leak) |
+| The same with a §WeakMap§ | 48 MB before and **6 MB after** (the entries went away with the keys) |
+| A §setInterval§ whose callback closes over a big array, nothing else referencing it | **80 MB while running**, 4 MB after §clearInterval§ |
+| 20 listeners that each close over a big array | **80 MB**; after removing the listeners **still 80 MB** while the unsubscribe functions were kept; **4 MB** after those were dropped |
+| A §WeakRef§ and a §FinalizationRegistry§ on an object that became unreachable | §deref()§ returned §undefined§ after a collection, and the finalizer ran |
+The default heap limit on this machine was about 4 GB (it depends on the machine and Node version); past it the process dies with "heap out of memory".
+
+**The common leak sources, each with its fix**
+| Leak | Why it happens | Fix |
+|---|---|---|
+| **Forgotten timers** (§setInterval§, long §setTimeout§) | The timer callback is a root and keeps everything it closes over | §clearInterval§ in cleanup (a React effect cleanup, a component's unmount) |
+| **Event listeners never removed** | The emitter or DOM node references the handler, and the handler's scope | §removeEventListener§ / §off§, or an §AbortSignal§ passed to §addEventListener§ |
+| **Closures holding big data** | A function keeps the variables it uses alive | Copy out what you need, null out the big variable, avoid capturing large objects |
+| **Unbounded caches and Maps** | Entries are never removed | A size limit or TTL (LRU), or a §WeakMap§ keyed by the object |
+| **Accidental globals** | §x = 5§ without a declaration (or a stray §window.foo§) lives forever | §"use strict"§ and modules, lint rules |
+| **Detached DOM nodes** | An element removed from the page is still referenced from JavaScript | Drop the reference when you remove the element |
+| **Growing arrays and logs** | A history or queue that only ever grows | Cap it, or drain it |
+| **Promises that never settle** and subscriptions never closed | The pending callbacks stay reachable | Timeouts, cancellation, unsubscribe |
+| **§console.log§ of big objects in DevTools** | The console keeps references | Remove logs, or close DevTools when profiling |
+
+**Closures and memory (the specific interview point)**
+A closure keeps alive the variables it **uses**, and in V8 closures created in the same scope **share one scope object**. So a small long-lived function can keep a big variable alive if another closure in that scope uses it. I measured exactly that: the listeners were removed from the emitter, but the **unsubscribe functions** (created in the same scope as the handler that used the big array) were still referenced, so 80 MB stayed until I dropped them too.
+§§§js
+function subscribe() {
+  const payload = new Array(100000).fill(0).map((_, i) => ({ i }));   // big
+  const handler = () => payload.length;
+  bus.on("tick", handler);
+  return () => bus.off("tick", handler);    // shares the scope with handler, so it keeps payload alive
+}
+§§§
+
+**WeakMap, WeakSet, WeakRef and FinalizationRegistry**
+- **WeakMap and WeakSet** hold their keys (objects only) **weakly**: an entry disappears when nothing else references the key. Use them to attach metadata to objects you do not own (private data, cached results) without preventing collection. They are not iterable and have no size.
+- **WeakRef** gives you a reference that does not keep the object alive (§deref()§ may return §undefined§); **FinalizationRegistry** runs a callback after an object was collected. Both are timing-dependent and should not be used for program logic, only for caches and cleanup hints.
+
+**How to find a leak (the process you can describe)**
+1. **Notice:** memory grows over time and does not come back after the work finishes, page slows down, or the Node process restarts with "out of memory".
+2. **Reproduce** with a repeated action (open and close a dialog, navigate between routes).
+3. **Chrome DevTools, Memory tab:** take a **heap snapshot**, repeat the action many times, take another, and use the **comparison** view to see which objects grew and their **retainers** (what keeps them alive). The **allocation timeline** shows when objects were created.
+4. **Performance monitor:** a JS heap line that only goes up, and a DOM node count that grows.
+5. **In Node:** §process.memoryUsage()§ over time, §node --inspect§ with DevTools, or §v8.writeHeapSnapshot()§ to write a snapshot file (I did not run these; I used §--expose-gc§ for the measurements above).
+6. **Fix the retainer**, then repeat to confirm the line is flat.
+
+**Real-time example (React)**
+A component subscribes to a WebSocket in an effect and never closes it: every mount adds a connection and a handler that holds the component's state. Fix: return a cleanup function from the effect that closes the socket and removes the listener.
+
+**Common mistakes**
+- Believing garbage collection means leaks cannot happen.
+- Forgetting cleanup of intervals and listeners.
+- A module-level §Map§ used as a cache with no limit.
+- Capturing a big object in a long-lived closure.
+- Using §WeakRef§ for program logic.
+- Calling §global.gc()§ in production.
+
+**One-line answer:** the garbage collector frees what is unreachable from the roots (mark and sweep, generational in V8); leaks are things you can still reach but no longer need, such as timers, listeners, closures over big data, unbounded caches and detached DOM nodes, found with heap snapshots and fixed by removing the retaining reference.`,
+          ["How does mark and sweep work, and why are circular references not a problem?", "How can a closure cause a memory leak?", "When would you use a WeakMap instead of a Map?", "How do you find a memory leak in a web app, and in Node?", "What is the difference between a young and an old generation in V8?"], ["what-is-a-closure", "map-set-weakmap-weakset-vs-objects-and-arrays", "execution-context-lexical-environment-scope-chain", "react-render-a-large-list-virtualisation", "nodejs-race-conditions-shared-data-concurrency"]),
       ]),
     ],
   },

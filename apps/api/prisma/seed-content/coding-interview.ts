@@ -495,6 +495,301 @@ step(1);
 
 **One-line answer:** §for (let i = 1; i <= 10; i++) setTimeout(() => console.log(i), i * 1000)§, because §let§ gives each callback its own §i§ and §i * 1000§ spaces them one second apart.`,
           ["Why does the var version print 11 ten times, and how do you fix it without let?", "What changes if 1 must print after one second, not immediately?", "How would you let the user stop the countdown?", "What is the difference between setInterval and a chain of setTimeout?", "Why is a timer not exact?"], ["what-is-a-closure", "explain-the-event-loop", "promises-vs-async-await", "timer-hh-mm-ss-with-setinterval"]),
+        iq("2. JavaScript internals and polyfills", "implement-once-and-memoize", "Implement once() and memoize()", "Both are closures around private state: once keeps a called flag and the first result, memoize keeps a Map from a key built from the arguments to the cached result.", "MEDIUM", ["Closures", "Higher-order functions", "Memoization", "Polyfill", "Caching"],
+`once(fn) returns a function that runs fn the first time and then always returns that first result; memoize(fn) returns a function that caches results in a Map keyed by the arguments, so repeated calls with the same arguments skip the work. Both are higher-order functions that rely on a closure for their private state, and the interesting parts are the details: this, the cache key, and not caching failures.`,
+`**once(): run at most one time (run and verified)**
+§§§js
+function once(fn) {
+  let called = false;
+  let result;
+  return function (...args) {
+    if (!called) {
+      called = true;
+      result = fn.apply(this, args);       // keep this; later calls ignore their arguments
+    }
+    return result;
+  };
+}
+
+let initCalls = 0;
+const init = once((name) => { initCalls++; return "hello " + name; });
+console.log(init("Asha"), init("Ravi"), initCalls);   // hello Asha hello Asha 1
+§§§
+Use it for one-time setup: opening a connection, registering a listener, initialising an SDK, a "first load" side effect. The second call returns the **first** result, even with different arguments.
+
+**memoize(): cache by arguments (run and verified)**
+§§§js
+function memoize(fn, resolver = (...args) => JSON.stringify(args)) {
+  const cache = new Map();
+  return function (...args) {
+    const key = resolver(...args);
+    if (cache.has(key)) return cache.get(key);   // has(), not a truthy check: 0, "" and false are valid results
+    const value = fn.apply(this, args);
+    cache.set(key, value);
+    return value;
+  };
+}
+
+let slowCalls = 0;
+const slowSquare = memoize((n) => { slowCalls++; return n * n; });
+console.log(slowSquare(4), slowSquare(4), slowSquare(5), slowCalls);   // 16 16 25 2
+§§§
+The function ran twice for three calls: the second §slowSquare(4)§ came from the cache.
+
+**The cache key is the hard part**
+| Key strategy | Works for | Breaks when |
+|---|---|---|
+| §JSON.stringify(args)§ (the default above) | Primitives and plain data | Functions, §undefined§, §NaN§ and object key order are mangled; **different arguments can give the same key**: §memoize((x) => Object.keys(x).length)§ returned 1 for §{ a: undefined }§ and then 1 again for §{}§ (it should be 0), because both stringify to the same text |
+| First argument only (§(x) => x§) | Single primitive argument | More than one argument |
+| A custom **resolver** (§(o) => o.id§) | Objects with a stable id | The id is not unique |
+| §Map§ keyed by object identity (a §WeakMap§ for object arguments) | The same object reference | Equal but different objects never hit |
+Always offer a **resolver** parameter, and say why the default is only a default.
+
+**Caching async functions: do not cache failures (run and verified)**
+A memoized async function caches the **promise**, so a rejected promise is returned forever. I measured it: the first call rejected with "network", the second call returned the same cached rejection, and the underlying function had run **once**.
+§§§js
+function memoizeAsync(fn, resolver = (...a) => JSON.stringify(a)) {
+  const cache = new Map();
+  return function (...args) {
+    const key = resolver(...args);
+    if (cache.has(key)) return cache.get(key);
+    const promise = fn.apply(this, args).catch((err) => {
+      cache.delete(key);                 // forget a failure so the next call retries
+      throw err;
+    });
+    cache.set(key, promise);             // caching the promise also shares one in-flight request
+    return promise;
+  };
+}
+
+let tries = 0;
+const flaky = memoizeAsync(async () => { if (++tries === 1) throw new Error("network"); return "ok"; });
+await flaky().catch((e) => console.log("first:", e.message));          // first: network
+console.log("second:", await flaky(), "| underlying calls:", tries);   // second: ok | underlying calls: 2
+§§§
+With this version the first call failed, the second call succeeded (§"ok"§), and the underlying function ran twice. Storing the promise (not the value) also makes concurrent callers share one request.
+
+**Follow-up requirements (this is where interviews go)**
+- **Limit the memory:** an unbounded Map is a leak. Evict the least recently used entry (re-insert on read, delete the first key in the Map when the size passes the limit), or add a time-to-live per entry.
+- **Cache invalidation:** expose §fn.clear()§ or §fn.cache§.
+- **Object arguments:** use a resolver or a WeakMap keyed by identity.
+- **Pure functions only:** memoizing a function with side effects or one that reads changing outside state returns stale results.
+- **React:** §useMemo§ and §useCallback§ are memoize with a cache of size one keyed by the dependency array.
+
+**once() variants**
+- Pass the result of §fn§ through, and also expose a way to reset it (for tests).
+- An async once should cache the **promise** so concurrent callers share one initialisation.
+- §lodash.once§ and §_.memoize§ exist; know that §_.memoize§ uses the **first argument** as the key by default.
+
+**Interview approach**
+1. Say what state each one keeps (a flag and a value; a Map).
+2. Write once first (the warm-up), then memoize.
+3. Volunteer the key problem, §this§, and the async rejection trap before they ask.
+
+**Common mistakes**
+- §if (cache[key])§ instead of §has§, so a cached §0§ or §""§ is recomputed.
+- An arrow function wrapper that loses §this§ (use a normal function and §apply§).
+- Caching a rejected promise forever.
+- An unbounded cache in a long-running server.
+- Memoizing impure functions.
+
+**One-line answer:** both are closures: once keeps a called flag and the first result; memoize keeps a Map from a key built from the arguments (with a resolver) to the result, and must avoid caching failures and growing without limit.`,
+          ["How would you cache by object arguments?", "How do you stop the cache from growing forever?", "Why cache the promise and not the resolved value?", "How is useMemo different from a memoize function?", "How would you make once() work for an async function?"], ["what-is-a-closure", "higher-order-functions", "memo-usememo-usecallback", "currying-and-function-composition", "promise-all-polyfill"]),
+        iq("2. JavaScript internals and polyfills", "deep-compare-nested-objects-and-arrays", "Deep-compare two nested objects and arrays (write deepEqual)", "Compare with Object.is, check the prototype and key counts, recurse into each property, and handle the special cases (NaN, Date, RegExp, Map, Set, circular references); JSON.stringify is not a safe shortcut.", "MEDIUM", ["Objects", "Recursion", "Equality", "Polyfill", "Algorithms"],
+`deepEqual returns true when two values are the same, or when both are objects of the same kind with the same keys whose values are deeply equal, so I compare with Object.is first, then the prototype and number of keys, then recurse into each key. The shortcut JSON.stringify(a) === JSON.stringify(b) is wrong for key order, undefined, NaN, Date and cycles, so I write the recursion and handle those cases explicitly.`,
+`**Solution (run and verified with 18 checks)**
+§§§js
+function deepEqual(a, b, seen = new WeakMap()) {
+  if (Object.is(a, b)) return true;                           // same value, and NaN equals NaN
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;   // array vs object, Date vs plain object
+  if (seen.get(a) === b) return true;                         // circular reference already being compared
+  seen.set(a, b);
+
+  if (a instanceof Date) return a.getTime() === b.getTime();
+  if (a instanceof RegExp) return String(a) === String(b);
+  if (a instanceof Map) {
+    if (a.size !== b.size) return false;
+    for (const [k, v] of a) if (!b.has(k) || !deepEqual(v, b.get(k), seen)) return false;
+    return true;
+  }
+  if (a instanceof Set) {
+    if (a.size !== b.size) return false;
+    for (const v of a) if (!b.has(v)) return false;           // primitives only (objects need a pairing search)
+    return true;
+  }
+
+  const keysA = Reflect.ownKeys(a);
+  const keysB = Reflect.ownKeys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.hasOwn(b, key) || !deepEqual(a[key], b[key], seen)) return false;
+  }
+  return true;
+}
+
+console.log(deepEqual({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 }));   // true (key order does not matter)
+console.log(deepEqual({ a: [1, 2] }, { a: [1, 3] }));                              // false
+console.log(deepEqual({ n: NaN }, { n: NaN }));                                    // true
+const x = { name: "a" }; x.self = x;
+const y = { name: "a" }; y.self = y;
+console.log(deepEqual(x, y));                                                      // true (a cycle, no infinite loop)
+§§§
+
+**What it printed (every line matched the expectation)**
+| Call | Result |
+|---|---|
+| §{ a: 1, b: { c: [1, 2, { d: 3 }] } }§ vs the same with the keys in another order | §true§ |
+| §{ a: [1, 2] }§ vs §{ a: [1, 3] }§ | §false§ |
+| §[1, 2]§ vs §[2, 1]§ | §false§ (array order matters) |
+| §[]§ vs §{}§ | §false§ (different prototypes) |
+| §{ a: undefined }§ vs §{}§ | §false§ (the key exists on one side only) |
+| §{ n: NaN }§ vs §{ n: NaN }§ | §true§ |
+| §0§ vs §-0§ | §false§ (§Object.is§ tells them apart; use §a === b§ first if you want them equal) |
+| two §Date§ values with the same time, and with different times | §true§, §false§ |
+| §/a/g§ vs §/a/g§ | §true§ |
+| two equal §Map§ values, two equal §Set§ values | §true§, §true§ |
+| two objects that each point to themselves | §true§ (no infinite recursion) |
+| §null§ vs §{}§ | §false§ |
+
+**Why JSON.stringify is not a safe shortcut (also measured)**
+- Key order matters: §{ a: 1, b: 2 }§ and §{ b: 2, a: 1 }§ stringify differently, so they compare **unequal**.
+- §{ a: undefined }§ and §{}§ stringify the same, so they compare **equal** (wrong).
+- §{ a: NaN }§ and §{ a: null }§ stringify the same, so they compare **equal** (wrong).
+- Dates become strings, functions and symbols disappear, a Map or Set becomes §{}§, and a circular object throws.
+
+**How it works**
+1. **Identical values and NaN:** §Object.is§ handles both in one check.
+2. **Primitives and null that failed step 1** are different, so return false.
+3. **Same kind of object:** comparing the **prototype** separates arrays from objects and a Date from a plain object.
+4. **Cycles:** remember the pairs being compared in a §WeakMap§; meeting the same pair again means "equal so far".
+5. **Built-ins** (Date, RegExp, Map, Set) need their own rule because they have no own enumerable properties to compare.
+6. **Plain objects and arrays:** same number of own keys, and every key of §a§ exists in §b§ with a deeply equal value. Using §Reflect.ownKeys§ also covers symbol keys.
+
+**Complexity:** O(n) time in the total size of the data (each node is visited once) and O(depth) stack space.
+
+**Decisions to state out loud**
+- Are **key order** and **prototypes** relevant? (Usually key order is not, array order is.)
+- Do §undefined§ properties count as present? (Here yes.)
+- Do you compare **functions** by reference? (Yes, §Object.is§ does.)
+- **Set of objects:** a primitive-only §has§ check is shown; for objects you need to pair up deeply equal members.
+- Very deep data can overflow the stack: convert to an explicit stack, or rely on §structuredClone§ only for copying, not comparing.
+
+**Where it is used in real code**
+Deciding whether a form is dirty, whether a query result changed (to skip a re-render or a save), and in tests (§toEqual§ is a deep equality). In React the default is a **shallow** comparison (§Object.is§ on each prop) because deep comparison on every render costs more than it saves.
+
+**Common mistakes**
+- §JSON.stringify(a) === JSON.stringify(b)§.
+- §typeof null === "object"§: §null§ crashes §Object.keys§.
+- Using §a === b§ for NaN (never equal).
+- Comparing an array to an object with the same keys (§[]§ and §{}§).
+- Recursing into a circular structure without protection.
+- Forgetting that §Object.keys§ ignores symbol keys.
+
+**One-line answer:** §Object.is§ first, then prototype and key count, then recurse over every key (with a WeakMap for cycles and special cases for Date, RegExp, Map and Set); §JSON.stringify§ is not a safe shortcut.`,
+          ["Why is JSON.stringify not enough?", "How do you handle circular references?", "How would you compare two Sets of objects?", "What is the difference between shallow and deep equality in React?", "How would you avoid a stack overflow on very deep data?"], ["flatten-nested-array", "shallow-vs-deep-copy", "equality-operators", "react-find-and-fix-unnecessary-re-renders"]),
+        iq("2. JavaScript internals and polyfills", "implement-custom-bind-call-apply", "Implement a custom bind() (and call and apply)", "call temporarily puts the function on the context object under a unique Symbol key and calls it as a method; apply is call with an array; bind returns a new function that remembers the context and the first arguments and also works with new.", "MEDIUM", ["bind", "call apply bind", "this", "Closures", "Polyfill", "Prototypes"],
+`call runs a function with a chosen this by temporarily storing it on the context object under a unique Symbol key and calling it as a method, apply is the same with an array of arguments, and bind returns a new function that closes over the context and the first arguments and calls the original with them. A correct bind also handles new (the bound context is ignored when the bound function is used as a constructor) and keeps instanceof working.`,
+`**Solution (run and verified with 16 checks against the native behaviour)**
+§§§js
+Function.prototype.myCall = function (context, ...args) {
+  if (typeof this !== "function") throw new TypeError("myCall must be called on a function");
+  const ctx = context === null || context === undefined ? globalThis : Object(context);   // primitives get boxed
+  const key = Symbol("fn");                 // a unique key, so we never overwrite a real property
+  ctx[key] = this;
+  try {
+    return ctx[key](...args);               // calling as a method makes §this§ equal ctx
+  } finally {
+    delete ctx[key];
+  }
+};
+Function.prototype.myApply = function (context, args = []) {
+  return this.myCall(context, ...(args ?? []));
+};
+Function.prototype.myBind = function (context, ...boundArgs) {
+  if (typeof this !== "function") throw new TypeError("myBind must be called on a function");
+  const target = this;
+  function bound(...args) {
+    // §new bound()§ must ignore the bound context and create an instance of the target
+    const isNew = new.target !== undefined;
+    return target.apply(isNew ? this : context, [...boundArgs, ...args]);
+  }
+  if (target.prototype) bound.prototype = Object.create(target.prototype);   // so instanceof works for new bound()
+  return bound;
+};
+
+const t = (label, got, want) => console.log(got === want ? "ok  " : "FAIL", label, "->", got);
+function greet(greeting, punctuation) { return §\${greeting}, \${this.name}\${punctuation}§; }
+const user = { name: "Asha" };
+
+t("myCall", greet.myCall(user, "Hello", "!"), "Hello, Asha!");
+t("myApply", greet.myApply(user, ["Hi", "?"]), "Hi, Asha?");
+const hello = greet.myBind(user, "Hello");
+t("myBind + partial application", hello("!"), "Hello, Asha!");
+t("native bind gives the same", greet.bind(user, "Hello")("!"), hello("!"));
+t("bound this cannot be changed by call", hello.call({ name: "Ravi" }, "!"), "Hello, Asha!");
+t("this = null falls back to globalThis in sloppy code", (function () { return this === globalThis; }).myCall(null), true);
+t("primitive context is boxed", (function () { return typeof this; }).myCall(5), "object");
+const key = Object.keys(user).length;
+t("no leftover property on the context", key, 1);
+
+function Point(x, y) { this.x = x; this.y = y; }
+const BoundPoint = Point.myBind({ ignored: true }, 1);
+const p = new BoundPoint(2);
+t("new on a bound function ignores the context", §\${p.x},\${p.y}§, "1,2");
+t("instanceof target", p instanceof Point, true);
+t("instanceof bound", p instanceof BoundPoint, true);
+const NativeBound = Point.bind({ ignored: true }, 1);
+t("native: instanceof target", new NativeBound(2) instanceof Point, true);
+
+// the classic traps
+const counter = { n: 0, inc() { this.n++; return this.n; } };
+const lost = counter.inc;
+try { lost(); } catch (e) { console.log("lost this ->", e.constructor.name); }
+t("fixed with myBind", counter.inc.myBind(counter)(), 1);
+t("bind twice: the first bind wins", greet.myBind({ name: "A" }).myBind({ name: "B" })("Hey", "."), "Hey, A.");
+console.log("bound.name:", greet.bind(user).name, "| myBind name:", hello.name, "| length:", greet.bind(user, 1).length, hello.length);
+§§§
+
+**How each one works**
+- **myCall:** §this§ is decided by **how a function is called**. Calling §ctx[key](...args)§ calls it as a method of §ctx§, so §this§ is §ctx§. The key is a **Symbol**, so it cannot clash with a real property, and it is deleted in §finally§ (the checks confirmed the context object was left with only its own key). §null§ or §undefined§ falls back to §globalThis§, and a primitive context is boxed with §Object()§ (§typeof this§ was §"object"§ for §5§).
+- **myApply:** the same, spreading the array.
+- **myBind:** returns a function §bound§ that calls the target with the saved context and §[...boundArgs, ...args]§ (partial application: §greet.myBind(user, "Hello")("!")§ gave "Hello, Asha!").
+- **§new§ support:** inside §bound§, §new.target§ tells you it was called with §new§. Then §this§ must be the new instance, **not** the bound context. Setting §bound.prototype = Object.create(target.prototype)§ makes §instanceof§ work: the checks showed §new BoundPoint(2)§ produced §{ x: 1, y: 2 }§ and was an instance of both §Point§ and §BoundPoint§, like the native version.
+
+**The traps (measured)**
+| Behaviour | Result |
+|---|---|
+| Calling §.call({ name: "Ravi" })§ on an already bound function | Still "Asha": **a bound function's this cannot be changed** |
+| §greet.myBind({ name: "A" }).myBind({ name: "B" })§ | "A": the **first** bind wins |
+| A method taken off its object (§const lost = counter.inc; lost()§) | §TypeError§: **this is lost** |
+| §counter.inc.myBind(counter)()§ | §1§: fixed |
+
+**Where it differs from the native bind (say these before they ask)**
+- The native bound function's §name§ is §"bound greet"§ and its §length§ is the remaining parameter count (1); mine is named §bound§ with §length§ 0. You can set them with §Object.defineProperty§ if the interviewer asks.
+- The native one works on any callable, including class constructors and built-ins, and has no visible extra property.
+- In real code you would not patch §Function.prototype§; a polyfill is guarded with §if (!Function.prototype.bind)§. Writing it as a standalone function §myBind(fn, ctx, ...args)§ avoids touching built-ins.
+- Arrow functions ignore the bound §this§ (they have a lexical §this§); bind only fixes their arguments.
+
+**The rules of this you should be able to state**
+1. §new§: a fresh object. 2. §call§, §apply§, §bind§: the given object. 3. Called as §obj.method()§: §obj§. 4. Plain call: §undefined§ in strict mode (or the global object in sloppy mode). 5. Arrow functions: the §this§ of the surrounding code, and it cannot be changed.
+
+**Interview approach**
+1. Start with call (the symbol trick), then apply, then bind.
+2. Return a new function from bind and mention partial application.
+3. Add the §new§ case and §instanceof§ when asked "what is missing?".
+4. Mention §name§ and §length§, and never patching built-ins in production.
+
+**Common mistakes**
+- Adding a plain property like §ctx.fn = this§ (it can overwrite a real property and leaks if it throws).
+- Forgetting to delete the temporary property, or not using §finally§.
+- Using an arrow function for §myBind§ (its §this§ would not be the function).
+- A bind that ignores partial arguments or does not combine the later ones.
+- Letting §new§ use the bound context.
+- Forgetting §null§ and primitive contexts.
+
+**One-line answer:** call puts the function on the context under a unique Symbol and invokes it as a method; apply spreads an array into call; bind returns a function that applies the target with the saved context and the pre-filled arguments, and uses the new instance instead when called with new.`,
+          ["Why use a Symbol for the temporary property in call?", "What happens when you use new on a bound function?", "What happens if you bind a function twice?", "Why does an arrow function ignore bind and call for this?", "How would you implement partial application without bind?"], ["this-keyword", "what-is-a-closure", "currying-and-function-composition", "prototypes-and-the-prototype-chain", "implement-once-and-memoize"]),
         iq("3. Arrays, strings and hash maps", "two-sum", "Two Sum: find two numbers that add up to a target", "Use a hash map of seen values to find the complement in one pass: O(n) time instead of O(n squared).", "EASY", ["Arrays", "Hash map", "Two Sum"],
 `Given an array and a target, return the indices of the two numbers that add up to it. The brute force checks every pair in O(n squared); the standard solution walks the array once and, for each number, looks up its complement (target minus the number) in a hash map of values already seen, giving O(n) time and O(n) space. If the array is sorted, two pointers solve it in O(n) time and O(1) space.`,
 `**Solution: one pass with a hash map (run and verified)**
@@ -1300,6 +1595,479 @@ The full component with styling is §apps/ReactExamples/src/examples/TimerContro
 
 **One-line answer:** state for the count and the status, an effect on the status that starts an interval and clears it in its cleanup, a functional update for the count, and Stop resets both.`,
           ["Why is the interval inside useEffect and not in the click handler?", "Why setSeconds((s) => s + 1) and not setSeconds(seconds + 1)?", "How would you make the timer accurate?", "How would you add lap times or a countdown?", "How would you test it?"], ["useeffect-cleanup", "react-useref", "react-usereducer-cart", "timer-hh-mm-ss-with-setinterval"]),
+        iq("1. React machine coding", "react-machine-coding-toast-notification-system", "React machine coding: build a Toast notification system (variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders)", "Keep the toasts in a small external store read with useSyncExternalStore, expose a stable useToast() API through context, give the provider a ref (useImperativeHandle) for programmatic dismissal, and queue toasts beyond a maximum; then only the viewport re-renders when a toast appears.", "HARD", ["Machine coding", "React", "State management", "useSyncExternalStore", "useImperativeHandle", "Performance"],
+`I put the toasts in a small store outside React (a list, a waiting queue and the timers) and read it in the viewport with useSyncExternalStore, so adding a toast re-renders only the viewport. The provider exposes a stable useToast() API (show, dismiss, clear) through context, a ref on the provider (useImperativeHandle) allows programmatic dismissal, and toasts beyond the maximum wait in a queue and are promoted as slots free up.`,
+`**The task and what each requirement really tests**
+| Requirement | What it tests | How it is solved here |
+|---|---|---|
+| Multiple variants | Props and styling | §variant§ (success, error, info, warning) becomes a class and a role |
+| Auto-dismiss | Timers and cleanup | A timer per visible toast, cleared on dismiss; §duration: 0§ means sticky |
+| A queue | Data structure | At most §maxVisible§ on screen, the rest wait in a FIFO list and are promoted |
+| Custom positioning | Composition | One viewport container per position, in a portal on §document.body§ |
+| Dismiss with a ref | §forwardRef§ and §useImperativeHandle§ | §ref.current.dismiss(id)§ and §ref.current.clear()§ |
+| No unnecessary re-renders of the app | State architecture | State outside React, a stable context value, subscribe only in the viewport |
+The last line of the post matters most: requirements keep **evolving**, so the design must absorb them without a rewrite.
+
+**The solution (run in the browser and type-checked in strict mode)**
+§§§tsx
+import { createContext, forwardRef, memo, useContext, useImperativeHandle, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+
+export type Variant = "success" | "error" | "info" | "warning";
+export type Position = "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right";
+export interface ToastOptions {
+  message: string;
+  variant?: Variant;
+  duration?: number; // ms; 0 means "stay until dismissed"
+  position?: Position;
+}
+export interface Toast extends Required<ToastOptions> {
+  id: number;
+}
+export interface ToastActions {
+  show: (options: ToastOptions) => number;
+  dismiss: (id: number) => void;
+  clear: () => void;
+}
+
+// The toasts live in a small store outside React. Adding a toast re-renders only the components that subscribe to
+// the store (the viewport), not the provider's children and not the components that merely call useToast().
+function createToastStore(maxVisible = 3) {
+  let nextId = 1;
+  let visible: Toast[] = [];
+  const waiting: Toast[] = []; // the queue: shown when a slot frees up
+  const timers = new Map<number, ReturnType<typeof setTimeout>>();
+  const listeners = new Set<() => void>();
+  const emit = () => listeners.forEach((l) => l());
+
+  function promote() {
+    while (visible.length < maxVisible && waiting.length > 0) {
+      const toast = waiting.shift()!;
+      visible = [...visible, toast];
+      if (toast.duration > 0) timers.set(toast.id, setTimeout(() => dismiss(toast.id), toast.duration));
+    }
+  }
+  function dismiss(id: number) {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+    const queued = waiting.findIndex((t) => t.id === id);
+    if (queued >= 0) waiting.splice(queued, 1);
+    visible = visible.filter((t) => t.id !== id);
+    promote();
+    emit();
+  }
+  const actions: ToastActions = {
+    show(options) {
+      const toast: Toast = { id: nextId++, variant: "info", duration: 4000, position: "top-right", ...options };
+      waiting.push(toast);
+      promote();
+      emit();
+      return toast.id;
+    },
+    dismiss,
+    clear() {
+      waiting.length = 0;
+      timers.forEach(clearTimeout);
+      timers.clear();
+      visible = [];
+      emit();
+    },
+  };
+  return {
+    actions,
+    subscribe: (listener: () => void) => (listeners.add(listener), () => listeners.delete(listener)),
+    getSnapshot: () => visible,
+  };
+}
+type Store = ReturnType<typeof createToastStore>;
+
+const StoreContext = createContext<Store | null>(null);
+
+/** Stable for the whole life of the provider: calling it never causes a re-render. */
+export function useToast(): ToastActions {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error("useToast must be used inside <ToastProvider>");
+  return store.actions;
+}
+
+const ToastItem = memo(function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => void }) {
+  return (
+    <div className={§toast toast-\${toast.variant}§} role={toast.variant === "error" ? "alert" : "status"}>
+      <span>{toast.message}</span>
+      <button type="button" aria-label="Dismiss" onClick={() => onClose(toast.id)}>
+        ×
+      </button>
+    </div>
+  );
+});
+
+function ToastViewport({ store }: { store: Store }) {
+  const toasts = useSyncExternalStore(store.subscribe, store.getSnapshot);
+  const positions = [...new Set(toasts.map((t) => t.position))];
+  return createPortal(
+    <>
+      {positions.map((position) => (
+        <div key={position} className="toast-viewport" data-position={position}>
+          {toasts.filter((t) => t.position === position).map((t) => (
+            <ToastItem key={t.id} toast={t} onClose={store.actions.dismiss} />
+          ))}
+        </div>
+      ))}
+    </>,
+    document.body,
+  );
+}
+
+export interface ToastHandle {
+  dismiss: (id: number) => void;
+  clear: () => void;
+}
+
+/** The ref gives programmatic control: ref.current.dismiss(id) or ref.current.clear(). */
+export const ToastProvider = forwardRef<ToastHandle, { children: ReactNode; maxVisible?: number }>(function ToastProvider(
+  { children, maxVisible },
+  ref,
+) {
+  const [store] = useState(() => createToastStore(maxVisible));
+  useImperativeHandle(ref, () => ({ dismiss: store.actions.dismiss, clear: store.actions.clear }), [store]);
+  return (
+    <StoreContext.Provider value={store}>
+      {children}
+      <ToastViewport store={store} />
+    </StoreContext.Provider>
+  );
+});
+§§§
+
+**Using it**
+§§§tsx
+function SaveButton() {
+  const toast = useToast();            // stable: calling it never re-renders this component
+  return <button onClick={() => toast.show({ message: "Saved", variant: "success" })}>Save</button>;
+}
+
+function App() {
+  const toasts = useRef<ToastHandle>(null);
+  return (
+    <ToastProvider ref={toasts} maxVisible={3}>
+      <Page />
+      <SaveButton />
+      <button onClick={() => toasts.current?.clear()}>Clear all</button>
+    </ToastProvider>
+  );
+}
+§§§
+
+**What I measured in the browser**
+| Test | Result |
+|---|---|
+| Add 5 sticky error toasts with §maxVisible = 3§ | 3 visible, 2 waiting in the queue |
+| Dismiss one by §ref.current.dismiss(id)§ | Still 3 visible: the next queued toast was promoted |
+| §ref.current.clear()§ | 0 visible, queue emptied |
+| A success toast with §duration: 600§ | Visible, then gone after the timeout |
+| §toast.dismiss(id)§ with the id returned by §show§ | Removed immediately |
+| §position: "bottom-center"§ and the default §"top-right"§ | Rendered in separate viewports with §data-position§ set |
+| Roles | §status§ for normal toasts, §alert§ for errors |
+| **Re-renders** after 5 more toasts | The page content stayed at **1 render** and the component calling §useToast()§ stayed at **1 render** |
+| The usual first attempt (toasts in provider state and in the context value) | The consumer component re-rendered **5 times for 5 toasts** (2 renders before, 7 after) |
+
+**Why the store design avoids re-renders**
+- The provider's state is a **store object created once**; adding a toast changes the store, not the provider's state, so the provider and its §children§ prop do not re-render.
+- The context value is that store and **never changes**, so components that only call §useToast()§ are not subscribed to the toast list.
+- Only §ToastViewport§ calls §useSyncExternalStore§, so only it re-renders. Each §ToastItem§ is §memo§-ised with a stable §onClose§.
+- The naive version (§useState§ list in the provider, list inside the context value) re-renders every consumer on every toast.
+
+**How the queue works**
+§show§ pushes onto §waiting§ and calls §promote§, which moves toasts to §visible§ while there is room and starts the timer **only when a toast becomes visible**, so a queued toast does not time out before the user sees it. §dismiss§ removes it (from the visible list or the queue), clears its timer and promotes the next.
+
+**New requirements and where they fit**
+| Requirement | Change |
+|---|---|
+| Pause the timer on hover | Store the remaining time; add §pause(id)§ and §resume(id)§ to the store; call them from §onMouseEnter§ and §onMouseLeave§ |
+| A call from outside React (an axios interceptor) | Export the store as a module singleton and a plain §toast.show()§ function |
+| Promise toast (loading, then success or error) | §show§ returns the id; add §update(id, patch)§ |
+| De-duplicate identical messages | Look for the same message among visible toasts and restart its timer instead of adding |
+| Progress bar | A CSS animation with §animation-duration: duration§ |
+| Swipe to dismiss, animations | Keep a §leaving§ state so the exit animation can finish before removal |
+| Server rendering (Next.js) | §document.body§ does not exist on the server: render the portal only after mount |
+| Limit per position | Group the queue by position |
+
+**Accessibility**
+§role="status"§ is polite (announced when the user is idle); §role="alert"§ is assertive, so use it for errors only. Keep the toast in the DOM long enough to read (and let the user pause it), make the close button a real button with a label, respect §prefers-reduced-motion§, and never use a toast as the only place an important message appears.
+
+**Known gaps in this sketch (say them before they ask)**
+- The timers are not cleared if the provider unmounts; add a §destroy§ called from an effect cleanup.
+- No exit animation, no hover pause, no de-duplication.
+- The styling (§.toast§, §.toast-viewport§ and the variants) is plain CSS and not shown.
+
+**Common mistakes**
+- Keeping the list in provider state and the list in the context value: every consumer re-renders.
+- Starting the timer when the toast is created, so queued toasts expire unseen.
+- Not clearing timers on dismiss (a toast removed by the user is "removed" again later).
+- A new function for §onClose§ on every render, which defeats §memo§.
+- Index keys for toasts that are removed from the middle.
+- Rendering the viewport inside a container with §overflow: hidden§ or a lower §z-index§ (use a portal).
+- Calling §setState§ of an unmounted component from a stray timer.
+
+**How to answer in the interview**
+1. Ask which requirements matter (queue limit, positions, hover pause) and say what you will leave out.
+2. Say the design first: a store, a stable context, a viewport that subscribes.
+3. Build the store and the hook, then the viewport, then variants and styling.
+4. Show the re-render count (React DevTools Profiler) to prove the isolation.
+
+**One-line answer:** keep the toasts and timers in an external store, read it with §useSyncExternalStore§ in the viewport only, provide a stable §useToast()§ API and a provider ref for dismissal, and queue toasts beyond the maximum.`,
+          ["Why useSyncExternalStore and not useState in the provider?", "How would you pause a toast while the mouse is over it?", "How would you call toast.show from an axios interceptor?", "Why start the timer when the toast becomes visible and not when it is created?", "How do you test the auto-dismiss?"], ["react-useref", "context-vs-redux-zustand-react-query", "react-find-and-fix-unnecessary-re-renders", "useeffect-cleanup", "memo-usememo-usecallback"]),
+        iq("1. React machine coding", "react-machine-coding-otp-input-paste-keyboard", "React machine coding: a 6-box OTP input with paste and keyboard handling", "One array of digits in state and one ref per box; a single fill() function serves typing, paste and SMS autofill, Backspace clears and moves back, the arrows move focus, and onComplete fires when every box has a digit.", "MEDIUM", ["Machine coding", "React", "Forms", "Refs", "Accessibility", "Keyboard"],
+`I keep the six digits in one array in state and a ref for each box so I can move focus. One fill(from, text) function handles typing, pasting and SMS autofill (it keeps only digits and spreads them across the boxes), Backspace clears the current box or steps back and clears the previous one, the arrow keys move focus, and an onComplete callback fires when all six boxes have a digit.`,
+`**The task:** six boxes, one digit each. Typing moves to the next box. Backspace goes back. Pasting a code fills all the boxes. The code is reported when complete.
+
+**The solution (run in the browser and type-checked in strict mode)**
+§§§tsx
+import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+
+export function OtpInput({ length = 6, onComplete }: { length?: number; onComplete?: (code: string) => void }) {
+  const [digits, setDigits] = useState<string[]>(() => Array(length).fill(""));
+  const boxes = useRef<(HTMLInputElement | null)[]>([]);
+  const focus = (i: number) => boxes.current[Math.min(Math.max(i, 0), length - 1)]?.focus();
+
+  const commit = (next: string[]) => {
+    setDigits(next);
+    if (next.every(Boolean)) onComplete?.(next.join(""));
+  };
+
+  // One place for typing, pasting and SMS autofill: put the digits into the boxes starting at box §from§.
+  const fill = (from: number, text: string) => {
+    const incoming = text.replace(/\\D/g, "").slice(0, length - from);
+    if (!incoming) return;
+    const next = [...digits];
+    [...incoming].forEach((d, k) => (next[from + k] = d));
+    commit(next);
+    focus(from + incoming.length); // the box after the last filled one (clamped to the last box)
+  };
+
+  const onChange = (i: number, value: string) => {
+    if (value === "") {
+      const next = [...digits];
+      next[i] = "";
+      commit(next);
+    } else {
+      fill(i, value); // one typed digit, or the whole code autofilled into one box
+    }
+  };
+
+  const onKeyDown = (i: number, e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      const next = [...digits];
+      if (digits[i]) {
+        next[i] = ""; // clear this box
+        commit(next);
+      } else if (i > 0) {
+        next[i - 1] = ""; // empty box: go back and clear the previous one
+        commit(next);
+        focus(i - 1);
+      }
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      focus(i - 1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      focus(i + 1);
+    }
+  };
+
+  const onPaste = (i: number, e: ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    fill(i, e.clipboardData.getData("text"));
+  };
+
+  return (
+    <div className="otp" role="group" aria-label="One-time code">
+      {digits.map((digit, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            boxes.current[i] = el;
+          }}
+          value={digit}
+          inputMode="numeric"
+          autoComplete={i === 0 ? "one-time-code" : "off"}
+          aria-label={§Digit \${i + 1} of \${length}§}
+          onChange={(e) => onChange(i, e.target.value)}
+          onKeyDown={(e) => onKeyDown(i, e)}
+          onPaste={(e) => onPaste(i, e)}
+          onFocus={(e) => e.target.select()}
+        />
+      ))}
+    </div>
+  );
+}
+§§§
+
+**What I measured in the browser (events dispatched on the real component)**
+| Action | Boxes | Focus |
+|---|---|---|
+| Type §1§ in box 0 | §1 _ _ _ _ _§ | box 1 |
+| Type §2§ in box 1 | §1 2 _ _ _ _§ | box 2 |
+| Type the letter §a§ in box 2 | unchanged (rejected) | box 2 |
+| Backspace in the **empty** box 2 | box 1 cleared: §1 _ _ _ _ _§ | box 1 |
+| ArrowRight, then ArrowLeft | unchanged | box 2, then box 1 |
+| Paste §" 987-654 3"§ in box 0 | §9 8 7 6 5 4§ (only six digits fit) | box 5; §onComplete("987654")§ fired once |
+| Backspace in the filled last box | last box cleared | box 5 |
+| Paste §"12"§ in box 3 | §9 8 7 1 2 _§ | box 5 (after the last filled box) |
+| Autofill §"246802"§ into box 0 | §2 4 6 8 0 2§ | box 5; §onComplete("246802")§ |
+
+**Design decisions**
+- **One function for three inputs.** Typing a digit, pasting text and an SMS autofill (the whole code arriving in the first box) are all "put these characters starting at box i", so §fill§ strips non-digits, clamps to the remaining boxes and moves focus to the box after the last one filled.
+- **Controlled inputs from one array.** The state is the source of truth, so §onComplete§ is derived from it (§every(Boolean)§).
+- **Refs for focus.** Focus moves are imperative, so keep a ref array; clamp the index.
+- **Backspace is handled in §onKeyDown§, not §onChange§,** because on an empty box no change event fires.
+- **§select()§ on focus,** so typing in a filled box replaces its digit instead of appending.
+- **Mobile and autofill:** §inputMode="numeric"§ opens the number pad; §autoComplete="one-time-code"§ on the first box lets the OS offer the SMS code. Do **not** use §type="number"§: it drops leading zeros, adds spinners and accepts "e".
+- **Accessibility:** a §role="group"§ with a label, and each box labelled "Digit 3 of 6".
+
+**Requirements that tend to be added**
+| Requirement | Change |
+|---|---|
+| Letters and digits | Change the §\\D§ filter to §[^a-z0-9]§ and §inputMode§ to §text§ |
+| Mask the code | §type="password"§ on the boxes |
+| Error state and shake | An §invalid§ prop that sets §aria-invalid§ and a CSS class |
+| Resend code with a countdown | A timer in the parent (the same effect-with-cleanup pattern as a stopwatch) and a §reset()§ via ref |
+| Controlled component | Accept §value§ and §onChange§ props and derive the digits from §value.padEnd(length)§ |
+| Auto-submit | §onComplete§ already does it; disable the boxes while submitting |
+| A different length | The §length§ prop already drives everything |
+
+**An alternative worth mentioning:** a **single** input with large letter-spacing, styled to look like boxes. It gets paste, autofill, the cursor and screen readers right for free, at the cost of less control over per-box styling. Interviewers like hearing the trade-off.
+
+**Common mistakes**
+- §type="number"§ and §maxLength="1"§ together with paste: the paste is truncated or blocked.
+- No Backspace handling on an empty box, so the user is stuck.
+- Moving focus inside §setTimeout§ instead of right after the state update.
+- Updating only the current box on paste.
+- Not stripping spaces and dashes from the pasted text.
+- Forgetting the autofill case (the OS puts all six digits in the first box).
+- Firing the completion callback on every keystroke instead of once all boxes are filled.
+
+**One-line answer:** an array of digits in state, a ref per box, one §fill§ function for typing, paste and autofill, Backspace and arrow handling in §onKeyDown§, and §onComplete§ when every box has a digit.`,
+          ["How do you handle an SMS autofill that puts all six digits in the first box?", "Why not type=\"number\"?", "How would you make it a controlled component?", "How would you add a resend timer?", "Single input or six inputs: which would you choose?"], ["controlled-vs-uncontrolled", "react-useref", "react-machine-coding-timer-start-stop-pause-resume", "react-synthetic-events"]),
+        iq("1. React machine coding", "react-machine-coding-star-rating-half-star", "React machine coding: a star rating component with half-star support", "Render each star as an empty star with a clipped filled star on top whose width is the filled fraction, put two hit areas (left half, right half) on every star, preview on hover, and expose it as an accessible slider with arrow-key support.", "MEDIUM", ["Machine coding", "React", "Components", "Accessibility", "State"],
+`Each star is a hollow star with a filled star on top whose width is the filled fraction (0, 0.5 or 1), computed as clamp(value - index). Every star has a left-half and a right-half hit area that preview the value on hover and set it on click, clicking the same value clears it, and the whole control is an accessible slider that also responds to the arrow keys, Home and End.`,
+`**The task:** a rating from 0 to 5 in steps of 0.5. Hover previews. Click sets. It works with the keyboard and can be read-only.
+
+**The solution (run in the browser and type-checked in strict mode)**
+§§§tsx
+import { useState, type KeyboardEvent } from "react";
+
+interface StarRatingProps {
+  value: number; // 0 to max, in steps of 0.5
+  onChange?: (value: number) => void;
+  max?: number;
+  readOnly?: boolean;
+}
+
+export function StarRating({ value, onChange, max = 5, readOnly = false }: StarRatingProps) {
+  const [hover, setHover] = useState<number | null>(null);
+  const shown = hover ?? value; // while hovering, preview the value under the mouse
+
+  const set = (next: number) => onChange?.(Math.min(max, Math.max(0, next)));
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (readOnly) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") (e.preventDefault(), set(value + 0.5));
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") (e.preventDefault(), set(value - 0.5));
+    else if (e.key === "Home") (e.preventDefault(), set(0));
+    else if (e.key === "End") (e.preventDefault(), set(max));
+  };
+
+  return (
+    <div
+      role="slider"
+      tabIndex={readOnly ? -1 : 0}
+      aria-label="Rating"
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-valuetext={§\${value} out of \${max} stars§}
+      aria-readonly={readOnly}
+      onKeyDown={onKeyDown}
+      onMouseLeave={() => setHover(null)}
+      style={{ display: "inline-flex" }}
+    >
+      {Array.from({ length: max }, (_, i) => {
+        const fill = Math.min(1, Math.max(0, shown - i)); // this star: 0, 0.5 or 1 filled
+        return (
+          <span key={i} className="star" style={{ position: "relative", display: "inline-block", cursor: readOnly ? "default" : "pointer" }}>
+            <span aria-hidden>☆</span>
+            <span className="star-fill" aria-hidden style={{ position: "absolute", left: 0, top: 0, width: §\${fill * 100}%§, overflow: "hidden", color: "#f59e0b" }}>
+              ★
+            </span>
+            {!readOnly &&
+              [0.5, 1].map((half) => (
+                <span
+                  key={half}
+                  data-value={i + half}
+                  aria-hidden
+                  onMouseEnter={() => setHover(i + half)}
+                  onClick={() => set(i + half === value ? 0 : i + half)} // clicking the same value clears it
+                  style={{ position: "absolute", top: 0, bottom: 0, width: "50%", left: half === 0.5 ? 0 : "50%" }}
+                />
+              ))}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+§§§
+
+**What I measured in the browser**
+| Action | Result |
+|---|---|
+| Initial | §0§, fills §0% 0% 0% 0% 0%§ |
+| Hover the left half of star 3 | Preview fills §100% 100% 50% 0% 0%§; the real value is still §0§ |
+| Click it | §2.5§, §aria-valuenow="2.5"§, §aria-valuetext="2.5 out of 5 stars"§ |
+| Click the right half of star 4 | §4§, fills §100% 100% 100% 100% 0%§ |
+| Click the same value again | cleared to §0§ |
+| ArrowRight three times | §1.5§, fills §100% 50% 0% 0% 0%§ |
+| ArrowLeft | §1§ |
+| End, then ArrowRight at the maximum | §5§, stays §5§ |
+| Home | §0§ |
+
+**Why this design**
+- **The fill is a number, not a state per star.** §fill = clamp(shown - i, 0, 1)§ gives 1 for stars fully below the value, 0.5 for the half star and 0 above it. The same formula would draw a fraction such as 3.7 as a read-only average (it follows from the formula; I measured the halves).
+- **Two hit areas per star** (left half is §i + 0.5§, right half is §i + 1§) make half stars a pure data problem: no mouse-position maths.
+- **Overlay, not images:** the filled star is clipped by §width§ and §overflow: hidden§, so there is one glyph per state and it scales with font size. An SVG with a §clipPath§ or two images work too.
+- **Hover is separate state** (§hover ?? value§), so the preview never changes the real value and §onMouseLeave§ resets it.
+- **Controlled:** the parent owns §value§; the component reports §onChange§.
+
+**Accessibility (the part that gets you the offer)**
+- A star rating is a **slider** in meaning: §role="slider"§, §aria-valuemin§, §aria-valuemax§, §aria-valuenow§ and a readable §aria-valuetext§. One tab stop instead of ten buttons.
+- **Keyboard:** arrows change by 0.5, Home and End jump, and nothing happens when read-only.
+- The hit-area spans are §aria-hidden§ because the slider is the interface; the glyphs are decoration.
+- Do not rely on colour alone: the filled and empty shapes differ.
+
+**Requirements that tend to be added**
+| Requirement | Change |
+|---|---|
+| Whole stars only | Use a single hit area per star, or a §precision§ prop (1 or 0.5) |
+| Different maximum | §max§ already drives it |
+| Read-only average (3.7) | §readOnly§ plus a fractional §value§ |
+| Custom icons | Pass the empty and filled icons as props |
+| Clear button | §onChange(0)§ |
+| Form integration | A hidden §input§ with the value, or controlled by react-hook-form's §Controller§ |
+| Right-to-left | Mirror the fill side and the arrow keys |
+| Touch devices | The same click targets work; hover simply never fires |
+
+**Common mistakes**
+- Storing a boolean per star, which makes half stars awkward.
+- Computing the half from the mouse position and the star's bounding box on every move.
+- Letting the hover preview overwrite the real value.
+- Ten tabbable buttons and no keyboard model.
+- Forgetting to reset the hover on §mouseleave§.
+- Using the index as a value without the half step, so §value - i§ is wrong.
+- No read-only mode for displaying an average.
+
+**One-line answer:** each star is a clipped overlay whose fill is §clamp(value - i, 0, 1)§, two hit areas per star give the half steps, hover is separate preview state, and the whole control is an accessible slider with arrow-key support.`,
+          ["How would you show a 3.7 average rating?", "How would you support a precision of 1 instead of 0.5?", "Why is a slider a better role than ten buttons?", "How would you make it work in a form?", "How would you support custom icons?"], ["react-machine-coding-timer-start-stop-pause-resume", "controlled-vs-uncontrolled", "react-machine-coding-otp-input-paste-keyboard"]),
 ];
 
 /**

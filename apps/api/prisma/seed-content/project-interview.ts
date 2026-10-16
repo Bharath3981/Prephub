@@ -582,6 +582,157 @@ This project is built with an AI assistant, and the rules above are applied: eve
 
 **One-line answer:** AI is my fast assistant for drafts and exploration; I review, test and own every line, and I keep secrets out.`,
           ["What would you never paste into an AI tool?", "How do you verify AI-generated code?", "Give an example where the AI was wrong and how you found out.", "How would you set team rules for using AI assistants?", "Does AI change how you review pull requests?"], ["rate-yourself-and-describe-your-experience-javascript-react-node", "react-machine-coding-usefetch-custom-hook"]),
+        iq("3. Interview conversation", "disagreement-with-product-or-design-how-to-answer", "Tell me about a disagreement with product or design. How do you answer?", "Pick a real, low-drama example, show that you understood their goal, used data or a prototype to discuss it, committed to the decision, and learned something; use the STAR structure and never blame the other person.", "MEDIUM", ["Behavioural", "STAR", "Communication", "Collaboration", "Interview"],
+`I choose a real example where the disagreement was about the work, not the person. I explain the other side's goal, how I raised my concern with evidence (a measurement, a prototype or a user problem), how we reached a decision or a compromise, that I committed to it either way, and what the result and my learning were. I tell it in STAR order (situation, task, action, result) in about two minutes and never blame them.`,
+`**What the interviewer is checking**
+Can you disagree **without** making it personal, use evidence instead of opinion, protect the user and the deadline, accept a decision you did not win, and work with people whose priorities differ (a product manager wants scope and dates, a designer wants fidelity, you want maintainability and performance)?
+
+**The structure (STAR plus the learning)**
+| Part | What to say | About |
+|---|---|---|
+| **Situation** | The project and the two positions, in one or two sentences | 15 seconds |
+| **Task** | Your responsibility and what was at stake (users, date, quality) | 10 seconds |
+| **Action** | What **you** did: understood their goal, brought evidence, proposed options, agreed | 60 seconds |
+| **Result** | The outcome, with a number or an observable effect if you really have one | 20 seconds |
+| **Learning** | What you would do the same or differently | 15 seconds |
+
+**What good Action steps look like (frontend examples to choose from)**
+- **Listen first:** "I asked what problem the design was solving before saying why it was hard."
+- **Bring evidence, not opinion:** a performance profile, a bundle size, an accessibility audit, a short prototype, an analytics funnel, three user complaints.
+- **Offer options with costs:** "A: ship as designed in two weeks. B: ship a lighter version in one week and measure. C: change the design so it keeps the effect at lower cost."
+- **Use a small experiment:** an A/B test, a feature flag, or ship the simple version first.
+- **Disagree and commit:** once the decision is made, you support it fully.
+- **Write it down:** the decision and the reason, so it is not reopened by memory.
+
+**Typical honest topics (pick something that really happened to you)**
+- A design with a heavy animation or large images that hurts load time on low-end phones.
+- A requirement that needed a risky change late in a sprint.
+- An accessibility need (contrast, keyboard, labels) against a pixel-perfect design.
+- A "just add a quick option" request that would complicate a component.
+- A metric the team wanted to optimise against the user's interest.
+
+**A fill-in template (replace every bracket with your own facts; do not memorise someone else's story)**
+"In **[project]** the product manager wanted **[X]** by **[date]**, and the design called for **[Y]**. My concern was **[specific risk for users or the codebase]**. I first asked **[what goal they were solving]**. Then I **[measured / prototyped / collected data]** and found **[evidence]**. I proposed **[option A and option B with the cost of each]**. We decided **[decision]**, and I **[what you did to deliver it]**. The result was **[observable outcome]**. What I took from it is **[learning]**."
+
+**Examples of the kind of sentence to aim for (illustrations of the tone, not claims about anyone)**
+- "I did not say it was too slow; I showed the profile on a mid-range phone and asked which part of the effect mattered most to the design."
+- "We agreed to ship the lighter version behind a flag and compare the numbers after a week."
+- "I disagreed, and once we decided, I made it work as well as I could."
+
+**What to avoid**
+- Blaming ("the PM did not understand engineering") or winning a story where the other side was simply wrong.
+- A fake conflict, or one so small that nothing was at stake.
+- A story with no result and no learning.
+- Saying "I never disagree" (it sounds unreal).
+- Speaking in "we" for everything: the interviewer needs to know what **you** did.
+- Confidential details about a past employer.
+
+**Preparation exercise**
+Write two stories now in the template: one where your view was accepted, one where it was not. For each, find one fact you can state truthfully (a measurement, a date, a user effect) and say it out loud in two minutes. Keep them to facts you can defend if asked a follow-up.
+
+**Common mistakes**
+- A long Situation and a short Action.
+- No evidence, only "I felt it was wrong".
+- Making the other person the villain.
+- An ending that is a complaint instead of a lesson.
+
+**One-line answer:** a real, low-drama example in STAR order: understood their goal, raised the concern with evidence and options, committed to the decision, and ended with the result and what I learned.`,
+          ["What would you do if the decision went against you?", "How do you push back when the deadline is fixed?", "Give an example where you changed your mind because of the other side.", "How do you disagree with a senior person?", "How do you make sure the decision is not reopened later?"], ["walk-me-through-your-project", "defend-performance-numbers-30-percent-faster", "using-github-copilot-and-ai-coding-tools-in-real-work", "what-would-you-change-about-our-app-product-critique"]),
+        iq("3. Interview conversation", "what-would-you-change-about-our-app-product-critique", "What would you change about our app? (how to critique the product you are interviewing for)", "Use the product before the interview, pick two or three real observations, and for each give the problem, the evidence, a concrete change, the metric it should move and the trade-off, from a frontend engineer's point of view.", "MEDIUM", ["Behavioural", "Product thinking", "Interview", "Performance", "UX"],
+`I use the product before the interview and write down two or three real observations. For each one I state the problem and the evidence I saw, a concrete change, the metric I expect it to move, and the trade-off or risk, and I speak from an engineer's point of view (speed, reliability, accessibility, friction), staying respectful because I only see the outside.`,
+`**What the interviewer is checking**
+Product sense, care for the user, whether you did your homework, and whether you can be **specific and constructive** without being negative. It is not a test of finding the company's secret mistakes.
+
+**Prepare before the interview (30 minutes)**
+1. **Use the real product** on your phone and on a laptop: sign up or browse, search, add to the cart, check out, change an address, hit an error (go offline, enter a wrong code).
+2. **Note what you saw, not what you assume:** a delay, a confusing step, a missing state, a layout that jumps, an unclear error.
+3. **Try it badly:** a slow network (browser throttling), a small screen, a screen reader or keyboard only, a low battery mode.
+4. **Look at the engineering blog, the app store reviews and the careers page** for what the team says it cares about.
+5. **Pick two or three observations** you can explain in 30 seconds each.
+
+**The structure for every observation**
+| Step | Example sentence (shape only) |
+|---|---|
+| **Observation** | "When I **[did X]** I noticed **[Y]**." |
+| **Why it matters** | "For a user who **[situation]** that means **[cost]**." |
+| **Change** | "I would **[specific change]**." |
+| **Metric** | "I would expect it to move **[conversion / time to first result / error rate]**, and I would check it with **[an experiment or a dashboard]**." |
+| **Trade-off** | "The cost is **[effort / risk / a design change]**, so I would start with **[the smallest version]**." |
+
+**A frontend lens that fits many consumer apps (choose only what you really saw)**
+- **Speed you can feel:** the first screen, skeleton states instead of blank screens, image sizes and formats, lists that load in pages, search results that appear while typing.
+- **Reliability:** what happens offline or on a weak network, retry and error messages, double taps on pay buttons, a cart that survives a refresh.
+- **Friction:** fewer steps to checkout, remembered choices, clearer errors, fewer pop-ups.
+- **Accessibility:** contrast, tap target size, labels, keyboard and screen reader use.
+- **Trust:** clear prices, stock and delivery information that does not change at the last step.
+- **Measurement:** how would they know it worked? Events, funnels, an experiment.
+
+**How to handle not knowing the internals**
+Say it: "I only see the outside, so I may be missing a constraint, but here is what I noticed and how I would check it." It shows humility and method. Then ask the interviewer whether that area is something the team is working on.
+
+**What to avoid**
+- Generic advice ("make it faster", "improve the UI") with no observation behind it.
+- Attacking the product or the team.
+- Ideas that ignore cost, risk and the existing roadmap.
+- Many changes at once; two good ones beat six shallow ones.
+- Facts you did not verify. If you did not test something, do not claim it.
+
+**A preparation exercise (do this yourself for the company you are interviewing with)**
+Open the app, complete one core task, and write three observations with the five-step structure above. Practise saying them in two minutes. If you cannot find a real observation, say what you would measure first instead.
+
+**Common mistakes**
+- Speaking about the product without having used it.
+- Only talking about visuals; the interviewer is hiring an engineer.
+- No metric, so there is no way to know the change worked.
+- Presenting a rewrite as the change.
+
+**One-line answer:** two or three real observations from using the product, each with problem, evidence, a small concrete change, the metric it should move and the trade-off, said respectfully from an engineer's point of view.`,
+          ["How would you measure whether the change worked?", "What is the smallest version of this change?", "What if the team disagrees with your observation?", "Which of your ideas would you do first, and why?", "How would you check your idea on a slow network or a low-end phone?"], ["application-is-slow-find-the-cause", "scale-system-to-10x-traffic", "why-do-you-want-to-join-this-company-why-us-over-others", "disagreement-with-product-or-design-how-to-answer"]),
+        iq("3. Interview conversation", "why-do-you-want-to-join-this-company-why-us-over-others", "Why do you want to join this company, and why us over similar companies?", "Give two or three specific reasons from your own research about the product, the engineering problems and your skills, compare honestly without criticising others, and end with what you would like to contribute and learn.", "EASY", ["Behavioural", "Motivation", "Interview", "Company research"],
+`I give two or three specific reasons, each from my own research: what the product does and why it matters to me, the engineering problems the team works on and how my experience fits them, and what I want to learn there. If asked why this company over similar ones, I name a real difference (the problem, the scale, the stack, the culture I could see) without criticising the others, and I finish with what I would contribute.`,
+`**What the interviewer is checking**
+Do you know what the company does, did you choose it on purpose (not just "any offer"), will you stay and be motivated, and are you honest? A generic answer ("great culture, big growth") tells them nothing.
+
+**A three-part answer (about 60 to 90 seconds)**
+1. **The product and the problem:** one specific thing you noticed. "I have used **[product]** and what I like is **[specific behaviour or decision]**."
+2. **The engineering challenge and your fit:** "Your **[scale / speed / reliability / real-time / low-end device]** problem is close to **[something you have really done]**."
+3. **What you want next:** "I want to **[learn or own something specific]**, and I think I could help with **[specific contribution]**."
+
+**Research checklist (30 minutes, before the interview)**
+- Use the product like a customer (see the "what would you change about our app" question).
+- Read the engineering blog, conference talks, open source repositories and the job description line by line.
+- Find the product's numbers that are public (cities, users, listings), and the recent news.
+- Read the interviewer's role if you know it, and prepare one question for them.
+- Write down **three facts** you can say without notes.
+
+**"Why us over similar companies?"**
+Say what genuinely differs **for you**, and keep it positive:
+- The problem and scale are different (for example a time-sensitive or high-traffic product).
+- The stack or the way the team works matches how you do your best work.
+- The product area interests you more (a domain you use or care about).
+- The growth path or the kind of ownership you are looking for.
+Never say "the others are worse", never mention salary as the main reason, and never claim facts you did not verify. If you also interviewed elsewhere, you can say you chose to prepare for this one because of the reasons above.
+
+**A fill-in template (use your own facts)**
+"I have been using **[product]** and I like how **[specific observation]**. What makes it interesting to me as an engineer is **[the problem: scale, speed, reliability, offline, real-time]**, which is close to **[your real experience]**. Compared with other companies I looked at, **[an honest difference that matters to you]**. In the next few years I want to **[learn / own]**, and I think I can contribute **[specific skill]** from day one."
+
+**If the honest reason is partly practical** (location, stability, compensation, growth): it is fine to mention growth or stability as **one** reason; do not lead with money.
+
+**What to avoid**
+- "Great company, great culture" with no detail.
+- Criticising your current employer or the competitors.
+- Reasons that only talk about what you get.
+- Facts you cannot back up, or that are out of date.
+- Memorised text: it sounds memorised. Know three facts and say them in your own words.
+
+**Common mistakes**
+- Not having used the product.
+- Repeating the job description.
+- A reason that would fit any company.
+- Mentioning an offer or a competitor in a way that sounds like leverage.
+
+**One-line answer:** two or three specific reasons from real research (the product, the engineering problem and my fit, what I want to learn), an honest and respectful comparison, and what I would contribute.`,
+          ["What do you know about our product and our engineering team?", "What are you looking for in your next role?", "Where do you see yourself in three years?", "What would make you leave?", "Do you have questions for us?"], ["walk-me-through-your-project", "what-would-you-change-about-our-app-product-critique", "disagreement-with-product-or-design-how-to-answer", "rate-yourself-and-describe-your-experience-javascript-react-node"]),
       ]),
     ],
   },

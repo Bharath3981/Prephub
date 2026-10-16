@@ -1140,6 +1140,41 @@
           ]
         },
         {
+          "slug": "iterators-generators-and-symbol-iterator",
+          "kind": "QUESTION",
+          "title": "What are iterators, generators and Symbol.iterator?",
+          "summary": "An iterable has a [Symbol.iterator]() method that returns an iterator with next() giving { value, done }; a generator function (function*) is a shortcut that builds such an iterator, runs lazily, pauses at each yield and can receive values back.",
+          "body": "**Interview answer:** An iterable is any object with a method under Symbol.iterator that returns an iterator, an object whose next() returns { value, done }; for...of, spread, destructuring, Array.from, Map and Set all consume that protocol. A generator function (function*) is a shortcut for writing iterators: it runs lazily, pauses at every yield, can receive values through next(value), and also underlies async/await.\n\n**Detailed explanation**\n\n**The two protocols**\n| Term | What it is | Required shape |\n|---|---|---|\n| **Iterable** | An object you can loop over | A method at `[Symbol.iterator]` that returns an iterator |\n| **Iterator** | The thing that produces values one at a time | `next()` returning `{ value, done }` (optionally `return()` and `throw()`) |\nEverything that works with `for...of` follows this: arrays, strings, Maps, Sets, NodeLists, `arguments` and generators.\n\n**Writing an iterable by hand, and what consumes it (run and verified)**\n```js\n// 1) the iterator protocol by hand\nconst range = {\n  from: 1, to: 4,\n  [Symbol.iterator]() {\n    let current = this.from;\n    const last = this.to;\n    return { next: () => (current <= last ? { value: current++, done: false } : { value: undefined, done: true }) };\n  },\n};\nconsole.log([...range], Array.from(range), Math.max(...range));\nconst [first, second] = range;\nconsole.log(first, second);\nfor (const n of range) if (n > 2) break;           // break calls iterator.return() if it exists\n```\nThe object printed as `[1, 2, 3, 4]` through spread and `Array.from`, `Math.max` received 4, and destructuring took the first two values. A plain object is **not** iterable (spreading `{ a: 1 }` throws a `TypeError`), while arrays, Maps and strings are.\n\n**Generators, laziness and two-way communication (run and verified)**\n```js\n// 2) a generator is an iterator factory (lazy, pausable)\nfunction* count(from, to) { for (let i = from; i <= to; i++) yield i; }\nconsole.log([...count(1, 5)]);\nconst it = count(1, 2);\nconsole.log(it.next(), it.next(), it.next());\nconsole.log(\"generator is its own iterator:\", it[Symbol.iterator]() === it);\n\n// 3) lazy and infinite\nfunction* naturals() { let n = 1; while (true) yield n++; }\nfunction* take(iterable, n) { let i = 0; for (const x of iterable) { if (i++ >= n) return; yield x; } }\nfunction* map(iterable, fn) { for (const x of iterable) yield fn(x); }\nconsole.log([...take(map(naturals(), (x) => x * x), 5)]);\n\n// 4) two-way communication, return and throw\nfunction* conversation() {\n  const name = yield \"what is your name?\";\n  const age = yield `hello ${name}, your age?`;\n  return `${name} is ${age}`;\n}\nconst c = conversation();\nconsole.log(c.next().value, \"|\", c.next(\"Asha\").value, \"|\", c.next(30));\nfunction* cleanup() { try { yield 1; yield 2; } finally { console.log(\"cleanup ran\"); } }\nconst k = cleanup(); k.next(); console.log(k.return(\"stopped\"));\nfunction* guarded() { try { yield 1; } catch (e) { console.log(\"caught inside:\", e.message); yield \"recovered\"; } }\nconst gd = guarded(); gd.next(); console.log(gd.throw(new Error(\"injected\")));\n\n// 5) yield* delegates; objects are not iterable by default\nfunction* inner() { yield \"a\"; yield \"b\"; }\nfunction* outer() { yield 1; yield* inner(); yield 2; }\nconsole.log([...outer()]);\ntry { [...{ a: 1 }]; } catch (e) { console.log(e.constructor.name + \":\", e.message); }\nconsole.log(typeof [][Symbol.iterator], typeof new Map()[Symbol.iterator], typeof \"\"[Symbol.iterator]);\nconsole.log([...\"a😀b\"].length, \"a😀b\".length);   // string iteration is by code point\n```\nWhat it showed:\n- A generator object is **its own iterator** (`it[Symbol.iterator]() === it` is `true`), and once finished it stays finished (`done: true`).\n- It is **lazy**: `naturals()` is infinite, but `take(map(naturals(), square), 5)` produced `[1, 4, 9, 16, 25]` and stopped, because values are pulled one at a time.\n- **Two-way:** the value passed to `next(value)` becomes the result of the `yield` expression, so the generator received \"Asha\" and 30 and returned \"Asha is 30\".\n- `return()` ended the generator early and ran its `finally` block (\"cleanup ran\"), which is how `for...of` cleans up on `break`. `throw()` raised an error **inside** the generator, where it was caught.\n- `yield*` delegates to another iterable: `[1, \"a\", \"b\", 2]`.\n- Strings iterate by **code point**: `[...\"a😀b\"].length` is 3 while `\"a😀b\".length` is 4.\n\n**Async iterators and a class that is iterable (run and verified)**\n```js\n// 6) async generator and for await\nasync function* ticks() { for (let i = 1; i <= 3; i++) { await new Promise((r) => setTimeout(r, 5)); yield i; } }\nconst got = []; for await (const t of ticks()) got.push(t);\nconsole.log(\"for await:\", got);\n\n// 7) a linked list made iterable; spread and destructuring just work\nclass List {\n  #items = [];\n  add(x) { this.#items.push(x); return this; }\n  *[Symbol.iterator]() { yield* this.#items; }\n}\nconst list = new List().add(\"x\").add(\"y\");\nconsole.log([...list], new Set(list).size);\n```\n`for await...of` consumed an async generator (values arriving over time) and printed `[1, 2, 3]`. A class can implement `*[Symbol.iterator]()` with `yield*` and then works with spread, `Set` and destructuring.\n\n**Where you use them**\n- **Custom collections:** make a list, tree or graph iterable so it works with `for...of` and spread.\n- **Lazy pipelines and infinite sequences:** ids, pagination, \"take the first n matches\" without building arrays.\n- **Paging through an API:** an async generator that fetches page after page and yields items.\n- **Streams and large files** (async iteration over chunks).\n- **State machines and coroutines:** pausing and resuming logic, the same mechanism behind async/await.\n- **Redux-saga** style flows (generators as a way to describe effects).\n\n**Common mistakes**\n- Iterating an object with `for...of` (use `Object.entries` or make it iterable).\n- Expecting a generator to restart: it is **single-use**; call the generator function again.\n- Spreading or collecting an **infinite** generator (it never ends).\n- Thinking `return` values appear in `for...of`: the value of `return` is ignored by `for...of` and spread.\n- Forgetting `function*` and `yield` must be inside a generator function (a callback inside it cannot yield).\n- Using `for...in` (keys) instead of `for...of` (values).\n\n**One-line answer:** an iterable returns, from `[Symbol.iterator]`, an iterator whose `next()` gives `{ value, done }`; a generator is the easy way to write one, lazy, pausable and two-way, and it is what async/await is built on.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "1. Language fundamentals",
+            "followUps": [
+              "What is the difference between an iterable and an iterator?",
+              "How does a generator pause and resume?",
+              "How does for...of clean up when you break out of the loop?",
+              "How would you page through an API with an async generator?",
+              "How are generators related to async/await?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-16T16:03:30.500Z",
+          "tags": [
+            "for...of",
+            "Generators",
+            "Iterators",
+            "JavaScript",
+            "Lazy evaluation",
+            "Symbol.iterator"
+          ],
+          "related": [
+            "javascript/interview-questions/higher-order-functions",
+            "javascript/interview-questions/how-async-await-works-internally",
+            "javascript/interview-questions/map-filter-reduce",
+            "javascript/interview-questions/map-set-weakmap-weakset-vs-objects-and-arrays"
+          ]
+        },
+        {
           "slug": "higher-order-functions",
           "kind": "QUESTION",
           "title": "What is a higher-order function? Give examples.",
@@ -1159,7 +1194,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 9,
           "publishedAt": "2026-10-14T11:16:01.652Z",
           "tags": [
             "Callbacks",
@@ -1190,7 +1225,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 10,
           "publishedAt": "2026-10-15T00:48:06.181Z",
           "tags": [
             "Composition",
@@ -1220,7 +1255,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 11,
           "publishedAt": "2026-10-04T16:18:44.867Z",
           "tags": [
             "Arrow functions",
@@ -1251,7 +1286,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 12,
           "publishedAt": "2026-10-04T16:18:44.903Z",
           "tags": [
             "Closures",
@@ -1283,7 +1318,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 13,
           "publishedAt": "2026-10-04T14:53:36.830Z",
           "tags": [
             "Async",
@@ -1315,7 +1350,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 13,
+          "order": 14,
           "publishedAt": "2026-10-13T14:35:45.813Z",
           "tags": [
             "Browser",
@@ -1348,7 +1383,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 14,
+          "order": 15,
           "publishedAt": "2026-10-15T12:46:41.258Z",
           "tags": [
             "Async",
@@ -1381,7 +1416,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 15,
+          "order": 16,
           "publishedAt": "2026-10-15T14:17:45.515Z",
           "tags": [
             "Async",
@@ -1413,7 +1448,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 16,
+          "order": 17,
           "publishedAt": "2026-10-15T14:37:36.529Z",
           "tags": [
             "AggregateError",
@@ -1443,7 +1478,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 17,
+          "order": 18,
           "publishedAt": "2026-10-04T14:53:36.841Z",
           "tags": [
             "async await",
@@ -1454,6 +1489,78 @@
           "related": [
             "javascript/interview-questions/explain-the-event-loop",
             "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
+          "slug": "how-async-await-works-internally",
+          "kind": "QUESTION",
+          "title": "What happens internally when you use async/await?",
+          "summary": "An async function runs synchronously until its first await and always returns a promise; each await pauses it and schedules the rest as a microtask when the awaited promise settles, which is a generator driven by promises, and a throw becomes a rejection.",
+          "body": "**Interview answer:** An async function always returns a promise and runs synchronously until its first await. At each await it pauses and registers the rest of the function as a continuation (a microtask) on the awaited promise, and when the promise settles the function resumes with the value, or the error is thrown back into it so try and catch work. In effect it is a generator driven by promises.\n\n**Detailed explanation**\n\n**The mental model: a generator plus a promise runner**\nasync and await are syntax on top of promises. The engine suspends and resumes the function the way a generator does, and a small runner connects the two: it takes what the function yields (the awaited value), waits for that promise, and then resumes the function with the result or throws the error into it. Here is a simplified runner (the idea behind Babel's older async transform), run next to the real thing:\n```js\n// 1) async/await is generators + promises (a simplified runner, like Babel's asyncToGenerator)\nfunction spawn(genFn) {\n  return new Promise((resolve, reject) => {\n    const it = genFn();\n    function step(method, arg) {\n      let r;\n      try { r = it[method](arg); } catch (err) { return reject(err); }   // the generator threw: reject\n      if (r.done) return resolve(r.value);                              // returned: resolve\n      Promise.resolve(r.value).then((v) => step(\"next\", v), (e) => step(\"throw\", e));   // await: wait, then resume\n    }\n    step(\"next\");\n  });\n}\nconst sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n\nasync function realVersion() {\n  console.log(\"real: start\");\n  const a = await sleep(10, 1);\n  try { await Promise.reject(new Error(\"boom\")); } catch (e) { console.log(\"real: caught\", e.message); }\n  return a + 1;\n}\nfunction generatorVersion() {\n  return spawn(function* () {\n    console.log(\"gen:  start\");\n    const a = yield sleep(10, 1);\n    try { yield Promise.reject(new Error(\"boom\")); } catch (e) { console.log(\"gen:  caught\", e.message); }\n    return a + 1;\n  });\n}\nconsole.log(\"results:\", await realVersion(), await generatorVersion());\n```\nBoth versions printed the same: start, \"caught boom\" (the rejected promise was thrown **into** the function, so `try/catch` worked) and the result `2`.\n\n**The rules that follow from this (each one measured)**\n```js\nconst sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n\n// 2) ordering: the part before the first await is synchronous, the rest is a microtask\nconst order = [];\nconst f = async () => { order.push(\"f start\"); await null; order.push(\"f after await\"); };\nf(); order.push(\"sync after calling f\");\nawait Promise.resolve();\nconsole.log(order.join(\" | \"));\n\n// 3) ticks: await of a native promise / plain value / thenable (microtask turns before the continuation runs)\nasync function ticks(label, value) {\n  let n = 0, running = true;\n  (function tick() { if (running) Promise.resolve().then(() => { n++; tick(); }); })();\n  await value;\n  running = false;\n  console.log(label.padEnd(26), \"microtask turns while waiting:\", n);\n}\nawait ticks(\"await 42\", 42);\nawait ticks(\"await Promise.resolve()\", Promise.resolve());\nawait ticks(\"await a thenable\", { then(res) { res(); } });\nawait ticks(\"await async fn returning\", (async () => 1)());\n\n// 4) return value is always a promise; throw inside becomes a rejection\nconst g = async () => { throw new Error(\"x\"); };\nconst p = g(); console.log(\"async fn returns a promise:\", p instanceof Promise);\nawait p.catch((e) => console.log(\"rejected with:\", e.message));\n```\n| Rule | What I measured |\n|---|---|\n| The part before the first `await` runs **synchronously** | Order: `f start`, then `sync after calling f`, then `f after await` |\n| An async function **returns a promise**, always | `true` |\n| A throw inside becomes a **rejection** | `rejected with: x` |\n| The code after an `await` is a **microtask** | it ran after the synchronous code, before any timer |\n| Awaiting a plain value or a native promise costs **one** microtask turn | `await 42`: 1 turn, `await Promise.resolve()`: 1 turn, awaiting an async function's promise: 1 turn |\n| Awaiting a **thenable** (an object with `then`) costs **two** turns | `await { then(res) { res(); } }`: 2 turns |\n\n**Step by step for `const a = await sleep(10, 1)`**\n1. `sleep(10, 1)` is evaluated and returns a promise.\n2. `await` passes it through `Promise.resolve` (a native promise is used as it is) and attaches the continuation.\n3. The function is **suspended**: control returns to the caller, which gets the function's own promise.\n4. The call stack empties and the event loop continues with other work.\n5. When the promise resolves, a microtask resumes the function with `a = 1`.\n6. A `return` resolves the function's promise; a throw rejects it.\n\n**Sequential or parallel**\n```js\nconst sleep = (ms, v) => new Promise((r) => setTimeout(r, ms, v));\n\n// 5) sequential vs parallel awaits\nlet t = Date.now();\nawait sleep(100); await sleep(100); await sleep(100);\nconsole.log(\"3 awaits in a row ms:\", Math.round((Date.now() - t) / 50) * 50);\nt = Date.now();\nawait Promise.all([sleep(100), sleep(100), sleep(100)]);\nconsole.log(\"Promise.all ms:\", Math.round((Date.now() - t) / 50) * 50);\n\n// 6)forEach does not wait\nconst seen = [];\n[1, 2, 3].forEach(async (n) => { await sleep(10); seen.push(n); });\nseen.push(\"after forEach\");\nawait sleep(50);\nconsole.log(seen.join(\",\"));\nfor (const n of [4, 5]) { await sleep(5); seen.push(n); }\nconsole.log(seen.join(\",\"));\n```\nThree awaits in a row took about **300 ms**, `Promise.all` about **100 ms**: awaits run one after the other unless you start the promises first. And `forEach` does **not** wait: it printed \"after forEach\" first, then 1, 2, 3, while `for...of` with `await` ran each step in order.\n\n**Where it matters**\n- **Performance:** independent requests belong in `Promise.all`, not in a chain of awaits.\n- **Error handling:** `try/catch` around an await catches a rejection; an un-awaited promise that rejects is an unhandled rejection.\n- **Ordering puzzles:** \"which logs first\" questions depend on the synchronous part and the microtask turns above.\n- **Top-level await** in modules works because the module itself is treated as an async body.\n\n**Common mistakes**\n- Awaiting independent calls one by one.\n- `await` inside `forEach` (use `for...of` or `Promise.all` with `map`).\n- Forgetting that the function returns a promise, so `return value` must be awaited by the caller.\n- Thinking the whole async function is asynchronous: the start is synchronous.\n- A floating promise (no await, no catch).\n- `return await` outside a `try` when not needed: it adds a turn, and it is only needed to catch the error in the same function.\n\n**One-line answer:** an async function is a promise-returning generator: it runs synchronously to the first await, then each await suspends it and resumes it in a microtask with the value or the thrown error.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Async JavaScript",
+            "followUps": [
+              "Why is the code before the first await synchronous?",
+              "How many microtask turns does await take, and why does a thenable take more?",
+              "How do you run three requests in parallel with async/await?",
+              "Why does forEach not wait for an async callback?",
+              "What is the difference between return and return await inside try?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 19,
+          "publishedAt": "2026-10-16T16:03:30.612Z",
+          "tags": [
+            "async await",
+            "Event Loop",
+            "Generators",
+            "JavaScript",
+            "Microtasks",
+            "Promises"
+          ],
+          "related": [
+            "javascript/coding-questions/event-loop-output-order-timeout-promise-microtask-async",
+            "javascript/interview-questions/explain-the-event-loop",
+            "javascript/interview-questions/iterators-generators-and-symbol-iterator",
+            "javascript/interview-questions/promises-vs-async-await",
+            "javascript/interview-questions/what-is-a-promise-in-javascript"
+          ]
+        },
+        {
+          "slug": "abortcontroller-cancel-requests-and-async-race-conditions",
+          "kind": "QUESTION",
+          "title": "How does AbortController help cancel ongoing requests? How do you handle race conditions in asynchronous code?",
+          "summary": "Pass controller.signal to fetch and call abort() to cancel it (the promise rejects with an AbortError); for races, make the latest request win by aborting the previous one or by comparing a request counter before using the result.",
+          "body": "**Interview answer:** An AbortController gives you a signal that you pass to fetch (or any API that accepts one); calling controller.abort() cancels the request and rejects its promise with an AbortError, which you ignore. Race conditions happen when responses arrive in a different order than the requests were made, so I make the latest request win by aborting the previous one (or by checking a request counter) before I use a result.\n\n**Detailed explanation**\n\n**The API (all measured against a local HTTP server I could slow down)**\n```js\nconst controller = new AbortController();\nconst promise = fetch(url, { signal: controller.signal });\ncontroller.abort();                          // cancel it (or: controller.abort(new Error(\"user pressed cancel\")))\n// promise rejects with a DOMException whose name is \"AbortError\"\n```\n| What I ran | Result |\n|---|---|\n| `abort()` 30 ms into a 500 ms request | rejected with `AbortError` (\"This operation was aborted\"), `signal.aborted` is `true` |\n| `abort(new Error(\"user pressed cancel\"))` | the promise rejected with that error: the **reason** is yours |\n| `fetch(url, { signal: AbortSignal.timeout(40) })` | rejected with `TimeoutError` (\"The operation was aborted due to timeout\") |\n| `AbortSignal.any([userSignal, AbortSignal.timeout(1000)])` and the user aborted after 20 ms | rejected with `AbortError` (the first of several signals wins) |\n| An already aborted signal | rejects at once, before any work starts |\n\n**What abort() really does**\n- It rejects the promise and **closes the connection**, so the browser stops waiting and the server can notice (my test server saw the close and stopped its work).\n- It does **not** undo what the server already did. A cancelled POST may still have been processed, so make writes idempotent.\n- It only works with APIs that accept a signal. Wrapping a promise in `Promise.race` with a timeout does **not** cancel the real work.\n\n**Handling the error**\n```js\ntry {\n  const res = await fetch(url, { signal });\n  render(await res.json());\n} catch (err) {\n  if (err.name === \"AbortError\") return;     // we cancelled it ourselves: not a failure\n  if (err.name === \"TimeoutError\") showTimeout();\n  else throw err;\n}\n```\n\n**Making your own function cancellable**\n```js\nfunction delay(ms, { signal } = {}) {\n  return new Promise((resolve, reject) => {\n    signal?.throwIfAborted();                          // already aborted: fail at once\n    const timer = setTimeout(resolve, ms, \"done\");\n    signal?.addEventListener(\"abort\", () => {          // abort later: clean up and reject\n      clearTimeout(timer);\n      reject(signal.reason);\n    }, { once: true });\n  });\n}\n```\nThis printed `AbortError` when aborted after 10 ms (the timer was cleared) and when given an already aborted signal.\n\n**The race condition (measured)**\nThe user types \"a\" and then \"ab\". The request for \"a\" is slow (150 ms), the request for \"ab\" is fast (30 ms), so the **old** answer arrives last.\n| Approach | Responses arrived | On screen |\n|---|---|---|\n| No protection | \"ab\", then \"a\" | **\"a\" (stale: wrong)** |\n| Abort the previous request when a new one starts | only \"ab\" completed | \"ab\" |\n| A request counter: ignore a response unless it belongs to the latest request | \"ab\", then \"a\" (ignored) | \"ab\" |\n```js\n// latest wins by aborting\nlet controller;\nasync function search(q) {\n  controller?.abort();                       // cancel the previous request\n  controller = new AbortController();\n  try {\n    const res = await fetch(\"/search?q=\" + q, { signal: controller.signal });\n    show(await res.json());\n  } catch (err) {\n    if (err.name !== \"AbortError\") throw err;\n  }\n}\n\n// latest wins without cancelling (works for any async work)\nlet latest = 0;\nasync function search2(q) {\n  const mine = ++latest;\n  const data = await load(q);\n  if (mine === latest) show(data);           // a newer call exists: drop this result\n}\n```\n\n**Other ways to deal with races**\n| Situation | Technique |\n|---|---|\n| Typing, tab switches, route changes | Latest wins: abort or compare a counter |\n| Many clicks on a \"save\" button | Disable it while saving, or send an idempotency key |\n| Updates that must run in order | A promise queue that runs one at a time (see the Node race-condition question) |\n| Same request from several places | Share the in-flight promise (cache by key) |\n| Data libraries | TanStack Query cancels and de-duplicates for you |\n| React effects | Abort in the effect cleanup (see the React race-condition question) |\n\n**Common mistakes**\n- Treating `AbortError` as a real failure and showing an error message.\n- One controller reused after it was aborted: a signal can only abort **once**; create a new controller per request.\n- No timeout at all on a request (`AbortSignal.timeout(ms)` is one line).\n- Believing abort undoes a write on the server.\n- Using a flag like `ignore = true` but still letting the request finish and use the network: abort saves the work too.\n- Never removing the abort listener on a long-lived signal.\n\n**One-line answer:** pass `controller.signal` to fetch and call `abort()` to cancel; for races make the latest request win by aborting the previous one or by ignoring any response whose request is no longer the latest, and make writes idempotent because abort does not undo them.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "3. Async JavaScript",
+            "followUps": [
+              "How do you add a timeout to a fetch?",
+              "What error does an aborted fetch throw, and how do you tell it from a real failure?",
+              "Does aborting a POST undo it on the server?",
+              "How do you cancel a request in a React useEffect?",
+              "How is a request counter different from AbortController?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 20,
+          "publishedAt": "2026-10-16T16:03:30.621Z",
+          "tags": [
+            "AbortController",
+            "Async",
+            "Cancellation",
+            "fetch",
+            "JavaScript",
+            "Race conditions"
+          ],
+          "related": [
+            "javascript/interview-questions/debounce-vs-throttle",
+            "javascript/interview-questions/javascript-web-apis",
+            "javascript/interview-questions/promise-allsettled-race-any",
+            "node-js/interview-questions/nodejs-race-conditions-shared-data-concurrency",
+            "react/interview-questions/api-calls-and-race-conditions-in-react"
           ]
         },
         {
@@ -1474,7 +1581,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 18,
+          "order": 21,
           "publishedAt": "2026-10-09T16:44:11.235Z",
           "tags": [
             "Copying",
@@ -1505,7 +1612,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 19,
+          "order": 22,
           "publishedAt": "2026-10-09T16:44:11.243Z",
           "tags": [
             "Arrays",
@@ -1536,7 +1643,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 20,
+          "order": 23,
           "publishedAt": "2026-10-09T16:44:11.251Z",
           "tags": [
             "DOM events",
@@ -1566,7 +1673,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 21,
+          "order": 24,
           "publishedAt": "2026-10-16T15:40:07.363Z",
           "tags": [
             "Browser",
@@ -1580,6 +1687,42 @@
             "javascript/interview-questions/javascript-web-apis",
             "jwt-authentication/interview-questions/jwt-storage",
             "next-js/interview-questions/hydration-what-it-is-and-why-it-matters"
+          ]
+        },
+        {
+          "slug": "garbage-collection-and-memory-leaks-in-javascript",
+          "kind": "QUESTION",
+          "title": "How does garbage collection work in JavaScript, and what causes memory leaks (including closures)?",
+          "summary": "The engine frees values that are no longer reachable from the roots (mark and sweep, generational in V8); a leak is memory you no longer need but can still reach, such as forgotten timers and listeners, closures holding big data, unbounded caches and detached DOM nodes.",
+          "body": "**Interview answer:** JavaScript frees memory automatically: the engine finds the values that are still reachable from the roots (globals, the call stack, active closures) and frees the rest, using mark and sweep with generations in V8. A memory leak is memory you no longer need but that is still reachable, typically a forgotten timer or listener, a closure that keeps a large variable alive, an unbounded cache, or a detached DOM node.\n\n**Detailed explanation**\n\n**How garbage collection works**\n- **Reachability, not reference counting.** A value stays alive while a chain of references leads to it from a **root** (global object, the current call stack, active timers and listeners, module variables). Two objects that only point at each other are still collected if no root reaches them, so cycles are fine.\n- **Mark and sweep.** The collector **marks** everything reachable from the roots, then **sweeps** (frees) what was not marked.\n- **Generational (V8).** Most objects die young, so V8 splits the heap into a **young generation** (new space, cleaned often and quickly by a scavenger that copies the survivors) and an **old generation** (long-lived objects, cleaned less often by mark-sweep-compact). V8 reports spaces such as `new_space` and `old_space`. Marking is **incremental and concurrent**, so pauses are short.\n- **You cannot call it** in normal code. It runs when the engine decides. (For experiments, Node has `--expose-gc` and `global.gc()`; never use that in production.)\n\n**What I measured (Node 22, heap size from `process.memoryUsage().heapUsed` after forcing a collection; numbers vary by machine)**\n| Experiment | Heap |\n|---|---|\n| Baseline | 3 MB |\n| 5 million small objects allocated and referenced | 232 MB, and **194 MB after a collection** (still reachable, so not freed) |\n| The reference set to `null`, then a collection | **4 MB** (freed) |\n| A closure that only uses a small number copied out of a big array | 4 MB (the array was freed) |\n| A closure that uses the big array itself | **194 MB**; after the closure was released, 4 MB |\n| A `Map` with 50,000 entries whose keys became unreachable | 48 MB before and **47 MB after** (the Map still held every entry: a leak) |\n| The same with a `WeakMap` | 48 MB before and **6 MB after** (the entries went away with the keys) |\n| A `setInterval` whose callback closes over a big array, nothing else referencing it | **80 MB while running**, 4 MB after `clearInterval` |\n| 20 listeners that each close over a big array | **80 MB**; after removing the listeners **still 80 MB** while the unsubscribe functions were kept; **4 MB** after those were dropped |\n| A `WeakRef` and a `FinalizationRegistry` on an object that became unreachable | `deref()` returned `undefined` after a collection, and the finalizer ran |\nThe default heap limit on this machine was about 4 GB (it depends on the machine and Node version); past it the process dies with \"heap out of memory\".\n\n**The common leak sources, each with its fix**\n| Leak | Why it happens | Fix |\n|---|---|---|\n| **Forgotten timers** (`setInterval`, long `setTimeout`) | The timer callback is a root and keeps everything it closes over | `clearInterval` in cleanup (a React effect cleanup, a component's unmount) |\n| **Event listeners never removed** | The emitter or DOM node references the handler, and the handler's scope | `removeEventListener` / `off`, or an `AbortSignal` passed to `addEventListener` |\n| **Closures holding big data** | A function keeps the variables it uses alive | Copy out what you need, null out the big variable, avoid capturing large objects |\n| **Unbounded caches and Maps** | Entries are never removed | A size limit or TTL (LRU), or a `WeakMap` keyed by the object |\n| **Accidental globals** | `x = 5` without a declaration (or a stray `window.foo`) lives forever | `\"use strict\"` and modules, lint rules |\n| **Detached DOM nodes** | An element removed from the page is still referenced from JavaScript | Drop the reference when you remove the element |\n| **Growing arrays and logs** | A history or queue that only ever grows | Cap it, or drain it |\n| **Promises that never settle** and subscriptions never closed | The pending callbacks stay reachable | Timeouts, cancellation, unsubscribe |\n| **`console.log` of big objects in DevTools** | The console keeps references | Remove logs, or close DevTools when profiling |\n\n**Closures and memory (the specific interview point)**\nA closure keeps alive the variables it **uses**, and in V8 closures created in the same scope **share one scope object**. So a small long-lived function can keep a big variable alive if another closure in that scope uses it. I measured exactly that: the listeners were removed from the emitter, but the **unsubscribe functions** (created in the same scope as the handler that used the big array) were still referenced, so 80 MB stayed until I dropped them too.\n```js\nfunction subscribe() {\n  const payload = new Array(100000).fill(0).map((_, i) => ({ i }));   // big\n  const handler = () => payload.length;\n  bus.on(\"tick\", handler);\n  return () => bus.off(\"tick\", handler);    // shares the scope with handler, so it keeps payload alive\n}\n```\n\n**WeakMap, WeakSet, WeakRef and FinalizationRegistry**\n- **WeakMap and WeakSet** hold their keys (objects only) **weakly**: an entry disappears when nothing else references the key. Use them to attach metadata to objects you do not own (private data, cached results) without preventing collection. They are not iterable and have no size.\n- **WeakRef** gives you a reference that does not keep the object alive (`deref()` may return `undefined`); **FinalizationRegistry** runs a callback after an object was collected. Both are timing-dependent and should not be used for program logic, only for caches and cleanup hints.\n\n**How to find a leak (the process you can describe)**\n1. **Notice:** memory grows over time and does not come back after the work finishes, page slows down, or the Node process restarts with \"out of memory\".\n2. **Reproduce** with a repeated action (open and close a dialog, navigate between routes).\n3. **Chrome DevTools, Memory tab:** take a **heap snapshot**, repeat the action many times, take another, and use the **comparison** view to see which objects grew and their **retainers** (what keeps them alive). The **allocation timeline** shows when objects were created.\n4. **Performance monitor:** a JS heap line that only goes up, and a DOM node count that grows.\n5. **In Node:** `process.memoryUsage()` over time, `node --inspect` with DevTools, or `v8.writeHeapSnapshot()` to write a snapshot file (I did not run these; I used `--expose-gc` for the measurements above).\n6. **Fix the retainer**, then repeat to confirm the line is flat.\n\n**Real-time example (React)**\nA component subscribes to a WebSocket in an effect and never closes it: every mount adds a connection and a handler that holds the component's state. Fix: return a cleanup function from the effect that closes the socket and removes the listener.\n\n**Common mistakes**\n- Believing garbage collection means leaks cannot happen.\n- Forgetting cleanup of intervals and listeners.\n- A module-level `Map` used as a cache with no limit.\n- Capturing a big object in a long-lived closure.\n- Using `WeakRef` for program logic.\n- Calling `global.gc()` in production.\n\n**One-line answer:** the garbage collector frees what is unreachable from the roots (mark and sweep, generational in V8); leaks are things you can still reach but no longer need, such as timers, listeners, closures over big data, unbounded caches and detached DOM nodes, found with heap snapshots and fixed by removing the retaining reference.",
+          "difficulty": "HARD",
+          "meta": {
+            "group": "4. Data and the DOM",
+            "followUps": [
+              "How does mark and sweep work, and why are circular references not a problem?",
+              "How can a closure cause a memory leak?",
+              "When would you use a WeakMap instead of a Map?",
+              "How do you find a memory leak in a web app, and in Node?",
+              "What is the difference between a young and an old generation in V8?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 25,
+          "publishedAt": "2026-10-16T16:03:30.666Z",
+          "tags": [
+            "Closures",
+            "Garbage collection",
+            "JavaScript",
+            "Memory leaks",
+            "Performance",
+            "WeakMap"
+          ],
+          "related": [
+            "javascript/interview-questions/execution-context-lexical-environment-scope-chain",
+            "javascript/interview-questions/map-set-weakmap-weakset-vs-objects-and-arrays",
+            "javascript/interview-questions/what-is-a-closure",
+            "node-js/interview-questions/nodejs-race-conditions-shared-data-concurrency",
+            "react/interview-questions/react-render-a-large-list-virtualisation"
           ]
         }
       ]
@@ -1792,6 +1935,117 @@
           ]
         },
         {
+          "slug": "implement-once-and-memoize",
+          "kind": "QUESTION",
+          "title": "Implement once() and memoize()",
+          "summary": "Both are closures around private state: once keeps a called flag and the first result, memoize keeps a Map from a key built from the arguments to the cached result.",
+          "body": "**Interview answer:** once(fn) returns a function that runs fn the first time and then always returns that first result; memoize(fn) returns a function that caches results in a Map keyed by the arguments, so repeated calls with the same arguments skip the work. Both are higher-order functions that rely on a closure for their private state, and the interesting parts are the details: this, the cache key, and not caching failures.\n\n**Detailed explanation**\n\n**once(): run at most one time (run and verified)**\n```js\nfunction once(fn) {\n  let called = false;\n  let result;\n  return function (...args) {\n    if (!called) {\n      called = true;\n      result = fn.apply(this, args);       // keep this; later calls ignore their arguments\n    }\n    return result;\n  };\n}\n\nlet initCalls = 0;\nconst init = once((name) => { initCalls++; return \"hello \" + name; });\nconsole.log(init(\"Asha\"), init(\"Ravi\"), initCalls);   // hello Asha hello Asha 1\n```\nUse it for one-time setup: opening a connection, registering a listener, initialising an SDK, a \"first load\" side effect. The second call returns the **first** result, even with different arguments.\n\n**memoize(): cache by arguments (run and verified)**\n```js\nfunction memoize(fn, resolver = (...args) => JSON.stringify(args)) {\n  const cache = new Map();\n  return function (...args) {\n    const key = resolver(...args);\n    if (cache.has(key)) return cache.get(key);   // has(), not a truthy check: 0, \"\" and false are valid results\n    const value = fn.apply(this, args);\n    cache.set(key, value);\n    return value;\n  };\n}\n\nlet slowCalls = 0;\nconst slowSquare = memoize((n) => { slowCalls++; return n * n; });\nconsole.log(slowSquare(4), slowSquare(4), slowSquare(5), slowCalls);   // 16 16 25 2\n```\nThe function ran twice for three calls: the second `slowSquare(4)` came from the cache.\n\n**The cache key is the hard part**\n| Key strategy | Works for | Breaks when |\n|---|---|---|\n| `JSON.stringify(args)` (the default above) | Primitives and plain data | Functions, `undefined`, `NaN` and object key order are mangled; **different arguments can give the same key**: `memoize((x) => Object.keys(x).length)` returned 1 for `{ a: undefined }` and then 1 again for `{}` (it should be 0), because both stringify to the same text |\n| First argument only (`(x) => x`) | Single primitive argument | More than one argument |\n| A custom **resolver** (`(o) => o.id`) | Objects with a stable id | The id is not unique |\n| `Map` keyed by object identity (a `WeakMap` for object arguments) | The same object reference | Equal but different objects never hit |\nAlways offer a **resolver** parameter, and say why the default is only a default.\n\n**Caching async functions: do not cache failures (run and verified)**\nA memoized async function caches the **promise**, so a rejected promise is returned forever. I measured it: the first call rejected with \"network\", the second call returned the same cached rejection, and the underlying function had run **once**.\n```js\nfunction memoizeAsync(fn, resolver = (...a) => JSON.stringify(a)) {\n  const cache = new Map();\n  return function (...args) {\n    const key = resolver(...args);\n    if (cache.has(key)) return cache.get(key);\n    const promise = fn.apply(this, args).catch((err) => {\n      cache.delete(key);                 // forget a failure so the next call retries\n      throw err;\n    });\n    cache.set(key, promise);             // caching the promise also shares one in-flight request\n    return promise;\n  };\n}\n\nlet tries = 0;\nconst flaky = memoizeAsync(async () => { if (++tries === 1) throw new Error(\"network\"); return \"ok\"; });\nawait flaky().catch((e) => console.log(\"first:\", e.message));          // first: network\nconsole.log(\"second:\", await flaky(), \"| underlying calls:\", tries);   // second: ok | underlying calls: 2\n```\nWith this version the first call failed, the second call succeeded (`\"ok\"`), and the underlying function ran twice. Storing the promise (not the value) also makes concurrent callers share one request.\n\n**Follow-up requirements (this is where interviews go)**\n- **Limit the memory:** an unbounded Map is a leak. Evict the least recently used entry (re-insert on read, delete the first key in the Map when the size passes the limit), or add a time-to-live per entry.\n- **Cache invalidation:** expose `fn.clear()` or `fn.cache`.\n- **Object arguments:** use a resolver or a WeakMap keyed by identity.\n- **Pure functions only:** memoizing a function with side effects or one that reads changing outside state returns stale results.\n- **React:** `useMemo` and `useCallback` are memoize with a cache of size one keyed by the dependency array.\n\n**once() variants**\n- Pass the result of `fn` through, and also expose a way to reset it (for tests).\n- An async once should cache the **promise** so concurrent callers share one initialisation.\n- `lodash.once` and `_.memoize` exist; know that `_.memoize` uses the **first argument** as the key by default.\n\n**Interview approach**\n1. Say what state each one keeps (a flag and a value; a Map).\n2. Write once first (the warm-up), then memoize.\n3. Volunteer the key problem, `this`, and the async rejection trap before they ask.\n\n**Common mistakes**\n- `if (cache[key])` instead of `has`, so a cached `0` or `\"\"` is recomputed.\n- An arrow function wrapper that loses `this` (use a normal function and `apply`).\n- Caching a rejected promise forever.\n- An unbounded cache in a long-running server.\n- Memoizing impure functions.\n\n**One-line answer:** both are closures: once keeps a called flag and the first result; memoize keeps a Map from a key built from the arguments (with a resolver) to the result, and must avoid caching failures and growing without limit.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. JavaScript internals and polyfills",
+            "followUps": [
+              "How would you cache by object arguments?",
+              "How do you stop the cache from growing forever?",
+              "Why cache the promise and not the resolved value?",
+              "How is useMemo different from a memoize function?",
+              "How would you make once() work for an async function?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 6,
+          "publishedAt": "2026-10-16T15:56:56.751Z",
+          "tags": [
+            "Caching",
+            "Closures",
+            "Coding Round",
+            "Higher-order functions",
+            "JavaScript",
+            "Memoization",
+            "Polyfill"
+          ],
+          "related": [
+            "javascript/coding-questions/promise-all-polyfill",
+            "javascript/interview-questions/currying-and-function-composition",
+            "javascript/interview-questions/higher-order-functions",
+            "javascript/interview-questions/what-is-a-closure",
+            "react/interview-questions/memo-usememo-usecallback"
+          ]
+        },
+        {
+          "slug": "deep-compare-nested-objects-and-arrays",
+          "kind": "QUESTION",
+          "title": "Deep-compare two nested objects and arrays (write deepEqual)",
+          "summary": "Compare with Object.is, check the prototype and key counts, recurse into each property, and handle the special cases (NaN, Date, RegExp, Map, Set, circular references); JSON.stringify is not a safe shortcut.",
+          "body": "**Interview answer:** deepEqual returns true when two values are the same, or when both are objects of the same kind with the same keys whose values are deeply equal, so I compare with Object.is first, then the prototype and number of keys, then recurse into each key. The shortcut JSON.stringify(a) === JSON.stringify(b) is wrong for key order, undefined, NaN, Date and cycles, so I write the recursion and handle those cases explicitly.\n\n**Detailed explanation**\n\n**Solution (run and verified with 18 checks)**\n```js\nfunction deepEqual(a, b, seen = new WeakMap()) {\n  if (Object.is(a, b)) return true;                           // same value, and NaN equals NaN\n  if (typeof a !== \"object\" || typeof b !== \"object\" || a === null || b === null) return false;\n  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;   // array vs object, Date vs plain object\n  if (seen.get(a) === b) return true;                         // circular reference already being compared\n  seen.set(a, b);\n\n  if (a instanceof Date) return a.getTime() === b.getTime();\n  if (a instanceof RegExp) return String(a) === String(b);\n  if (a instanceof Map) {\n    if (a.size !== b.size) return false;\n    for (const [k, v] of a) if (!b.has(k) || !deepEqual(v, b.get(k), seen)) return false;\n    return true;\n  }\n  if (a instanceof Set) {\n    if (a.size !== b.size) return false;\n    for (const v of a) if (!b.has(v)) return false;           // primitives only (objects need a pairing search)\n    return true;\n  }\n\n  const keysA = Reflect.ownKeys(a);\n  const keysB = Reflect.ownKeys(b);\n  if (keysA.length !== keysB.length) return false;\n  for (const key of keysA) {\n    if (!Object.hasOwn(b, key) || !deepEqual(a[key], b[key], seen)) return false;\n  }\n  return true;\n}\n\nconsole.log(deepEqual({ a: 1, b: { c: [1, 2] } }, { b: { c: [1, 2] }, a: 1 }));   // true (key order does not matter)\nconsole.log(deepEqual({ a: [1, 2] }, { a: [1, 3] }));                              // false\nconsole.log(deepEqual({ n: NaN }, { n: NaN }));                                    // true\nconst x = { name: \"a\" }; x.self = x;\nconst y = { name: \"a\" }; y.self = y;\nconsole.log(deepEqual(x, y));                                                      // true (a cycle, no infinite loop)\n```\n\n**What it printed (every line matched the expectation)**\n| Call | Result |\n|---|---|\n| `{ a: 1, b: { c: [1, 2, { d: 3 }] } }` vs the same with the keys in another order | `true` |\n| `{ a: [1, 2] }` vs `{ a: [1, 3] }` | `false` |\n| `[1, 2]` vs `[2, 1]` | `false` (array order matters) |\n| `[]` vs `{}` | `false` (different prototypes) |\n| `{ a: undefined }` vs `{}` | `false` (the key exists on one side only) |\n| `{ n: NaN }` vs `{ n: NaN }` | `true` |\n| `0` vs `-0` | `false` (`Object.is` tells them apart; use `a === b` first if you want them equal) |\n| two `Date` values with the same time, and with different times | `true`, `false` |\n| `/a/g` vs `/a/g` | `true` |\n| two equal `Map` values, two equal `Set` values | `true`, `true` |\n| two objects that each point to themselves | `true` (no infinite recursion) |\n| `null` vs `{}` | `false` |\n\n**Why JSON.stringify is not a safe shortcut (also measured)**\n- Key order matters: `{ a: 1, b: 2 }` and `{ b: 2, a: 1 }` stringify differently, so they compare **unequal**.\n- `{ a: undefined }` and `{}` stringify the same, so they compare **equal** (wrong).\n- `{ a: NaN }` and `{ a: null }` stringify the same, so they compare **equal** (wrong).\n- Dates become strings, functions and symbols disappear, a Map or Set becomes `{}`, and a circular object throws.\n\n**How it works**\n1. **Identical values and NaN:** `Object.is` handles both in one check.\n2. **Primitives and null that failed step 1** are different, so return false.\n3. **Same kind of object:** comparing the **prototype** separates arrays from objects and a Date from a plain object.\n4. **Cycles:** remember the pairs being compared in a `WeakMap`; meeting the same pair again means \"equal so far\".\n5. **Built-ins** (Date, RegExp, Map, Set) need their own rule because they have no own enumerable properties to compare.\n6. **Plain objects and arrays:** same number of own keys, and every key of `a` exists in `b` with a deeply equal value. Using `Reflect.ownKeys` also covers symbol keys.\n\n**Complexity:** O(n) time in the total size of the data (each node is visited once) and O(depth) stack space.\n\n**Decisions to state out loud**\n- Are **key order** and **prototypes** relevant? (Usually key order is not, array order is.)\n- Do `undefined` properties count as present? (Here yes.)\n- Do you compare **functions** by reference? (Yes, `Object.is` does.)\n- **Set of objects:** a primitive-only `has` check is shown; for objects you need to pair up deeply equal members.\n- Very deep data can overflow the stack: convert to an explicit stack, or rely on `structuredClone` only for copying, not comparing.\n\n**Where it is used in real code**\nDeciding whether a form is dirty, whether a query result changed (to skip a re-render or a save), and in tests (`toEqual` is a deep equality). In React the default is a **shallow** comparison (`Object.is` on each prop) because deep comparison on every render costs more than it saves.\n\n**Common mistakes**\n- `JSON.stringify(a) === JSON.stringify(b)`.\n- `typeof null === \"object\"`: `null` crashes `Object.keys`.\n- Using `a === b` for NaN (never equal).\n- Comparing an array to an object with the same keys (`[]` and `{}`).\n- Recursing into a circular structure without protection.\n- Forgetting that `Object.keys` ignores symbol keys.\n\n**One-line answer:** `Object.is` first, then prototype and key count, then recurse over every key (with a WeakMap for cycles and special cases for Date, RegExp, Map and Set); `JSON.stringify` is not a safe shortcut.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. JavaScript internals and polyfills",
+            "followUps": [
+              "Why is JSON.stringify not enough?",
+              "How do you handle circular references?",
+              "How would you compare two Sets of objects?",
+              "What is the difference between shallow and deep equality in React?",
+              "How would you avoid a stack overflow on very deep data?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 7,
+          "publishedAt": "2026-10-16T15:56:56.762Z",
+          "tags": [
+            "Algorithms",
+            "Coding Round",
+            "Equality",
+            "JavaScript",
+            "Objects",
+            "Polyfill",
+            "Recursion"
+          ],
+          "related": [
+            "javascript/coding-questions/flatten-nested-array",
+            "javascript/interview-questions/equality-operators",
+            "javascript/interview-questions/shallow-vs-deep-copy",
+            "react/interview-questions/react-find-and-fix-unnecessary-re-renders"
+          ]
+        },
+        {
+          "slug": "implement-custom-bind-call-apply",
+          "kind": "QUESTION",
+          "title": "Implement a custom bind() (and call and apply)",
+          "summary": "call temporarily puts the function on the context object under a unique Symbol key and calls it as a method; apply is call with an array; bind returns a new function that remembers the context and the first arguments and also works with new.",
+          "body": "**Interview answer:** call runs a function with a chosen this by temporarily storing it on the context object under a unique Symbol key and calling it as a method, apply is the same with an array of arguments, and bind returns a new function that closes over the context and the first arguments and calls the original with them. A correct bind also handles new (the bound context is ignored when the bound function is used as a constructor) and keeps instanceof working.\n\n**Detailed explanation**\n\n**Solution (run and verified with 16 checks against the native behaviour)**\n```js\nFunction.prototype.myCall = function (context, ...args) {\n  if (typeof this !== \"function\") throw new TypeError(\"myCall must be called on a function\");\n  const ctx = context === null || context === undefined ? globalThis : Object(context);   // primitives get boxed\n  const key = Symbol(\"fn\");                 // a unique key, so we never overwrite a real property\n  ctx[key] = this;\n  try {\n    return ctx[key](...args);               // calling as a method makes `this` equal ctx\n  } finally {\n    delete ctx[key];\n  }\n};\nFunction.prototype.myApply = function (context, args = []) {\n  return this.myCall(context, ...(args ?? []));\n};\nFunction.prototype.myBind = function (context, ...boundArgs) {\n  if (typeof this !== \"function\") throw new TypeError(\"myBind must be called on a function\");\n  const target = this;\n  function bound(...args) {\n    // `new bound()` must ignore the bound context and create an instance of the target\n    const isNew = new.target !== undefined;\n    return target.apply(isNew ? this : context, [...boundArgs, ...args]);\n  }\n  if (target.prototype) bound.prototype = Object.create(target.prototype);   // so instanceof works for new bound()\n  return bound;\n};\n\nconst t = (label, got, want) => console.log(got === want ? \"ok  \" : \"FAIL\", label, \"->\", got);\nfunction greet(greeting, punctuation) { return `${greeting}, ${this.name}${punctuation}`; }\nconst user = { name: \"Asha\" };\n\nt(\"myCall\", greet.myCall(user, \"Hello\", \"!\"), \"Hello, Asha!\");\nt(\"myApply\", greet.myApply(user, [\"Hi\", \"?\"]), \"Hi, Asha?\");\nconst hello = greet.myBind(user, \"Hello\");\nt(\"myBind + partial application\", hello(\"!\"), \"Hello, Asha!\");\nt(\"native bind gives the same\", greet.bind(user, \"Hello\")(\"!\"), hello(\"!\"));\nt(\"bound this cannot be changed by call\", hello.call({ name: \"Ravi\" }, \"!\"), \"Hello, Asha!\");\nt(\"this = null falls back to globalThis in sloppy code\", (function () { return this === globalThis; }).myCall(null), true);\nt(\"primitive context is boxed\", (function () { return typeof this; }).myCall(5), \"object\");\nconst key = Object.keys(user).length;\nt(\"no leftover property on the context\", key, 1);\n\nfunction Point(x, y) { this.x = x; this.y = y; }\nconst BoundPoint = Point.myBind({ ignored: true }, 1);\nconst p = new BoundPoint(2);\nt(\"new on a bound function ignores the context\", `${p.x},${p.y}`, \"1,2\");\nt(\"instanceof target\", p instanceof Point, true);\nt(\"instanceof bound\", p instanceof BoundPoint, true);\nconst NativeBound = Point.bind({ ignored: true }, 1);\nt(\"native: instanceof target\", new NativeBound(2) instanceof Point, true);\n\n// the classic traps\nconst counter = { n: 0, inc() { this.n++; return this.n; } };\nconst lost = counter.inc;\ntry { lost(); } catch (e) { console.log(\"lost this ->\", e.constructor.name); }\nt(\"fixed with myBind\", counter.inc.myBind(counter)(), 1);\nt(\"bind twice: the first bind wins\", greet.myBind({ name: \"A\" }).myBind({ name: \"B\" })(\"Hey\", \".\"), \"Hey, A.\");\nconsole.log(\"bound.name:\", greet.bind(user).name, \"| myBind name:\", hello.name, \"| length:\", greet.bind(user, 1).length, hello.length);\n```\n\n**How each one works**\n- **myCall:** `this` is decided by **how a function is called**. Calling `ctx[key](...args)` calls it as a method of `ctx`, so `this` is `ctx`. The key is a **Symbol**, so it cannot clash with a real property, and it is deleted in `finally` (the checks confirmed the context object was left with only its own key). `null` or `undefined` falls back to `globalThis`, and a primitive context is boxed with `Object()` (`typeof this` was `\"object\"` for `5`).\n- **myApply:** the same, spreading the array.\n- **myBind:** returns a function `bound` that calls the target with the saved context and `[...boundArgs, ...args]` (partial application: `greet.myBind(user, \"Hello\")(\"!\")` gave \"Hello, Asha!\").\n- **`new` support:** inside `bound`, `new.target` tells you it was called with `new`. Then `this` must be the new instance, **not** the bound context. Setting `bound.prototype = Object.create(target.prototype)` makes `instanceof` work: the checks showed `new BoundPoint(2)` produced `{ x: 1, y: 2 }` and was an instance of both `Point` and `BoundPoint`, like the native version.\n\n**The traps (measured)**\n| Behaviour | Result |\n|---|---|\n| Calling `.call({ name: \"Ravi\" })` on an already bound function | Still \"Asha\": **a bound function's this cannot be changed** |\n| `greet.myBind({ name: \"A\" }).myBind({ name: \"B\" })` | \"A\": the **first** bind wins |\n| A method taken off its object (`const lost = counter.inc; lost()`) | `TypeError`: **this is lost** |\n| `counter.inc.myBind(counter)()` | `1`: fixed |\n\n**Where it differs from the native bind (say these before they ask)**\n- The native bound function's `name` is `\"bound greet\"` and its `length` is the remaining parameter count (1); mine is named `bound` with `length` 0. You can set them with `Object.defineProperty` if the interviewer asks.\n- The native one works on any callable, including class constructors and built-ins, and has no visible extra property.\n- In real code you would not patch `Function.prototype`; a polyfill is guarded with `if (!Function.prototype.bind)`. Writing it as a standalone function `myBind(fn, ctx, ...args)` avoids touching built-ins.\n- Arrow functions ignore the bound `this` (they have a lexical `this`); bind only fixes their arguments.\n\n**The rules of this you should be able to state**\n1. `new`: a fresh object. 2. `call`, `apply`, `bind`: the given object. 3. Called as `obj.method()`: `obj`. 4. Plain call: `undefined` in strict mode (or the global object in sloppy mode). 5. Arrow functions: the `this` of the surrounding code, and it cannot be changed.\n\n**Interview approach**\n1. Start with call (the symbol trick), then apply, then bind.\n2. Return a new function from bind and mention partial application.\n3. Add the `new` case and `instanceof` when asked \"what is missing?\".\n4. Mention `name` and `length`, and never patching built-ins in production.\n\n**Common mistakes**\n- Adding a plain property like `ctx.fn = this` (it can overwrite a real property and leaks if it throws).\n- Forgetting to delete the temporary property, or not using `finally`.\n- Using an arrow function for `myBind` (its `this` would not be the function).\n- A bind that ignores partial arguments or does not combine the later ones.\n- Letting `new` use the bound context.\n- Forgetting `null` and primitive contexts.\n\n**One-line answer:** call puts the function on the context under a unique Symbol and invokes it as a method; apply spreads an array into call; bind returns a function that applies the target with the saved context and the pre-filled arguments, and uses the new instance instead when called with new.",
+          "difficulty": "MEDIUM",
+          "meta": {
+            "group": "2. JavaScript internals and polyfills",
+            "followUps": [
+              "Why use a Symbol for the temporary property in call?",
+              "What happens when you use new on a bound function?",
+              "What happens if you bind a function twice?",
+              "Why does an arrow function ignore bind and call for this?",
+              "How would you implement partial application without bind?"
+            ]
+          },
+          "status": "PUBLISHED",
+          "order": 8,
+          "publishedAt": "2026-10-16T16:03:30.759Z",
+          "tags": [
+            "bind",
+            "call apply bind",
+            "Closures",
+            "Coding Round",
+            "JavaScript",
+            "Polyfill",
+            "Prototypes",
+            "this"
+          ],
+          "related": [
+            "javascript/coding-questions/implement-once-and-memoize",
+            "javascript/interview-questions/currying-and-function-composition",
+            "javascript/interview-questions/prototypes-and-the-prototype-chain",
+            "javascript/interview-questions/this-keyword",
+            "javascript/interview-questions/what-is-a-closure"
+          ]
+        },
+        {
           "slug": "two-sum",
           "kind": "QUESTION",
           "title": "Two Sum: find two numbers that add up to a target",
@@ -1809,7 +2063,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 6,
+          "order": 9,
           "publishedAt": "2026-10-16T12:52:33.075Z",
           "tags": [
             "Arrays",
@@ -1841,7 +2095,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 7,
+          "order": 10,
           "publishedAt": "2026-10-16T12:52:33.084Z",
           "tags": [
             "Arrays",
@@ -1874,7 +2128,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 8,
+          "order": 11,
           "publishedAt": "2026-10-16T15:40:07.475Z",
           "tags": [
             "Coding Round",
@@ -1906,7 +2160,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 9,
+          "order": 12,
           "publishedAt": "2026-10-16T12:52:33.093Z",
           "tags": [
             "Coding Round",
@@ -1938,7 +2192,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 10,
+          "order": 13,
           "publishedAt": "2026-10-16T12:52:33.101Z",
           "tags": [
             "Coding Round",
@@ -1968,7 +2222,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 11,
+          "order": 14,
           "publishedAt": "2026-10-16T12:52:33.110Z",
           "tags": [
             "Coding Round",
@@ -1998,7 +2252,7 @@
             ]
           },
           "status": "PUBLISHED",
-          "order": 12,
+          "order": 15,
           "publishedAt": "2026-10-16T12:52:33.119Z",
           "tags": [
             "Coding Round",

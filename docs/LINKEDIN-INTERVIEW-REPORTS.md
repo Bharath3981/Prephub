@@ -18,6 +18,8 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - The same core keeps returning: hooks and custom hooks, re-renders, state management choices, testing, closures, API
   error handling, React 18/19, Node.js depth, and AI-assisted work.
 - Angular roles (report 3) pair a JavaScript output and coding warm-up with RxJS, router guards and reactive forms; the JavaScript half is covered here.
+- Advanced JavaScript checklists (report 9) ask you to **explain, predict the output, and implement**: async/await internals, iterators and generators, `bind`, `AbortController`, garbage collection.
+- Machine-coding rounds (reports 2, 6, 8) give a small UI component and then **change the requirements**: a timer, a toast system, an OTP input, a star rating. Practise the first version in 30 minutes, then the follow-ups.
 - Larger companies (report 7) ask **system design in plain words**: architecture, a feed, notifications, chat, microservices, monitoring. Answer with requirements, numbers, a layered design and the trade-off of each choice.
 - Small timer tasks keep returning (JavaScript hh:mm:ss in report 2, a "print 1 to 10 with a delay" and a React start/pause/resume timer in report 6): know `setTimeout` vs `setInterval`, cleanup, and the `let` vs `var` loop trap.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
@@ -328,4 +330,94 @@ context, trade-offs and why you chose the approach.
 - [ ] Node race conditions: the await gap, mutex in one process, atomic SQL or Redis across processes, optimistic locking
 - [ ] Chat: authenticate on connect, persist then ack then broadcast, Redis adapter and sticky sessions, history by id
 - [ ] Observability: metrics, logs, traces; RED and USE; percentiles; alert on symptoms; label cardinality
+
+---
+
+## Report 8: Zepto, Frontend SDE-2, Bangalore (30 to 40 LPA), LinkedIn post
+
+- **Source:** LinkedIn post, pasted 2026-10-16. The post says it is compiled from publicly reported interview patterns.
+- **Style:** JavaScript implementation round, a React machine-coding round with changing requirements, then a hiring manager round.
+- **Status:** `added`
+
+### Round 1: JavaScript deep dive (60 minutes)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Infinite currying: `sum(1)(2)(3)()` gives 6 | `sum-with-infinite-currying` | covered |
+| 2 | Implement `Promise.all` and `Promise.allSettled` | `promise-all-polyfill` | covered |
+| 3 | Execution order with `setTimeout`, Promises and `async/await` | `event-loop-output-order-timeout-promise-microtask-async`, `explain-the-event-loop` | covered |
+| 4 | Implement `once()` and `memoize()` | `implement-once-and-memoize` (new; cache key, `this`, async rejection trap, all run) | added |
+| 5 | Deep-compare nested objects and arrays | `deep-compare-nested-objects-and-arrays` (new; 18 checks run, the JSON.stringify traps measured) | added |
+
+### Round 2: React machine coding (90 minutes)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 6 | Toast system: variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders | `react-machine-coding-toast-notification-system` (new; run in the browser: queue of 3, ref dismissal, render counts 1 vs 5) | added |
+| 7 | 6-box OTP input with paste and keyboard handling | `react-machine-coding-otp-input-paste-keyboard` (new; typing, backspace, arrows, paste and autofill measured) | added |
+| 8 | Star rating with half-star support | `react-machine-coding-star-rating-half-star` (new; hover preview, clicks and keys measured) | added |
+| 9 | Debounced typeahead search | `react-machine-coding-autocomplete-debounce` | covered |
+
+**The post's point:** requirements keep changing after the first version, so keep components reusable, state clean, and re-renders under control. Each of the three new entries has a table of likely follow-up requirements.
+
+### Round 3: Hiring manager (45 minutes)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 10 | Walk through your most challenging frontend project | `walk-me-through-your-project` | covered (needs your own story) |
+| 11 | Explain a production performance bug you fixed | `defend-performance-numbers-30-percent-faster`, `application-is-slow-find-the-cause` | covered (method; needs your own story) |
+| 12 | A disagreement with product or design | `disagreement-with-product-or-design-how-to-answer` (new; STAR structure and a fill-in template, no invented story) | added (needs your own story) |
+| 13 | What would you change about the Zepto app? | `what-would-you-change-about-our-app-product-critique` (new; use the real app first, then problem, evidence, change, metric, trade-off) | added |
+| 14 | Why Zepto over other quick-commerce companies? | `why-do-you-want-to-join-this-company-why-us-over-others` (new; a framework to fill with your own research) | added (needs your own answer) |
+
+These three behavioural entries also give a structure for Report 2 items 8 (disagreement with a manager) and 9 (why Flipkart).
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] `once()` and `memoize()` from memory, with the cache key, `this`, and the async failure trap
+- [ ] `deepEqual`: Object.is, prototype, key count, recursion, cycles, Date, Map and Set
+- [ ] Toast system: external store, `useSyncExternalStore`, a stable `useToast()`, a provider ref, a queue
+- [ ] OTP input: one `fill()` for typing, paste and autofill; Backspace on an empty box; arrow keys
+- [ ] Star rating: clipped fill, two hit areas per star, hover preview, slider semantics
+- [ ] Two written stories (a disagreement, a production performance bug) and three real observations about the company's product
+
+---
+
+## Report 9: 20 advanced JavaScript questions (LinkedIn checklist for Frontend and MERN interviews)
+
+- **Source:** LinkedIn post, pasted 2026-10-16. A checklist in four groups; the tip is to explain in simple words, predict outputs and implement from scratch.
+- **Status:** `added`
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Event loop, microtasks vs macrotasks | `explain-the-event-loop`, `event-loop-output-order-timeout-promise-microtask-async` | covered |
+| 2 | What happens internally with async/await | `how-async-await-works-internally` (new; generator runner compared with the real thing, microtask turns measured) | added |
+| 3 | Call stack and execution context | `execution-context-lexical-environment-scope-chain` | covered |
+| 4 | Closures, and how they cause memory leaks | `what-is-a-closure`, `garbage-collection-and-memory-leaks-in-javascript` (new; closure heap sizes measured) | covered + added |
+| 5 | `this` in regular functions, arrow functions and classes | `this-keyword` | covered |
+| 6 | Prototypal inheritance and the prototype chain | `prototypes-and-the-prototype-chain`, `prototypal-inheritance-in-javascript` | covered |
+| 7 | Lexical scope and the Temporal Dead Zone | `var-let-const`, `execution-context-lexical-environment-scope-chain` | covered |
+| 8 | `Object.freeze` vs `seal` vs `preventExtensions` | `property-descriptors-freeze-seal-defineproperty` | covered |
+| 9 | `call`, `apply` and `bind` | `this-keyword`, `implement-custom-bind-call-apply` (new) | covered + added |
+| 10 | Iterators, generators and `Symbol.iterator` | `iterators-generators-and-symbol-iterator` (new; all outputs run) | added |
+| 11 | Implement `Promise.all` from scratch | `promise-all-polyfill` | covered |
+| 12 | `all` vs `race` vs `any` vs `allSettled` | `promise-allsettled-race-any`, `promise-all-how-it-works` | covered |
+| 13 | Race conditions in asynchronous code | `abortcontroller-cancel-requests-and-async-race-conditions` (new; stale response measured), `api-calls-and-race-conditions-in-react`, `nodejs-race-conditions-shared-data-concurrency` | added |
+| 14 | Debouncing vs throttling | `debounce-vs-throttle` | covered |
+| 15 | How `AbortController` cancels requests | `abortcontroller-cancel-requests-and-async-race-conditions` (new; run against a local server) | added |
+| 16 | Implement a deep clone function | `shallow-vs-deep-copy` (includes a recursive `deepClone` with a `WeakMap`) | covered |
+| 17 | Implement a custom `bind()` | `implement-custom-bind-call-apply` (new; 16 checks against native bind) | added |
+| 18 | Shallow copy vs deep copy | `shallow-vs-deep-copy` | covered |
+| 19 | `Map` vs `Set` vs `WeakMap` vs `WeakSet` | `map-set-weakmap-weakset-vs-objects-and-arrays` | covered |
+| 20 | How garbage collection works, and what causes memory leaks | `garbage-collection-and-memory-leaks-in-javascript` (new; Map vs WeakMap, timers, listeners and closures measured) | added |
+
+**The post's tip:** explain in simple words, predict the output of tricky snippets, and implement from scratch. The new entries each have runnable code, a measured table and the common mistakes.
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] async/await: runs synchronously to the first await, each await is a microtask, a generator driven by promises
+- [ ] Iterable vs iterator, a generator by hand, laziness, `next(value)`, `return` and `throw`
+- [ ] AbortController: abort, reason, `AbortSignal.timeout`, and "latest wins" for races
+- [ ] `call` with a Symbol key, `apply`, and `bind` with `new` support
+- [ ] Garbage collection: reachability, mark and sweep, generations; the leak list and how to find one in DevTools
 
