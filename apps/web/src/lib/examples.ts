@@ -35,6 +35,7 @@ const HM = "app/(public)/examples/nextjs/hydration-mismatch";
 const SC = "app/(public)/examples/nextjs/server-client-children";
 const AC = "app/(public)/examples/react/autocomplete";
 const IS = "app/(public)/examples/react/infinite-scroll";
+const US = "app/(public)/examples/react/use-state";
 const RV = "app/(public)/examples/nextjs/revalidation";
 const PR = "app/(public)/examples/nextjs/parallel-routes";
 const NT = "app/(public)/examples/nextjs/nested-templates";
@@ -434,6 +435,20 @@ export const TECHNOLOGIES: Technology[] = [
         ],
         files: [`${IS}/infinite-list.tsx`, `${IS}/api.ts`, `${IS}/page.tsx`],
         notes: ["For thousands of rows, combine infinite loading with list virtualisation so the DOM does not grow without limit."],
+      },
+      {
+        slug: "use-state",
+        title: "useState",
+        summary: "Four small panels: updater functions, copying objects, lazy initial state and the same-value bail-out.",
+        concept: "State updates and batching",
+        level: "Beginner",
+        steps: [
+          { action: "In panel 1 click \"+3 with value\", then Reset and click \"+3 with updater\".", expect: "The value version adds only 1 (every call reads the same count from that render); the updater version adds 3 because each call gets the latest queued value." },
+          { action: "In panel 2 click \"Mutate age\", then \"Copy age +1\".", expect: "Mutating changes nothing on screen (same reference, no re-render). The copy re-renders and shows the earlier hidden change too. \"Replace without spread\" loses name: state is replaced, not merged." },
+          { action: "In panel 3 click \"Re-render\" a few times.", expect: "The eager call count grows every render; the lazy initializer stays at 1 (2 in dev Strict Mode)." },
+          { action: "In panel 4 click \"Set to 5\" several times.", expect: "The render count rises once, then stops: setting an Object.is-equal value bails out." },
+        ],
+        files: [`${US}/use-state-demo.tsx`, `${US}/page.tsx`],
       },
     ],
   },

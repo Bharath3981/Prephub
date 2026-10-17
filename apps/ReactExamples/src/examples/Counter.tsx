@@ -3,6 +3,7 @@ import { useState } from "react";
 // State lives in the component; each click schedules a re-render with the new value.
 export function Counter() {
   const [count, setCount] = useState(0);
+  console.log("Counter render", count);
   return (
     <div className="flex items-center gap-3">
       <button
