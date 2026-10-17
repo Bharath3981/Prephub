@@ -1563,6 +1563,764 @@ The admin tables are **server-paginated** (20 rows per page), which is the first
 
 **One-line answer:** render only visible rows (virtualisation), keep rows cheap with stable keys and memo, and paginate on the server when you can.`,
           ["Why is a long list slow even if React is fast?", "What does overscan do?", "Pagination vs virtualisation: how do you choose?", "What accessibility issues come with virtualised lists?", "Why is the index a bad key here?"], ["react-performance-optimisation", "react-find-and-fix-unnecessary-re-renders", "keys-in-lists"]),
+        iq("4. Performance and quality", "design-performant-real-time-data-table-react", "How would you design a highly performant web app that renders large data tables with real-time updates?", "Page, sort and filter on the server, virtualise the rows on the client, keep the data in a normalised store so one update touches one row, batch the stream into one render per frame, and keep rows memoised.", "HARD", ["Performance", "System design", "Virtualisation", "WebSocket", "React", "Data tables"],
+`I keep the data set small on the client (server-side paging, sorting and filtering), render only the visible rows with virtualisation, store rows by id so an update changes one row, and batch the incoming stream so many messages cause one render per frame. Rows are memoised with stable props, updates are highlighted with CSS instead of state, and I use sequence numbers to recover after a reconnect.`,
+`**Clarify first:** how many rows and columns, how many updates per second, which columns update, does the user sort and filter live, do they select or edit rows, what devices? The answer changes with these numbers, so say so.
+
+**The design in layers**
+| Layer | Decision | Why |
+|---|---|---|
+| **Data volume** | Server-side pagination, sorting and filtering; send only the window the user needs (plus a small buffer) | The browser cannot and should not hold millions of rows |
+| **Rendering** | **Virtualise** (windowing) with a fixed row height: render only the visible rows plus a few above and below | 100,000 rows must still be about 30 DOM rows |
+| **State shape** | Rows in a **normalised store** (a Map or object keyed by id) and an array of ids for the order | An update replaces one entry, not the whole array |
+| **Transport** | WebSocket or Server-Sent Events for pushes; REST for the first load | One connection, small messages |
+| **Update flow** | **Batch** messages and apply them once per frame; the latest value for a row wins | The stream can be faster than the screen |
+| **Row component** | §memo§-ised row, stable props, cell formatters outside the component | Only changed rows re-render |
+| **Change feedback** | A CSS animation class for "just changed" | No extra state and no extra render |
+| **Main thread** | Parsing, aggregation and sorting of big batches in a **Web Worker** | Keeps scrolling and input smooth |
+| **Reconnects** | A snapshot plus ordered deltas with a **sequence number**; on a gap, fetch a new snapshot | Never show silently wrong data |
+| **Accessibility** | §aria-rowcount§ and §aria-rowindex§ on virtualised rows; do not announce every tick | Screen readers need the real size, and silence about noise |
+
+**Batching the stream (run and verified)**
+§§§js
+// Real-time updates: coalesce many messages into one render per frame
+function createBatcher(flush, intervalMs = 16) {
+  const pending = new Map();                  // row id -> latest row (older updates for the same row are dropped)
+  let timer = null;
+  return {
+    push(row) {
+      pending.set(row.id, row);
+      timer ??= setTimeout(() => {
+        const batch = [...pending.values()];
+        pending.clear();
+        timer = null;
+        flush(batch);
+      }, intervalMs);
+    },
+  };
+}
+
+let renders = 0;
+let rowsTouched = 0;
+const table = new Map();
+const batcher = createBatcher((batch) => {
+  renders++;                                  // one setState / one render for the whole batch
+  rowsTouched += batch.length;
+  for (const row of batch) table.set(row.id, row);
+});
+
+// 2,000 messages for 200 rows, arriving over about 250 ms
+let messages = 0;
+await new Promise((resolve) => {
+  const start = Date.now();
+  const timer = setInterval(() => {
+    for (let i = 0; i < 40; i++) { batcher.push({ id: messages % 200, price: messages }); messages++; }
+    if (Date.now() - start > 250) { clearInterval(timer); resolve(); }
+  }, 5);
+});
+await new Promise((r) => setTimeout(r, 40));
+console.log("messages received:", messages);
+console.log("renders with batching:", renders, "(without batching: one per message)");
+console.log("rows touched per render, on average:", Math.round(rowsTouched / renders));
+console.log("row 7 holds the latest price:", table.get(7).price === Math.max(...[...Array(messages).keys()].filter((m) => m % 200 === 7)));
+§§§
+In my run 1,800 messages for 200 rows arrived over about 250 ms and caused **15 renders** instead of 1,800, with about 120 rows updated per render, and row 7 held the latest price (an older update for the same row is dropped). In React the §flush§ callback is one §setState§ (or one store update) per frame; React 18 batches state updates from the same event, but a stream of separate messages still needs your own batching if you want fewer than one render per message.
+
+**A store where each row subscribes to its own entry (a sketch, not run)**
+§§§tsx
+// rows are stored by id; a row component subscribes only to its own id
+function useRow(store, id) {
+  return useSyncExternalStore(store.subscribe, () => store.get(id));   // re-renders only when this row's object changes
+}
+const Row = memo(function Row({ id, store }) {
+  const row = useRow(store, id);
+  return <tr><td>{row.symbol}</td><td>{row.price}</td></tr>;
+});
+§§§
+Because the store replaces only the changed row's object, rows whose data did not change keep the same snapshot and do not re-render.
+
+**Things that keep it smooth**
+- **Do not re-sort under the user's cursor.** Freeze the order while they hover or edit, or re-sort on an interval or on demand.
+- **Pause updates** when the tab is hidden (§visibilitychange§) and apply a fresh snapshot when it returns.
+- **Throttle expensive derived values** (totals, charts) separately from row updates.
+- **Fixed heights** make virtualisation cheap; variable heights need measuring and caching.
+- **CSS containment** (§contain: strict§ on the scroller, §content-visibility§ for off-screen sections) reduces layout work.
+- **Avoid layout thrash**: do not read and write layout properties alternately in one frame.
+- **Column virtualisation** for very wide tables.
+
+**How to prove it works**
+React Profiler (commits per second, which rows rendered), the Performance panel (long tasks over 50 ms, dropped frames), and INP on a real device. Set a budget (for example "scrolling stays at 60 fps with 20 updates per second") and test with the real data rate, not a small sample.
+
+**Common mistakes**
+- Pushing every message into state: hundreds of renders per second.
+- One big array in state, so every update copies and re-renders everything.
+- Index keys on rows that are sorted or filtered.
+- Rendering all rows and "optimising" with §useMemo§.
+- Animating with state (a re-render per flash).
+- No recovery path after the socket drops.
+- Re-sorting the table while the user is reading it.
+
+**One-line answer:** server-side paging and filtering, a virtualised table, a normalised store so an update touches one row, batching so a burst is one render per frame, memoised rows, and sequence numbers to recover from a reconnect.`,
+          ["How does virtualisation work and what are its limits?", "How do you keep rows from re-rendering when only one row changes?", "How would you handle the connection dropping and coming back?", "How do you avoid sorting a table under the user while data streams in?", "When would you move work to a Web Worker?"], ["react-render-a-large-list-virtualisation", "websockets-vs-polling-vs-sse", "react-find-and-fix-unnecessary-re-renders", "react-performance-optimisation", "design-real-time-chat-application-websockets-socket-io"]),
+        iq("4. Performance and quality", "reduce-react-initial-page-load-time-by-40-percent", "How would you reduce the initial page load time of a React application by 40%?", "Measure first and pick the metric, find what dominates (network, JavaScript, images, server), ship less JavaScript with code splitting and lighter dependencies, optimise the LCP image and fonts, use caching and a CDN or server rendering, and verify with before and after numbers.", "HARD", ["Performance", "Web Vitals", "Code splitting", "Bundle size", "React", "Next.js"],
+`I would not start by changing code. I measure a baseline with lab and field data, choose the metric that matters (usually LCP and the JavaScript that must run before the page is usable), find what dominates the load, then fix the biggest items first: ship less JavaScript (code splitting, lighter dependencies), optimise the main image and fonts, cache and serve from a CDN or render on the server, and remove blocking third-party scripts. Then I measure again under the same conditions to prove the 40%.`,
+`**Step 0: make "40%" measurable**
+Pick the metric ("LCP from 4.0 s to 2.4 s", or "JavaScript before interaction from 800 KB to 480 KB"), the device and network (a mid-range phone on a slow connection), and where you read it from. Use **lab data** (Lighthouse, WebPageTest, the DevTools Performance panel) to find causes and **field data** (real users: CrUX, a RUM tool, the §web-vitals§ library) to confirm. A target without a baseline is a guess.
+
+**Step 1: find where the time goes**
+| Phase | Question | Tool |
+|---|---|---|
+| Server | Is the first byte slow (TTFB)? | Network panel, server timing, CDN logs |
+| Download | How many bytes of HTML, CSS, JavaScript, fonts and images, and in what order? | Network panel (waterfall), Lighthouse |
+| Parse and run | How much JavaScript runs before the page is usable? Long tasks? | Performance panel, Coverage tab (unused code), bundle analyser |
+| Render | What is the LCP element, and what delays it? | Lighthouse "LCP breakdown" |
+| Hydration | How long does the page look ready but ignore clicks? | Performance panel, INP |
+| Third parties | Which scripts block or take the main thread? | Network panel, "Third-party summary" |
+
+**Step 2: the levers, roughly in order of payoff**
+| Lever | What to do | Moves |
+|---|---|---|
+| **Ship less JavaScript** | Bundle analyser, remove or replace heavy libraries (date, charts, icons), import only what you use, avoid barrel-file imports, modern build target | LCP, TBT, INP |
+| **Code splitting** | Split by route; §React.lazy§ plus §Suspense§ for heavy components and below-the-fold parts; load on interaction or when visible; prefetch the next route on hover | LCP, TBT |
+| **Server rendering or static generation** | SSR, SSG or ISR so HTML arrives with content; streaming; Server Components keep their code off the client | FCP, LCP |
+| **The LCP image** | Right size and format (AVIF or WebP), §srcset§ and §sizes§, not lazy-loaded, §fetchpriority="high"§, width and height set | LCP, CLS |
+| **Other images** | Lazy-load below the fold, responsive sizes, a CDN image service | Bytes, LCP |
+| **Fonts** | Subset, self-host, §preload§ the critical font, §font-display: swap§, fewer weights | FCP, CLS |
+| **Critical CSS** | Inline the CSS for the first screen, load the rest later, remove unused CSS | FCP |
+| **Network** | CDN, HTTP/2 or 3, Brotli, long-lived immutable cache headers for hashed files, §preconnect§ to required origins | TTFB, all |
+| **Data** | No request waterfalls: fetch in parallel or on the server; cache and prefetch | LCP |
+| **Third-party scripts** | Remove, §async§ or §defer§, load after interaction, replace with a facade | TBT, INP |
+| **Hydration cost** | Less client JavaScript, hydrate only interactive parts (islands, Server Components), defer non-critical widgets | INP |
+
+**A few concrete snippets (illustrations; not run here)**
+§§§tsx
+// split a heavy, rarely used part and load it only when needed
+const Chart = lazy(() => import("./Chart"));
+function Report({ show }) {
+  return show ? <Suspense fallback={<Skeleton />}><Chart /></Suspense> : null;
+}
+§§§
+§§§html
+<link rel="preconnect" href="https://cdn.example.com" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin.woff2" crossorigin>
+<img src="/hero.avif" width="1200" height="600" fetchpriority="high" alt="..." >   <!-- the LCP image: not lazy -->
+§§§
+
+**Verify and protect the result**
+- Compare the same page, device profile and network before and after, several runs, and watch the **field** numbers over a few days.
+- Add a **performance budget** to CI (bundle size limit, Lighthouse CI thresholds) so it does not regress.
+- Report the result as a metric and a user effect, not as a list of tasks.
+
+**How to answer in the interview**
+1. Say what you would measure, and why the target is only meaningful with a baseline.
+2. Name the typical biggest wins: less JavaScript, the LCP image, server rendering and caching.
+3. Mention one trade-off (SSR adds server cost, a CDN adds cache invalidation).
+4. Finish with how you would prove it and keep it.
+
+**Common mistakes**
+- Optimising before measuring (memoising components when the page is slow because of a 2 MB image).
+- Lazy-loading the LCP image.
+- Code splitting so much that it creates a waterfall of small requests.
+- Trusting only a lab score on a fast laptop.
+- Third-party tags added with no owner.
+- Promising a percentage before seeing the baseline.
+
+**One-line answer:** set a baseline and a metric, find what dominates, ship less JavaScript and optimise the LCP image and fonts, add caching and server rendering where they help, and verify with before and after field data.`,
+          ["How do you decide what to optimise first?", "What is the difference between lab data and field data?", "How does code splitting help, and when can it hurt?", "How would you keep the improvement from regressing?", "What would you do if the biggest problem is a third-party script?"], ["react-performance-optimisation", "react-lazy-loading-and-code-splitting", "application-is-slow-find-the-cause", "explain-web-performance-metrics-to-non-technical-stakeholders", "design-architecture-for-a-large-scale-web-application"]),
+        iq("4. Performance and quality", "dashboard-lagging-when-filters-change-profile-and-optimise", "A complex dashboard lags when users apply filters. How do you profile and optimise it?", "Profile first to see whether the time goes to filtering, React rendering, layout or the network; then keep filter state close, memoise derived data and rows, mark the list update as non-urgent with useDeferredValue or useTransition, virtualise, and move heavy filtering to the server or a worker.", "HARD", ["Performance", "Profiling", "useDeferredValue", "memo", "React", "Dashboards"],
+`I record the interaction in the browser Performance panel and the React Profiler to see where the time goes: the filtering code, React re-rendering many components, layout and paint, or a slow request. Then I fix the largest cost: keep filter state close to where it is used, memoise derived data and rows, keep the input responsive by treating the list update as non-urgent (useDeferredValue or useTransition), virtualise large lists and charts, and move heavy filtering to the server or a Web Worker.`,
+`**Step 1: reproduce and measure**
+1. Reproduce with realistic data (the real number of rows and charts) and a throttled CPU (4x or 6x) to match a normal laptop or phone.
+2. **Performance panel:** record one filter change. Look for a long task (red corner, over 50 ms) and what it contains: scripting (your filter code or React), rendering (style and layout), painting.
+3. **React Profiler** (DevTools): record the same interaction. For every commit see which components rendered and why ("props changed", "parent rendered", "state changed"), and their render time.
+4. **Network panel:** is each filter change a request, and how long does it take?
+5. Write down the baseline (for example "filter change takes X ms, N components render") so you can prove the change.
+
+**Step 2: what the profile usually shows, and the fix**
+| What you see | Likely cause | Fix |
+|---|---|---|
+| A long scripting task in your own function | Filtering or sorting a huge array on every keystroke | §useMemo§ for derived data, filter on the server or in a Web Worker, debounce the **request** (not the input) |
+| Hundreds of components render, most with unchanged props | State is too high, or children are not memoised | Move the state down (the filter bar owns its input), §memo§ the rows and charts, pass stable props |
+| The input feels stuck | The big list render blocks the keystroke | §useDeferredValue§ or §useTransition§ so the keystroke updates first |
+| Many DOM nodes, slow layout | Rendering thousands of rows | Virtualise, paginate |
+| A chart library re-renders on every filter | New data objects or options every render | Memoise the data and options, or update the chart through its own API |
+| One request per keystroke | No debounce, no cancel | Debounce, §AbortController§ or latest-wins, cache by filter key |
+| Slow only the first time | Cold cache, large payload | Prefetch, smaller payloads, server-side aggregation |
+
+**What I measured (3,000 orders, the first 200 rows rendered, 12 keystrokes typing "customer 123")**
+§§§tsx
+import { memo, useDeferredValue, useMemo, useState } from "react";
+import { createRoot } from "react-dom/client";
+
+interface Order { id: number; customer: string; city: string; total: number }
+const CITIES = ["Pune", "Delhi", "Mumbai", "Chennai", "Kolkata"];
+const ORDERS: Order[] = Array.from({ length: 3000 }, (_, i) => ({ id: i, customer: "customer " + i, city: CITIES[i % CITIES.length]!, total: (i * 37) % 1000 }));
+
+const w = window as unknown as { __rowRenders: Record<string, number> };
+w.__rowRenders = { naive: 0, optimised: 0 };
+
+// 1) Naive: every keystroke re-renders the parent and so every row
+function NaiveRow({ order }: { order: Order }) {
+  w.__rowRenders.naive++;
+  return <li>{order.customer} | {order.city} | {order.total}</li>;
+}
+function NaiveDashboard() {
+  const [query, setQuery] = useState("");
+  const rows = ORDERS.filter((o) => (o.customer + o.city).toLowerCase().includes(query.toLowerCase()));
+  return (
+    <section id="naive">
+      <input id="naive-input" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <p id="naive-count">{rows.length}</p>
+      <ul>{rows.slice(0, 200).map((o) => <NaiveRow key={o.id} order={o} />)}</ul>
+    </section>
+  );
+}
+
+// 2) Optimised: memoised rows, memoised filtering, and the list follows a deferred copy of the query
+const Row = memo(function Row({ order }: { order: Order }) {
+  w.__rowRenders.optimised++;
+  return <li>{order.customer} | {order.city} | {order.total}</li>;
+});
+function OptimisedDashboard() {
+  const [query, setQuery] = useState("");
+  const deferred = useDeferredValue(query);
+  const rows = useMemo(() => ORDERS.filter((o) => (o.customer + o.city).toLowerCase().includes(deferred.toLowerCase())), [deferred]);
+  return (
+    <section id="optimised">
+      <input id="opt-input" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <p id="opt-count">{rows.length}</p>
+      <ul>{rows.slice(0, 200).map((o) => <Row key={o.id} order={o} />)}</ul>
+    </section>
+  );
+}
+createRoot(document.getElementById("root")!).render(<><NaiveDashboard /><OptimisedDashboard /></>);
+§§§
+| Version | Row renders over the 12 keystrokes |
+|---|---|
+| Naive: filter in the render body, plain rows | **2,122** (every visible row re-rendered on every keystroke) |
+| Optimised: §useMemo§ for the filter, §memo§ rows, §useDeferredValue§ for the list | **189** (only rows that actually changed rendered) |
+The counts show how much React work is avoided. They are **not** milliseconds: §useDeferredValue§ also keeps typing responsive by letting React render the urgent input first and the list afterwards (it can be interrupted by the next keystroke), which a count does not show. Always confirm with the Profiler on real hardware.
+
+**The two ways to keep the input responsive**
+- **§useDeferredValue(query)§:** the list follows a "lagging" copy of the value, so the input updates immediately and the expensive render happens at lower priority.
+- **§useTransition§:** wrap the §setState§ that causes the heavy render in §startTransition§; React treats it as interruptible and gives you §isPending§ for a loading hint.
+- Neither makes the work cheaper. Combine them with memoisation and virtualisation.
+
+**Other techniques**
+- **Debounce the request, not the keystroke:** the input updates at once, the fetch waits 200 to 300 ms.
+- **Apply on submit** for expensive multi-filter dashboards (an "Apply" button) instead of live filtering.
+- **Normalise data once** and compute aggregates with a selector or in the backend.
+- **Split context:** a dashboard that keeps everything in one context re-renders everything.
+- **Lazy-load** charts that are below the fold.
+- **Skeletons or placeholders** so the screen stays stable while data loads.
+
+**Step 3: verify and keep it**
+Repeat the same recording, compare commits and long tasks, and add a performance test or a budget for the interaction if it matters to users.
+
+**Common mistakes**
+- Adding §useMemo§ and §useCallback§ everywhere without profiling.
+- Memoising a component but passing it a new object or function every render.
+- Debouncing the input itself (it feels broken) instead of the work.
+- Profiling in development mode only (the production build is faster and behaves differently).
+- Fixing React rendering when the real cost is layout or the network.
+- Treating a lower render count as proof of a faster screen.
+
+**One-line answer:** profile the interaction to find the dominant cost, then keep state local, memoise derived data and rows, defer the list update so typing stays responsive, virtualise large lists, and move heavy filtering to the server or a worker, verifying each change with the Profiler.`,
+          ["How do you find out whether the cost is React or the browser?", "What is the difference between useDeferredValue and debouncing?", "Why can memo fail to help even when you wrap a component?", "When would you filter on the server instead of the client?", "How do you profile a production build?"], ["react-find-and-fix-unnecessary-re-renders", "react-performance-optimisation", "react-render-a-large-list-virtualisation", "suspense-and-concurrent-rendering-in-react", "design-performant-real-time-data-table-react"]),
+        iq("4. Performance and quality", "explain-web-performance-metrics-to-non-technical-stakeholders", "What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders?", "Each metric answers a plain question: when did the server answer, when did anything appear, when did the main content appear, when can I interact, how fast does it react, and does it jump around; explain them with one analogy each, one number and a trend, tied to a user outcome.", "MEDIUM", ["Web Vitals", "Performance", "Communication", "LCP", "CLS", "INP"],
+`Each metric answers one plain question: how quickly the server responded (TTFB), when anything first appeared (FCP), when the main content appeared (LCP), how quickly the page reacts when you tap or click (INP), whether things jump around (CLS), and, in lab tests, when the page is reliably usable (TTI and blocking time). To a non-technical audience I give an analogy, one number against a target, the trend, and what it means for users, avoiding the acronyms.`,
+`**The metrics, in plain language**
+| Metric | Plain question | Analogy (a shop) | Commonly used "good" target |
+|---|---|---|---|
+| **TTFB** (time to first byte) | How fast did the server start answering? | The shop opens its door | up to about 0.8 s |
+| **FCP** (first contentful paint) | When did the user first see something? | The first lights come on and something is on the shelves | up to about 1.8 s |
+| **LCP** (largest contentful paint) | When was the main content visible? | The main display is ready to look at | up to about 2.5 s |
+| **INP** (interaction to next paint) | When I tap or click, how soon does the screen respond? | The cashier reacts when you speak | up to about 200 ms |
+| **CLS** (cumulative layout shift) | Does the page jump while I use it? | Shelves moving as you reach for a product | up to about 0.1 |
+| **TTI** (time to interactive, lab only) | When can the page reliably be used? | Everything is stocked and the tills work | no longer a Core Web Vital |
+| **TBT** (total blocking time, lab only) | How long was the page too busy to respond while loading? | The cashier is busy stocking and ignores you | a lab stand-in for INP |
+**Core Web Vitals** are LCP, INP and CLS (INP replaced FID in 2024). These targets are the ones Google publishes on web.dev as of my knowledge; they can change, so check the current values.
+
+**Lab data and field data**
+- **Lab** (Lighthouse, WebPageTest): a controlled test on one device and network. Good for finding causes and for comparing a change. It cannot see real users.
+- **Field** (CrUX, real user monitoring): measurements from real visitors, summarised at the **75th percentile** (so most users have this experience or better). It decides whether you "pass".
+- Always say which one a number comes from.
+
+**How to explain it to a non-technical stakeholder**
+1. **Start with the user, not the metric:** "On a mid-range phone the main picture on the product page takes about X seconds to appear."
+2. **One analogy, one number, one target:** "It is X now, the target is Y."
+3. **Show the trend** (a simple before and after or a line over weeks), not a table of acronyms.
+4. **Tie it to an outcome you can verify:** bounce rate, conversion, support complaints, search ranking. Use your own data; do not quote someone else's percentages.
+5. **Say what you will do and what it costs:** "We will shrink the images and load less script; it takes N days; we expect to move LCP by about Z."
+6. **Offer a one-line summary:** "Loading and responsiveness are okay; the page still jumps while it loads, and that is what we fix next."
+
+**A short script you can adapt (fill in your own numbers)**
+"Three things matter to a visitor: how fast they see the main content, how fast the page reacts when they tap, and whether things stay still. Today, 75 percent of visitors see the main content within **[X] s** (the target is 2.5 s), the page reacts within **[Y] ms** (target 200 ms), and the layout shift score is **[Z]** (target 0.1). The weak point is **[one metric]**, which is caused by **[one cause in plain words]**. Fixing it should take **[effort]** and we will check it again in **[time]**."
+
+**How the numbers are collected (a sketch, not run here)**
+§§§js
+import { onLCP, onINP, onCLS } from "web-vitals";   // Google's small library
+const send = (metric) => navigator.sendBeacon("/analytics", JSON.stringify({ name: metric.name, value: metric.value, id: metric.id }));
+onLCP(send); onINP(send); onCLS(send);
+§§§
+
+**What moves each one**
+| Metric | Typical causes | Typical fixes |
+|---|---|---|
+| TTFB | Slow server or database, no CDN, redirects | Caching, CDN, faster queries, fewer redirects |
+| FCP and LCP | Big images, render-blocking CSS and JavaScript, slow fonts, data waterfalls | Optimise the LCP image, inline critical CSS, less script, server rendering |
+| INP and TBT | Long JavaScript tasks, heavy hydration, expensive handlers | Split work, defer scripts, memoise, yield to the browser |
+| CLS | Images and ads without dimensions, late-loading fonts, content inserted above existing content | Set width and height, reserve space, avoid inserting above |
+
+**Common mistakes**
+- Quoting a lab score as if it described real users.
+- Using the average instead of the 75th percentile.
+- Explaining with acronyms and no user effect.
+- Promising a business result (such as a conversion increase) you have not measured.
+- Optimising one metric (FCP) while the user-visible one (LCP or INP) is worse.
+
+**One-line answer:** TTFB is server response, FCP the first thing seen, LCP the main content, INP how fast the page reacts, CLS visual stability, and TTI and TBT are lab stand-ins for interactivity; explain them as one plain question each, with a number against a target, the trend and the user effect.`,
+          ["What is the difference between lab and field data?", "Why is the 75th percentile used?", "What replaced FID and why?", "How would you convince a product manager to invest in performance work?", "Which metric would you fix first on a slow product page?"], ["reduce-react-initial-page-load-time-by-40-percent", "react-performance-optimisation", "application-is-slow-find-the-cause", "monitoring-and-logging-production-prometheus-elk"]),
+        iq("4. Performance and quality", "cross-browser-and-device-consistency-frontend", "How do you ensure consistent rendering and layout across different browsers and devices?", "Define a support matrix, build with progressive enhancement and feature detection, use standard CSS with a reset and responsive units, let tooling (Browserslist, autoprefixer, a build target) handle syntax, and test on real browsers and devices in CI.", "MEDIUM", ["Cross-browser", "Responsive design", "CSS", "Testing", "Progressive enhancement", "Frontend"],
+`I start with a support matrix based on real analytics, build with standards-based HTML and CSS and progressive enhancement, detect features instead of browsers, and let tooling (Browserslist, autoprefixer, the build target and only the polyfills I need) handle syntax differences. Then I test on real engines and devices in CI, with Chromium, WebKit and Firefox and visual regression checks, because "works in my browser" is not a test.`,
+`**1. Decide what you support**
+- Use **analytics** (browsers, versions, devices) and the audience to write a **support matrix**: for example "last 2 versions of Chrome, Edge, Firefox and Safari, iOS Safari 15 and later, Android Chrome". Put it in §browserslist§ so build tools read it.
+- Decide what "supported" means: **identical** pixels is not the goal; the same function and a good layout is.
+
+**2. Build so differences matter less**
+| Practice | Why |
+|---|---|
+| **Semantic HTML** and standard APIs first | Browsers agree on the basics; custom hacks are where they differ |
+| **CSS reset or normalise**, box-sizing: border-box | Removes default style differences |
+| **Flexbox and Grid** with sensible fallbacks | Modern layout, widely supported |
+| **Relative units** (§rem§, §%§, §clamp()§) and **mobile-first** breakpoints | Layout adapts to any width |
+| **Progressive enhancement** | Core content and function work everywhere; enhancements are layered on |
+| **Feature detection, never user-agent sniffing** | §@supports§, §CSS.supports()§, §"IntersectionObserver" in window§ |
+| **Design tokens** (colours, spacing) | One source of truth, fewer one-off values |
+
+**3. Let tooling handle syntax**
+- **Browserslist** feeds **autoprefixer** (vendor prefixes), **Babel or SWC** (JavaScript syntax down-levelling) and the CSS minifier.
+- **Polyfills only for what your matrix lacks** (for example from §core-js§ with usage-based injection), not a blanket bundle.
+- **Linting:** §eslint-plugin-compat§ and §stylelint§ rules warn about features outside your matrix.
+
+**4. Known trouble spots (check these on purpose)**
+| Area | Typical issue | Mitigation |
+|---|---|---|
+| iOS Safari | §100vh§ includes the address bar | Use §dvh§ / §svh§ units or a JavaScript fallback; mind §env(safe-area-inset-*)§ |
+| iOS Safari | Zooms into inputs with a font size under 16px | Use at least 16px for inputs |
+| Form controls | Date, select and file inputs look and behave differently | Style carefully or use an accessible component library |
+| Scrollbars | Different widths and overlay behaviour | Do not depend on scrollbar width; use §scrollbar-gutter§ |
+| Newer CSS (§:has()§, container queries, subgrid) | Missing in older versions | §@supports§ with a fallback layout |
+| Fonts | Different rendering and fallback metrics cause layout shifts | Subset, §font-display§, matching fallback metrics |
+| Touch vs mouse | Hover does not exist on touch | Do not hide essential actions behind hover; use §@media (hover: hover)§ |
+| Time and number formats | Locale differences | §Intl§ APIs, not manual formatting |
+
+**5. Test where users are**
+- **Automated, multi-engine:** Playwright (Chromium, WebKit, Firefox) running the same tests in CI; WebKit is the usual stand-in for Safari.
+- **Visual regression** (Playwright screenshots, Chromatic or Percy) on key pages and components, ideally from Storybook.
+- **Real devices or a device cloud** (BrowserStack, Sauce Labs) for the top devices in your matrix; throttle CPU and network.
+- **Manual smoke test** before major releases: keyboard, zoom 200 percent, dark mode, landscape, reduced motion.
+- **Monitor in production:** error tracking by browser and version, and RUM metrics by device class.
+
+**Illustrations (not run here)**
+§§§
+# .browserslistrc
+last 2 Chrome versions
+last 2 Edge versions
+last 2 Firefox versions
+last 2 Safari versions
+iOS >= 15
+not dead
+§§§
+§§§css
+/* feature detection with a fallback */
+.cards { display: flex; flex-wrap: wrap; gap: 1rem; }
+@supports (display: grid) {
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+}
+.hero { min-height: 100vh; }
+@supports (height: 100dvh) { .hero { min-height: 100dvh; } }
+§§§
+
+**In a React app**
+- Server rendering and hydration must produce the same HTML in every browser: avoid reading browser-only values during render.
+- React's synthetic events smooth over many event differences, but not CSS or API availability.
+- Test the **production build**, which is what users get (minification, CSS purging and polyfills differ from dev).
+
+**Common mistakes**
+- Testing only in Chrome on a fast laptop.
+- User-agent sniffing instead of feature detection.
+- Shipping every polyfill to every user.
+- Expecting pixel-identical rendering, or ignoring older iOS Safari.
+- Hover-only controls.
+- Not setting the viewport meta tag.
+
+**One-line answer:** define a support matrix, build with standards and progressive enhancement, use feature detection and tooling (Browserslist, autoprefixer, targeted polyfills), and verify on Chromium, WebKit and Firefox and on real devices in CI.`,
+          ["How do you decide which browsers to support?", "What is the difference between feature detection and user-agent sniffing?", "Why does 100vh behave oddly on mobile Safari?", "How do you test Safari when you do not have a Mac?", "How do you avoid shipping unnecessary polyfills?"], ["react-synthetic-events", "react-performance-optimisation", "what-would-you-change-about-our-app-product-critique", "dynamic-theming-light-dark-mode-react"]),
+        iq("4. Performance and quality", "structure-and-scale-a-large-react-codebase", "How would you structure and optimise a large-scale React codebase for scalability and readability?", "Organise by feature with a clear public API per feature, keep dependencies pointing one way (shared, then features, then app), put each kind of state where it belongs, enforce the rules with tooling, and keep performance work measured and lazy-loaded by route.", "HARD", ["Architecture", "Project structure", "Scalability", "Code quality", "React", "Teams"],
+`I organise the code by feature (each feature owns its components, hooks, API calls, types and tests behind a small public index), keep a shared layer for the design system and utilities, and make dependencies point one way (shared, then features, then the app shell). Server state lives in a data library, local state stays local, and global state is minimal; lint rules, TypeScript, tests and CI gates enforce this, code ownership keeps teams from colliding, and performance work (route-level code splitting, memoisation only where measured) is driven by profiling.`,
+`**A feature-based structure**
+§§§
+src/
+  app/                  # app shell: routing, providers, layouts, global error boundary
+  features/
+    orders/
+      components/       # UI used only by this feature
+      hooks/            # useOrders, useOrderFilters
+      api/              # fetchers and query keys for orders
+      types.ts
+      index.ts          # the PUBLIC API of the feature (what others may import)
+      orders.test.tsx
+    checkout/
+    profile/
+  shared/
+    ui/                 # design system: Button, Modal, Table (no business logic)
+    hooks/              # generic hooks: useDebounce, useMediaQuery
+    lib/                # utilities, API client, formatting
+    config/
+§§§
+This is a layout, not a law: the point is that **things that change together live together**, and that other code reaches a feature only through its §index.ts§.
+
+**The rules that make it scale**
+| Rule | Why | How it is enforced |
+|---|---|---|
+| **Dependencies point one way:** shared, then features, then app | Prevents cycles and a "big ball of mud" | ESLint import rules (no cross-feature deep imports), dependency-cruiser |
+| **Features do not import each other's internals** | A team can change a feature without breaking others | Public §index.ts§, path restrictions |
+| **The design system has no business logic** | Reusable, testable, themeable | Separate folder or package, Storybook |
+| **Server state is not copied into global state** | Avoids stale duplicates | A data library (TanStack Query) owns fetching, caching and invalidation |
+| **State lives at the lowest level that needs it** | Fewer re-renders, simpler reasoning | Local state first, context for a subtree, a store only for truly global data |
+| **TypeScript strict, shared types at the boundary** | Catches integration mistakes | §tsc§ in CI, Zod schemas for API data |
+| **Small components, logic in hooks** | Readable and testable | Review guidelines, complexity lint rules |
+| **Consistent naming and absolute imports** | Fewer surprises | Lint, path aliases |
+
+**Scaling with many teams**
+- **Code ownership:** a §CODEOWNERS§ file so each feature has owners who review changes to it.
+- **Quality gates in CI:** lint, type check, unit and component tests, end-to-end smoke tests, bundle-size budget, accessibility checks.
+- **Shared design system** versioned and documented, so teams do not each build their own button.
+- **Monorepo tooling** (Turborepo, Nx, pnpm or Yarn workspaces) when there are several apps and shared packages, with caching for builds and tests.
+- **Micro-frontends only if teams truly need independent deployment** (they cost complexity, duplicated dependencies and consistency problems).
+- **Architecture decision records** (short written ADRs) so decisions are not lost.
+
+**Readability practices**
+- Prefer composition and hooks over deep prop drilling; keep components under a screen of code.
+- Co-locate tests, styles and stories with the code they cover.
+- Avoid clever abstractions until three places need them.
+- Document the public API of each feature and shared component (props, examples).
+- Delete dead code; keep a short README for the structure.
+
+**Optimising the codebase**
+- **Route-level code splitting** (§React.lazy§ or the framework's routes) so each page loads its own code.
+- **Measure before memoising:** §memo§, §useMemo§ and §useCallback§ only where the Profiler shows a problem.
+- **Watch barrel files:** large §index.ts§ re-exports can defeat tree-shaking and slow builds; the feature public API should stay small.
+- **A bundle analyser and a size budget** in CI.
+- **Lint for hooks and accessibility** (§eslint-plugin-react-hooks§, §jsx-a11y§).
+- **Testing pyramid:** many fast unit and component tests (React Testing Library), fewer end-to-end tests (Playwright) on critical journeys.
+- **Error boundaries** per feature region and a global one, with monitoring.
+
+**Migrating an existing mess**
+Do not rewrite. Pick one feature, move it into the new shape, add the lint rule that protects the boundary, then repeat. Keep the old code working and delete as you go (the strangler approach).
+
+**Common mistakes**
+- Grouping by technical type only (all components in one folder, all hooks in another) in a big app: changes touch five folders.
+- Features importing each other's internals, creating cycles.
+- A global store for server data.
+- A "shared" folder that becomes a dumping ground with business logic.
+- Premature micro-frontends or a custom framework.
+- Optimising without profiling.
+
+**One-line answer:** organise by feature with a public API, keep dependencies one-way, put each kind of state in its proper place, enforce it with lint, types, tests and CI, split code by route, and optimise only what the profiler shows.`,
+          ["How do you stop teams from importing each other's internals?", "Where does server state live, and where does client state live?", "When would you consider micro-frontends?", "How do you migrate a messy codebase gradually?", "What are the downsides of barrel files?"], ["structure-a-production-ready-mern-application", "context-vs-redux-zustand-react-query", "redux-toolkit-and-managing-global-state-in-large-apps", "react-performance-optimisation", "monolith-vs-microservices-how-do-you-decide"]),
+        iq("4. Performance and quality", "dynamic-theming-light-dark-mode-react", "How would you implement dynamic theming (light and dark mode) in a large web application without performance issues?", "Define colours as CSS variables (design tokens), switch themes by changing one attribute on the html element, set it with an inline script before first paint to avoid a flash, follow the system preference unless the user chose, and keep the theme out of React state so toggling re-renders nothing.", "MEDIUM", ["Theming", "Dark mode", "CSS variables", "Performance", "React", "Next.js"],
+`I define every colour as a CSS variable (a design token) and switch themes by changing one attribute on the html element, so the browser repaints with no React re-render. A tiny inline script in the head applies the saved or system preference before the first paint to avoid a flash, the preference has three states (light, dark, system) stored in localStorage, and React only renders the toggle itself.`,
+`**The design**
+1. **Design tokens as CSS variables** for each theme, on the root element, switched by an attribute (§data-theme§) or a class:
+§§§css
+:root{--bg:#ffffff;--fg:#111827;--accent:#4f46e5}
+:root[data-theme="dark"]{--bg:#0b1020;--fg:#e5e7eb;--accent:#818cf8}
+body{background:var(--bg);color:var(--fg)}
+§§§
+2. **Apply the theme before the first paint** with a small blocking script in the §head§ (it must run before the body renders):
+§§§js
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  } catch (e) {}
+})();
+§§§
+3. **A toggle** that changes the attribute and saves the choice, and components that only use variables (the React file I ran, which also contains the context-based version for comparison):
+§§§tsx
+import { createContext, memo, useContext, useState } from "react";
+import { createRoot } from "react-dom/client";
+
+const w = window as unknown as { __r: Record<string, number> };
+w.__r = { heavyCss: 0, heavyContext: 0, toggleCss: 0 };
+
+function setTheme(theme: "light" | "dark") {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem("theme", theme); } catch {}
+}
+const HeavyCss = memo(function HeavyCss() { w.__r.heavyCss++; return <p style={{ color: "var(--accent)" }}>themed with CSS variables</p>; });
+function ToggleCss() {
+  w.__r.toggleCss++;
+  return <button id="toggle-css" onClick={() => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark")}>toggle (attribute)</button>;
+}
+
+const ThemeContext = createContext<{ theme: string; toggle: () => void }>({ theme: "light", toggle() {} });
+function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [theme, setThemeState] = useState("light");
+  return <ThemeContext.Provider value={{ theme, toggle: () => setThemeState((t) => (t === "dark" ? "light" : "dark")) }}>{children}</ThemeContext.Provider>;
+}
+function HeavyContext() {
+  const { theme } = useContext(ThemeContext);
+  w.__r.heavyContext++;
+  return <p>themed with context: {theme}</p>;
+}
+function ToggleContext() { const { toggle } = useContext(ThemeContext); return <button id="toggle-ctx" onClick={toggle}>toggle (context)</button>; }
+
+createRoot(document.getElementById("root")!).render(
+  <>
+    <ToggleCss />
+    <HeavyCss />
+    <ThemeProvider><ToggleContext /><HeavyContext /></ThemeProvider>
+  </>,
+);
+§§§
+
+**What I measured in a browser**
+| Check | Result |
+|---|---|
+| The page loaded with the system in dark mode | §data-theme="dark"§ was already set by the inline script, and the computed colours were the dark ones (background §rgb(11, 16, 32)§) before React ran |
+| Toggle by changing the attribute | Background changed to white and the accent colour changed with it; **React render counts stayed at 1, 1, 1** (even after five toggles) |
+| Toggle with the theme in React context | The consuming component re-rendered **5 times for 5 toggles**; the component using only CSS variables rendered 0 extra times |
+So the attribute approach repaints the whole page by the browser's style engine, and React does not run at all.
+
+**Handling the preference properly**
+| Concern | Approach |
+|---|---|
+| **Three states** | "Light", "Dark" and "System"; store only an explicit choice, and remove the key for System |
+| **Follow the system** | §matchMedia("(prefers-color-scheme: dark)")§ and listen for its §change§ event while the choice is System |
+| **No flash (FOUC)** | The inline head script above, before any CSS-dependent paint |
+| **Persist** | §localStorage§ inside §try/catch§ (it can throw in private mode) |
+| **Native controls and scrollbars** | §color-scheme: light dark§ on the root so form controls and scrollbars match |
+| **Images and icons** | SVG with §currentColor§, or separate assets with the §picture§ element and a media query |
+| **Charts and canvas** | Read the CSS variables with §getComputedStyle§ when drawing, and redraw on theme change |
+| **Tailwind** | Use the §dark:§ variant with the attribute or class strategy, and keep tokens as variables |
+| **Transitions** | Avoid transitioning every property on theme change; it causes a visible, janky fade |
+
+**Server rendering (Next.js and similar)**
+- The server does not know the saved preference if it lives only in §localStorage§. Either use the inline script (and put §suppressHydrationWarning§ on the §html§ element because the attribute differs from the server HTML), or store the choice in a **cookie** so the server can render the correct attribute from the start (no flash and no mismatch, but the page becomes dynamic).
+- **Never read §localStorage§ during render** in a component that is server-rendered: the server and client output differ and hydration warns.
+
+**Why not React context for the theme**
+A context value that changes re-renders every consumer on every toggle (measured above). It is fine for something that React really needs (for example choosing a different component), but for colours the browser can do the work.
+
+**In this site (PrepHub)**
+The theme toggle sets §data-theme§ on the §html§ element, and the code editor view reads that attribute (and watches it with a MutationObserver) to switch its own colours.
+
+**Common mistakes**
+- Colours hard-coded in components, so each needs a dark variant.
+- Applying the theme in a React effect: a flash of the wrong theme on load.
+- Reading §localStorage§ during render (hydration mismatch).
+- The theme in context, re-rendering the whole tree on toggle.
+- Ignoring the system setting and its changes.
+- Forgetting native controls, third-party widgets and screenshots or images.
+- Low contrast in one of the themes (check both).
+
+**One-line answer:** colours as CSS variables, theme switched by an attribute on the html element, applied by an inline script before first paint, a light, dark or system preference stored in localStorage or a cookie, and no React state involved in repainting.`,
+          ["Why does an inline script in the head prevent the flash?", "How do you support a System option and react to OS changes?", "How do you avoid a hydration mismatch with a stored theme?", "Why not keep the theme in React context?", "How do you theme a chart or a canvas?"], ["react-performance-optimisation", "cross-browser-and-device-consistency-frontend", "accessibility-wcag-compliance-react-frontend", "react-find-and-fix-unnecessary-re-renders"]),
+        iq("4. Performance and quality", "client-side-caching-api-retries-and-error-boundaries-design", "How would you design client-side caching, API retries and error boundaries so the app fails gracefully?", "Cache server state by key with a freshness window, retry only transient failures with exponential backoff and jitter (never 4xx or unsafe writes), show errors at the right level with inline messages, query error states with retry, and error boundaries that can reset, and report everything to monitoring.", "HARD", ["Caching", "Retries", "Error boundaries", "Resilience", "TanStack Query", "React"],
+`I treat it as three layers. A client cache (a data library such as TanStack Query) stores server responses by key with a freshness window, deduplicates requests and revalidates in the background. Retries are limited to transient failures (network errors, 408, 429, 5xx), use exponential backoff with jitter and honour cancellation, and are never applied blindly to writes. Errors are handled where they happen (inline message and retry), at the route (an error boundary that can reset), and globally, with monitoring behind all of them.`,
+`**Layer 1: client-side caching**
+| Concept | Meaning | Typical setting |
+|---|---|---|
+| **Query key** | The identity of the data (§["orders", { status, page }]§) | Includes every input that changes the result |
+| **Fresh vs stale** | Fresh data is served without a request; stale data is shown and refetched | §staleTime§ per kind of data (seconds for a feed, minutes for a profile) |
+| **Garbage collection** | Unused cache entries are dropped after a time | §gcTime§ (a few minutes) |
+| **Deduplication** | Many components asking for the same key share one request | Built in |
+| **Background refetch** | On window focus, reconnect or interval | On for live-ish data |
+| **Invalidation** | After a mutation, mark related keys stale | §invalidateQueries§ |
+| **Optimistic updates** | Show the result first, roll back on failure | For quick, likely-to-succeed actions |
+| **Persistence** | Keep the cache in storage for offline start | A persister plugin, with a max age |
+Also use **HTTP caching** (§Cache-Control§, §ETag§) for what the browser and CDN can serve, and **never cache** private data in shared caches.
+
+**Layer 2: retries done right**
+| Question | Answer |
+|---|---|
+| **What to retry?** | Network errors, §408§, §429§, §5xx§ (transient) |
+| **What not to retry?** | §400§, §401§ (refresh the token instead), §403§, §404§, §422§ (the same request fails again) |
+| **How long to wait?** | Exponential backoff (for example 200, 400, 800 ms) with a cap, plus **jitter** (a random wait) so many clients do not retry at the same moment |
+| **How many?** | A small number (2 or 3); then show the error |
+| **Writes?** | Retry only if the request is idempotent or carries an **idempotency key** |
+| **Server hints** | Honour §Retry-After§ on §429§ and §503§ |
+| **Cancellation** | Stop retrying when the component unmounts or the user navigates (§AbortSignal§) |
+A retry helper (run and verified, with the waits scaled down):
+§§§js
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// retry only what can succeed later: network errors, 408, 429 and 5xx. Never 4xx like 400, 401, 403, 404.
+const defaultShouldRetry = (err) => err.name === "TypeError" || [408, 429].includes(err.status) || err.status >= 500;
+
+async function withRetry(fn, { retries = 3, baseMs = 200, maxMs = 5000, shouldRetry = defaultShouldRetry, signal, onRetry } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      signal?.throwIfAborted();
+      return await fn({ attempt, signal });
+    } catch (err) {
+      if (attempt >= retries || !shouldRetry(err) || signal?.aborted) throw err;
+      const cap = Math.min(maxMs, baseMs * 2 ** attempt);           // exponential: 200, 400, 800 ...
+      const delay = Math.random() * cap;                           // "full jitter": a random wait up to the cap
+      onRetry?.({ attempt: attempt + 1, delay: Math.round(delay), error: err });
+      await sleep(delay);
+    }
+  }
+}
+
+const httpError = (status) => Object.assign(new Error("HTTP " + status), { status });
+const run = async (label, fn, opts) => {
+  let calls = 0; const delays = [];
+  try {
+    const value = await withRetry(() => fn(++calls), { baseMs: 20, ...opts, onRetry: (r) => delays.push(r.delay) });
+    console.log(label.padEnd(30), "-> ok:", value, "| calls:", calls, "| waits (ms):", delays.join(", ") || "none");
+  } catch (err) {
+    console.log(label.padEnd(30), "-> failed:", err.message, "| calls:", calls, "| waits (ms):", delays.join(", ") || "none");
+  }
+};
+
+await run("503 twice, then success", (n) => (n < 3 ? Promise.reject(httpError(503)) : Promise.resolve("data")));
+await run("404 (not retried)", () => Promise.reject(httpError(404)));
+await run("401 (not retried)", () => Promise.reject(httpError(401)));
+await run("429 once, then success", (n) => (n < 2 ? Promise.reject(httpError(429)) : Promise.resolve("data")));
+await run("always 500 (gives up after 3)", () => Promise.reject(httpError(500)));
+await run("network error then success", (n) => (n < 2 ? Promise.reject(new TypeError("fetch failed")) : Promise.resolve("data")));
+
+// the jitter bound: every wait is below the cap for its attempt
+let ok = true;
+for (let i = 0; i < 1000; i++) for (let attempt = 0; attempt < 4; attempt++) { const cap = Math.min(5000, 200 * 2 ** attempt); const d = Math.random() * cap; if (d >= cap) ok = false; }
+console.log("1000 random waits stay under their caps:", ok);
+
+// cancelling stops the retries
+const c = new AbortController(); setTimeout(() => c.abort(), 30);
+let calls = 0;
+await withRetry(() => { calls++; return Promise.reject(httpError(503)); }, { baseMs: 40, retries: 10, signal: c.signal }).catch((e) => console.log("aborted during backoff:", e.name, "| calls before stopping:", calls));
+§§§
+What it printed: a request that failed with 503 twice succeeded on the third call after two waits; 404 and 401 were **not retried** (one call); a 429 succeeded on the second call; an endpoint that always returned 500 made **4 calls** (the first plus 3 retries) and then failed; a network error succeeded on the retry; 1,000 random waits stayed under their caps; and aborting during the backoff stopped the retries.
+
+**Configuring a data library (a sketch for TanStack Query, not run here)**
+§§§tsx
+const client = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: (failureCount, error) => failureCount < 3 && !(error.status >= 400 && error.status < 500),
+      retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 30_000) * Math.random(),   // backoff with jitter
+    },
+    mutations: { retry: false },    // do not repeat writes unless they are idempotent
+  },
+});
+§§§
+
+**Layer 3: errors at the right level**
+| Level | What it handles | Example |
+|---|---|---|
+| **Inline** | One field or one widget | "Could not load comments" with a Retry button; the rest of the page works |
+| **Query state** | A single request | §isError§, show the message, §refetch§ |
+| **Route or section error boundary** | Rendering errors and errors thrown to the boundary | A fallback for that part of the screen, reset when the user navigates or presses "Try again" |
+| **Global boundary** | Anything unexpected | A friendly page, the error reported to monitoring |
+- **An error boundary catches errors during rendering, in lifecycle methods and in constructors of its children.** It does **not** catch errors in event handlers, asynchronous code (promises, timers) or the boundary itself; handle those with §try/catch§ or by setting state (or by throwing from state so the boundary sees it).
+- **Reset:** give the fallback a "Try again" that resets the boundary (and the failed query) instead of requiring a reload; reset automatically when a key such as the route changes.
+- **Report:** send the error and component stack to monitoring (Sentry or similar) with the request id.
+- **Messages:** say what happened and what the user can do, without technical details; keep the details for the logs.
+
+**Putting them together**
+A page requests data through the cache. A transient failure is retried quietly with backoff; if it still fails, the widget shows an error and a Retry button; a rendering bug is caught by the nearest boundary, which shows a fallback and reports the error; stale cached data can still be shown with a "could not refresh" notice when the network is down.
+
+**Common mistakes**
+- Retrying everything, including 4xx and non-idempotent POSTs (duplicate orders).
+- Retry storms: no backoff, no jitter, no cap.
+- Retrying a request the user has already cancelled.
+- One global error boundary for the whole app, so one failed widget blanks the page.
+- Expecting an error boundary to catch an error in an event handler or a promise.
+- Caching an error as if it were data, or caching private data in a shared cache.
+- A cache with no invalidation after writes.
+
+**One-line answer:** a keyed client cache with freshness windows and invalidation, retries only for transient failures with backoff, jitter and cancellation (writes only when idempotent), and layered error handling (inline retry, resettable error boundaries, a global fallback) with monitoring.`,
+          ["Which errors should you retry and which not?", "Why add jitter to the backoff?", "What does an error boundary not catch?", "How do you keep a retried POST from creating two orders?", "How do you decide the staleTime for a query?"], ["error-boundaries", "api-calls-and-race-conditions-in-react", "react-axios-interceptor-token-refresh", "abortcontroller-cancel-requests-and-async-race-conditions", "context-vs-redux-zustand-react-query"]),
+        iq("4. Performance and quality", "accessibility-wcag-compliance-react-frontend", "How would you ensure accessibility (a11y) and WCAG compliance in your frontend application?", "Target WCAG 2.2 level AA: start from semantic HTML, make everything keyboard-operable with visible focus and managed focus, label and describe controls (ARIA only when needed), meet contrast and zoom rules, and check with automated tools, manual keyboard and screen reader testing, and a CI gate.", "HARD", ["Accessibility", "WCAG", "ARIA", "React", "Keyboard", "Testing"],
+`I target WCAG 2.2 level AA and build it in from the start: semantic HTML first, everything reachable and operable with a keyboard with a visible focus and sensible focus management, every control labelled, ARIA only where HTML cannot express the meaning, enough contrast and support for zoom and reduced motion. I verify with automated checks in the editor and CI (eslint jsx-a11y, axe), manual keyboard and screen reader testing, and an accessibility review in design and pull requests.`,
+`**The four principles (POUR)**
+| Principle | Meaning | Examples |
+|---|---|---|
+| **Perceivable** | Users can perceive the content | Text alternatives for images, captions, enough contrast, content that does not rely on colour alone |
+| **Operable** | Users can operate the interface | Everything works with a keyboard, no keyboard traps, enough time, no seizure-causing flashes, visible focus, big enough targets |
+| **Understandable** | Content and behaviour are clear | Labels and instructions, clear error messages, consistent navigation, language set |
+| **Robust** | Works with assistive technology | Valid, semantic markup; names, roles and states exposed correctly |
+WCAG has levels A, AA and AAA. **AA** is the normal legal and contractual target; 2.2 adds rules such as a minimum target size and visible focus that is not obscured.
+
+**What to build into every component**
+| Area | Do this |
+|---|---|
+| **Semantics** | Use §button§ for actions, §a§ for navigation, §label§ with inputs, headings in order, landmarks (§header§, §nav§, §main§, §footer§), lists for lists. A §div§ with §onClick§ is not a button |
+| **Keyboard** | Tab reaches every interactive element in a logical order; Enter and Space activate buttons; Escape closes dialogs; arrow keys inside composite widgets; no traps; a "skip to content" link |
+| **Focus** | A clearly visible focus indicator (do not remove outlines without a replacement); move focus into a dialog when it opens and back to the trigger when it closes; on a route change move focus to the new page heading |
+| **Names and labels** | Every control has an accessible name (§label§, §aria-label§, §aria-labelledby§); icon-only buttons need one; images have §alt§ (empty for decorative) |
+| **ARIA** | Only when native HTML cannot do it; the first rule of ARIA is "do not use ARIA if a native element works"; keep roles, states and properties in sync (§aria-expanded§, §aria-invalid§, §aria-describedby§) |
+| **Forms** | Visible labels, errors tied to inputs (§aria-describedby§ and §aria-invalid§), error summary, correct §type§ and §autocomplete§ values, no placeholder-only labels |
+| **Live updates** | §role="status"§ or §aria-live="polite"§ for non-urgent messages (toasts, results count), §role="alert"§ for urgent errors; do not announce every tick of fast data |
+| **Colour and contrast** | At least 4.5:1 for normal text, 3:1 for large text and for UI components and focus indicators; never colour alone (add an icon or text) |
+| **Zoom and reflow** | Works at 200 percent zoom and reflows at a 320 CSS pixel width without horizontal scrolling; use relative units |
+| **Motion** | Respect §prefers-reduced-motion§; allow pausing of moving content |
+| **Target size** | Touch targets of at least 24 by 24 CSS pixels (WCAG 2.2), larger is better |
+| **Media** | Captions for video, transcripts for audio |
+
+**React-specific practices**
+- **§eslint-plugin-jsx-a11y§** catches missing alt text, invalid ARIA, click handlers on non-interactive elements.
+- **§useId§** to connect a label, a hint and an error message to an input.
+- **Refs and §focus()§** for focus management; the native §dialog§ element with §showModal()§ (or a well-tested library such as Radix or React Aria) gives focus trapping, Escape handling and inert background.
+- **Route announcements** in single-page apps: update §document.title§ and move focus (or use a live region) so screen reader users know the page changed.
+- **Fragments and semantic wrappers**, not extra §div§ layers that break lists and tables.
+- **Component library:** build accessible primitives once (button, dialog, menu, tabs, combobox) and reuse them.
+- Examples in this list: the OTP input uses a labelled group and per-box labels, the star rating is a §role="slider"§ with arrow keys, and the toast uses §role="status"§ and §role="alert"§.
+
+**An accessible field and a dialog trigger (illustrations, not run here)**
+§§§tsx
+function EmailField({ error }: { error?: string }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id}>Email</label>
+      <input id={id} type="email" autoComplete="email" aria-invalid={!!error} aria-describedby={error ? id + "-error" : undefined} />
+      {error && <p id={id + "-error"} role="alert">{error}</p>}
+    </div>
+  );
+}
+§§§
+
+**How to verify (a process, not a one-off)**
+| Check | What it finds | Notes |
+|---|---|---|
+| **Linting** (§jsx-a11y§) | Missing labels and invalid ARIA while coding | Cheap and early |
+| **Automated tests** (axe-core with Jest, Playwright, Storybook, Lighthouse) | Many structural and contrast problems | Catches only part of the issues: it cannot judge whether alt text makes sense or focus order is logical |
+| **Keyboard-only pass** | Missing focus styles, traps, wrong order | Unplug the mouse for ten minutes per feature |
+| **Screen reader pass** (NVDA, VoiceOver, TalkBack) | Wrong names, missing announcements | Test key flows, not every page |
+| **Zoom and reflow, high contrast, reduced motion** | Layout and contrast failures | Use browser settings |
+| **Design review** | Contrast, target size and states before code exists | Put it in the definition of done |
+| **CI gate and an accessibility statement** | Regressions; accountability | Fail the build on new critical violations |
+| **Users with disabilities** | What tools cannot | The best source of truth |
+
+**Common mistakes**
+- Clickable §div§ elements and missing keyboard support.
+- Removing the focus outline.
+- Placeholder text used as the only label.
+- ARIA that contradicts the native semantics, or §aria-hidden§ on focusable content.
+- Colour as the only signal (red text for an error).
+- Modals that do not trap or restore focus.
+- Announcing every update with a live region.
+- Relying on an automated score alone.
+
+**One-line answer:** aim for WCAG 2.2 AA by using semantic HTML, full keyboard operation with visible and managed focus, labelled controls with ARIA only where needed, sufficient contrast and zoom support, and verify with jsx-a11y, axe in CI, manual keyboard and screen reader testing.`,
+          ["What is the first rule of ARIA?", "How do you manage focus when a modal opens and closes?", "What can automated accessibility tools not catch?", "How would you make a custom dropdown accessible?", "How do you announce a route change in a single-page app?"], ["react-machine-coding-otp-input-paste-keyboard", "react-machine-coding-star-rating-half-star", "react-machine-coding-toast-notification-system", "dynamic-theming-light-dark-mode-react", "controlled-vs-uncontrolled"]),
         iq("5. Routing, auth and framework", "react-18-19-new-features", "What is new in React 18, and what changed in React 19?", "React 18 added concurrent rendering features and automatic batching; React 19 added Actions, use, ref as a prop and better metadata and form support.", "MEDIUM", ["React 18", "React 19", "Concurrent"],
 `React 18 introduced concurrent rendering (transitions, Suspense on the server, streaming), automatic batching, useId and a new createRoot API. React 19 builds on it with Actions (async functions in forms and transitions), useActionState, useOptimistic, the use API, ref as a regular prop, document metadata and stable Server Components. The project I work in runs React 19.`,
 `**React 18 (2022)**

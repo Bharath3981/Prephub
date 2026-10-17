@@ -733,6 +733,108 @@ Never say "the others are worse", never mention salary as the main reason, and n
 
 **One-line answer:** two or three specific reasons from real research (the product, the engineering problem and my fit, what I want to learn), an honest and respectful comparison, and what I would contribute.`,
           ["What do you know about our product and our engineering team?", "What are you looking for in your next role?", "Where do you see yourself in three years?", "What would make you leave?", "Do you have questions for us?"], ["walk-me-through-your-project", "what-would-you-change-about-our-app-product-critique", "disagreement-with-product-or-design-how-to-answer", "rate-yourself-and-describe-your-experience-javascript-react-node"]),
+        iq("3. Interview conversation", "deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer", "Tell me about a time you delivered a frontend feature under a tight deadline. How did you prioritise and execute?", "Use STAR: name the deadline and the stakes, how you cut scope with the stakeholders (must, should, could), de-risked early with a vertical slice and contracts, communicated progress and risks, protected quality on the critical path, and what you did after the launch.", "MEDIUM", ["Behavioural", "STAR", "Prioritisation", "Delivery", "Communication", "Interview"],
+`I answer in STAR order with one real example. The Action part shows prioritisation: I agreed the must-haves with product, cut or deferred the rest, built a thin end-to-end slice first, unblocked myself with agreed API contracts or mocks, communicated risks early, protected quality on the critical path with focused tests, shipped behind a flag if useful, and scheduled the follow-up work afterwards.`,
+`**What the interviewer is checking**
+Can you deliver without panic or heroics, negotiate scope instead of silently working nights, communicate early, protect quality where it matters, and clean up afterwards?
+
+**The structure**
+| Part | What to say |
+|---|---|
+| **Situation** | The feature, the deadline and why it mattered (a launch, a contract, a campaign). Keep it to two sentences |
+| **Task** | Your role and what you were accountable for |
+| **Action** | The steps below, with **you** as the subject |
+| **Result** | What shipped, when, and an observable effect (use a fact you can defend) |
+| **Learning** | What you would repeat or change |
+
+**The Action steps that show maturity (choose the ones that really happened)**
+1. **Clarify the real goal and the real date.** "What must be true on the launch day?" A hard date often has soft parts.
+2. **Prioritise with the stakeholders:** list the work as must, should and could; agree what is cut or moved to the next release. Put the agreement in writing.
+3. **Break the work into a thin vertical slice** (UI, API, data, one happy path) and get it working end to end first; add edge cases after.
+4. **Remove blockers early:** agree the API contract (a schema or a mock server) so frontend and backend work in parallel; reuse the design system instead of building new components.
+5. **Estimate and surface risk:** say which parts are uncertain and what you will check first (a spike of a day).
+6. **Protect the critical path:** focused tests on checkout, payment, login or whatever cannot break; accept less polish on the rest.
+7. **Ship safely:** a feature flag, a gradual rollout, monitoring and a rollback plan.
+8. **Communicate in short, regular updates:** what is done, what is at risk, what decision you need.
+9. **After launch:** list the shortcuts you took as tickets with owners, and fix them in the next sprint.
+
+**A fill-in template (use your own facts)**
+"We had **[time]** to deliver **[feature]** for **[reason]**. I was responsible for **[scope]**. First I met **[product and design]** and we listed what must be in the first release; we moved **[items]** to the next one. I built **[a thin end-to-end version]** first, agreed **[the API shape]** with the backend so we could work in parallel, and put **[a flag or test]** around the risky part. I shared updates **[how often]** and raised **[risk]** early. We shipped on **[date]**, and **[observable result]**. Afterwards I **[follow-up]**. What I would do differently is **[learning]**."
+
+**What to avoid**
+- Hero stories of all-nighters (they suggest poor planning and unsafe delivery).
+- "We just worked harder" with no prioritisation.
+- Hiding that quality was traded away, or blaming others for the deadline.
+- No result, or a result you cannot back up.
+- Skipping the follow-up on the shortcuts.
+
+**Preparation exercise**
+Write one true story in the template and say it in two minutes. Find one fact for the result (a date met, a user effect) and one honest learning.
+
+**Common mistakes**
+- All Situation, no Action.
+- "I" and "we" mixed so your part is unclear.
+- Describing technology, not decisions.
+- A deadline story with no trade-off, which sounds invented.
+
+**One-line answer:** a real example in STAR order that shows you clarified the goal, cut scope with the stakeholders, built a thin end-to-end slice first, communicated risk early, protected the critical path, shipped safely and followed up on the shortcuts.`,
+          ["What did you cut, and who agreed to it?", "How did you decide what could not be cut?", "What would you do if the deadline was impossible?", "How did you keep quality up under pressure?", "What did you do after the release?"], ["disagreement-with-product-or-design-how-to-answer", "walk-me-through-your-project", "production-build-caused-a-major-ui-issue-how-to-answer", "scale-system-to-10x-traffic"]),
+        iq("3. Interview conversation", "production-build-caused-a-major-ui-issue-how-to-answer", "Describe a time a production build caused a major UI issue. What was your response and fix?", "Show calm incident handling in order: detect and assess the impact, stabilise first (roll back or switch a flag), communicate, find the root cause, fix and verify, then a blameless review and prevention such as testing the production build, visual checks, gradual rollouts and monitoring.", "MEDIUM", ["Behavioural", "Incident response", "Production", "Rollback", "Post-mortem", "Interview"],
+`I answer with one real incident in STAR order and a calm, ordered response: detect and size the impact, stabilise first (roll back or switch off the flag) before debugging, communicate to the people affected, find the root cause, fix and verify, then run a blameless review and add prevention such as testing the production build, visual and smoke tests, gradual rollouts and better monitoring.`,
+`**What the interviewer is checking**
+Ownership, calm under pressure, a sensible order of actions (restore service first), communication, root cause thinking, and learning without blame.
+
+**The response in order**
+| Step | What good looks like |
+|---|---|
+| **Detect** | How you knew (an alert, error monitoring, a support message). Mention how long it took and what that told you |
+| **Assess impact** | Who was affected, which flow, how bad (blocked checkout is critical, a misaligned icon is not). Decide the severity |
+| **Stabilise first** | The fastest safe action: **roll back** to the last good build, turn off a **feature flag**, or revert the change. Debug after users are safe |
+| **Communicate** | Tell the team, support and stakeholders what is known, what is being done, and when the next update comes. One owner for updates |
+| **Find the root cause** | Reproduce on the production build or the same data, read the error report and source maps, compare with the last good release |
+| **Fix and verify** | A small fix, reviewed, tested on the production build, rolled out gradually, then watch the metrics |
+| **Review without blame** | A short written post-mortem: timeline, cause, what worked, what did not, action items with owners |
+| **Prevent** | Close the gap that let it through (below) |
+
+**Why a production build can break the UI when development worked (real categories)**
+| Cause | Example | Prevention |
+|---|---|---|
+| **CSS purging or ordering** | A class built dynamically is removed from the production CSS; stylesheet order differs | Safelist or avoid dynamic class names; check the production build; visual tests |
+| **Minification and tree-shaking** | Code relying on function names or side effects behaves differently | Test the built output; avoid name-dependent code |
+| **Environment variables** | A variable is missing or wrong in the production build | Validate environment at build and startup; a staging build with production config |
+| **Stale cached chunks** | After a deploy, an old page requests a file that no longer exists (a chunk load error) | Keep old assets for a while; handle chunk errors with a reload prompt; versioned deploys |
+| **Hydration mismatch** | Server and client HTML differ (dates, random values, browser-only values) | Fix the source of difference; test server rendering |
+| **Third-party scripts or CSS** | A tag or widget changes the page | Isolate, load late, monitor |
+| **Data differences** | Real data is longer, missing or in another language than test data | Test with realistic and edge data |
+| **Browser differences** | A feature missing in an older Safari | Support matrix and multi-browser tests |
+
+**What to add afterwards (prevention that interviewers like)**
+- **Test the production build** (the same artefact you deploy) with end-to-end smoke tests and **visual regression** tests on key pages.
+- **Preview deployments** for every pull request, and a **staging** environment with production-like config.
+- **Gradual rollout** (canary, percentage rollout) and **feature flags** so a bad release reaches few users and can be turned off at once.
+- **Error monitoring with source maps** (Sentry or similar) and alerts on error rate and key metrics after each release.
+- **Fast rollback** that is practised, not theoretical.
+- A **release checklist** and clear ownership during and after a deploy.
+
+**A fill-in template (use your own real incident)**
+"**[Release]** went out on **[day]** and **[flow]** broke for **[who]**; we noticed through **[alert or report]** after **[time]**. I was **[role]**. First I checked **[scope and severity]** and we **[rolled back or turned off the flag]**, which restored **[flow]** by **[time]**. I told **[who]** what was happening and updated them **[how often]**. Then I reproduced it on the production build and found **[root cause]**. I fixed it with **[change]**, verified it with **[test or staging]**, and released it gradually while watching **[metric]**. In the review we agreed to **[prevention items]**, and I **[what you owned]**. What I learned is **[learning]**."
+
+**If you do not have a dramatic incident:** use a smaller real one (a broken layout on one browser, a missed environment variable), and say honestly what you did and what you changed. A true small story is better than an invented big one.
+
+**What to avoid**
+- Debugging live while users are broken, when a rollback would have been faster.
+- Blaming a colleague, the tool or the process.
+- A story with no prevention or learning.
+- No mention of communication.
+- Inventing details you cannot back up under a follow-up question.
+
+**Common mistakes**
+- Jumping straight to the technical fix and skipping impact, rollback and communication.
+- A root cause of "human error" with no system fix.
+- Saying it "never happened to me".
+
+**One-line answer:** detect and size the impact, stabilise first by rolling back or switching a flag, communicate, find the root cause on the production build, fix and verify with a gradual rollout, then a blameless review with prevention such as production-build tests, visual checks, canary releases and monitoring.`,
+          ["Why roll back first instead of fixing forward?", "How did you find the root cause?", "What did you change so it could not happen again?", "How do you decide the severity of an incident?", "How do you communicate during an incident?"], ["deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer", "ci-cd-pipeline-for-a-full-stack-app", "monitoring-and-logging-production-prometheus-elk", "disagreement-with-product-or-design-how-to-answer"]),
       ]),
     ],
   },

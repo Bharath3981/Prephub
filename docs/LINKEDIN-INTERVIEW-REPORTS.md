@@ -18,6 +18,7 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - The same core keeps returning: hooks and custom hooks, re-renders, state management choices, testing, closures, API
   error handling, React 18/19, Node.js depth, and AI-assisted work.
 - Angular roles (report 3) pair a JavaScript output and coding warm-up with RxJS, router guards and reactive forms; the JavaScript half is covered here.
+- Frontend design rounds (reports 7 and 10) ask for **measured reasoning**: a baseline, the dominant cost, one change at a time, and how you would prove it worked; and for **plain-language explanations** of performance to non-technical people.
 - Advanced JavaScript checklists (report 9) ask you to **explain, predict the output, and implement**: async/await internals, iterators and generators, `bind`, `AbortController`, garbage collection.
 - Machine-coding rounds (reports 2, 6, 8) give a small UI component and then **change the requirements**: a timer, a toast system, an OTP input, a star rating. Practise the first version in 30 minutes, then the follow-ups.
 - Larger companies (report 7) ask **system design in plain words**: architecture, a feed, notifications, chat, microservices, monitoring. Answer with requirements, numbers, a layered design and the trade-off of each choice.
@@ -420,4 +421,51 @@ These three behavioural entries also give a structure for Report 2 items 8 (disa
 - [ ] AbortController: abort, reason, `AbortSignal.timeout`, and "latest wins" for races
 - [ ] `call` with a Symbol key, `apply`, and `bind` with `new` support
 - [ ] Garbage collection: reachability, mark and sweep, generations; the leak list and how to find one in DevTools
+
+---
+
+## Report 10: Walmart, Frontend Engineer (referral, about 22 LPA), LinkedIn post
+
+- **Source:** LinkedIn post, pasted 2026-10-17. Three rounds: technical, deep technical, managerial and behavioural.
+- **Status:** `added`
+
+### Round 1: Technical
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Design a performant web app that renders large data tables with real-time updates | `design-performant-real-time-data-table-react` (new; batching run: 1,800 messages became 15 renders) | added |
+| 2 | Reduce the initial page load time of a React app by 40% | `reduce-react-initial-page-load-time-by-40-percent` (new; a measure-first method and a table of levers, no invented numbers) | added |
+| 3 | A memory leak in a React app: debug and fix | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` | covered |
+| 4 | Consistent rendering and layout across browsers and devices | `cross-browser-and-device-consistency-frontend` (new) | added |
+| 5 | Structure and optimise a large-scale React codebase | `structure-and-scale-a-large-react-codebase` (new) | added |
+
+### Round 2: Deep technical
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 6 | How React's reconciliation (Fiber) works internally and why it helps performance | `react-fiber-architecture`, `virtual-dom-reconciliation` | covered |
+| 7 | Dynamic theming (light and dark) without performance issues | `dynamic-theming-light-dark-mode-react` (new; attribute toggle: 0 React renders, context toggle: 5 renders for 5 toggles) | added |
+| 8 | A dashboard lags when users apply filters: profile and optimise | `dashboard-lagging-when-filters-change-profile-and-optimise` (new; 2,122 vs 189 row renders over 12 keystrokes), `react-find-and-fix-unnecessary-re-renders` | added |
+| 9 | Client-side caching, API retries and error boundaries | `client-side-caching-api-retries-and-error-boundaries-design` (new; retry helper run), `error-boundaries` | added |
+| 10 | Managing global state with multiple teams | `context-vs-redux-zustand-react-query`, `redux-toolkit-and-managing-global-state-in-large-apps`, `structure-and-scale-a-large-react-codebase` | covered |
+| 11 | Accessibility and WCAG compliance | `accessibility-wcag-compliance-react-frontend` (new; checklist and process, snippets not run) | added |
+
+### Round 3: Managerial and behavioural
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 12 | A feature delivered under a tight deadline: prioritise and execute | `deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer` (new; structure and a fill-in template, no invented story) | added (needs your own story) |
+| 13 | A disagreement with a designer or backend developer | `disagreement-with-product-or-design-how-to-answer` (applies to a backend developer too) | covered (needs your own story) |
+| 14 | A production build that caused a major UI issue: response and fix | `production-build-caused-a-major-ui-issue-how-to-answer` (new; incident order and production-only causes) | added (needs your own story) |
+| 15 | Explain TTI, FCP and CLS to non-technical stakeholders | `explain-web-performance-metrics-to-non-technical-stakeholders` (new; one plain question per metric) | added |
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] Real-time table: server paging, virtualisation, a normalised store, batching to one render per frame, sequence numbers on reconnect
+- [ ] The 40% load question: set a metric and a baseline, find what dominates, less JavaScript and the LCP image first, then verify
+- [ ] Filter lag: profile, move state down, memoise rows and derived data, `useDeferredValue`, virtualise
+- [ ] Theme: CSS variables, an attribute on `html`, an inline script before first paint, light, dark and system
+- [ ] Retries: transient errors only, exponential backoff with jitter, never blind retries of writes; error boundaries do not catch event handlers
+- [ ] Accessibility: semantic HTML, keyboard and focus, labels, contrast, then axe plus manual tests
+- [ ] Two written stories (a tight deadline, a production incident) and one plain-language explanation of LCP, INP and CLS
 

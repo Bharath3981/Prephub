@@ -52,6 +52,10 @@
     "slug": "architecture"
   },
   {
+    "name": "ARIA",
+    "slug": "aria"
+  },
+  {
     "name": "Arrays",
     "slug": "arrays"
   },
@@ -124,6 +128,10 @@
     "slug": "browser-apis"
   },
   {
+    "name": "Bundle size",
+    "slug": "bundle-size"
+  },
+  {
     "name": "Cache-aside",
     "slug": "cache-aside"
   },
@@ -192,8 +200,16 @@
     "slug": "cloud"
   },
   {
+    "name": "CLS",
+    "slug": "cls"
+  },
+  {
     "name": "Cluster",
     "slug": "cluster"
+  },
+  {
+    "name": "Code quality",
+    "slug": "code-quality"
   },
   {
     "name": "Code splitting",
@@ -288,8 +304,20 @@
     "slug": "cron"
   },
   {
+    "name": "Cross-browser",
+    "slug": "cross-browser"
+  },
+  {
     "name": "CSRF",
     "slug": "csrf"
+  },
+  {
+    "name": "CSS",
+    "slug": "css"
+  },
+  {
+    "name": "CSS variables",
+    "slug": "css-variables"
   },
   {
     "name": "Currying",
@@ -298,6 +326,14 @@
   {
     "name": "Custom hooks",
     "slug": "custom-hooks"
+  },
+  {
+    "name": "Dark mode",
+    "slug": "dark-mode"
+  },
+  {
+    "name": "Dashboards",
+    "slug": "dashboards"
   },
   {
     "name": "Data",
@@ -328,6 +364,10 @@
     "slug": "data-modelling"
   },
   {
+    "name": "Data tables",
+    "slug": "data-tables"
+  },
+  {
     "name": "Data types",
     "slug": "data-types"
   },
@@ -342,6 +382,10 @@
   {
     "name": "Debugging",
     "slug": "debugging"
+  },
+  {
+    "name": "Delivery",
+    "slug": "delivery"
   },
   {
     "name": "Dependencies",
@@ -588,6 +632,10 @@
     "slug": "immutability"
   },
   {
+    "name": "Incident response",
+    "slug": "incident-response"
+  },
+  {
     "name": "Indexes",
     "slug": "indexes"
   },
@@ -598,6 +646,10 @@
   {
     "name": "Inheritance",
     "slug": "inheritance"
+  },
+  {
+    "name": "INP",
+    "slug": "inp"
   },
   {
     "name": "Instant navigation",
@@ -706,6 +758,10 @@
   {
     "name": "Lazy loading",
     "slug": "lazy-loading"
+  },
+  {
+    "name": "LCP",
+    "slug": "lcp"
   },
   {
     "name": "Learning path",
@@ -1000,6 +1056,10 @@
     "slug": "postgresql"
   },
   {
+    "name": "Post-mortem",
+    "slug": "post-mortem"
+  },
+  {
     "name": "PPR",
     "slug": "ppr"
   },
@@ -1010,6 +1070,10 @@
   {
     "name": "PrepHub",
     "slug": "prephub"
+  },
+  {
+    "name": "Prioritisation",
+    "slug": "prioritisation"
   },
   {
     "name": "Prisma",
@@ -1034,6 +1098,14 @@
   {
     "name": "Profiler",
     "slug": "profiler"
+  },
+  {
+    "name": "Profiling",
+    "slug": "profiling"
+  },
+  {
+    "name": "Progressive enhancement",
+    "slug": "progressive-enhancement"
   },
   {
     "name": "Project Scenarios",
@@ -1200,6 +1272,14 @@
     "slug": "re-renders"
   },
   {
+    "name": "Resilience",
+    "slug": "resilience"
+  },
+  {
+    "name": "Responsive design",
+    "slug": "responsive-design"
+  },
+  {
     "name": "REST",
     "slug": "rest"
   },
@@ -1208,12 +1288,20 @@
     "slug": "rest-apis"
   },
   {
+    "name": "Retries",
+    "slug": "retries"
+  },
+  {
     "name": "Revalidation",
     "slug": "revalidation"
   },
   {
     "name": "Roadmap",
     "slug": "roadmap"
+  },
+  {
+    "name": "Rollback",
+    "slug": "rollback"
   },
   {
     "name": "Route Handlers",
@@ -1436,12 +1524,20 @@
     "slug": "tanstack-query"
   },
   {
+    "name": "Teams",
+    "slug": "teams"
+  },
+  {
     "name": "Template",
     "slug": "template"
   },
   {
     "name": "Testing",
     "slug": "testing"
+  },
+  {
+    "name": "Theming",
+    "slug": "theming"
   },
   {
     "name": "then",
@@ -1528,6 +1624,10 @@
     "slug": "usecallback"
   },
   {
+    "name": "useDeferredValue",
+    "slug": "usedeferredvalue"
+  },
+  {
     "name": "useEffect",
     "slug": "useeffect"
   },
@@ -1596,6 +1696,10 @@
     "slug": "vpc"
   },
   {
+    "name": "WCAG",
+    "slug": "wcag"
+  },
+  {
     "name": "WeakMap",
     "slug": "weakmap"
   },
@@ -1612,12 +1716,20 @@
     "slug": "web-security"
   },
   {
+    "name": "WebSocket",
+    "slug": "websocket"
+  },
+  {
     "name": "WebSockets",
     "slug": "websockets"
   },
   {
     "name": "Web Storage",
     "slug": "web-storage"
+  },
+  {
+    "name": "Web Vitals",
+    "slug": "web-vitals"
   },
   {
     "name": "Window functions",
