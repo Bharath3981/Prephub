@@ -4,8 +4,13 @@
  * playground app (apps/playground) decodes it on load.
  */
 
-/** Sections whose code blocks get the editor view and the "Open in playground" button: "<category>/<section>". */
-export const PLAYGROUND_SECTIONS = new Set(["javascript/coding-questions"]);
+/** Sections whose code blocks get the code editor view: "<category>/<section>". */
+const EDITOR_SECTIONS = new Set(["javascript/coding-questions"]);
+/** Topics where every section gets it (React questions, lessons and the machine-coding tasks). */
+const EDITOR_CATEGORIES = new Set(["react", "coding-round"]);
+
+export const usesCodeEditor = (category: string, section: string): boolean =>
+  EDITOR_CATEGORIES.has(category) || EDITOR_SECTIONS.has(`${category}/${section}`);
 
 /** Languages the playground can run (a plain JavaScript worker: no TypeScript, no JSX). */
 const RUNNABLE_LANGS = new Set(["js", "javascript"]);

@@ -1,6 +1,7 @@
+import { CodeView } from "@/components/ui/code-view";
 import { getExampleSource } from "@/lib/example-source";
 
-/** "Source code": the real files of a demo, each in a collapsible block. */
+/** "Source code": the real files of a demo, each in a collapsible code editor view (colours, line numbers, selectable). */
 export async function SourceViewer({ files }: { files: string[] }) {
   const sources = await Promise.all(files.map(async (file) => ({ file, code: await getExampleSource(file) })));
   return (
@@ -13,9 +14,7 @@ export async function SourceViewer({ files }: { files: string[] }) {
         {sources.map(({ file, code }, i) => (
           <details key={file} open={i === 0} className="rounded-xl border border-border bg-surface">
             <summary className="cursor-pointer px-4 py-2.5 font-mono text-sm">{file.replace(/^app\/\(public\)\/examples\//, "")}</summary>
-            <pre className="overflow-x-auto border-t border-border bg-surface-2 p-4 text-sm leading-relaxed">
-              <code>{code}</code>
-            </pre>
+            <CodeView code={code.replace(/\n$/, "")} className="rounded-none border-0 border-t" />
           </details>
         ))}
       </div>

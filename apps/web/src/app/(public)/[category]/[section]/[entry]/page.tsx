@@ -12,7 +12,7 @@ import { serverFetchOrNull } from "@/lib/api/server";
 import type { DeliveryEntryDetail } from "@/lib/api/types";
 import { parseChecklist } from "@/lib/checklist";
 import { env } from "@/lib/env";
-import { PLAYGROUND_SECTIONS } from "@/lib/playground-link";
+import { usesCodeEditor } from "@/lib/playground-link";
 import { formatDate } from "@/lib/utils";
 import { Suspense } from "react";
 
@@ -127,8 +127,8 @@ export default async function EntryPage({ params }: Props) {
         (no scripts, no event handlers, no javascript: links). It is the one place we inject HTML.
       */}
       <div id="entry-body" className="prose-content mt-8" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
-      {/* Coding questions: the code blocks become a code editor view with "Open in playground". */}
-      {PLAYGROUND_SECTIONS.has(`${entry.category.slug}/${entry.section.slug}`) && <CodeBlocks targetId="entry-body" />}
+      {/* React and coding questions: the code blocks become a code editor view (and "Open in playground" for plain JavaScript). */}
+      {usesCodeEditor(entry.category.slug, entry.section.slug) && <CodeBlocks targetId="entry-body" />}
 
       {/* A study checklist from the entry's meta (the Study Roadmap). Ticks live in the visitor's browser. */}
       {checklist && <StudyChecklist storageKey={`prephub:checklist:${entry.category.slug}/${entry.section.slug}`} groups={checklist} />}
