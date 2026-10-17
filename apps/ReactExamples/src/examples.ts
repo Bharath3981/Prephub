@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { ComplexForm } from "./examples/ComplexForm";
+import { ComplexFormImmer } from "./examples/ComplexFormImmer";
 import { Counter } from "./examples/Counter";
 import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
@@ -24,6 +25,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
+  { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
 ];
 
 export function findExample(id: string | undefined) {

@@ -111,6 +111,14 @@ function BailOut() {
 
 export function UseState() {
   const [count, setCount] = useState(0);
+  const [users, setUsers] = useState([{ name: "Asha" }, { name: "Bala" }]);
+  const [user, setUser] = useState({ name: "Asha", age: 30, lastName: "Kumar", address: {
+    village: "Village",
+    city: "City",
+    state: "State",
+    country: "Country",
+    pin: "123456"
+  }});
 //   useEffect(() => {
 //   const id = setInterval(() => setCount(count => count + 1), 1000);
 //   return () => clearInterval(id);
@@ -120,12 +128,71 @@ export function UseState() {
   console.log(count);                          // ?
   setTimeout(function() { setCount(count => count + 1); }, 3000); 
   }
+
+  const updateUsers = function () {
+    let newUsers = [...users];
+    newUsers[0].name = "Asha Updated";
+    setUsers(newUsers);
+  };
+
+  function updateVillage() {
+    // let newUser = { ...user };
+    // newUser.address.village = "New Village";
+    // setUser(newUser);
+
+    setUser({...user, address:{...user.address, village: "New Village" }});
+  };
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 ">
       <div className="flex gap-2">
         <input className="w-16 rounded-md border px-2 py-1 text-sm" type="number" value={count} />
         <button className={btn} onClick={setState}>++</button>
       </div>
+      <div className="flex gap-2">
+        {users.map((user, index) => (
+          <input key={index} className="w-32 rounded-md border px-2 py-1 text-sm" value={user.name} />
+        ))}
+        <button className={btn} onClick={updateUsers}>
+          Update state
+        </button>
+      </div>
+      <div className="flex gap-2">
+        <label className="space-y-1 text-sm">Name
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.name} onChange={(e) => setUser({ ...user, name: e.target.value })} />
+        </label>
+        <label className="space-y-1 text-sm">Last Name
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.lastName} onChange={(e) => setUser({ ...user, lastName: e.target.value })} />
+        </label>
+        <label className="space-y-1 text-sm">Age
+          <input className="w-16 rounded-md border px-2 py-1 text-sm" type="number" value={user.age} onChange={(e) => setUser({ ...user, age: Number(e.target.value) })} />
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <label className="space-y-1 text-sm">Village
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.address.village} onChange={(e) => setUser({ ...user, address: { ...user.address, village: e.target.value } })} />
+        </label>
+        <label className="space-y-1 text-sm">City
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.address.city} onChange={(e) => setUser({ ...user, address: { ...user.address, city: e.target.value } })} />
+        </label>
+        <label className="space-y-1 text-sm">State
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.address.state} onChange={(e) => setUser({ ...user, address: { ...user.address, state: e.target.value } })} />
+        </label>
+        <label className="space-y-1 text-sm">Country
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.address.country} onChange={(e) => setUser({ ...user, address: { ...user.address, country: e.target.value } })} />
+        </label>
+        <label className="space-y-1 text-sm">PIN
+          <input className="w-32 rounded-md border px-2 py-1 text-sm" value={user.address.pin} onChange={(e) => setUser({ ...user, address: { ...user.address, pin: e.target.value } })} />
+        </label>
+      </div>
+      <div className="flex gap-2">
+        <button className={btn} onClick={updateVillage}>
+          Update Village
+        </button>
+        <button className={btn} onClick={() => setUser({ ...user, address: { ...user.address, city: "New City" } })}>
+          Update City
+        </button>
+        </div>
       {/* <Updater />
       <ObjectState />
       <Lazy />
