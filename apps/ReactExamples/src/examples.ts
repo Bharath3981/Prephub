@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { ComplexForm } from "./examples/ComplexForm";
 import { Counter } from "./examples/Counter";
 import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
@@ -22,6 +23,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "list-keys", title: "List keys: index vs id", summary: "Remove the first row: with index keys the typed text and instance stay at the position (the wrong row), with id keys they leave with the person.", level: "Medium", Component: ListKeys },
   { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
+  { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
 ];
 
 export function findExample(id: string | undefined) {
