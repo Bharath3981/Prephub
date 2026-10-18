@@ -1264,9 +1264,9 @@ fetchData().catch((error) => setState(() => { throw error; }));   // the updater
 §§§
 
 **Resetting automatically with §resetKeys§ (a subtle bug)**
-A boundary can clear its error when a value such as the user id or the route changes. Do it only if the boundary was **already** showing an error before the update (compare the previous state in §componentDidUpdate§). If you reset whenever the key changes and the new key is itself what makes the child throw, the boundary renders the child again, it fails again, and the same error is reported **twice**. I measured exactly that in the live example before the fix.
+A boundary can clear its error when a value such as the user id or the route changes. Do it only if the boundary was **already** showing an error before the update (compare the previous state in §componentDidUpdate§). If you reset whenever the key changes and the new key is itself what makes the child throw, the boundary renders the child again, it fails again, and the same error is reported **twice**. I hit exactly that while testing a boundary with §resetKeys§: the same error was reported twice, until the reset was limited to the case where the boundary was already in the error state.
 
-**Run it:** the ReactExamples app has a live example at §/examples/error-boundaries§: a dashboard with one boundary per widget (the others keep updating), the same dashboard with one boundary for everything, what a boundary does not catch, and §resetKeys§.
+**Run it:** the ReactExamples app has a small live example at §/examples/error-boundaries§: a component that crashes while rendering inside a boundary (the fallback appears, the rest of the page keeps working, "Try again" recovers), and an error in an event handler that the boundary does not catch (use try/catch).
 
 **What they catch**
 - Errors thrown **during rendering**, in lifecycle methods and constructors of the **components below** them.

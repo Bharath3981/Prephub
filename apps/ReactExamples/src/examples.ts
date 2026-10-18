@@ -29,7 +29,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
-  { id: "error-boundaries", title: "Error boundaries", summary: "A live dashboard with one boundary per widget, what a boundary does not catch (event handlers, timers, promises) and how to send those errors in, resetKeys, and why the boundary has to be a class.", level: "Medium", Component: ErrorBoundaries },
+  { id: "error-boundaries", title: "Error boundaries", summary: "A component crashes while rendering, the boundary shows a fallback and the rest of the page keeps working; and what a boundary does not catch (event handlers).", level: "Easy", Component: ErrorBoundaries },
 ];
 
 export function findExample(id: string | undefined) {
