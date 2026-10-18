@@ -1252,6 +1252,22 @@ class ErrorBoundary extends React.Component<{ fallback: React.ReactNode; childre
 </ErrorBoundary>
 §§§
 
+**Why a class, and not a function component with a hook**
+- When a component throws while rendering, React unwinds up the tree looking for the nearest component that **declares** §getDerivedStateFromError§ or §componentDidCatch§. A hook leaves no such marker for React to find.
+- The fallback has to be chosen **during rendering**, right after the child threw (§getDerivedStateFromError§ returns the new state for the next render). A state setter from §useState§ only schedules a later update.
+- There is **no hook** for this in React today (React 19), so write the boundary once as a class (or use §react-error-boundary§) and keep every other component a function. For reporting from the whole app, React 19 also lets you pass §onCaughtError§ and §onUncaughtError§ to §createRoot§.
+
+**Getting errors a boundary cannot see into it**
+§§§tsx
+const [, setState] = useState();
+fetchData().catch((error) => setState(() => { throw error; }));   // the updater runs during render, so the boundary catches it
+§§§
+
+**Resetting automatically with §resetKeys§ (a subtle bug)**
+A boundary can clear its error when a value such as the user id or the route changes. Do it only if the boundary was **already** showing an error before the update (compare the previous state in §componentDidUpdate§). If you reset whenever the key changes and the new key is itself what makes the child throw, the boundary renders the child again, it fails again, and the same error is reported **twice**. I measured exactly that in the live example before the fix.
+
+**Run it:** the ReactExamples app has a live example at §/examples/error-boundaries§: a dashboard with one boundary per widget (the others keep updating), the same dashboard with one boundary for everything, what a boundary does not catch, and §resetKeys§.
+
 **What they catch**
 - Errors thrown **during rendering**, in lifecycle methods and constructors of the **components below** them.
 

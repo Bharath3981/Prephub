@@ -21,7 +21,7 @@ order they are studied in. Model answers live on the site (React, Interview Ques
 
 **#6: What are the common useEffect dependency pitfalls?** (`useeffect-dependency-array-pitfalls`)
 
-Progress: **5 done**, 2 partly, 45 todo, out of 52 questions.
+Progress: **5 done**, 3 partly, 45 todo, out of 53 questions.
 
 ## Asked most often
 
@@ -102,6 +102,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 25 | What are error boundaries? | R4, R10 | todo | `error-boundaries` (React) |
 | 26 | What are Suspense and concurrent rendering? | R4 | todo | `suspense-and-concurrent-rendering-in-react` (React) |
 | 27 | What is new in React 18, and what changed in React 19? | R1 | todo | `react-18-19-new-features` (React) |
+| 53 | Why must an error boundary be a class component, and why is there no hook for it? | you (chat) | partly | `error-boundaries` (React); live example in ReactExamples: `/examples/error-boundaries` |
 
 ### G. Routing, auth and testing
 
@@ -254,6 +255,7 @@ The wording changes between interviews. These are the questions asked in two or 
 | 2026-10-16 | #3 React Fiber | Fiber vs reconciliation; child, sibling and return pointers; current and work-in-progress trees; render phase (interruptible) vs commit phase; lanes; a fiber read in the browser |
 | 2026-10-17 | #4 useState | Snapshots; updater queue (a combined run gives 12); one render for many updates; stale closure in a timeout; replace vs merge; lazy initializer; same-value bail-out; setting state during render; Strict Mode double calls; derived state |
 | 2026-10-17 | #5 useEffect and cleanup | Order of cleanup and setup; Strict Mode mount, unmount, mount; stale interval; object dependencies; async callbacks and races; cleanup runs only when the effect re-runs or on unmount (not on every render); route changes unmount the page |
+| 2026-10-18 | #53 Error boundaries: why a class (partly; #25 is still todo) | Why there is no hook (React looks for the methods, the fallback is chosen during render); what a boundary does not catch and how to throw async errors into one; per-widget vs one boundary; `resetKeys` reset only when the boundary was already in the error state (otherwise the error is reported twice); live example `/examples/error-boundaries` |
 
 ## Adding new questions (checklist)
 
