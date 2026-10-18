@@ -4,6 +4,7 @@ import { ComplexFormImmer } from "./examples/ComplexFormImmer";
 import { Counter } from "./examples/Counter";
 import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
+import { UseEffect } from "./examples/UseEffect";
 import { UseState } from "./examples/UseState";
 
 export type Level = "Easy" | "Medium" | "Hard";
@@ -26,6 +27,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
+  { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
 ];
 
 export function findExample(id: string | undefined) {
