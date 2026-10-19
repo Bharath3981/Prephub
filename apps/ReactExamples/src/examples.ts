@@ -7,6 +7,7 @@ import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
 import { UseEffect } from "./examples/UseEffect";
 import { UseState } from "./examples/UseState";
+import { UseSyncExternalStore } from "./examples/UseSyncExternalStore";
 
 export type Level = "Easy" | "Medium" | "Hard";
 export const LEVELS: Level[] = ["Easy", "Medium", "Hard"];
@@ -30,6 +31,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
   { id: "error-boundaries", title: "Error boundaries", summary: "A component crashes while rendering, the boundary shows a fallback and the rest of the page keeps working; and what a boundary does not catch (event handlers).", level: "Easy", Component: ErrorBoundaries },
+  { id: "use-sync-external-store", title: "useSyncExternalStore", summary: "A variable outside React changes: without the hook the screen does not update, with useSyncExternalStore it does.", level: "Easy", Component: UseSyncExternalStore },
 ];
 
 export function findExample(id: string | undefined) {
