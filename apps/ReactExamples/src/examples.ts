@@ -5,7 +5,10 @@ import { Counter } from "./examples/Counter";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
 import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
+import { UseCallback } from "./examples/UseCallback";
+import { UseCallback1 } from "./examples/UseCallback1";
 import { UseEffect } from "./examples/UseEffect";
+import { UseMemo } from "./examples/UseMemo";
 import { UseState } from "./examples/UseState";
 import { UseSyncExternalStore } from "./examples/UseSyncExternalStore";
 
@@ -32,6 +35,9 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
   { id: "error-boundaries", title: "Error boundaries", summary: "A component crashes while rendering, the boundary shows a fallback and the rest of the page keeps working; and what a boundary does not catch (event handlers).", level: "Easy", Component: ErrorBoundaries },
   { id: "use-sync-external-store", title: "useSyncExternalStore", summary: "A variable outside React changes: without the hook the screen does not update, with useSyncExternalStore it does.", level: "Easy", Component: UseSyncExternalStore },
+  { id: "use-callback", title: "useCallback", summary: "A new function is created on every render: without useCallback a memo child re-renders on every keystroke, with it the child is skipped.", level: "Easy", Component: UseCallback },
+  { id: "use-callback-theme", title: "useCallback: slow theme switch", summary: "Switching a theme re-runs heavy logic in an effect because getData is a new function each render; with useCallback it runs once.", level: "Medium", Component: UseCallback1 },
+  { id: "use-memo", title: "useMemo: slow theme switch", summary: "Switching a theme re-runs an unrelated 200 ms calculation on every render; with useMemo the result is remembered and the switch is instant.", level: "Medium", Component: UseMemo },
 ];
 
 export function findExample(id: string | undefined) {
