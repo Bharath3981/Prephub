@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { ComplexForm } from "./examples/ComplexForm";
 import { ComplexFormImmer } from "./examples/ComplexFormImmer";
 import { Counter } from "./examples/Counter";
+import { Debounce } from "./examples/Debounce";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
 import { ListKeys } from "./examples/ListKeys";
 import { TimerControls } from "./examples/TimerControls";
@@ -32,6 +33,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
   { id: "use-state-stale-closure", title: "useState: stale closure in a timer", summary: "setCount(count + 1) inside setInterval is stuck at 1 because the timer reads an old snapshot; fix it with an updater function, or with count in the dependency array.", level: "Medium", Component: UseStateStaleClosure },
+  { id: "debounce", title: "Debounce: search box", summary: "Typing \"react\" sends five requests without debounce and one with it: a debounced value (useDebouncedValue) and a debounced callback (useDebouncedCallback), with the timer cleaned up on every keystroke.", level: "Medium", Component: Debounce },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
