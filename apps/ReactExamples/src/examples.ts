@@ -8,6 +8,7 @@ import { ListKeys } from "./examples/ListKeys";
 import { RulesOfHooks } from "./examples/RulesOfHooks";
 import { TimerControls } from "./examples/TimerControls";
 import { UseCallback } from "./examples/UseCallback";
+import { UseCallbackMemo } from "./examples/UseCallbackMemo";
 import { UseCallback1 } from "./examples/UseCallback1";
 import { UseEffect } from "./examples/UseEffect";
 import { UseMemo } from "./examples/UseMemo";
@@ -38,6 +39,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "debounce", title: "Debounce: search box", summary: "Typing \"react\" sends five requests without debounce and one with it: a debounced value (useDebouncedValue) and a debounced callback (useDebouncedCallback), with the timer cleaned up on every keystroke.", level: "Medium", Component: Debounce },
   { id: "rules-of-hooks", title: "Rules of Hooks: hook inside an if", summary: "Call a hook inside an if and React throws \"Rendered fewer hooks than expected\": hooks are matched by call order. The broken component sits next to the fixed one.", level: "Easy", Component: RulesOfHooks },
   { id: "use-ref", title: "useRef", summary: "A box that survives re-renders without causing one: get a DOM element, compare a plain variable, a ref and state, and remember the previous value.", level: "Easy", Component: UseRef },
+  { id: "use-callback-memo", title: "useCallback with and without React.memo", summary: "A 2 by 2 grid: memo yes or no, useCallback yes or no. Only memo together with useCallback skips the child; each alone changes nothing you can see.", level: "Easy", Component: UseCallbackMemo },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
