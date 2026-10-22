@@ -24,6 +24,7 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - Larger companies (report 7) ask **system design in plain words**: architecture, a feed, notifications, chat, microservices, monitoring. Answer with requirements, numbers, a layered design and the trade-off of each choice.
 - Small timer tasks keep returning (JavaScript hh:mm:ss in report 2, a "print 1 to 10 with a delay" and a React start/pause/resume timer in report 6): know `setTimeout` vs `setInterval`, cleanup, and the `let` vs `var` loop trap.
 - Product companies (report 11, Myntra) ask **hard DSA even for a frontend role**: linked lists, trees and sliding window after a JavaScript basics assessment. Practise the classic problems and **say the time and space complexity yourself**.
+- "Tricky React" LinkedIn series (report 12) repeat the same core ideas as the interviews: state as a **snapshot**, batching, updater functions. Expect "what is the output?" on a click handler with several `setState` calls.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -523,3 +524,38 @@ These three behavioural entries also give a structure for Report 2 items 8 (disa
 - [ ] Say the complexity of every solution before being asked, time and space, and why
 - [ ] A 5-minute walkthrough of your most complex project: the problem, your role, two decisions with trade-offs, one failure, the measured result
 - [ ] Compensation: a researched range and one calm sentence
+
+---
+
+## Report 12: "React toughest interview series", challenge 2 (state feels one step behind), LinkedIn post
+
+- **Source:** LinkedIn post, pasted 2026-10-22. One question with a worked example and a closing challenge.
+- **Style:** a single tricky React question: state is a snapshot, batching, functional updates.
+- **Status:** `mapped` (everything is already covered; set to `reviewed` when you answer the challenge without notes)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Why doesn't `setState()` immediately update the state variable? How do batching and functional updates work? | React master list **#4** (studied in depth), `react-usestate-batching-functional-updates`, ReactExamples `/examples/use-state` | covered |
+| 2 | Three `setCount(count + 1)` calls and a `console.log(count)` in one handler: what are the display and the log? (1, and the old value) | the same entry; this is panel 1 of `/examples/use-state` | covered |
+| 3 | The same handler with `setCount(c => c + 1)` three times | the same entry | covered |
+| 4 | Challenge: what is shown after one click for `setCount(count + 5); setCount(c => c + 2); setCount(c => c * 2);` | worked below | covered |
+
+**Worked answer to the challenge** (the post does not say the starting value; the usual one is 0):
+
+```
+queue, starting from count = 0 (the snapshot of this render):
+  setCount(count + 5)   -> "replace with 5"   (count is 0 in this render, so 0 + 5)
+  setCount(c => c + 2)  -> 5 + 2 = 7
+  setCount(c => c * 2)  -> 7 * 2 = 14
+shown: 14
+```
+
+In general: `(count + 5 + 2) * 2`. A plain value replaces the queue's result; each updater receives the result so far.
+
+**Study checklist:**
+
+- [ ] State is a snapshot of one render: the variable never changes inside the running function
+- [ ] Three `setCount(count + 1)` calls give +1; three updaters give +3
+- [ ] Mixed queue: a value replaces, an updater transforms, processed in order (the challenge gives 14 from 0)
+- [ ] Batching: one render for many updates; automatic in React 18 everywhere, only inside React events before
+

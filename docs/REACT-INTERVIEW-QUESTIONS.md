@@ -33,6 +33,7 @@ Progress: **7 done**, 2 partly, 43 todo, out of 52 questions.
 | 4 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10 |
 | 3 | #18 What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 |
 | 3 | #20 How do you optimise the performance of a React application? | R1, R4, R7 |
+| 2 | #4 Is setState synchronous? Why use the functional update form? | R4, R12 |
 | 2 | #3 What is React Fiber? How does it make rendering interruptible? | R7, R10 |
 | 2 | #6 What are the common useEffect dependency pitfalls? | R5, R6 |
 | 2 | #10 What is useRef, and when do you use it? | R4, R6 |
@@ -42,7 +43,7 @@ Progress: **7 done**, 2 partly, 43 todo, out of 52 questions.
 | 2 | #25 What are error boundaries? | R4, R10 |
 | 2 | #48 React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4 |
 
-Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend.
+Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind).
 
 ## The list
 
@@ -58,7 +59,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 4 | Is setState synchronous? Why use the functional update form? | R4 | done | `react-usestate-batching-functional-updates` (React) |
+| 4 | Is setState synchronous? Why use the functional update form? | R4, R12 | done | `react-usestate-batching-functional-updates` (React) |
 | 5 | Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10 | done | `useeffect-cleanup` (React) |
 | 6 | What are the common useEffect dependency pitfalls? | R5, R6 | partly | `useeffect-dependency-array-pitfalls` (React) |
 | 7 | What is the difference between useEffect and event handlers? | R4 | partly | `useeffect-vs-event-handlers-in-react` (React) |
