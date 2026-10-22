@@ -21,7 +21,7 @@ order they are studied in. Model answers live on the site (React, Interview Ques
 
 **#6: What are the common useEffect dependency pitfalls?** (`useeffect-dependency-array-pitfalls`)
 
-Progress: **6 done**, 2 partly, 44 todo, out of 52 questions.
+Progress: **7 done**, 2 partly, 43 todo, out of 52 questions.
 
 ## Asked most often
 
@@ -64,7 +64,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 7 | What is the difference between useEffect and event handlers? | R4 | partly | `useeffect-vs-event-handlers-in-react` (React) |
 | 8 | Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4 | todo | `react-lifecycle-to-hooks-uselayouteffect` (React) |
 | 9 | What are the Rules of Hooks, and why do they exist? | R4 | todo | `react-rules-of-hooks` (React) |
-| 10 | What is useRef, and when do you use it? | R4, R6 | todo | `react-useref` (React) |
+| 10 | What is useRef, and when do you use it? | R4, R6 | done | `react-useref` (React) |
 | 11 | useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4 | todo | `memo-usememo-usecallback` (React) |
 | 12 | What is a custom hook? Write useDebounce | R1, R4 | todo | `custom-hooks` (React) |
 | 13 | When would you choose useReducer over useState? Show a cart reducer. | R2 | todo | `react-usereducer-cart` (React) |
@@ -255,6 +255,7 @@ The wording changes between interviews. These are the questions asked in two or 
 | 2026-10-17 | #4 useState | Snapshots; updater queue (a combined run gives 12); one render for many updates; stale closure in a timeout; replace vs merge; lazy initializer; same-value bail-out; setting state during render; Strict Mode double calls; derived state |
 | 2026-10-17 | #5 useEffect and cleanup | Order of cleanup and setup; Strict Mode mount, unmount, mount; stale interval; object dependencies; async callbacks and races; cleanup runs only when the effect re-runs or on unmount (not on every render); route changes unmount the page |
 | 2026-10-19 | #25 Error boundaries, including why a class and why there is no hook (done) | Why there is no hook (React looks for the methods, the fallback is chosen during render); what a boundary does not catch and how to throw async errors into one; per-widget vs one boundary; `resetKeys` reset only when the boundary was already in the error state (otherwise the error is reported twice); live example `/examples/error-boundaries` |
+| 2026-10-22 | #10 useRef (done, explained back in the owner's own words) | Same box on every render; changing it does not re-render; two uses (DOM node, remembered value); timer id; infinite scroll: keep the guard flag and the sentinel in refs but the page number in state if it is shown or triggers the fetch; `ref.current = value` (not `.current.value`, which is an input's text); null before mount; do not read or write in render except lazy init; ReactExamples `/examples/use-ref` |
 
 ## Adding new questions (checklist)
 

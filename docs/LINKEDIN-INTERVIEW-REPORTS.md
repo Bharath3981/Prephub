@@ -23,6 +23,7 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - Machine-coding rounds (reports 2, 6, 8) give a small UI component and then **change the requirements**: a timer, a toast system, an OTP input, a star rating. Practise the first version in 30 minutes, then the follow-ups.
 - Larger companies (report 7) ask **system design in plain words**: architecture, a feed, notifications, chat, microservices, monitoring. Answer with requirements, numbers, a layered design and the trade-off of each choice.
 - Small timer tasks keep returning (JavaScript hh:mm:ss in report 2, a "print 1 to 10 with a delay" and a React start/pause/resume timer in report 6): know `setTimeout` vs `setInterval`, cleanup, and the `let` vs `var` loop trap.
+- Product companies (report 11, Myntra) ask **hard DSA even for a frontend role**: linked lists, trees and sliding window after a JavaScript basics assessment. Practise the classic problems and **say the time and space complexity yourself**.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -469,3 +470,56 @@ These three behavioural entries also give a structure for Report 2 items 8 (disa
 - [ ] Accessibility: semantic HTML, keyboard and focus, labels, contrast, then axe plus manual tests
 - [ ] Two written stories (a tight deadline, a production incident) and one plain-language explanation of LCP, INP and CLS
 
+---
+
+## Report 11: Myntra, Frontend Engineer SDE-2, Bangalore (about 34 LPA), LinkedIn post
+
+- **Source:** LinkedIn post, pasted 2026-10-22. Four rounds: an online assessment, DSA live coding, the hiring manager, HR.
+- **Style:** the first LinkedIn report with **hard DSA for a frontend role** (linked lists, trees, sliding window), after a JavaScript basics assessment. The post says to practise explaining the approach **and the complexity**, not only writing code.
+- **Status:** `mapped` (the gaps are listed in the JavaScript checklist as items 66 to 70; no site entries were written yet)
+
+### Round 1: Online assessment (60 minutes, HackerRank)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Flatten a deeply nested array without `flat()` | `flatten-nested-array` | covered |
+| 2 | Find the first non-repeating character in a string in O(n) | none | **gap** (JS checklist item 66) |
+| 3 | MCQs: hoisting | `scope-and-hoisting`, `var-let-const` | covered |
+| 4 | MCQs: closures | `closures`, `what-is-a-closure` | covered |
+| 5 | MCQs: type coercion | `operators-and-coercion` | covered |
+| 6 | MCQs: the event loop | `the-event-loop`, `explain-the-event-loop`, `event-loop-output-order-timeout-promise-microtask-async` | covered |
+| 7 | `localStorage` vs `sessionStorage` | `localstorage-vs-sessionstorage-vs-cookies` | covered |
+
+### Round 2: DSA live coding
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 8 | Merge K sorted linked lists | none | **gap** (JS checklist item 67) |
+| 9 | Lowest Common Ancestor in a binary tree | none | **gap** (item 68) |
+| 10 | Sliding window maximum | none (only a rate-limiting entry that uses a sliding window, a different problem) | **gap** (item 69) |
+| 11 | Explain your approach and its time and space complexity out loud | none | **gap** (item 70) |
+
+### Round 3: Hiring manager
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 12 | Discuss your most complex frontend project | `walk-me-through-your-project` | covered (needs your own story) |
+| 13 | Your role and contributions in that project, the decisions, the challenges and the impact | `walk-me-through-your-project` | covered (needs your own story) |
+
+### Round 4: HR
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 14 | Why do you want to join Myntra | `why-do-you-want-to-join-this-company-why-us-over-others` | covered |
+| 15 | Team fit | the same entry covers what you look for in a team; no entry on culture fit as such | partly covered |
+| 16 | Compensation expectations | none | **gap** (how to answer: research the range, give a range, anchor on value, never lie about the current salary) |
+
+**Study checklist** (tick when you can answer without notes):
+
+- [ ] First non-repeating character: one pass to count (a `Map`), one pass to find, O(n) time and O(k) space for k distinct characters; also the single-pass-with-order variant
+- [ ] Merge K sorted lists: a min-heap of the K heads (O(N log K)) vs merging pairs (divide and conquer, also O(N log K)) vs one by one (O(NK))
+- [ ] Lowest Common Ancestor: recursion on a binary tree in O(n); then the binary search tree shortcut in O(h), and the case where one node is missing
+- [ ] Sliding window maximum: a monotonic deque of indices, O(n); why the brute force is O(nk)
+- [ ] Say the complexity of every solution before being asked, time and space, and why
+- [ ] A 5-minute walkthrough of your most complex project: the problem, your role, two decisions with trade-offs, one failure, the measured result
+- [ ] Compensation: a researched range and one calm sentence

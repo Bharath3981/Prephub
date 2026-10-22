@@ -121,4 +121,14 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 | [ ] | 64 | Describe a performance or memory problem you diagnosed and fixed | To add |
 | [ ] | 65 | Keeping JS bundles small as a team scales | To add |
 
-**Total: 65 questions; 13 on site, 52 to add (one of the on-site ones is covered through the Coding Round topic).**
+## 11. DSA warm-ups for frontend rounds (from Myntra, report 11)
+
+| Done | # | Question | Status |
+|---|---|---|---|
+| [ ] | 66 | First non-repeating character in a string in O(n) | To add |
+| [ ] | 67 | Merge K sorted linked lists (min-heap, O(N log K)) | To add |
+| [ ] | 68 | Lowest Common Ancestor in a binary tree (and in a BST) | To add |
+| [ ] | 69 | Sliding window maximum with a monotonic deque, O(n) | To add |
+| [ ] | 70 | Explain an approach and its time and space complexity out loud (Big-O habits) | To add |
+
+**Total: 70 questions; 13 on site, 57 to add (one of the on-site ones is covered through the Coding Round topic).**
