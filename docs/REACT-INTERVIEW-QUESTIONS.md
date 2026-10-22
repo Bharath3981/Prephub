@@ -27,23 +27,24 @@ Progress: **7 done**, 2 partly, 43 todo, out of 52 questions.
 
 | Times asked (reports) | Question | Reports |
 |---|---|---|
+| 5 | #5 Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14 |
 | 5 | #19 How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10 |
 | 4 | #1 What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10 |
-| 4 | #5 Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10 |
 | 4 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10 |
+| 4 | #20 How do you optimise the performance of a React application? | R1, R4, R7, R13 |
+| 3 | #6 What are the common useEffect dependency pitfalls? | R5, R6, R14 |
+| 3 | #10 What is useRef, and when do you use it? | R4, R6, R14 |
 | 3 | #18 What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 |
-| 3 | #20 How do you optimise the performance of a React application? | R1, R4, R7 |
-| 2 | #4 Is setState synchronous? Why use the functional update form? | R4, R12 |
+| 3 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9, R13 |
 | 2 | #3 What is React Fiber? How does it make rendering interruptible? | R7, R10 |
-| 2 | #6 What are the common useEffect dependency pitfalls? | R5, R6 |
-| 2 | #10 What is useRef, and when do you use it? | R4, R6 |
+| 2 | #4 Is setState synchronous? Why use the functional update form? | R4, R12 |
 | 2 | #11 useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4 |
 | 2 | #12 What is a custom hook? Write useDebounce | R1, R4 |
-| 2 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9 |
 | 2 | #25 What are error boundaries? | R4, R10 |
 | 2 | #48 React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4 |
+| 2 | #49 React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 |
 
-Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind).
+Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind); R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript (R15 and R16 are LinkedIn study posts, not interviews).
 
 ## The list
 
@@ -60,12 +61,12 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
 | 4 | Is setState synchronous? Why use the functional update form? | R4, R12 | done | `react-usestate-batching-functional-updates` (React) |
-| 5 | Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10 | done | `useeffect-cleanup` (React) |
-| 6 | What are the common useEffect dependency pitfalls? | R5, R6 | partly | `useeffect-dependency-array-pitfalls` (React) |
+| 5 | Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14 | done | `useeffect-cleanup` (React) |
+| 6 | What are the common useEffect dependency pitfalls? | R5, R6, R14 | partly | `useeffect-dependency-array-pitfalls` (React) |
 | 7 | What is the difference between useEffect and event handlers? | R4 | partly | `useeffect-vs-event-handlers-in-react` (React) |
 | 8 | Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4 | todo | `react-lifecycle-to-hooks-uselayouteffect` (React) |
 | 9 | What are the Rules of Hooks, and why do they exist? | R4 | todo | `react-rules-of-hooks` (React) |
-| 10 | What is useRef, and when do you use it? | R4, R6 | done | `react-useref` (React) |
+| 10 | What is useRef, and when do you use it? | R4, R6, R14 | done | `react-useref` (React) |
 | 11 | useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4 | todo | `memo-usememo-usecallback` (React) |
 | 12 | What is a custom hook? Write useDebounce | R1, R4 | todo | `custom-hooks` (React) |
 | 13 | When would you choose useReducer over useState? Show a cart reducer. | R2 | todo | `react-usereducer-cart` (React) |
@@ -85,7 +86,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
 | 19 | How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10 | todo | `react-find-and-fix-unnecessary-re-renders` (React) |
-| 20 | How do you optimise the performance of a React application? | R1, R4, R7 | todo | `react-performance-optimisation` (React) |
+| 20 | How do you optimise the performance of a React application? | R1, R4, R7, R13 | todo | `react-performance-optimisation` (React) |
 | 21 | What is lazy loading, and how does React.lazy work? | R4 | todo | `react-lazy-loading-and-code-splitting` (React) |
 | 22 | How would you optimise rendering a large list in React? | R5 | todo | `react-render-a-large-list-virtualisation` (React) |
 
@@ -93,7 +94,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9 | todo | `api-calls-and-race-conditions-in-react` (React) |
+| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9, R13 | todo | `api-calls-and-race-conditions-in-react` (React) |
 | 24 | How do you implement pagination in React? | R4 | todo | `pagination-in-react-page-based-and-cursor` (React) |
 
 ### F. Errors, Suspense and new React
@@ -144,7 +145,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 46 | React machine coding: a search box with debounce and API call (autocomplete) | R8 | todo | `react-machine-coding-autocomplete-debounce` (Coding Round) |
 | 47 | React machine coding: infinite scroll | R4 | todo | `react-machine-coding-infinite-scroll` (Coding Round) |
 | 48 | React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4 | todo | `react-machine-coding-usefetch-custom-hook` (Coding Round) |
-| 49 | React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6 | todo | `react-machine-coding-timer-start-stop-pause-resume` (Coding Round) |
+| 49 | React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 | todo | `react-machine-coding-timer-start-stop-pause-resume` (Coding Round) |
 | 50 | React machine coding: build a Toast notification system (variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders) | R8 | todo | `react-machine-coding-toast-notification-system` (Coding Round) |
 | 51 | React machine coding: a 6-box OTP input with paste and keyboard handling | R8 | todo | `react-machine-coding-otp-input-paste-keyboard` (Coding Round) |
 | 52 | React machine coding: a star rating component with half-star support | R8 | todo | `react-machine-coding-star-rating-half-star` (Coding Round) |

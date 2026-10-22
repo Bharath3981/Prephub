@@ -25,6 +25,8 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - Small timer tasks keep returning (JavaScript hh:mm:ss in report 2, a "print 1 to 10 with a delay" and a React start/pause/resume timer in report 6): know `setTimeout` vs `setInterval`, cleanup, and the `let` vs `var` loop trap.
 - Product companies (report 11, Myntra) ask **hard DSA even for a frontend role**: linked lists, trees and sliding window after a JavaScript basics assessment. Practise the classic problems and **say the time and space complexity yourself**.
 - "Tricky React" LinkedIn series (report 12) repeat the same core ideas as the interviews: state as a **snapshot**, batching, updater functions. Expect "what is the output?" on a click handler with several `setState` calls.
+- The same **small JavaScript tasks** keep coming back across companies: flatten without `flat()` (reports 9, 11, 13), debounce (report 13), first non-repeating character (reports 11, 13), a delay between prints (reports 6, 14), capitalise each word (report 14). Write each from memory in under five minutes.
+- Hooks questions repeat almost word for word: `useRef` vs `useState` and `useEffect` dependencies and cleanup (report 14, plus reports 4, 5, 6 and 10).
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -558,4 +560,104 @@ In general: `(count + 5 + 2) * 2`. A plain value replaces the queue's result; ea
 - [ ] Three `setCount(count + 1)` calls give +1; three updaters give +3
 - [ ] Mixed queue: a value replaces, an updater transforms, processed in order (the challenge gives 14 from 0)
 - [ ] Batching: one render for many updates; automatic in React 18 everywhere, only inside React events before
+
+---
+
+## Report 13: Oracle, Full-stack Developer (14 LPA offer), a friend's experience on LinkedIn
+
+- **Source:** LinkedIn post, pasted 2026-10-22. Three rounds: technical coding, tech lead discussion, managerial.
+- **Style:** five short JavaScript coding tasks, then a project and fundamentals discussion, then behavioural questions.
+- **Status:** `mapped` (one DSA gap already on the JavaScript checklist; three behavioural gaps)
+
+### Round 1: Technical coding
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Flatten a nested array without `flat()` | `flatten-nested-array` | covered (also in Reports 9 and 11) |
+| 2 | Implement a debounce function | `debounce-vs-throttle`, `memoization-debounce-throttle`, `debounce-a-search-box`; ReactExamples `/examples/debounce` | covered |
+| 3 | Group an array of objects by a property with `reduce()` | `group-array-of-objects-by-key`, `map-filter-reduce` | covered |
+| 4 | First non-repeating character in a string | none | **gap** (JavaScript checklist item 66; asked in Reports 11 and 13) |
+| 5 | A promise-based delay function (`sleep`) | `print-numbers-1-to-10-with-a-one-second-delay`, `how-async-await-works-internally` | covered |
+
+### Round 2: Tech lead discussion
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 6 | Explain the architecture of your recent project | `walk-me-through-your-project`, `design-architecture-for-a-large-scale-web-application` | covered (needs your own story) |
+| 7 | How does the event loop work? | `the-event-loop`, `explain-the-event-loop` | covered |
+| 8 | Synchronous vs asynchronous execution | `call-stack-and-async`, `promises-vs-async-await` | covered |
+| 9 | How do you optimise React components for performance? | React master list **#19, #20** (`react-performance-optimisation`, `react-find-and-fix-unnecessary-re-renders`) | covered |
+| 10 | Closures and their practical use | `closures`, `what-is-a-closure` | covered |
+| 11 | Manage API calls efficiently in large applications | React master list **#23** (`api-calls-and-race-conditions-in-react`), **#41** (`client-side-caching-api-retries-and-error-boundaries-design`), `tanstack-query`, `rest-caching` | covered |
+
+### Round 3: Managerial
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 12 | A deployment that caused a UI issue, and how you handled it | `production-build-caused-a-major-ui-issue-how-to-answer` | covered (needs your own story) |
+| 13 | Last-minute design or functionality changes from the client | none | **gap** (behavioural: acknowledge, size the change, trade scope or date, write it down, protect quality) |
+| 14 | Balancing performance optimisation and delivery deadlines | `deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer` | partly covered |
+| 15 | Collaborating with backend teams and designers | `disagreement-with-product-or-design-how-to-answer` | covered (needs your own story) |
+| 16 | Mentoring junior developers | none (only listed as a STAR story in `docs/INTERVIEW-PLAN.md`) | **gap** (behavioural) |
+| 17 | Your career growth plan as a JavaScript developer | none | **gap** (behavioural) |
+
+**Study checklist:**
+
+- [ ] First non-repeating character in O(n); debounce from memory; `groupBy` with `reduce`; a `sleep(ms)` that returns a Promise
+- [ ] Two STAR stories you have not written yet: a last-minute client change, mentoring a junior
+- [ ] A 60-second career plan for the next three years
+
+---
+
+## Report 14: Wissen Technology, React.js and JavaScript, a friend's experience on LinkedIn
+
+- **Source:** LinkedIn post, pasted 2026-10-22.
+- **Style:** hooks questions, two JavaScript concepts, two small JavaScript tasks and a React timer.
+- **Status:** `mapped` (everything is covered; the React questions were already studied)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is `useRef`, and how is it different from `useState`? | React master list **#10** (done), `react-useref`, ReactExamples `/examples/use-ref` | covered |
+| 2 | Apart from DOM access, where is `useRef` useful? | the same (timer id, previous value, latest value, flags) | covered |
+| 3 | How does `useEffect` work, and how do dependency arrays affect it? | React master list **#5** (done) and **#6** (partly), `useeffect-cleanup`, `useeffect-dependency-array-pitfalls` | covered |
+| 4 | Why use cleanup functions inside `useEffect`? | **#5** | covered |
+| 5 | `localStorage` vs `sessionStorage`: differences and when to use each | `localstorage-vs-sessionstorage-vs-cookies` | covered |
+| 6 | Closures with a practical example | `closures`, `what-is-a-closure` | covered |
+| 7 | Event bubbling vs event capturing | `event-bubbling-capturing-delegation`, `dom-events` | covered |
+| 8 | Capitalise every word with `split()`, `map()`, `join()` | `capitalize-first-letter-of-each-word` | covered |
+| 9 | Print 1 to 10 with a one-second delay | `print-numbers-1-to-10-with-a-one-second-delay` | covered (also in Report 6) |
+| 10 | React timer with Start, Pause, Resume, Stop | React master list **#49**, `react-machine-coding-timer-start-stop-pause-resume`, ReactExamples `/examples/timer-controls` | covered (also in Report 6) |
+
+**Study checklist:**
+
+- [ ] `useRef` vs `useState` in one sentence, plus three uses that are not the DOM
+- [ ] The timer with all four buttons, from memory, with the interval cleaned up
+- [ ] Bubbling vs capturing, and where `stopPropagation` and delegation fit
+
+---
+
+## Report 15: "Core React" study post: the controlled `<textarea>` (LinkedIn, not an interview)
+
+- **Source:** LinkedIn study-notes post, pasted 2026-10-22. It lists topics, not interview questions.
+- **Status:** `mapped` (no gap)
+
+| # | Topic in the post | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | A controlled `<textarea>` with `useState` (`value` and `onChange`), the initial value, `placeholder`, `rows`, `cols`, `maxLength` | React master list **#15** (controlled vs uncontrolled), `controlled-forms-basics`, `controlled-vs-uncontrolled` | covered (a textarea behaves exactly like an input in React: `value` plus `onChange`) |
+| 2 | A live character counter with `text.length`, and basic validation | `controlled-forms-basics`, `forms-with-react-hook-form` | covered |
+
+---
+
+## Report 16: "Today's learning" study post: modern JavaScript used by React (LinkedIn, not an interview)
+
+- **Source:** LinkedIn study-notes post, pasted 2026-10-22. A list of six topics.
+- **Status:** `mapped` (no gap)
+
+| # | Topic in the post | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Object destructuring and array destructuring | `objects-and-destructuring` | covered |
+| 2 | Spread operator | `merge-two-objects-nested-spread`, `modern-javascript-features` | covered |
+| 3 | Rest operator and rest parameters | `functions`, `objects-and-destructuring`, `currying-and-function-composition` | covered |
+| 4 | Optional chaining `?.` (and `??`) | `objects-and-destructuring`, `operators-and-coercion`, `modern-javascript-features` | covered |
+| 5 | `localStorage` and `sessionStorage` | `localstorage-vs-sessionstorage-vs-cookies` | covered |
 

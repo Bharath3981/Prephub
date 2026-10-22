@@ -181,6 +181,7 @@ Week 2 (mutations, security, delivery)
   (clarify, API, data model, scaling, caching, failure handling, trade-offs)
 - [ ] 8 STAR stories from your work: JWPlayer ingestion and webhooks, SQS and cron jobs, CI/CD setup, a hard bug,
   a production incident, leading or mentoring, a disagreement, a decision you reversed
+- [ ] More behavioural questions asked in reports 11 and 13: a last-minute change from the client, mentoring junior developers (a story with names left out), your career plan for the next three years, team fit, and compensation expectations
 - [ ] Resume walk-through (2 minutes) and "tell me about yourself"; salary and notice-period answers
 - [ ] Questions to ask the interviewer (5)
 - [ ] 3 full mocks (90 minutes each: 30 JS/React/Next.js, 30 high-level, 30 design or behavioural)
