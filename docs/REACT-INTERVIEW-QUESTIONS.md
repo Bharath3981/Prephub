@@ -21,7 +21,7 @@ order they are studied in. Model answers live on the site (React, Interview Ques
 
 **#6: What are the common useEffect dependency pitfalls?** (`useeffect-dependency-array-pitfalls`)
 
-Progress: **7 done**, 2 partly, 49 todo, out of 58 questions.
+Progress: **7 done**, 2 partly, 53 todo, out of 62 questions.
 
 ## Asked most often
 
@@ -162,12 +162,21 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 50 | React machine coding: build a Toast notification system (variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders) | R8 | todo | `react-machine-coding-toast-notification-system` (Coding Round) |
 | 51 | React machine coding: a 6-box OTP input with paste and keyboard handling | R8 | todo | `react-machine-coding-otp-input-paste-keyboard` (Coding Round) |
 | 52 | React machine coding: a star rating component with half-star support | R8 | todo | `react-machine-coding-star-rating-half-star` (Coding Round) |
+| 59 | Implement polyfills for `useMemo` and `useCallback` (a cache of size one keyed by the dependency array) | R2 | todo | `react-usememo-usecallback-polyfills` (React) (not on the site yet) |
+| 60 | React machine coding: a controlled textarea with a live character counter, a maximum length and basic validation | R15 | todo | `react-controlled-textarea-character-counter` (React) (not on the site yet) |
+
+### K. React code puzzles (predict what is shown)
+
+| # | Question | Asked in | Status | PrepHub entry |
+|---|---|---|---|---|
+| 61 | A click handler calls `setCount(count + 1)` three times and then `console.log(count)`: what is displayed and what is logged? Then fix it so one click adds 3 | R12 | todo | `react-usestate-batching-functional-updates` (React); ReactExamples `/examples/use-state` |
+| 62 | One click runs `setCount(count + 5); setCount(c => c + 2); setCount(c => c * 2);`: what is displayed (starting from 0)? | R12 | todo | `react-usestate-batching-functional-updates` (React); worked in Report 12 |
 
 ## Asked but not on the site yet (gaps)
 
 | Question | Asked in | Note |
 |---|---|---|
-| Implement polyfills for `useMemo` and `useCallback` | R2 | `memo-usememo-usecallback` explains when to use them, not how they are built (a cache of size one keyed by the dependency array, compared with `Object.is`). Add when this question is reached (after #11). |
+| Implement polyfills for `useMemo` and `useCallback` | R2 | `memo-usememo-usecallback` explains when to use them, not how they are built (a cache of size one keyed by the dependency array, compared with `Object.is`). It is now row #59 in section J. |
 
 ## Questions from other topics that React interviews pair with these
 
