@@ -27,6 +27,8 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - "Tricky React" LinkedIn series (report 12) repeat the same core ideas as the interviews: state as a **snapshot**, batching, updater functions. Expect "what is the output?" on a click handler with several `setState` calls.
 - The same **small JavaScript tasks** keep coming back across companies: flatten without `flat()` (reports 9, 11, 13), debounce (report 13), first non-repeating character (reports 11, 13), a delay between prints (reports 6, 14), capitalise each word (report 14). Write each from memory in under five minutes.
 - Hooks questions repeat almost word for word: `useRef` vs `useState` and `useEffect` dependencies and cleanup (report 14, plus reports 4, 5, 6 and 10).
+- Senior scenario rounds (report 17, CTS) ask **"it fails halfway, how do you stay consistent"**: sagas, the transactional outbox, the circuit breaker, partial releases and idempotency. Answer with the failure first and the repair second.
+- "Challenge list" posts (report 18) say it themselves: the interviewer wants **structured debugging and trade-offs**, not 24 memorised answers.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
 
@@ -660,4 +662,125 @@ In general: `(count + 5 + 2) * 2`. A plain value replaces the queue's result; ea
 | 3 | Rest operator and rest parameters | `functions`, `objects-and-destructuring`, `currying-and-function-composition` | covered |
 | 4 | Optional chaining `?.` (and `??`) | `objects-and-destructuring`, `operators-and-coercion`, `modern-javascript-features` | covered |
 | 5 | `localStorage` and `sessionStorage` | `localstorage-vs-sessionstorage-vs-cookies` | covered |
+
+---
+
+## Report 17: CTS (Cognizant) Tech, "Real Interview Experiences #01" (CodeWithKG, a 12+ years author), LinkedIn post
+
+- **Source:** LinkedIn post, pasted 2026-10-22. Nine questions "actually discussed": senior system design and backend scenarios.
+- **Style:** all scenario questions: design it, then say how it fails and how you keep it consistent. Not React.
+- **Status:** `mapped` (the gaps are listed in `docs/INTERVIEW-PLAN.md`; no site entries written)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Design a real-time notification system for millions of users: unread counts, targeted notifications | `design-event-driven-notification-system-slack-discord` (fan-out, per-user preferences, outbox) | partly covered (no unread-count design: a per-user counter in Redis plus a read cursor) |
+| 2 | SSE vs WebSockets: which and why | `websockets-vs-polling-vs-sse`, `rest-realtime-options` | covered |
+| 3 | The last product is bought but payment fails: handle the distributed transaction | `design-checkout-no-duplicate-orders-no-overselling` (reserve stock, release on failure) | partly covered (no dedicated saga and compensation entry) |
+| 4 | The database update succeeds but publishing the event fails: keep it consistent | the outbox is mentioned in `design-event-driven-notification-system-slack-discord`, no dedicated entry | partly covered (**gap**: transactional outbox) |
+| 5 | Implement the Circuit Breaker pattern | one sentence in `redis-cache-with-fallback` | **gap** (states closed, open, half-open; a counter, a timeout, a trial request) |
+| 6 | A bulk Excel upload with validation, duplicate detection and real-time progress | `long-running-and-bulk-operations` (a job with status, a webhook) | partly covered (**gap**: validation and duplicates per row, progress over SSE) |
+| 7 | Give unique random numbers to 100 concurrent users without repetition | none | **gap** (a shuffled pool with an atomic pop, `SPOP` in Redis, or a unique constraint with retry) |
+| 8 | Fifteen features are merged, the client wants to release ten | `cfg-feature-flags`, `git-merge-vs-rebase-resolve-conflicts` | partly covered (**gap**: revert the five, or cherry-pick the ten onto a release branch, or switch the five off with flags) |
+| 9 | How is a custom AI coding agent different from Cursor | `using-github-copilot-and-ai-coding-tools-in-real-work` (no agent content) | **gap** |
+
+**Study checklist:**
+
+- [ ] Notifications: fan-out on write vs on read, unread count as a counter plus a "last read" cursor, targeting by topic and user
+- [ ] Failed payment: a saga with a compensating step (release the stock), idempotent steps, retries
+- [ ] Transactional outbox: write the event in the same transaction, a relay publishes it, consumers de-duplicate
+- [ ] Circuit breaker: the three states, what counts as a failure, a fallback, and a half-open probe
+- [ ] Bulk upload: chunk, validate each row, report row errors, duplicate keys, progress as a job
+- [ ] Unique numbers under concurrency: an atomic operation, never "check then insert"
+- [ ] Partial release: feature flags first, then revert or cherry-pick, and how you test the result
+
+---
+
+## Report 18: "24 frontend interview challenges that test real engineering skills" (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-10-22. A list of 24 topics in four groups. The post itself says: do not memorise 24 answers.
+- **What interviewers want (the post):** structured problem-solving, profiling and debugging, trade-off analysis, security awareness, production-ready practice.
+- **Status:** `added` (six new rows in the React master list, numbers 53 to 58; the rest mapped)
+
+### React and performance
+
+| # | Challenge as listed | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Optimise rendering for 10,000+ records | React master list **#22**, **#37**, `react-render-a-large-list-virtualisation` | covered |
+| 2 | Investigate why JavaScript blocks the UI | **#39** (profile first), `the-event-loop` | covered |
+| 3 | Prevent unnecessary re-renders | **#19** | covered |
+| 4 | Debug memory leaks in React | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` (**#5**) | covered |
+| 5 | Fix stale closures in hooks | studied inside **#4**, **#5**, **#6** and ReactExamples `/examples/use-state-stale-closure`; no row of its own | added as master-list **#53** |
+| 6 | Optimise complex, dynamic forms | **#15** touches controlled forms only | added as **#54** |
+| 7 | Choose between Redux, Context and local state | **#17**, **#18** | covered |
+| 8 | Know when Web Workers make sense | mentioned only inside other entries | added as **#55** |
+
+### Architecture and Next.js
+
+| # | Challenge as listed | Where in PrepHub | Status |
+|---|---|---|---|
+| 9 | A frontend that scales to 1M+ users | **#42**, **#37**, `design-architecture-for-a-large-scale-web-application` | covered |
+| 10 | Server Components vs Client Components | `react-server-components`, `server-vs-client-components-when-to-use` | on site, added as **#57** |
+| 11 | SSR, CSR or SSG | Next.js: `rsc-ssr-ssg-isr-csr-ppr-explained` | covered (other topic) |
+| 12 | Improve Core Web Vitals | **#38**, **#40** | covered |
+| 13 | A micro-frontend architecture | only a mention in `structure-and-scale-a-large-react-codebase` | added as **#58** |
+| 14 | Scalable infinite scrolling | **#47**, **#22** | covered |
+| 15 | An effective frontend caching strategy | **#41**, `tanstack-query` | covered |
+| 16 | Structure routing and state for a large application | **#42**, **#28**, **#17** | covered |
+
+### APIs and security
+
+| # | Challenge as listed | Where in PrepHub | Status |
+|---|---|---|---|
+| 17 | Prevent API race conditions in search | **#23**, **#46** | covered |
+| 18 | Request cancellation, retries and failures | **#23**, **#41** | covered |
+| 19 | Protect against XSS and CSRF | `auth-xss-and-token-theft`, `auth-csrf-in-depth`, `markdown-and-xss` | covered (other topic) |
+| 20 | Standardise loading, error and empty states | `suspense-and-lazy-loading`, `error-boundaries-in-practice` (no single design answer) | added as **#56** |
+
+### Real-world debugging
+
+| # | Challenge as listed | Where in PrepHub | Status |
+|---|---|---|---|
+| 21 | The API is fast but the UI freezes: how do you investigate | **#39** | covered |
+| 22 | Old search results overwrite newer ones | **#23** (`AbortController`), **#46** | covered |
+| 23 | Memory grows after every route change | the memory-leak entries, `useeffect-cleanup` | covered |
+| 24 | Several state stores give an inconsistent UI | **#17**, **#18** | covered |
+
+**Study checklist:**
+
+- [ ] For each of the four debugging questions: say the order (reproduce, measure, find the dominant cost, change one thing, prove it)
+- [ ] Stale closures: three fixes (updater, ref, dependency) and when each is right
+- [ ] When a Web Worker pays off (CPU work longer than about 50 ms that is not DOM work) and when it does not
+
+---
+
+## Report 19: JavaScript interview question #124, a `reduce` output puzzle ("85% get it wrong", LinkedIn)
+
+- **Source:** LinkedIn post, pasted 2026-10-22. One predict-the-output question.
+- **Status:** `mapped`, answered and run (JavaScript checklist item 71)
+
+```js
+const numbers = [10, 20, 30, 40];
+const result = numbers.reduce((acc, curr, index) => {
+  if (index % 2 === 0) {
+    acc.push(curr * 2);
+  }
+  return acc;
+}, { evenIndexValues: [] });
+console.log(result);
+```
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What does `console.log(result)` print? | `map-filter-reduce`, `javascript-output-based-quick-fire` | covered by the topic; this exact trap is new |
+
+**Answer (run in Node):** nothing is logged. The program **throws** `TypeError: acc.push is not a function`.
+
+- The initial value is the **object** `{ evenIndexValues: [] }`, not an array. On the first call `acc` is that object, and `index 0` is even, so it runs `acc.push(...)`. Objects have no `push` method.
+- The fix is to push into the property: `acc.evenIndexValues.push(curr * 2)`, which gives `{ evenIndexValues: [20, 60] }`.
+- Or use an array as the initial value: `reduce(..., [])` gives `[20, 60]`.
+- The trap: the `if` has no `else`, but the real problem is that `acc` is not the array you mean. Always check what the initial value is before reading the callback.
+
+**Study checklist:**
+
+- [ ] `reduce`: the accumulator is exactly the initial value on the first call; no initial value means the first element is used and the loop starts at index 1
 

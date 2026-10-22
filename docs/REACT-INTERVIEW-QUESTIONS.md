@@ -21,30 +21,37 @@ order they are studied in. Model answers live on the site (React, Interview Ques
 
 **#6: What are the common useEffect dependency pitfalls?** (`useeffect-dependency-array-pitfalls`)
 
-Progress: **7 done**, 2 partly, 43 todo, out of 52 questions.
+Progress: **7 done**, 2 partly, 49 todo, out of 58 questions.
 
 ## Asked most often
 
 | Times asked (reports) | Question | Reports |
 |---|---|---|
+| 6 | #19 How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18 |
 | 5 | #5 Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14 |
-| 5 | #19 How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10 |
+| 5 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18 |
 | 4 | #1 What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10 |
-| 4 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10 |
 | 4 | #20 How do you optimise the performance of a React application? | R1, R4, R7, R13 |
+| 4 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18 |
 | 3 | #6 What are the common useEffect dependency pitfalls? | R5, R6, R14 |
 | 3 | #10 What is useRef, and when do you use it? | R4, R6, R14 |
 | 3 | #18 What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 |
-| 3 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9, R13 |
 | 2 | #3 What is React Fiber? How does it make rendering interruptible? | R7, R10 |
 | 2 | #4 Is setState synchronous? Why use the functional update form? | R4, R12 |
 | 2 | #11 useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4 |
 | 2 | #12 What is a custom hook? Write useDebounce | R1, R4 |
+| 2 | #22 How would you optimise rendering a large list in React? | R5, R18 |
 | 2 | #25 What are error boundaries? | R4, R10 |
+| 2 | #37 How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18 |
+| 2 | #38 How would you reduce the initial page load time of a React application by 40%? | R10, R18 |
+| 2 | #39 A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18 |
+| 2 | #41 How would you design client-side caching, API retries and error boundaries so the app fails gracefully? | R10, R18 |
+| 2 | #42 How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18 |
+| 2 | #47 React machine coding: infinite scroll | R4, R18 |
 | 2 | #48 React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4 |
 | 2 | #49 React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 |
 
-Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind); R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript (R15 and R16 are LinkedIn study posts, not interviews).
+Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind); R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript (R15 and R16 are LinkedIn study posts, not interviews); R17 CTS Tech, system design scenarios; R18 24 frontend challenges (list post); R19 JavaScript output question 124.
 
 ## The list
 
@@ -71,6 +78,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 12 | What is a custom hook? Write useDebounce | R1, R4 | todo | `custom-hooks` (React) |
 | 13 | When would you choose useReducer over useState? Show a cart reducer. | R2 | todo | `react-usereducer-cart` (React) |
 | 14 | Which React hooks do you use in real projects, and when do you use each? | R1 | todo | `react-hooks-used-in-real-projects-and-when` (React) |
+| 53 | What is a stale closure in React hooks, and how do you fix it? | R18 | todo | `react-stale-closures-in-hooks` (React) (not on the site yet) |
 
 ### C. Data flow and state management
 
@@ -78,24 +86,27 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 |---|---|---|---|---|
 | 15 | Controlled vs uncontrolled components: how do you handle forms in React? | R4 | todo | `controlled-vs-uncontrolled` (React) |
 | 16 | What is prop drilling, and how can you avoid it? | R4 | todo | `prop-drilling-and-how-to-avoid-it` (React) |
-| 17 | Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10 | todo | `context-vs-redux-zustand-react-query` (React) |
+| 17 | Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18 | todo | `context-vs-redux-zustand-react-query` (React) |
 | 18 | What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 | todo | `redux-toolkit-and-managing-global-state-in-large-apps` (React) |
+| 54 | How do you optimise complex, dynamic forms (many fields, conditional fields, validation)? | R18 | todo | `optimise-complex-dynamic-forms-in-react` (React) (not on the site yet) |
 
 ### D. Performance
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 19 | How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10 | todo | `react-find-and-fix-unnecessary-re-renders` (React) |
+| 19 | How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18 | todo | `react-find-and-fix-unnecessary-re-renders` (React) |
 | 20 | How do you optimise the performance of a React application? | R1, R4, R7, R13 | todo | `react-performance-optimisation` (React) |
 | 21 | What is lazy loading, and how does React.lazy work? | R4 | todo | `react-lazy-loading-and-code-splitting` (React) |
-| 22 | How would you optimise rendering a large list in React? | R5 | todo | `react-render-a-large-list-virtualisation` (React) |
+| 22 | How would you optimise rendering a large list in React? | R5, R18 | todo | `react-render-a-large-list-virtualisation` (React) |
+| 55 | When do Web Workers make sense in a React app? | R18 | todo | `web-workers-when-they-make-sense-in-react` (React) (not on the site yet) |
 
 ### E. Data fetching and async
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9, R13 | todo | `api-calls-and-race-conditions-in-react` (React) |
+| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18 | todo | `api-calls-and-race-conditions-in-react` (React) |
 | 24 | How do you implement pagination in React? | R4 | todo | `pagination-in-react-page-based-and-cursor` (React) |
+| 56 | How do you standardise loading, error and empty states across an app? | R18 | todo | `standardise-loading-error-and-empty-states-in-react` (React) (not on the site yet) |
 
 ### F. Errors, Suspense and new React
 
@@ -104,6 +115,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 25 | What are error boundaries? | R4, R10 | done | `error-boundaries` (React) |
 | 26 | What are Suspense and concurrent rendering? | R4 | todo | `suspense-and-concurrent-rendering-in-react` (React) |
 | 27 | What is new in React 18, and what changed in React 19? | R1 | todo | `react-18-19-new-features` (React) |
+| 57 | What are Server Components vs Client Components, and how do you choose? | R18 | todo | `react-server-components` (React) |
 
 ### G. Routing, auth and testing
 
@@ -128,22 +140,23 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 37 | How would you design a highly performant web app that renders large data tables with real-time updates? | R10 | todo | `design-performant-real-time-data-table-react` (React) |
-| 38 | How would you reduce the initial page load time of a React application by 40%? | R10 | todo | `reduce-react-initial-page-load-time-by-40-percent` (React) |
-| 39 | A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10 | todo | `dashboard-lagging-when-filters-change-profile-and-optimise` (React) |
+| 37 | How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18 | todo | `design-performant-real-time-data-table-react` (React) |
+| 38 | How would you reduce the initial page load time of a React application by 40%? | R10, R18 | todo | `reduce-react-initial-page-load-time-by-40-percent` (React) |
+| 39 | A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18 | todo | `dashboard-lagging-when-filters-change-profile-and-optimise` (React) |
 | 40 | What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders? | R10 | todo | `explain-web-performance-metrics-to-non-technical-stakeholders` (React) |
-| 41 | How would you design client-side caching, API retries and error boundaries so the app fails gracefully? | R10 | todo | `client-side-caching-api-retries-and-error-boundaries-design` (React) |
-| 42 | How would you structure and optimise a large-scale React codebase for scalability and readability? | R10 | todo | `structure-and-scale-a-large-react-codebase` (React) |
+| 41 | How would you design client-side caching, API retries and error boundaries so the app fails gracefully? | R10, R18 | todo | `client-side-caching-api-retries-and-error-boundaries-design` (React) |
+| 42 | How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18 | todo | `structure-and-scale-a-large-react-codebase` (React) |
 | 43 | How would you implement dynamic theming (light and dark mode) in a large web application without performance issues? | R10 | todo | `dynamic-theming-light-dark-mode-react` (React) |
 | 44 | How would you ensure accessibility (a11y) and WCAG compliance in your frontend application? | R10 | todo | `accessibility-wcag-compliance-react-frontend` (React) |
 | 45 | How do you ensure consistent rendering and layout across different browsers and devices? | R10 | todo | `cross-browser-and-device-consistency-frontend` (React) |
+| 58 | How would you design a micro-frontend architecture with React? | R18 | todo | `react-micro-frontends-module-federation` (React) (not on the site yet) |
 
 ### J. Machine coding (build it live)
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
 | 46 | React machine coding: a search box with debounce and API call (autocomplete) | R8 | todo | `react-machine-coding-autocomplete-debounce` (Coding Round) |
-| 47 | React machine coding: infinite scroll | R4 | todo | `react-machine-coding-infinite-scroll` (Coding Round) |
+| 47 | React machine coding: infinite scroll | R4, R18 | todo | `react-machine-coding-infinite-scroll` (Coding Round) |
 | 48 | React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4 | todo | `react-machine-coding-usefetch-custom-hook` (Coding Round) |
 | 49 | React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 | todo | `react-machine-coding-timer-start-stop-pause-resume` (Coding Round) |
 | 50 | React machine coding: build a Toast notification system (variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders) | R8 | todo | `react-machine-coding-toast-notification-system` (Coding Round) |
@@ -163,9 +176,11 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | Hydration: what it is and when it breaks (R2) | `hydration-what-it-is-and-why-it-matters` (Next.js) |
 | Client-side vs server-side rendering (R4, R7) | `server-rendering-client-rendering-and-hydration`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` (Next.js) |
 | Authentication with JWT in a React app (R4) | `jwt-authentication-end-to-end`, `react-axios-interceptor-token-refresh` |
-| Finding and fixing a memory leak in a React app (R10) | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` |
+| Finding and fixing a memory leak in a React app, including growth after every route change (R10, R18) | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` |
 | Closures, the event loop, `this`, async/await, debounce and throttle | JavaScript, Interview Questions; `docs/JS-SENIOR-INTERVIEW-LIST.md` (R9 has 20 advanced JavaScript questions) |
 | Behavioural rounds for frontend roles (deadline, disagreement, production incident, why this company, what would you change) | Project and Scenario Questions (R8, R10) |
+| XSS and CSRF: how do you protect a React app (R18) | `auth-xss-and-token-theft`, `auth-csrf-in-depth`, `markdown-and-xss` |
+| SSR vs CSR vs SSG: how do you choose (R18) | `rsc-ssr-ssg-isr-csr-ppr-explained` (Next.js) |
 
 ## How the popular questions were asked
 

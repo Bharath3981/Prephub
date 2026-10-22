@@ -110,6 +110,7 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 | [ ] | 58 | `setTimeout` + Promise + `async` ordering | To add |
 | [ ] | 59 | Hoisting and TDZ traps; function vs variable name clash | To add |
 | [ ] | 60 | Coercion puzzles (`[] + {}`, `[] == ![]`); prototype property shadowing | To add |
+| [ ] | 71 | `reduce` with an object as the initial value: calling `acc.push` throws `TypeError` (report 19) | To add |
 
 ## 10. Senior-level discussion (no code)
 
@@ -131,4 +132,4 @@ Seniors are expected to explain the mechanism, predict output, write the code li
 | [ ] | 69 | Sliding window maximum with a monotonic deque, O(n) | To add |
 | [ ] | 70 | Explain an approach and its time and space complexity out loud (Big-O habits) | To add |
 
-**Total: 70 questions; 13 on site, 57 to add (one of the on-site ones is covered through the Coding Round topic).**
+**Total: 71 questions; 13 on site, 58 to add (one of the on-site ones is covered through the Coding Round topic).**
