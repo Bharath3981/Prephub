@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { ComplexForm } from "./examples/ComplexForm";
 import { ComplexFormImmer } from "./examples/ComplexFormImmer";
+import { ContextApi } from "./examples/ContextApi";
 import { Counter } from "./examples/Counter";
 import { Debounce } from "./examples/Debounce";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
@@ -34,6 +35,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "counter", title: "Counter", summary: "useState: state kept in the component, changed by events.", level: "Easy", Component: Counter },
   { id: "list-keys", title: "List keys: index vs id", summary: "Remove the first row: with index keys the typed text and instance stay at the position (the wrong row), with id keys they leave with the person.", level: "Medium", Component: ListKeys },
   { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
+  { id: "context-api", title: "Context API", summary: "Prop drilling versus createContext, a Provider and a useUser hook: components deep in the tree read the value without props, and the nearest provider wins.", level: "Easy", Component: ContextApi },
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
   { id: "use-state-stale-closure", title: "useState: stale closure in a timer", summary: "setCount(count + 1) inside setInterval is stuck at 1 because the timer reads an old snapshot; fix it with an updater function, or with count in the dependency array.", level: "Medium", Component: UseStateStaleClosure },
   { id: "debounce", title: "Debounce: search box", summary: "Typing \"react\" sends five requests without debounce and one with it: a debounced value (useDebouncedValue) and a debounced callback (useDebouncedCallback), with the timer cleaned up on every keystroke.", level: "Medium", Component: Debounce },
