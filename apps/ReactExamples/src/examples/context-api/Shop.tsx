@@ -1,5 +1,6 @@
 import { Content } from "./components/Content";
 import { Header } from "./components/Header";
+import { Profile } from "./components/Profile";
 import { ThemeFrame } from "./components/ThemeFrame";
 
 /**
@@ -10,7 +11,10 @@ export function Shop() {
   return (
     <ThemeFrame>
       <Header />
-      <Content />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Profile />
+        <Content />
+      </div>
     </ThemeFrame>
   );
 }

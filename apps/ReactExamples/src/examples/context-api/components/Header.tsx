@@ -1,13 +1,17 @@
 import { RenderBadge } from "./RenderBadge";
 import { ThemeLabel } from "./ThemeLabel";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
 
 /** Two levels of components that read no context and take no props, only to show that the theme still reaches the ones below. */
 function Toolbar() {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <ThemeToggle />
-      <ThemeLabel />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ThemeToggle />
+        <ThemeLabel />
+      </div>
+      <UserMenu />
     </div>
   );
 }
