@@ -14,6 +14,11 @@
     "thread-pool:1": "node thread-pool/01-pool-of-four.js",
     "thread-pool:1:size8": "UV_THREADPOOL_SIZE=8 node thread-pool/01-pool-of-four.js",
     "thread-pool:2": "node thread-pool/02-fs-waits-network-does-not.js",
-    "thread-pool:3": "node thread-pool/03-async-vs-sync.js"
+    "thread-pool:3": "node thread-pool/03-async-vs-sync.js",
+    "memory-leak:leaky": "node --expose-gc --max-old-space-size=256 --heapsnapshot-signal=SIGUSR2 memory-leak/server.mjs",
+    "memory-leak:fixed": "node --expose-gc --max-old-space-size=256 memory-leak/server.mjs --fixed",
+    "memory-leak:inspect": "node --inspect --expose-gc --max-old-space-size=256 --heapsnapshot-signal=SIGUSR2 memory-leak/server.mjs",
+    "memory-leak:simple": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs",
+    "memory-leak:simple-fixed": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs --fixed"
   }
 }

@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 680 640" role="img">
+<title>Node.js architecture with microtask, nextTick and macrotask queues (print version)</title>
+<desc>High-contrast print version. V8 on the main thread has a call stack drawn as stacked frames and the microtask queue; Node has its own nextTick queue; libuv has the event loop, a thread pool box with worker threads and the macrotask queues, one row per phase; the operating system handles files, network and timers. Every queue is drawn as a row of vertical cells.</desc>
+<style>
+.pt{font:600 14px system-ui,-apple-system,Arial,sans-serif;fill:#111}
+.ps{font:400 12px system-ui,-apple-system,Arial,sans-serif;fill:#111}
+.pn{font:500 14px system-ui,-apple-system,Arial,sans-serif;fill:#111}
+.v8{fill:#CECBF6;stroke:#26215C;stroke-width:2.5}
+.amb{fill:#F2B84B;stroke:#412402;stroke-width:3.5}
+.cor{fill:#F0997B;stroke:#4A1B0C;stroke-width:3.5}
+.wht{fill:#fff;stroke:#111;stroke-width:1.8}
+.gry{fill:#888780;stroke:#111;stroke-width:1.8}
+.tag{fill:#E8E6DF;stroke:#111;stroke-width:2.2}
+.cnt{fill:none;stroke:#111;stroke-width:2.5;stroke-dasharray:9 6}
+.ar{stroke:#111;stroke-width:2.2;fill:none}
+.cell{fill:#fff;stroke:#111;stroke-width:1.6}
+.dk{fill:#7A2E12}
+</style>
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="680" height="640" fill="#fff"/>
+
+<rect x="10" y="30" width="520" height="515" rx="16" class="cnt"/>
+<rect x="28" y="16" width="64" height="28" rx="5" class="tag"/>
+<text class="pt" x="60" y="30" text-anchor="middle" dominant-baseline="central">Node</text>
+
+<rect x="20" y="100" width="165" height="296" rx="6" class="v8"/>
+<text class="pt" x="102" y="118" text-anchor="middle" dominant-baseline="central">V8 JS engine</text>
+<line x1="20" y1="134" x2="185" y2="134" stroke="#26215C" stroke-width="1.8"/>
+
+<rect x="30" y="146" width="76" height="112" rx="4" class="wht"/>
+<rect x="36" y="152" width="64" height="22" rx="2" class="cell"/>
+<rect x="36" y="178" width="64" height="22" rx="2" class="cell"/>
+<rect x="36" y="204" width="64" height="22" rx="2" class="cell"/>
+<rect x="36" y="230" width="64" height="22" rx="2" class="cell"/>
+<text class="ps" x="68" y="163" text-anchor="middle" dominant-baseline="central">fnC()</text>
+<text class="ps" x="68" y="189" text-anchor="middle" dominant-baseline="central">fnB()</text>
+<text class="ps" x="68" y="215" text-anchor="middle" dominant-baseline="central">fnA()</text>
+<text class="ps" x="68" y="241" text-anchor="middle" dominant-baseline="central">main()</text>
+<text class="ps" x="68" y="272" text-anchor="middle">Call stack</text>
+
+<rect x="114" y="148" width="62" height="34" rx="4" class="wht"/>
+<text class="pn" x="145" y="165" text-anchor="middle" dominant-baseline="central">Heap</text>
+<rect x="114" y="192" width="62" height="46" rx="4" class="wht"/>
+<text class="ps" x="145" y="208" text-anchor="middle" dominant-baseline="central">Garbage</text>
+<text class="ps" x="145" y="224" text-anchor="middle" dominant-baseline="central">collector</text>
+
+<rect x="30" y="286" width="146" height="98" rx="8" class="amb"/>
+<text class="pt" x="103" y="302" text-anchor="middle" dominant-baseline="central">Microtask queue</text>
+<rect x="40" y="312" width="20" height="32" rx="2" class="cell"/>
+<rect x="64" y="312" width="20" height="32" rx="2" class="cell"/>
+<rect x="88" y="312" width="20" height="32" rx="2" class="cell"/>
+<rect x="112" y="312" width="20" height="32" rx="2" class="cell"/>
+<rect x="136" y="312" width="20" height="32" rx="2" class="cell"/>
+<text class="ps" x="103" y="358" text-anchor="middle" dominant-baseline="central">promises, await</text>
+<text class="ps" x="103" y="373" text-anchor="middle" dominant-baseline="central" style="font-size:11px">V8 · drained 2nd</text>
+<text class="pt" x="102" y="414" text-anchor="middle">Main thread</text>
+
+<rect x="20" y="436" width="165" height="96" rx="8" class="amb"/>
+<text class="pt" x="102" y="453" text-anchor="middle" dominant-baseline="central">nextTick queue</text>
+<rect x="36" y="463" width="20" height="32" rx="2" class="cell"/>
+<rect x="62" y="463" width="20" height="32" rx="2" class="cell"/>
+<rect x="88" y="463" width="20" height="32" rx="2" class="cell"/>
+<rect x="114" y="463" width="20" height="32" rx="2" class="cell"/>
+<rect x="140" y="463" width="20" height="32" rx="2" class="cell"/>
+<text class="ps" x="102" y="508" text-anchor="middle" dominant-baseline="central">Node's own JS queue</text>
+<text class="ps" x="102" y="522" text-anchor="middle" dominant-baseline="central" style="font-size:11px">Node · drained 1st</text>
+
+<rect x="215" y="75" width="295" height="440" rx="10" class="cnt"/>
+<rect x="232" y="61" width="76" height="28" rx="5" fill="#9FE1CB" stroke="#04342C" stroke-width="2.4"/>
+<text class="pt" x="270" y="75" text-anchor="middle" dominant-baseline="central">libuv</text>
+
+<g fill="none" stroke="#7A2E12" stroke-width="9">
+<path d="M237.2 141.2 A34 34 0 0 1 302.8 141.2"/>
+<path d="M302.8 158.8 A34 34 0 0 1 237.2 158.8"/>
+</g>
+<g fill="none" stroke="#fff" stroke-width="4">
+<path d="M237.2 141.2 A34 34 0 0 1 302.8 141.2"/>
+<path d="M302.8 158.8 A34 34 0 0 1 237.2 158.8"/>
+</g>
+<polygon points="305.4,150.9 310.5,139.1 295.1,143.3" class="dk"/>
+<polygon points="234.6,149.1 229.5,160.9 244.9,156.7" class="dk"/>
+<text class="pt" x="270" y="144" text-anchor="middle" dominant-baseline="central">Event</text>
+<text class="pt" x="270" y="158" text-anchor="middle" dominant-baseline="central">loop</text>
+
+<line x1="316" y1="150" x2="358" y2="150" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+
+<rect x="362" y="108" width="136" height="104" rx="8" class="wht" stroke-width="2.4"/>
+<rect x="374" y="94" width="100" height="28" rx="5" class="tag"/>
+<text class="pt" x="424" y="108" text-anchor="middle" dominant-baseline="central">Thread pool</text>
+<rect x="372" y="132" width="56" height="30" rx="4" class="gry"/>
+<rect x="432" y="132" width="56" height="30" rx="4" class="gry"/>
+<rect x="372" y="168" width="56" height="30" rx="4" class="gry"/>
+<rect x="432" y="168" width="56" height="30" rx="4" class="gry"/>
+<text class="ps" x="400" y="147" text-anchor="middle" dominant-baseline="central" style="fill:#fff">Thread 1</text>
+<text class="ps" x="460" y="147" text-anchor="middle" dominant-baseline="central" style="fill:#fff">Thread 2</text>
+<text class="ps" x="400" y="183" text-anchor="middle" dominant-baseline="central" style="fill:#fff">Thread 3</text>
+<text class="ps" x="460" y="183" text-anchor="middle" dominant-baseline="central" style="fill:#fff">Thread 4</text>
+<text class="ps" x="430" y="226" text-anchor="middle">fs, crypto, dns, zlib</text>
+
+<rect x="228" y="240" width="268" height="262" rx="8" class="cor"/>
+<text class="pt" x="362" y="256" text-anchor="middle" dominant-baseline="central">Macrotask queues</text>
+<text class="ps" x="362" y="273" text-anchor="middle" dominant-baseline="central">one queue per phase · owned by libuv</text>
+
+<rect x="238" y="286" width="248" height="38" rx="4" class="wht"/>
+<rect x="238" y="330" width="248" height="38" rx="4" class="wht" stroke-dasharray="5 3"/>
+<rect x="238" y="374" width="248" height="38" rx="4" class="wht"/>
+<rect x="238" y="418" width="248" height="38" rx="4" class="wht"/>
+<rect x="238" y="462" width="248" height="34" rx="4" class="wht"/>
+
+<text class="pn" x="246" y="298" dominant-baseline="central" style="font-size:12px">1 Timers</text>
+<text class="ps" x="246" y="313" dominant-baseline="central" style="font-size:11px">setTimeout</text>
+<text class="pn" x="246" y="342" dominant-baseline="central" style="font-size:12px">2 Pending</text>
+<text class="ps" x="246" y="357" dominant-baseline="central" style="font-size:11px">system errors</text>
+<text class="pn" x="246" y="386" dominant-baseline="central" style="font-size:12px">4 Poll</text>
+<text class="ps" x="246" y="401" dominant-baseline="central" style="font-size:11px">I/O callbacks</text>
+<text class="pn" x="246" y="430" dominant-baseline="central" style="font-size:12px">5 Check</text>
+<text class="ps" x="246" y="445" dominant-baseline="central" style="font-size:11px">setImmediate</text>
+<text class="pn" x="246" y="473" dominant-baseline="central" style="font-size:12px">6 Close</text>
+<text class="ps" x="246" y="487" dominant-baseline="central" style="font-size:11px">close events</text>
+
+<g class="cell">
+<rect x="372" y="292" width="16" height="26" rx="2"/><rect x="392" y="292" width="16" height="26" rx="2"/><rect x="412" y="292" width="16" height="26" rx="2"/><rect x="432" y="292" width="16" height="26" rx="2"/><rect x="452" y="292" width="16" height="26" rx="2"/>
+<rect x="372" y="336" width="16" height="26" rx="2"/><rect x="392" y="336" width="16" height="26" rx="2"/><rect x="412" y="336" width="16" height="26" rx="2"/><rect x="432" y="336" width="16" height="26" rx="2"/><rect x="452" y="336" width="16" height="26" rx="2"/>
+<rect x="372" y="380" width="16" height="26" rx="2"/><rect x="392" y="380" width="16" height="26" rx="2"/><rect x="412" y="380" width="16" height="26" rx="2"/><rect x="432" y="380" width="16" height="26" rx="2"/><rect x="452" y="380" width="16" height="26" rx="2"/>
+<rect x="372" y="424" width="16" height="26" rx="2"/><rect x="392" y="424" width="16" height="26" rx="2"/><rect x="412" y="424" width="16" height="26" rx="2"/><rect x="432" y="424" width="16" height="26" rx="2"/><rect x="452" y="424" width="16" height="26" rx="2"/>
+<rect x="372" y="466" width="16" height="26" rx="2"/><rect x="392" y="466" width="16" height="26" rx="2"/><rect x="412" y="466" width="16" height="26" rx="2"/><rect x="432" y="466" width="16" height="26" rx="2"/><rect x="452" y="466" width="16" height="26" rx="2"/>
+</g>
+
+<line x1="185" y1="180" x2="213" y2="180" class="ar" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<line x1="512" y1="185" x2="568" y2="185" class="ar" stroke="#7A2E12" stroke-width="2.8" marker-start="url(#ah)" marker-end="url(#ah)"/>
+
+<rect x="575" y="100" width="95" height="240" rx="6" fill="#E8E6DF" stroke="#111" stroke-width="2.5"/>
+<text class="pt" x="622" y="120" text-anchor="middle" dominant-baseline="central">OS</text>
+<line x1="575" y1="134" x2="670" y2="134" stroke="#111" stroke-width="1.5"/>
+<rect x="610" y="146" width="24" height="30" rx="2" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<line x1="615" y1="156" x2="629" y2="156" stroke="#111" stroke-width="1.5"/>
+<line x1="615" y1="162" x2="629" y2="162" stroke="#111" stroke-width="1.5"/>
+<text class="ps" x="622" y="192" text-anchor="middle">File</text>
+<circle cx="622" cy="226" r="14" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<ellipse cx="622" cy="226" rx="6" ry="14" fill="none" stroke="#111" stroke-width="1.5"/>
+<line x1="608" y1="226" x2="636" y2="226" stroke="#111" stroke-width="1.5"/>
+<text class="ps" x="622" y="255" text-anchor="middle">Network</text>
+<circle cx="622" cy="286" r="14" fill="#fff" stroke="#111" stroke-width="1.8"/>
+<line x1="622" y1="286" x2="622" y2="277" stroke="#111" stroke-width="1.8"/>
+<line x1="622" y1="286" x2="629" y2="290" stroke="#111" stroke-width="1.8"/>
+<text class="ps" x="622" y="314" text-anchor="middle">Timers</text>
+<text class="ps" x="622" y="330" text-anchor="middle">...</text>
+
+<rect x="130" y="565" width="190" height="36" rx="18" class="cor"/>
+<text class="pt" x="225" y="583" text-anchor="middle" dominant-baseline="central">Asynchronous I/O</text>
+<rect x="340" y="565" width="190" height="36" rx="18" class="cor"/>
+<text class="pt" x="435" y="583" text-anchor="middle" dominant-baseline="central">(Non-blocking I/O)</text>
+<text class="ps" x="340" y="622" text-anchor="middle">Orange = microtask side (nextTick first, then promises). Pink = macrotask queues. Each cell = one waiting callback.</text>
+</svg>
