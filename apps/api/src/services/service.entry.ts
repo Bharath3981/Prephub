@@ -9,10 +9,12 @@ import { NotFoundError, ValidationError } from "../errors/error.app.js";
 import * as entryRepo from "../repos/repo.entry.js";
 import type { EntryEntity, TagInput } from "../repos/repo.entry.js";
 import * as sectionRepo from "../repos/repo.section.js";
+import { withTransaction } from "../repos/repo.transaction.js";
+import type { Db } from "../repos/repo.transaction.js";
 import type { AuthContext } from "../types/type.auth.js";
-import { changedFields } from "../utils/util.diff.js";
 import { slugify } from "../utils/util.slugify.js";
 import * as auditService from "./service.audit.js";
+import { withAudit } from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
 const actorOf = (auth: AuthContext) => ({ id: auth.userId, email: auth.email, role: auth.role });
@@ -64,9 +66,9 @@ const assertDifficulty = (kind: string, difficulty: string | null | undefined) =
   }
 };
 
-const assertRelated = async (ids: string[], selfId?: string) => {
+const assertRelated = async (ids: string[], selfId?: string, db?: Db) => {
   if (selfId && ids.includes(selfId)) throw issue("body.relatedIds", "an entry cannot be related to itself");
-  if (ids.length > 0 && (await entryRepo.countExisting(ids)) !== ids.length) {
+  if (ids.length > 0 && (await entryRepo.countExisting(ids, db)) !== ids.length) {
     throw issue("body.relatedIds", "contains an unknown entry id");
   }
 };
@@ -76,26 +78,31 @@ export const list = async (sectionId: string, query: ListEntriesRequest["query"]
   return entryRepo.list(sectionId, query);
 };
 
-export const get = async (id: string): Promise<EntryEntity> => {
-  const entry = await entryRepo.findById(id);
+export const get = async (id: string, db?: Db): Promise<EntryEntity> => {
+  const entry = await entryRepo.findById(id, db);
   if (!entry) throw new NotFoundError("Entry not found");
   return entry;
 };
 
-export const create = async (
+// create, update and remove: plain business logic that takes a database client first.
+// `withAudit` adds the audit record, and `withTransaction` makes the change and its audit
+// record one transaction (both are saved, or neither).
+
+const createEntry = async (
+  db: Db,
   sectionId: string,
   input: CreateEntryRequest["body"],
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<EntryEntity> => {
-  const section = await sectionRepo.findById(sectionId);
+  const section = await sectionRepo.findById(sectionId, db);
   if (!section) throw new NotFoundError("Section not found");
 
   assertDifficulty(section.kind, input.difficulty);
   const meta = input.meta ? parseMeta(section.kind, input.meta) : undefined;
-  await assertRelated(input.relatedIds);
+  await assertRelated(input.relatedIds, undefined, db);
 
-  const entry = await entryRepo.create(
+  return entryRepo.create(
     {
       sectionId,
       kind: section.kind, // copied from the section; never taken from the client
@@ -105,36 +112,37 @@ export const create = async (
       body: input.body,
       difficulty: input.difficulty ?? null,
       meta,
-      order: await entryRepo.nextOrder(sectionId),
+      order: await entryRepo.nextOrder(sectionId, db),
     },
     toTagInputs(input.tags),
     input.relatedIds,
+    db,
   );
-
-  await auditService.record({
-    action: "entry.created",
-    actor: actorOf(auth),
-    entityType: "Entry",
-    entityId: entry.id,
-    after: snapshot(entry),
-    context,
-  });
-  return entry;
 };
 
-export const update = async (
+export const create = withTransaction(
+  withAudit(createEntry, {
+    action: "entry.created",
+    entityType: "Entry",
+    entityId: (_args, entry) => entry.id,
+    after: (_args, entry) => snapshot(entry),
+  }),
+);
+
+const updateEntry = async (
+  db: Db,
   id: string,
   patch: UpdateEntryRequest["body"],
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<EntryEntity> => {
-  const current = await get(id);
+  const current = await get(id, db);
 
   assertDifficulty(current.kind, patch.difficulty);
   const meta = patch.meta ? parseMeta(current.kind, patch.meta) : patch.meta; // null clears it
-  if (patch.relatedIds) await assertRelated(patch.relatedIds, id);
+  if (patch.relatedIds) await assertRelated(patch.relatedIds, id, db);
 
-  const updated = await entryRepo.update(
+  return entryRepo.update(
     id,
     {
       title: patch.title,
@@ -146,22 +154,22 @@ export const update = async (
     },
     patch.tags ? toTagInputs(patch.tags) : undefined,
     patch.relatedIds,
+    db,
   );
-
-  const diff = changedFields(snapshot(current), snapshot(updated));
-  if (Object.keys(diff.after).length > 0) {
-    await auditService.record({
-      action: "entry.updated",
-      actor: actorOf(auth),
-      entityType: "Entry",
-      entityId: id,
-      before: diff.before,
-      after: diff.after,
-      context,
-    });
-  }
-  return updated;
 };
+
+export const update = withTransaction(
+  withAudit(updateEntry, {
+    action: "entry.updated",
+    entityType: "Entry",
+    entityId: ([id]) => id,
+    // What the user asked to change; the Markdown body (it can be huge) is logged as its length.
+    after: ([, patch]) => {
+      const { body, ...rest } = patch;
+      return (body === undefined ? rest : { ...rest, bodyLength: body.length }) as Prisma.InputJsonObject;
+    },
+  }),
+);
 
 /** Publish and unpublish are idempotent: repeating them changes nothing and is not an error. */
 export const setStatus = async (
@@ -186,19 +194,29 @@ export const setStatus = async (
   return updated;
 };
 
-export const remove = async (id: string, auth: AuthContext, context: RequestContext): Promise<{ id: string }> => {
-  const entry = await get(id);
-  await entryRepo.remove(id);
-  await auditService.record({
-    action: "entry.deleted",
-    actor: actorOf(auth),
-    entityType: "Entry",
-    entityId: id,
-    before: snapshot(entry),
-    context,
-  });
+const removeEntry = async (
+  db: Db,
+  id: string,
+  _auth: AuthContext,
+  _context: RequestContext,
+): Promise<{ id: string }> => {
+  await get(id, db);
+  await entryRepo.remove(id, db);
   return { id };
 };
+
+export const remove = withTransaction(
+  withAudit(removeEntry, {
+    action: "entry.deleted",
+    entityType: "Entry",
+    entityId: ([id]) => id,
+    // The one extra read: the row is gone after the delete, so keep its values first.
+    before: async (db, [id]) => {
+      const entry = await entryRepo.findById(id, db);
+      return entry ? snapshot(entry) : undefined;
+    },
+  }),
+);
 
 export const reorder = async (
   sectionId: string,

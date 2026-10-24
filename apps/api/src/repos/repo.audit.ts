@@ -1,8 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./repo.client.js";
+import type { Db } from "./repo.transaction.js";
 
-export const createAuditLog = (data: Prisma.AuditLogCreateInput) =>
-  prisma.auditLog.create({ data });
+export const createAuditLog = (data: Prisma.AuditLogCreateInput, db: Db = prisma) =>
+  db.auditLog.create({ data });
 
 export type AuditLogEntity = NonNullable<Awaited<ReturnType<typeof findById>>>;
 

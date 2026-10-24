@@ -6,9 +6,11 @@ import { ConflictError, NotFoundError, ValidationError } from "../errors/error.a
 import * as categoryRepo from "../repos/repo.category.js";
 import * as sectionRepo from "../repos/repo.section.js";
 import type { SectionEntity } from "../repos/repo.section.js";
+import { withTransaction } from "../repos/repo.transaction.js";
+import type { Db } from "../repos/repo.transaction.js";
 import type { AuthContext } from "../types/type.auth.js";
-import { changedFields } from "../utils/util.diff.js";
 import * as auditService from "./service.audit.js";
+import { withAudit } from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
 const actorOf = (auth: AuthContext) => ({ id: auth.userId, email: auth.email, role: auth.role });
@@ -24,8 +26,8 @@ const snapshot = (s: SectionEntity) => ({
 });
 
 /** The parent must exist, otherwise a nested URL like /categories/{unknown}/sections is a 404. */
-const assertCategoryExists = async (categoryId: string) => {
-  if (!(await categoryRepo.findById(categoryId))) throw new NotFoundError("Category not found");
+const assertCategoryExists = async (categoryId: string, db?: Db) => {
+  if (!(await categoryRepo.findById(categoryId, db))) throw new NotFoundError("Category not found");
 };
 
 export const listByCategory = async (categoryId: string, status?: "DRAFT" | "PUBLISHED") => {
@@ -33,47 +35,55 @@ export const listByCategory = async (categoryId: string, status?: "DRAFT" | "PUB
   return sectionRepo.listByCategory(categoryId, status);
 };
 
-export const get = async (id: string): Promise<SectionEntity> => {
-  const section = await sectionRepo.findById(id);
+export const get = async (id: string, db?: Db): Promise<SectionEntity> => {
+  const section = await sectionRepo.findById(id, db);
   if (!section) throw new NotFoundError("Section not found");
   return section;
 };
 
-export const create = async (
+// create, update and remove: plain business logic that takes a database client first.
+// `withAudit` adds the audit record, and `withTransaction` makes the change and its audit
+// record one transaction (both are saved, or neither).
+
+const createSection = async (
+  db: Db,
   categoryId: string,
   input: CreateSectionRequest["body"],
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<SectionEntity> => {
-  await assertCategoryExists(categoryId);
-  const section = await sectionRepo.create({
-    categoryId,
-    name: input.name,
-    slug: input.slug,
-    description: input.description ?? null,
-    kind: input.kind,
-    status: input.status,
-    order: await sectionRepo.nextOrder(categoryId),
-  });
-
-  await auditService.record({
-    action: "section.created",
-    actor: actorOf(auth),
-    entityType: "Section",
-    entityId: section.id,
-    after: snapshot(section),
-    context,
-  });
-  return section;
+  await assertCategoryExists(categoryId, db);
+  return sectionRepo.create(
+    {
+      categoryId,
+      name: input.name,
+      slug: input.slug,
+      description: input.description ?? null,
+      kind: input.kind,
+      status: input.status,
+      order: await sectionRepo.nextOrder(categoryId, db),
+    },
+    db,
+  );
 };
 
-export const update = async (
+export const create = withTransaction(
+  withAudit(createSection, {
+    action: "section.created",
+    entityType: "Section",
+    entityId: (_args, section) => section.id,
+    after: (_args, section) => snapshot(section),
+  }),
+);
+
+const updateSection = async (
+  db: Db,
   id: string,
   patch: UpdateSectionRequest["body"],
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<SectionEntity> => {
-  const current = await get(id);
+  const current = await get(id, db);
 
   // Every entry stores a copy of its section's kind. Changing the section's kind while it has
   // entries would leave those copies wrong, so it is only allowed while the section is empty.
@@ -83,30 +93,26 @@ export const update = async (
     );
   }
 
-  const updated = await sectionRepo.update(id, patch);
-
-  const diff = changedFields(snapshot(current), snapshot(updated));
-  if (Object.keys(diff.after).length > 0) {
-    await auditService.record({
-      action: "section.updated",
-      actor: actorOf(auth),
-      entityType: "Section",
-      entityId: id,
-      before: diff.before,
-      after: diff.after,
-      context,
-    });
-  }
-  return updated;
+  return sectionRepo.update(id, patch, db);
 };
 
-export const remove = async (
+export const update = withTransaction(
+  withAudit(updateSection, {
+    action: "section.updated",
+    entityType: "Section",
+    entityId: ([id]) => id,
+    after: ([, patch]) => patch, // what the user asked to change
+  }),
+);
+
+const removeSection = async (
+  db: Db,
   id: string,
   options: { cascade: boolean },
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<{ id: string; deletedEntries: number }> => {
-  const section = await get(id);
+  const section = await get(id, db);
   const entries = section._count.entries;
 
   if (entries > 0 && !options.cascade) {
@@ -115,17 +121,22 @@ export const remove = async (
     );
   }
 
-  await sectionRepo.remove(id);
-  await auditService.record({
-    action: "section.deleted",
-    actor: actorOf(auth),
-    entityType: "Section",
-    entityId: id,
-    before: { ...snapshot(section), deletedEntries: entries },
-    context,
-  });
+  await sectionRepo.remove(id, db);
   return { id, deletedEntries: entries };
 };
+
+export const remove = withTransaction(
+  withAudit(removeSection, {
+    action: "section.deleted",
+    entityType: "Section",
+    entityId: ([id]) => id,
+    // The one extra read: the row is gone after the delete, so keep its values first.
+    before: async (db, [id]) => {
+      const section = await sectionRepo.findById(id, db);
+      return section ? { ...snapshot(section), deletedEntries: section._count.entries } : undefined;
+    },
+  }),
+);
 
 export const reorder = async (
   categoryId: string,

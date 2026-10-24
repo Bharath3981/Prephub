@@ -2,9 +2,12 @@ import type { ListTagsRequest } from "../dtos/dto.tag.management.js";
 import { ConflictError, NotFoundError, ValidationError } from "../errors/error.app.js";
 import * as tagRepo from "../repos/repo.tag.js";
 import type { TagEntity } from "../repos/repo.tag.js";
+import { withTransaction } from "../repos/repo.transaction.js";
+import type { Db } from "../repos/repo.transaction.js";
 import type { AuthContext } from "../types/type.auth.js";
 import { slugify } from "../utils/util.slugify.js";
 import * as auditService from "./service.audit.js";
+import { withAudit } from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
 const actorOf = (auth: AuthContext) => ({ id: auth.userId, email: auth.email, role: auth.role });
@@ -20,50 +23,58 @@ const slugFor = (name: string, path: string): string => {
 
 export const list = (query: ListTagsRequest["query"]) => tagRepo.list(query);
 
-export const get = async (id: string): Promise<TagEntity> => {
-  const tag = await tagRepo.findById(id);
+export const get = async (id: string, db?: Db): Promise<TagEntity> => {
+  const tag = await tagRepo.findById(id, db);
   if (!tag) throw new NotFoundError("Tag not found");
   return tag;
 };
 
-export const create = async (name: string, auth: AuthContext, context: RequestContext): Promise<TagEntity> => {
-  const tag = await tagRepo.create(name, slugFor(name, "body.name"));
-  await auditService.record({
-    action: "tag.created",
-    actor: actorOf(auth),
-    entityType: "Tag",
-    entityId: tag.id,
-    after: { name: tag.name, slug: tag.slug },
-    context,
-  });
-  return tag;
-};
+// create, rename and remove: plain business logic that takes a database client first.
+// `withAudit` adds the audit record, and `withTransaction` makes the change and its audit
+// record one transaction (both are saved, or neither).
 
-export const rename = async (id: string, name: string, auth: AuthContext, context: RequestContext): Promise<TagEntity> => {
-  const current = await get(id);
+const createTag = async (db: Db, name: string, _auth: AuthContext, _context: RequestContext): Promise<TagEntity> =>
+  tagRepo.create(name, slugFor(name, "body.name"), db);
+
+export const create = withTransaction(
+  withAudit(createTag, {
+    action: "tag.created",
+    entityType: "Tag",
+    entityId: (_args, tag) => tag.id,
+    after: (_args, tag) => ({ name: tag.name, slug: tag.slug }),
+  }),
+);
+
+const renameTag = async (
+  db: Db,
+  id: string,
+  name: string,
+  _auth: AuthContext,
+  _context: RequestContext,
+): Promise<TagEntity> => {
+  const current = await get(id, db);
   const slug = slugFor(name, "body.name");
   if (name === current.name && slug === current.slug) return current; // nothing to do
-
-  const updated = await tagRepo.rename(id, name, slug);
-  await auditService.record({
-    action: "tag.renamed",
-    actor: actorOf(auth),
-    entityType: "Tag",
-    entityId: id,
-    before: { name: current.name, slug: current.slug },
-    after: { name: updated.name, slug: updated.slug },
-    context,
-  });
-  return updated;
+  return tagRepo.rename(id, name, slug, db);
 };
 
-export const remove = async (
+export const rename = withTransaction(
+  withAudit(renameTag, {
+    action: "tag.renamed",
+    entityType: "Tag",
+    entityId: ([id]) => id,
+    after: ([, name]) => ({ name }), // the new name the user asked for
+  }),
+);
+
+const removeTag = async (
+  db: Db,
   id: string,
   options: { force: boolean },
-  auth: AuthContext,
-  context: RequestContext,
+  _auth: AuthContext,
+  _context: RequestContext,
 ): Promise<{ id: string; detachedFromEntries: number }> => {
-  const tag = await get(id);
+  const tag = await get(id, db);
   const used = tag._count.entries;
 
   if (used > 0 && !options.force) {
@@ -72,17 +83,22 @@ export const remove = async (
     );
   }
 
-  await tagRepo.remove(id);
-  await auditService.record({
-    action: "tag.deleted",
-    actor: actorOf(auth),
-    entityType: "Tag",
-    entityId: id,
-    before: { name: tag.name, slug: tag.slug, detachedFromEntries: used },
-    context,
-  });
+  await tagRepo.remove(id, db);
   return { id, detachedFromEntries: used };
 };
+
+export const remove = withTransaction(
+  withAudit(removeTag, {
+    action: "tag.deleted",
+    entityType: "Tag",
+    entityId: ([id]) => id,
+    // The one extra read: the row is gone after the delete, so keep its values first.
+    before: async (db, [id]) => {
+      const tag = await tagRepo.findById(id, db);
+      return tag ? { name: tag.name, slug: tag.slug, detachedFromEntries: tag._count.entries } : undefined;
+    },
+  }),
+);
 
 export const merge = async (
   sourceId: string,

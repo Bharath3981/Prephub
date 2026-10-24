@@ -8,13 +8,15 @@ import * as passwordResetRepo from "../repos/repo.password-reset.js";
 import * as roleRepo from "../repos/repo.role.js";
 import * as userAdminRepo from "../repos/repo.user-admin.js";
 import type { UserAdminEntity } from "../repos/repo.user-admin.js";
+import { withTransaction } from "../repos/repo.transaction.js";
+import type { Db } from "../repos/repo.transaction.js";
 import type { AuthContext } from "../types/type.auth.js";
 import { actorOf } from "../utils/util.actor.js";
-import { changedFields } from "../utils/util.diff.js";
 import { buildInviteLink, INVITE_TTL_MINUTES } from "../utils/util.invite.js";
 import { missingFrom } from "../utils/util.permissions.js";
 import { generateRefreshToken, hashToken } from "../utils/util.tokens.js";
 import * as auditService from "./service.audit.js";
+import { withAudit } from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
 const BCRYPT_COST = 12;
@@ -47,8 +49,8 @@ const assertCanAssign = async (auth: AuthContext, roleId: string) => {
 
 export const list = (query: ListUsersRequest["query"]) => userAdminRepo.list(query);
 
-export const get = async (id: string): Promise<UserAdminEntity> => {
-  const user = await userAdminRepo.findById(id);
+export const get = async (id: string, db?: Db): Promise<UserAdminEntity> => {
+  const user = await userAdminRepo.findById(id, db);
   if (!user) throw new NotFoundError("User not found");
   return user;
 };
@@ -61,27 +63,44 @@ export const get = async (id: string): Promise<UserAdminEntity> => {
  * it from the screen instead of digging it out of the server log. That adds no exposure: in that mode the
  * link is written to the log anyway. With a real provider it is only emailed and `inviteLink` is null.
  */
+// create, update and disable: the database part is plain business logic that takes a client first.
+// `withAudit` adds the audit record, and `withTransaction` makes the change and its audit record
+// one transaction (both are saved, or neither). The invite email stays OUTSIDE the transaction:
+// it is only sent after the user and the audit record are safely saved.
+
+const createUserRecord = async (
+  db: Db,
+  input: CreateUserRequest["body"],
+  passwordHash: string,
+  auth: AuthContext,
+  _context: RequestContext,
+): Promise<UserAdminEntity> => {
+  await assertCanAssign(auth, input.roleId);
+  return userAdminRepo.create({ email: input.email, name: input.name, roleId: input.roleId, passwordHash }, db);
+};
+
+const createUserAudited = withTransaction(
+  withAudit(createUserRecord, {
+    action: "user.created",
+    entityType: "User",
+    entityId: (_args, user) => user.id,
+    after: (_args, user) => ({
+      email: user.email,
+      name: user.name,
+      role: user.role.name,
+      inviteLinkShown: env.EMAIL_PROVIDER === "log",
+    }),
+  }),
+);
+
 export const create = async (
   input: CreateUserRequest["body"],
   auth: AuthContext,
   context: RequestContext,
 ): Promise<{ user: UserAdminEntity; inviteLink: string | null }> => {
-  const role = await assertCanAssign(auth, input.roleId);
-  const user = await userAdminRepo.create({
-    email: input.email,
-    name: input.name,
-    roleId: input.roleId,
-    passwordHash: await bcrypt.hash(randomBytes(32).toString("hex"), BCRYPT_COST),
-  });
-
-  await auditService.record({
-    action: "user.created",
-    actor: actorOf(auth),
-    entityType: "User",
-    entityId: user.id,
-    after: { email: user.email, name: user.name, role: role.name, inviteLinkShown: env.EMAIL_PROVIDER === "log" },
-    context,
-  });
+  // Hashing is slow on purpose, so it is done before the transaction opens.
+  const passwordHash = await bcrypt.hash(randomBytes(32).toString("hex"), BCRYPT_COST);
+  const user = await createUserAudited(input, passwordHash, auth, context);
 
   const token = generateRefreshToken();
   await passwordResetRepo.replaceToken(user.id, hashToken(token), new Date(Date.now() + INVITE_TTL_MINUTES * 60_000));
@@ -90,53 +109,57 @@ export const create = async (
   return { user, inviteLink: env.EMAIL_PROVIDER === "log" ? inviteLink : null };
 };
 
-export const update = async (
+const updateUser = async (
+  db: Db,
   id: string,
   patch: UpdateUserRequest["body"],
   auth: AuthContext,
-  context: RequestContext,
+  _context: RequestContext,
 ): Promise<UserAdminEntity> => {
-  const current = await get(id);
+  const current = await get(id, db);
   assertOutranks(auth, current);
   if (patch.roleId && patch.roleId !== current.role.id) {
     assertNotSelf(auth, current, "change the role of");
     await assertCanAssign(auth, patch.roleId);
   }
-
-  const updated = await userAdminRepo.updateProfile(id, patch);
-  const diff = changedFields(snapshot(current), snapshot(updated));
-  if (Object.keys(diff.after).length > 0) {
-    await auditService.record({
-      action: "user.updated",
-      actor: actorOf(auth),
-      entityType: "User",
-      entityId: id,
-      before: diff.before,
-      after: diff.after,
-      context,
-    });
-  }
-  return updated;
+  return userAdminRepo.updateProfile(id, patch, db);
 };
 
-export const disable = async (id: string, auth: AuthContext, context: RequestContext): Promise<UserAdminEntity> => {
-  const current = await get(id);
+export const update = withTransaction(
+  withAudit(updateUser, {
+    action: "user.updated",
+    entityType: "User",
+    entityId: ([id]) => id,
+    after: ([, patch]) => patch, // what the admin asked to change
+  }),
+);
+
+const disableUser = async (
+  db: Db,
+  id: string,
+  auth: AuthContext,
+  _context: RequestContext,
+): Promise<UserAdminEntity> => {
+  const current = await get(id, db);
   assertNotSelf(auth, current, "disable");
   assertOutranks(auth, current);
   if (current.status === "DISABLED") return current;
-
-  const updated = await userAdminRepo.disable(id); // also ends every session, in one transaction
-  await auditService.record({
-    action: "user.disabled",
-    actor: actorOf(auth),
-    entityType: "User",
-    entityId: id,
-    before: { status: "ACTIVE" },
-    after: { status: "DISABLED", sessionsEnded: current._count.sessions },
-    context,
-  });
-  return updated;
+  return userAdminRepo.disable(id, db); // also ends every session, in the same transaction
 };
+
+export const disable = withTransaction(
+  withAudit(disableUser, {
+    action: "user.disabled",
+    entityType: "User",
+    entityId: ([id]) => id,
+    // The row stays (it is only disabled), so this is the "delete" of users: keep what it was.
+    before: async (db, [id]) => {
+      const user = await userAdminRepo.findById(id, db);
+      return user ? { name: user.name, role: user.role.name, status: user.status, activeSessions: user._count.sessions } : undefined;
+    },
+    after: () => ({ status: "DISABLED" }),
+  }),
+);
 
 export const enable = async (id: string, auth: AuthContext, context: RequestContext): Promise<UserAdminEntity> => {
   const current = await get(id);

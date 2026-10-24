@@ -1,13 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./repo.client.js";
 import { rethrowUniqueViolation } from "./repo.errors.js";
+import type { Db } from "./repo.transaction.js";
 
 const withCounts = { _count: { select: { sections: true } } } as const;
 
 export type CategoryEntity = NonNullable<Awaited<ReturnType<typeof findById>>>;
 
-export const findById = (id: string) =>
-  prisma.category.findUnique({ where: { id }, include: withCounts });
+export const findById = (id: string, db: Db = prisma) =>
+  db.category.findUnique({ where: { id }, include: withCounts });
 
 export const list = async (filter: {
   page: number;
@@ -38,19 +39,19 @@ export const list = async (filter: {
   return { rows, total };
 };
 
-export const create = (data: Prisma.CategoryCreateInput) =>
-  prisma.category.create({ data, include: withCounts }).catch((err) =>
+export const create = (data: Prisma.CategoryCreateInput, db: Db = prisma) =>
+  db.category.create({ data, include: withCounts }).catch((err) =>
     rethrowUniqueViolation(err, "A category with this slug already exists"),
   );
 
-export const update = (id: string, data: Prisma.CategoryUpdateInput) =>
-  prisma.category.update({ where: { id }, data, include: withCounts }).catch((err) =>
+export const update = (id: string, data: Prisma.CategoryUpdateInput, db: Db = prisma) =>
+  db.category.update({ where: { id }, data, include: withCounts }).catch((err) =>
     rethrowUniqueViolation(err, "A category with this slug already exists"),
   );
 
 /** Next display position: one after the current highest. */
-export const nextOrder = async (): Promise<number> => {
-  const last = await prisma.category.aggregate({ _max: { order: true } });
+export const nextOrder = async (db: Db = prisma): Promise<number> => {
+  const last = await db.category.aggregate({ _max: { order: true } });
   return (last._max.order ?? -1) + 1;
 };
 
@@ -65,4 +66,4 @@ export const reorder = (ids: string[]) =>
   );
 
 /** Deletes the category; sections and entries go with it (onDelete: Cascade in the schema). */
-export const remove = (id: string) => prisma.category.delete({ where: { id } });
+export const remove = (id: string, db: Db = prisma) => db.category.delete({ where: { id } });

@@ -1,13 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./repo.client.js";
 import { rethrowUniqueViolation } from "./repo.errors.js";
+import type { Db } from "./repo.transaction.js";
 
 const withCounts = { _count: { select: { entries: true } } } as const;
 const TAKEN = "A tag with this name or slug already exists";
 
 export type TagEntity = NonNullable<Awaited<ReturnType<typeof findById>>>;
 
-export const findById = (id: string) => prisma.tag.findUnique({ where: { id }, include: withCounts });
+export const findById = (id: string, db: Db = prisma) => db.tag.findUnique({ where: { id }, include: withCounts });
 
 export const list = async (filter: {
   page: number;
@@ -41,14 +42,14 @@ export const list = async (filter: {
   return { rows, total };
 };
 
-export const create = (name: string, slug: string) =>
-  prisma.tag.create({ data: { name, slug }, include: withCounts }).catch((err) => rethrowUniqueViolation(err, TAKEN));
+export const create = (name: string, slug: string, db: Db = prisma) =>
+  db.tag.create({ data: { name, slug }, include: withCounts }).catch((err) => rethrowUniqueViolation(err, TAKEN));
 
-export const rename = (id: string, name: string, slug: string) =>
-  prisma.tag.update({ where: { id }, data: { name, slug }, include: withCounts }).catch((err) => rethrowUniqueViolation(err, TAKEN));
+export const rename = (id: string, name: string, slug: string, db: Db = prisma) =>
+  db.tag.update({ where: { id }, data: { name, slug }, include: withCounts }).catch((err) => rethrowUniqueViolation(err, TAKEN));
 
 /** Deleting a tag removes its rows in the join table, so entries simply lose the tag. */
-export const remove = (id: string) => prisma.tag.delete({ where: { id } });
+export const remove = (id: string, db: Db = prisma) => db.tag.delete({ where: { id } });
 
 /**
  * Merge: every entry that has `sourceId` gets `targetId` instead, then the source is deleted.
