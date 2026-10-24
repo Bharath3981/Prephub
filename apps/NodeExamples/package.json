@@ -1,0 +1,19 @@
+{
+  "name": "@prephub/node-examples",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small runnable Node.js examples for interview prep (no dependencies)",
+  "scripts": {
+    "event-loop:1": "node event-loop/01-main-script-order.js",
+    "event-loop:2": "node event-loop/02-inside-io-callback.mjs",
+    "event-loop:3": "node event-loop/03-nexttick-then-promises.js",
+    "event-loop:4": "node event-loop/04-after-each-callback.js",
+    "event-loop:5": "node event-loop/05-starvation.js",
+    "event-loop:6": "node event-loop/06-esm-order.mjs",
+    "event-loop:quiz": "node event-loop/07-practice-quiz.js",
+    "thread-pool:1": "node thread-pool/01-pool-of-four.js",
+    "thread-pool:1:size8": "UV_THREADPOOL_SIZE=8 node thread-pool/01-pool-of-four.js",
+    "thread-pool:2": "node thread-pool/02-fs-waits-network-does-not.js",
+    "thread-pool:3": "node thread-pool/03-async-vs-sync.js"
+  }
+}
