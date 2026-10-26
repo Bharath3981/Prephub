@@ -19,6 +19,7 @@
     "memory-leak:fixed": "node --expose-gc --max-old-space-size=256 memory-leak/server.mjs --fixed",
     "memory-leak:inspect": "node --inspect --expose-gc --max-old-space-size=256 --heapsnapshot-signal=SIGUSR2 memory-leak/server.mjs",
     "memory-leak:simple": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs",
-    "memory-leak:simple-fixed": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs --fixed"
+    "memory-leak:simple-fixed": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs --fixed",
+    "express-middleware:demo": "node express-middleware/demo.mjs"
   }
 }
