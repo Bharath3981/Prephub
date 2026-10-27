@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Race conditions</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      button {
+        padding: 0.5rem 0.9rem;
+        margin: 0 0.4rem 0.4rem 0;
+        cursor: pointer;
+      }
+      pre {
+        background: #f4f4f5;
+        padding: 1rem;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        min-height: 3.5rem;
+      }
+      .ok {
+        color: #15803d;
+      }
+      .wrong {
+        color: #b91c1c;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Race conditions</h1>
+    <p>
+      Press the button. Post 1 is slow (2 seconds), post 2 is quick, so the answer for post 1 arrives last. Wait 3 seconds and compare the two boxes.
+    </p>
+    <button onclick="clickOneThenTwo()">Click post 1, then post 2</button>
+    <button onclick="reset()">Reset</button>
+
+    <h2>1. Broken</h2>
+    <pre id="broken">Click the button.</pre>
+
+    <h2>2. Fixed with AbortController</h2>
+    <pre id="fixed">Click the button.</pre>
+
+    <script src="race-conditions.js"></script>
+  </body>
+</html>
