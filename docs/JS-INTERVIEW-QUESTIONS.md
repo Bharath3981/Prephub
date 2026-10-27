@@ -1,6 +1,6 @@
 # JavaScript interview questions: ranked list and tracker
 
-One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 19), plus the senior checklist
+One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 20), plus the senior checklist
 (`docs/JS-SENIOR-INTERVIEW-LIST.md`) for the topics no report has asked yet, with duplicates merged. The list is **ranked by how many reports asked each question**, so the number
 of a question is its rank: **#1 is the most asked**. Coding questions are in the same list and also have their own view. Model answers live on the site (JavaScript, Interview Questions,
 and Coding Round); this file is the **queue and the tracker**.
@@ -90,7 +90,7 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 5 | Garbage collection and memory leaks (closures, listeners, timers, detached DOM nodes) | Concept | Memory and performance | 3 | R9, R10, R18 | todo | `garbage-collection-and-memory-leaks-in-javascript` (JavaScript), `memory-and-garbage-collection` (JavaScript) |
 | 6 | Predict the output: sync code, `setTimeout`, `Promise.then` and `async/await` ordering | Output | Async and the runtime | 2 | R3, R8 | todo | `event-loop-output-order-timeout-promise-microtask-async` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 7 | Race conditions in async code: stale search results and how `AbortController` cancels a request | Concept | Async and the runtime | 2 | R9, R18 | todo | `abortcontroller-cancel-requests-and-async-race-conditions` (JavaScript) |
-| 8 | Event bubbling vs event capturing, and event delegation | Concept | Browser and storage | 2 | R6, R14 | todo | `event-bubbling-capturing-delegation` (JavaScript), `dom-events` (JavaScript) |
+| 8 | Event bubbling vs event capturing, and event delegation | Concept | Browser and storage | 3 | R6, R14, R20 | todo | `event-bubbling-capturing-delegation` (JavaScript), `dom-events` (JavaScript) |
 | 9 | Hoisting, lexical scope and the Temporal Dead Zone | Concept | Language core | 2 | R9, R11 | todo | `var-let-const` (JavaScript), `scope-and-hoisting` (JavaScript), `execution-context-lexical-environment-scope-chain` (JavaScript) |
 | 10 | Rate yourself in JavaScript; the practical concepts you used in your projects | Discussion | General | 2 | R1, R3 | todo | `rate-yourself-and-describe-your-experience-javascript-react-node` (JavaScript) |
 | 11 | First non-repeating character in a string in O(n) | Coding | Arrays and strings | 2 | R11, R13 | todo | none yet |

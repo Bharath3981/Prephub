@@ -31,6 +31,7 @@ Review status values: `new` (just logged), `mapped` (checked against PrepHub), `
 - "Challenge list" posts (report 18) say it themselves: the interviewer wants **structured debugging and trade-offs**, not 24 memorised answers.
 - Bigger product companies (report 2) add **machine coding without a framework**, **implementing library functions
   yourself** (polyfills), a classic DSA question, and a **behavioural round** that needs your own stories.
+- A "preparation guide" post (report 20) lays interviews out as **three rounds**: React and frontend fundamentals, architecture and system design, then managerial and behavioural. Most of its questions were already on the lists; the new ones are the **layout and platform basics** (Flexbox and Grid, Web Components) and the **large-change designs** (a gradual TypeScript migration, API version changes, a shared component library). Practise those as short, structured answers: the situation, the options, the order of steps, the risks.
 
 ---
 
@@ -783,4 +784,65 @@ console.log(result);
 **Study checklist:**
 
 - [ ] `reduce`: the accumulator is exactly the initial value on the first call; no initial value means the first element is used and the loop starts at index 1
+
+---
+
+## Report 20: Practical interview preparation guide, React, architecture and behavioural rounds (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. Twenty-one questions in three rounds. No company named.
+- **What it shows:** the round order (fundamentals, then architecture and design, then managerial), and which topics a frontend interview keeps returning to.
+- **Status:** `added` (six new rows in the React master list, numbers 63 to 68; the rest mapped; JavaScript list item 8 gains this report)
+
+### Round 1: React and frontend fundamentals
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Build a React component that fetches API data and displays it in a table | React master list **#48** (custom hook, errors, list), **#23**, `react-machine-coding-usefetch-custom-hook`; ReactExamples `/examples/use-fetch` | covered |
+| 2 | Props vs state: how do they differ? | **#35**, `state-vs-props` | covered |
+| 3 | When would you use `useEffect` instead of `useLayoutEffect`? | **#8**, `react-lifecycle-to-hooks-uselayouteffect`; the order of layout effects, effects and cleanups is shown in `Prephub_React_Tanstack` at `/dev/react-19` | covered |
+| 4 | How do you identify and fix React performance bottlenecks? | **#20**, **#19**, **#39** | covered |
+| 5 | Explain event delegation and its benefits | JavaScript list **#8**, `event-bubbling-capturing-delegation`, `dom-events` | covered (JavaScript) |
+| 6 | Create a responsive layout using Flexbox or CSS Grid | only a mention inside `cross-browser-and-device-consistency-frontend` (**#45**) | added as **#63** |
+| 7 | Web Components vs React components: what distinguishes them? | no entry | added as **#64** |
+| 8 | How do you troubleshoot browser compatibility issues? | **#45** | covered |
+| 9 | Explain the Virtual DOM and React's rendering process | **#1**, **#3**, `virtual-dom-reconciliation` | covered |
+
+### Round 2: Architecture and system design
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 10 | Design a real-time chat interface using React and WebSockets | server and protocols: Node.js `design-real-time-chat-application-websockets-socket-io`, `websockets-vs-polling-vs-sse`; REST APIs `rest-realtime-options`. The React client side is missing | added as **#65** (partly covered) |
+| 11 | Explain the architecture of a complex frontend application you have built | **#42**, `walk-me-through-your-project` (Project and Scenario Questions) | covered |
+| 12 | How would you gradually migrate a legacy JavaScript codebase to TypeScript? | only `typescript-strict-mode-tsconfig` (compiler settings) | added as **#66** |
+| 13 | How do you manage API version changes and inconsistent response formats? | server side: `api-versioning`, `rest-versioning`. The frontend side (an adapter layer, runtime validation, tolerant parsing) is missing | added as **#67** (partly covered) |
+| 14 | Which metrics and tools would you use to measure frontend performance? | **#40**, **#38** | covered |
+| 15 | Design a reusable component library shared across multiple projects | no entry | added as **#68** |
+
+### Round 3: Managerial and behavioural
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 16 | Describe how you resolved a critical production issue under pressure | `production-build-caused-a-major-ui-issue-how-to-answer` (Project and Scenario Questions) | covered |
+| 17 | How do you explain technical trade-offs to non-technical stakeholders? | **#40** `explain-web-performance-metrics-to-non-technical-stakeholders` | covered |
+| 18 | What would you do if a client demanded an unrealistic deadline? | `deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer` | covered |
+| 19 | How do you coordinate work across design, backend and QA teams? | related: `disagreement-with-product-or-design-how-to-answer`; the coordination story itself is a STAR story to prepare (see `INTERVIEW-PLAN.md`) | partly covered |
+| 20 | How do you keep your frontend skills up to date? | related: `using-github-copilot-and-ai-coding-tools-in-real-work`; a personal answer to prepare (see `INTERVIEW-PLAN.md`) | partly covered |
+| 21 | How do you prioritise competing tasks when every deadline is urgent? | `deliver-a-frontend-feature-under-a-tight-deadline-how-to-answer` | covered |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **#63 Flexbox or Grid:** one-dimension (Flexbox) vs two-dimension (Grid); a responsive card grid with `repeat(auto-fit, minmax(...))`; media and container queries; a holy-grail layout built live; the traps (min-width on flex items, `gap`, wrapping).
+- **#64 Web Components vs React:** custom elements, shadow DOM, slots, templates; style isolation; data flow (attributes, properties and events versus props); where each fits (design systems shared across frameworks); using one inside the other.
+- **#65 Real-time chat in React:** a socket hook with connect, reconnect with back-off and cleanup; message state and ordering; optimistic send and acknowledgement; scrolling to the newest message; presence and typing; WebSockets vs SSE vs polling.
+- **#66 Gradual TypeScript migration:** `allowJs` and `checkJs`, convert leaf files first, `strict` flags one at a time, types for the API boundary first, a lint ratchet, no big-bang rewrite.
+- **#67 API versions and inconsistent responses:** a mapper or adapter layer so components see one shape, runtime validation (zod), tolerant parsing and defaults, a version header or path, feature flags, contract tests.
+- **#68 Shared component library:** a design-token layer, headless logic plus styled components, packaging (a monorepo, ESM, tree-shaking), semantic versioning and changelogs, Storybook and visual tests, accessibility built in, how teams adopt and give feedback.
+
+**Study checklist:**
+
+- [ ] Flexbox vs Grid in one sentence each, and a responsive grid without a media query
+- [ ] Web Components in four words (custom element, shadow DOM, slot, template) and when React is still the better choice
+- [ ] The chat design in order: connection, state, send and receive, reconnect, scroll, scale
+- [ ] The migration plan to TypeScript in five steps, with the first file you would convert and why
+- [ ] A STAR story for "coordinating design, backend and QA", and an honest answer to "how do you keep your skills up to date"
 

@@ -7,7 +7,8 @@ import { PlaceOrder } from "./examples/PlaceOrder";
 import { RaceConditions } from "./examples/RaceConditions";
 import { Debounce } from "./examples/Debounce";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
-import { InfiniteScroll } from "./examples/InfiniteScroll";
+import { HigherOrderComponent } from "./examples/HigherOrderComponent";
+import { InfiniteScroll } from "./examples/infinite-scroll";
 import { ListKeys } from "./examples/ListKeys";
 import { RulesOfHooks } from "./examples/RulesOfHooks";
 import { TimerControls } from "./examples/TimerControls";
@@ -54,7 +55,8 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "race-conditions", title: "Race conditions in API calls", summary: "Click post 1 (slow), then post 2: the slow answer for post 1 arrives last and overwrites post 2. The bug and the fix with AbortController, using the JSONPlaceholder API.", level: "Easy", Component: RaceConditions },
   { id: "place-order", title: "Place an order: a race condition on the server", summary: "Five buyers click buy for ONE item at the same moment. The page sends the requests together and protects nothing; the PrepHub API sells it once with an atomic update, a row lock or an optimistic version, while the naive version sells it five times. Needs the API (yarn api:dev).", level: "Hard", Component: PlaceOrder },
   { id: "use-fetch", title: "Custom hook: useFetch", summary: "The same three states (data, loading, error) and the same effect copied into every component, moved into one useFetch(url) hook: error handling for a 404, cancelling the old request when the url changes, and taking only the first item.", level: "Easy", Component: UseFetch },
-  { id: "infinite-scroll", title: "Infinite scroll with IntersectionObserver", summary: "A useInfiniteScroll hook: an empty sentinel at the bottom of the list, an IntersectionObserver that loads the next page when it comes near the screen, no duplicate requests, a last-page check, and Try again after an error.", level: "Medium", Component: InfiniteScroll },
+  { id: "infinite-scroll", title: "Infinite scroll with IntersectionObserver", summary: "A reusable useInfiniteScroll({ url, page, limit, parse, ref }) hook in its own folder: it loads the first page when the component opens, then loads the next page and calls parse again every time the sentinel element scrolls into view (IntersectionObserver).", level: "Medium", Component: InfiniteScroll },
+  { id: "higher-order-component", title: "Higher-order component: withLoading", summary: "A function that takes a component and returns a new one with extra behaviour: withLoading(UserList) shows Loading... while isLoading is true. The original and the enhanced component side by side, and why the HOC is created outside the component.", level: "Easy", Component: HigherOrderComponent },
   { id: "use-callback", title: "useCallback", summary: "A new function is created on every render: without useCallback a memo child re-renders on every keystroke, with it the child is skipped.", level: "Easy", Component: UseCallback },
   { id: "use-callback-theme", title: "useCallback: slow theme switch", summary: "Switching a theme re-runs heavy logic in an effect because getData is a new function each render; with useCallback it runs once.", level: "Medium", Component: UseCallback1 },
   { id: "use-memo", title: "useMemo: slow theme switch", summary: "Switching a theme re-runs an unrelated 200 ms calculation on every render; with useMemo the result is remembered and the switch is instant.", level: "Medium", Component: UseMemo },

@@ -182,6 +182,7 @@ Week 2 (mutations, security, delivery)
 - [ ] 8 STAR stories from your work: JWPlayer ingestion and webhooks, SQS and cron jobs, CI/CD setup, a hard bug,
   a production incident, leading or mentoring, a disagreement, a decision you reversed
 - [ ] More behavioural questions asked in reports 11 and 13: a last-minute change from the client, mentoring junior developers (a story with names left out), your career plan for the next three years, team fit, and compensation expectations
+- [ ] Behavioural questions from report 20: coordinating work across design, backend and QA (one STAR story), how you keep your frontend skills up to date (what you read, build and try, with one recent example), prioritising when every deadline is urgent, and explaining a trade-off to a non-technical stakeholder
 - [ ] System design and backend scenarios from report 17 (CTS): unread counts for a notification system, a saga for a failed payment, the transactional outbox, the circuit breaker, a bulk upload with progress, unique numbers under concurrency, releasing ten of fifteen merged features, a custom AI agent vs an IDE assistant
 - [ ] Resume walk-through (2 minutes) and "tell me about yourself"; salary and notice-period answers
 - [ ] Questions to ask the interviewer (5)
