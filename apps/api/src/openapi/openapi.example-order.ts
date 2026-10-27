@@ -42,7 +42,7 @@ if (env.NODE_ENV !== "production") {
     path: "/api/v1/real-time-examples/reset",
     tags: ["Examples"],
     summary: "Reset the demo",
-    description: "Removes every order and puts the item back in stock (1 unit unless you send `stock`).",
+    description: "Saves the setup (`stock`, `strategy`, `buyers`) and removes every order. Every field has a default: 1 unit, naive, 5 buyers.",
     request: { body: { content: { "application/json": { schema: ResetExampleRequestSchema.shape.body } } } },
     responses: { 200: okResponse("The demo after the reset", ExampleStateResponseSchema), ...validationErrors, ...commonErrors },
   });

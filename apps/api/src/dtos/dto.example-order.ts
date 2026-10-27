@@ -42,6 +42,8 @@ export const ExampleStateRequestSchema = z.object({ body: emptyObject, params: e
 export const ExampleStateResponseSchema = z.object({
   product: z.object({
     name: z.string(),
+    strategy: ExampleStrategySchema.describe("The strategy saved with the last Set"),
+    buyers: z.number().int().describe("How many buyers the page sends at once, saved with the last Set"),
     stock: z.number().int().describe("Units left, as the database says"),
     initialStock: z.number().int().describe("Units there were when the experiment started"),
     version: z.number().int(),
@@ -52,7 +54,14 @@ export const ExampleStateResponseSchema = z.object({
 export type ExampleStateResponse = z.infer<typeof ExampleStateResponseSchema>;
 
 export const ResetExampleRequestSchema = z.object({
-  body: z.object({ stock: z.number().int().min(1).max(10).default(1).describe("Units to put in stock") }).strict().default({}),
+  body: z
+    .object({
+      stock: z.number().int().min(1).max(10).default(1).describe("Units to put in stock"),
+      strategy: ExampleStrategySchema.default("naive").describe("The strategy the demo should use (saved, so every screen shows the same setup)"),
+      buyers: z.number().int().min(1).max(50).default(5).describe("How many buyers to send at once (saved)"),
+    })
+    .strict()
+    .default({}),
   params: emptyObject,
   query: emptyObject,
 });

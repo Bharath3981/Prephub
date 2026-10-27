@@ -1,4 +1,4 @@
-import type { ExampleStateResponse, PlaceExampleOrderRequest, PlaceExampleOrderResponse } from "../dtos/dto.example-order.js";
+import type { ExampleStateResponse, PlaceExampleOrderRequest, PlaceExampleOrderResponse, ResetExampleRequest } from "../dtos/dto.example-order.js";
 import { AppError } from "../errors/error.app.js";
 import { toExampleOrderResponse, toExampleStateResponse } from "../mappers/mapper.example-order.js";
 import * as exampleOrderRepo from "../repos/repo.example-order.js";
@@ -16,7 +16,7 @@ export const getState = async (): Promise<ExampleStateResponse> => {
   return toExampleStateResponse(product, orders);
 };
 
-export const reset = async (stock: number): Promise<ExampleStateResponse> => {
-  const product = await exampleOrderRepo.reset(stock);
+export const reset = async (setup: ResetExampleRequest["body"]): Promise<ExampleStateResponse> => {
+  const product = await exampleOrderRepo.reset(setup);
   return toExampleStateResponse(product, []);
 };

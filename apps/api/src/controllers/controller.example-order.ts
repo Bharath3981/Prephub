@@ -25,6 +25,6 @@ export const state = asyncHandler(
 
 export const reset = asyncHandler(
   async (req: ValidatedRequest<typeof ResetExampleRequestSchema, ApiSuccess<ExampleStateResponse>>, res: Response<ApiSuccess<ExampleStateResponse>>) => {
-    res.json({ success: true, data: await exampleOrderService.reset(req.body.stock) });
+    res.json({ success: true, data: await exampleOrderService.reset(req.body) });
   },
 );

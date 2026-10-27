@@ -107,20 +107,20 @@ export const placeOrder = (strategy: ExampleStrategy, buyer: string): Promise<Or
 // State and reset
 // ---------------------------------------------------------------------------------------------
 
-/** Puts the product back in stock and removes every order. Creates the product the first time. */
-export const reset = (stock: number): Promise<ExampleProduct> =>
+/** Saves the setup (stock, strategy, number of buyers) and removes every order. Creates the product the first time. */
+export const reset = (setup: { stock: number; strategy: ExampleStrategy; buyers: number }): Promise<ExampleProduct> =>
   prisma.$transaction(async (tx) => {
     await tx.exampleOrder.deleteMany({ where: { productId: EXAMPLE_PRODUCT_ID } });
     return tx.exampleProduct.upsert({
       where: { id: EXAMPLE_PRODUCT_ID },
-      create: { id: EXAMPLE_PRODUCT_ID, name: "Last concert ticket", stock, initialStock: stock },
-      update: { stock, initialStock: stock, version: 0 },
+      create: { id: EXAMPLE_PRODUCT_ID, name: "Last concert ticket", stock: setup.stock, initialStock: setup.stock, strategy: setup.strategy, buyers: setup.buyers },
+      update: { stock: setup.stock, initialStock: setup.stock, strategy: setup.strategy, buyers: setup.buyers, version: 0 },
     });
   });
 
-/** The product (created with stock 1 if the demo was never started) and its orders, oldest first. */
+/** The product (created with the default setup if the demo was never started) and its orders, oldest first. */
 export const state = async (): Promise<{ product: ExampleProduct; orders: ExampleOrder[] }> => {
   const product = await prisma.exampleProduct.findUnique({ where: { id: EXAMPLE_PRODUCT_ID } });
   const orders = await prisma.exampleOrder.findMany({ where: { productId: EXAMPLE_PRODUCT_ID }, orderBy: { createdAt: "asc" } });
-  return { product: product ?? (await reset(1)), orders };
+  return { product: product ?? (await reset({ stock: 1, strategy: "naive", buyers: 5 })), orders };
 };

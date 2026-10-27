@@ -9,7 +9,7 @@ export const toExampleOrderResponse = (order: ExampleOrder): ExampleOrderRespons
 });
 
 export const toExampleStateResponse = (product: ExampleProduct, orders: ExampleOrder[]): ExampleStateResponse => ({
-  product: { name: product.name, stock: product.stock, initialStock: product.initialStock, version: product.version },
+  product: { name: product.name, strategy: product.strategy as ExampleStrategy, buyers: product.buyers, stock: product.stock, initialStock: product.initialStock, version: product.version },
   orders: orders.map(toExampleOrderResponse),
   oversold: orders.length > product.initialStock,
 });

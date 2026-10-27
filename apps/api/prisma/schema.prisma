@@ -294,6 +294,9 @@ model ExampleProduct {
   stock        Int
   /// How much stock there was when the experiment started: more orders than this means the item was oversold.
   initialStock Int    @default(1)
+  /// The setup the visitor saved with "Set": which strategy the demo uses and how many buyers it sends at once.
+  strategy     String @default("naive")
+  buyers       Int    @default(5)
   /// Counted up on every sale; the "optimistic" strategy updates only if it still matches what it read.
   version      Int    @default(0)
 
