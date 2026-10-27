@@ -1,7 +1,7 @@
 # JavaScript interview questions: ranked list and tracker
 
-One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 27), plus the senior checklist
-(`docs/JS-SENIOR-INTERVIEW-LIST.md`) for the topics no report has asked yet, with duplicates merged. The list is **ranked by how many reports asked each question**, so the number
+One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 27), plus the senior front-end checklist (the old
+`JS-SENIOR-INTERVIEW-LIST.md`, now merged into this file: its questions are the rows with "Asked in: not yet seen in a report") for the topics no report has asked yet, with duplicates merged. The list is **ranked by how many reports asked each question**, so the number
 of a question is its rank: **#1 is the most asked**. Coding questions are in the same list and also have their own view. Model answers live on the site (JavaScript, Interview Questions,
 and Coding Round); this file is the **queue and the tracker**.
 

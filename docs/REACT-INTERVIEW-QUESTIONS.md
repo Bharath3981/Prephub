@@ -244,7 +244,7 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | Client-side vs server-side rendering, SSG (R4, R7, R25) | `server-rendering-client-rendering-and-hydration`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` (Next.js) |
 | Authentication with JWT in a React app (R4) | `jwt-authentication-end-to-end`, `react-axios-interceptor-token-refresh` |
 | Finding and fixing a memory leak in a React app, including growth after every route change (R10, R18) | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` |
-| Closures and memory leaks, the event loop (microtasks vs macrotasks), event delegation, `async` vs `defer`, why CSS blocks rendering, `this`, async/await, debounce with cancel and throttle (R21 asks several) | JavaScript, Interview Questions; `docs/JS-SENIOR-INTERVIEW-LIST.md` (R9 has 20 advanced JavaScript questions) |
+| Closures and memory leaks, the event loop (microtasks vs macrotasks), event delegation, `async` vs `defer`, why CSS blocks rendering, `this`, async/await, debounce with cancel and throttle (R21 asks several) | JavaScript, Interview Questions; `docs/JS-INTERVIEW-QUESTIONS.md` (R9 has 20 advanced JavaScript questions) |
 | Behavioural rounds for frontend roles (deadline, disagreement, production incident, why this company, what would you change) | Project and Scenario Questions (R8, R10) |
 | XSS and CSRF: how do you protect a React app (R18) | `auth-xss-and-token-theft`, `auth-csrf-in-depth`, `markdown-and-xss` |
 | SSR vs CSR vs SSG vs ISR: how do you choose (R18, R21) | `rsc-ssr-ssg-isr-csr-ppr-explained` (Next.js) |
