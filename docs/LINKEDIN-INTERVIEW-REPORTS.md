@@ -991,3 +991,144 @@ console.log(sum([1, 2, 3, 4]));
 
 - [ ] Build the cart once with `useReducer`, with the totals as one derived function
 - [ ] A coupon that is invalid, expired, or below the minimum: three error messages
+
+## Report 25: "95% fail frontend interviews": 40 React questions that appear in real interviews (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. A list of 40 React questions in four groups; the author sells a preparation guide.
+- **Status:** `added` (React master list rows 76 to 82; most of the list was already covered, and the matching rows gain R25)
+
+### React fundamentals
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is React? Describe its benefits | **#32**, `what-is-react` | covered |
+| 2 | React Node vs React Element vs React Component | no entry | added as **#76** |
+| 3 | What is JSX and how does it work? | **#33**, `jsx-basics` | covered |
+| 4 | State vs props | **#35**, `state-vs-props` | covered |
+| 5 | Purpose of the `key` prop | **#2**, `keys-in-lists` | covered |
+| 6 | Why avoid array indices as keys | **#2**, `keys-in-lists` | covered |
+| 7 | Controlled vs uncontrolled components | **#15**, `controlled-vs-uncontrolled` | covered |
+| 8 | Pitfalls of using Context | **#71** (re-renders), **#17** | covered (#71 gains R25) |
+| 9 | Benefits of Hooks | **#34**, `functional-vs-class-components-and-why-hooks-were-introduced` | covered |
+| 10 | Rules of Hooks | **#9** | covered |
+
+### React Hooks deep dive
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 11 | `useEffect` vs `useLayoutEffect` | **#8** | covered |
+| 12 | Purpose of the callback form in `setState` | **#4** | covered |
+| 13 | How the dependency array affects `useEffect` | **#5**, **#6** | covered |
+| 14 | When to use `useRef` | **#10** | covered |
+| 15 | When to use `useCallback` / `useMemo` | **#11** | covered |
+| 16 | When to use `useReducer` | **#13**, `react-usereducer-cart` | covered |
+| 17 | When to use `useId` | only mentioned in `react-18-19-new-features` | added as **#77** |
+| 18 | What does re-rendering mean in React? | **#1**, **#19**, `how-react-renders` | covered |
+| 19 | What are React Fragments for? | mentioned in `jsx-basics` | added as **#76** |
+
+### Advanced React concepts
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 20 | What is `forwardRef()` used for? | mentioned in `react-18-19-new-features` and the toast example | added as **#77** |
+| 21 | How do you reset a component's state? | **#2** and **#74** (the `key` trick) | covered (#74 gains R25) |
+| 22 | Why does React recommend against mutating state? | `state-updates-and-immutability` | added as **#82** (on the site, not in the master list) |
+| 23 | What are error boundaries? | **#25** | covered |
+| 24 | How do you test React applications? | **#31** | covered |
+| 25 | What is React hydration? | Next.js `hydration-what-it-is-and-why-it-matters` | covered (Next.js) |
+| 26 | What are Portals used for? | only used inside the toast example | added as **#77** |
+| 27 | How do you debug React apps effectively? | no entry | added as **#78** |
+| 28 | What is Strict Mode and why use it? | no entry (the double render is explained in `Prephub_React_Tanstack` notes) | added as **#78** |
+| 29 | How do you localise React applications? | no entry | added as **#81** |
+
+### Architecture and optimisation
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 30 | What is code splitting in React? | **#21**, `suspense-and-lazy-loading` | covered |
+| 31 | How do you optimise Context to reduce re-renders? | **#71** | covered (#71 gains R25) |
+| 32 | What are higher-order components (HOCs)? | `functional-vs-class-components-and-why-hooks-were-introduced` (a mention); the runnable example is `apps/ReactExamples` `HigherOrderComponent.tsx` | added as **#80** |
+| 33 | What is the Flux pattern and its benefits? | no entry | added as **#79** |
+| 34 | One-way data flow and its advantages | `what-is-react` (a mention) | added as **#79** |
+| 35 | How do you handle asynchronous data loading? | **#23**, **#48** | covered |
+| 36 | Server-side rendering (SSR) and its benefits | Next.js `server-rendering-client-rendering-and-hydration` | covered (Next.js) |
+| 37 | Static site generation (SSG) and its benefits | Next.js `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` | covered (Next.js) |
+| 38 | Presentational vs container components | no entry | added as **#80** |
+| 39 | Common pitfalls in data fetching | **#23** | covered |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **#76 Node, Element, Component, Fragment:** a React node is anything renderable (element, string, number, array, `null`); an element is a plain object `{type, props}` that describes UI; a component is a function that returns nodes; `<Fragment>` groups children without a DOM node (and takes a `key`).
+- **#77 `forwardRef`, Portals, `useId`:** passing a ref through a component (React 19: `ref` is a normal prop); `createPortal` renders into another DOM node but keeps the React tree (events bubble through the React parent); `useId` gives a stable id that matches on server and client (labels, `aria-*`), not for list keys.
+- **#78 Strict Mode and debugging:** Strict Mode double-invokes render and effects in development to expose impure code and missing cleanups (no effect in production); DevTools Components and Profiler, `why-did-you-render`, the console warnings, source maps, breakpoints, error boundaries and logging.
+- **#79 Flux and one-way data flow:** action, dispatcher, store, view in a single direction; the reason (predictable updates, easy tracing); Redux as a Flux descendant; props down, events up in React.
+- **#80 HOCs and presentational vs container:** a HOC is a function that takes a component and returns a new one (`withAuth`); the trade-offs (wrapper hell, name clashes, props pass-through); hooks replaced most uses; presentational (how it looks) vs container (how it works) and why hooks blur the line.
+- **#81 Localisation:** `react-i18next` or `react-intl`, message catalogues per locale, plurals and interpolation, `Intl` for dates, numbers and currencies, right-to-left layouts, lazy-loading locale files, the locale in the URL or the context.
+- **#82 Not mutating state:** React compares by reference (`Object.is`), so a mutated object looks unchanged and does not re-render; mutation breaks memoisation and Strict Mode; copy with spread, `map`, `filter`; `immer` for deep updates.
+
+**Study checklist:**
+
+- [ ] The 40 questions as a one-sentence answer each, said out loud
+- [ ] Element vs component vs node, with the `{type, props}` object in your head
+- [ ] Why Strict Mode renders twice, and what it is trying to catch
+- [ ] A Portal modal and a `forwardRef` input, written once
+
+---
+
+## Report 26: Harness, Frontend Engineer (seven rounds: screening, DSA, machine coding, system design, leadership)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. Seven rounds; two links to solved practice questions are not followed.
+- **What it shows:** a heavy DSA content for a frontend role (three rounds touch algorithms), plus vanilla JavaScript machine coding, a React page build, and a leadership culture round.
+- **Status:** `added` (JavaScript rows 97 to 103, React row 83; the rest mapped)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Previous experience and impactful contributions | `walk-me-through-your-project` | covered (needs your own story) |
+| 2 | Career goals and why this company | no entry (behavioural; see `INTERVIEW-PLAN.md`) | partly covered |
+| 3 | Problem-solving approach and handling challenges | `disagreement-with-product-or-design-how-to-answer`, `production-build-caused-a-major-ui-issue-how-to-answer` | partly covered |
+| 4 | Pattern matching in a string | no entry | added as JavaScript **#97** |
+| 5 | Find the next palindrome | no entry | added as JavaScript **#98** |
+| 6 | Implement a chainable calculator function | no entry | added as JavaScript **#99** |
+| 7 | Split an array into two parts with the smallest absolute difference of sums (prefix sums, negative numbers, time-space trade-offs) | no entry | added as JavaScript **#100** |
+| 8 | An n × n memory pattern game in vanilla JavaScript and CSS | no entry (the shopping cart #44 is the nearest UI task) | added as JavaScript **#101** |
+| 9 | React rendering and state management | React **#1**, **#19**, **#17** | covered |
+| 10 | Deep dive into previous projects | React **#42**, `walk-me-through-your-project` | covered |
+| 11 | Frontend system design | React **#37**, **#42**, **#58**, **#65**, **#68** | covered |
+| 12 | Gas station problem on a circular route | no entry | added as JavaScript **#102** |
+| 13 | A GitHub Pull Request page in React: search, list, status indicators, comments | related: **#46**, **#56**; the build is missing | added as React **#83** |
+| 14 | Delete all siblings of a given HTML node but not the node; BFS/DFS and edge cases | no entry | added as JavaScript **#103** |
+| 15 | Career growth, work culture, professional values, culture fit | see `INTERVIEW-PLAN.md` | partly covered |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **JS #97 pattern matching:** the usual form is wildcard matching (`?` one character, `*` any run) with two pointers and backtracking, or dynamic programming; the naive search is O(n·m), KMP is O(n+m); state the pattern rules before coding; test the empty string and a pattern of only `*`.
+- **JS #98 next palindrome:** mirror the left half onto the right; if the result is not larger, increment the middle and mirror again; carry across 9s; the all-9s case becomes `10…01`; strings, not numbers, for long input; O(n).
+- **JS #99 chainable calculator:** each method returns `this` (or a new object) so calls chain, `calc.add(5).multiply(2).value()`; the follow-ups: immutability (return a new calculator), division by zero, an `undo`, and the function-style `calc(1).add(2)` form.
+- **JS #100 minimum split difference:** the total is fixed, so look for the prefix whose sum is closest to half; with only positive numbers a single scan of prefix sums works in O(n); with negative numbers the prefix sums are not monotonic, so the split point must be checked at every index (O(n) and O(1) extra); if the two parts need not be contiguous this is the subset-sum partition problem (dynamic programming, O(n·S)). Say which one you were asked.
+- **JS #101 memory pattern game:** an n × n grid, a sequence the player must repeat, a state machine (`showing`, `input`, `won`, `lost`), timers cleared on reset, event delegation on the grid, CSS grid with a CSS variable for n, and keyboard access.
+- **JS #102 gas station:** if the total gas is less than the total cost there is no answer; otherwise scan once, and when the tank goes negative start again from the next station; O(n) time, O(1) space; why the greedy restart is correct.
+- **JS #103 delete siblings of a node:** use `parentNode.children` and remove every child that is not the node (copy the list first, because a live collection changes while you remove); or `previousSibling` and `nextSibling` loops; the BFS/DFS follow-up is about collecting nodes in a tree by a condition; edge cases: no parent, text nodes, only child.
+- **React #83 GitHub PR page:** a list with title, author, status badge (open, merged, closed), a search box (debounced, filters on the client), a detail view with comments, add a comment (optimistic), loading, empty and error states, and accessible status text; split into `PrList`, `PrItem`, `StatusBadge`, `CommentList`.
+
+**Study checklist:**
+
+- [ ] Gas station and the next palindrome from memory, with complexity
+- [ ] The minimum-difference split: the prefix-sum version and when negatives change it
+- [ ] A chainable calculator in 10 minutes, then the immutable version
+- [ ] The memory game and the PR page built once with a timer
+- [ ] Your answers to "why this company" and "career goals" (see `INTERVIEW-PLAN.md`)
+
+---
+
+## Report 27: Full-stack / JavaScript developer interview (technical, tech lead, managerial) (LinkedIn post, a repeat of Report 13)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. Five coding tasks, six tech-lead questions, six managerial questions.
+- **Status:** `mapped` (the questions are the same as Report 13, Oracle, in the same order and words, so this is treated as a repost: no new rows and no counts changed)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 to 5 | Flatten without `flat()`; debounce; group by with `reduce()`; first non-repeating character; a promise-based delay | JavaScript **#3**, **#35**, **#12**, **#11**, **#36** | covered (as Report 13) |
+| 6 to 11 | Architecture of your project; the event loop; sync vs async; optimising React components; closures; API calls at scale | React **#42**, **#19**, **#20**, **#23**; JavaScript **#4**, **#1** | covered (as Report 13) |
+| 12 to 17 | A deployment that caused a UI issue; last-minute client changes; performance vs deadlines; working with backend and design; mentoring; career plan | `INTERVIEW-PLAN.md` behavioural list (reports 11 and 13) | covered (as Report 13) |
+
+If this is a different interview that happens to use the same questions, tell me and the counts will be raised.

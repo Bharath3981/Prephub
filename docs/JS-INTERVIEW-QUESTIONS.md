@@ -1,6 +1,6 @@
 # JavaScript interview questions: ranked list and tracker
 
-One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 24), plus the senior checklist
+One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 27), plus the senior checklist
 (`docs/JS-SENIOR-INTERVIEW-LIST.md`) for the topics no report has asked yet, with duplicates merged. The list is **ranked by how many reports asked each question**, so the number
 of a question is its rank: **#1 is the most asked**. Coding questions are in the same list and also have their own view. Model answers live on the site (JavaScript, Interview Questions,
 and Coding Round); this file is the **queue and the tracker**.
@@ -21,12 +21,12 @@ and Coding Round); this file is the **queue and the tracker**.
 
 **#1: Closures: explain with an example, practical uses, loop pitfalls and how they cause memory leaks** (asked in 6 reports)
 
-Progress: **0 done**, 0 partly, 96 todo, out of 96 questions (53 were asked in at least one report; 43 come from the senior checklist and have not been seen in a report yet).
-By type: 51 Concept, 8 Output, 26 Coding, 4 DSA, 7 Discussion.
+Progress: **0 done**, 0 partly, 103 todo, out of 103 questions (60 were asked in at least one report; 43 come from the senior checklist and have not been seen in a report yet).
+By type: 51 Concept, 8 Output, 29 Coding, 8 DSA, 7 Discussion.
 
 ## Coding questions (write it live), ranked
 
-30 questions: 26 Coding and 4 DSA. The numbers are the same as in the full list below.
+37 questions: 29 Coding and 8 DSA. The numbers are the same as in the full list below.
 
 | # | Question | Type | Times asked | Asked in | Status |
 |---|---|---|---|---|---|
@@ -50,6 +50,13 @@ By type: 51 Concept, 8 Output, 26 Coding, 4 DSA, 7 Discussion.
 | 46 | Merge K sorted linked lists (min-heap, O(N log K)) | DSA | 1 | R11 | todo |
 | 47 | Lowest Common Ancestor in a binary tree (and in a BST) | DSA | 1 | R11 | todo |
 | 48 | Sliding window maximum with a monotonic deque, O(n) | DSA | 1 | R11 | todo |
+| 97 | Pattern matching in a string (wildcard `?` and `*`, or substring search) | DSA | 1 | R26 | todo |
+| 98 | Find the next palindrome | DSA | 1 | R26 | todo |
+| 99 | Implement a chainable calculator (`calc.add(5).multiply(2).value()`) | Coding | 1 | R26 | todo |
+| 100 | Split an array into two parts with the smallest absolute difference of sums (prefix sums, negative numbers) | DSA | 1 | R26 | todo |
+| 101 | An n × n memory pattern game in vanilla JavaScript and CSS | Coding | 1 | R26 | todo |
+| 102 | Gas station on a circular route (greedy, O(n)) | DSA | 1 | R26 | todo |
+| 103 | Delete all siblings of a DOM node without deleting the node (and the BFS/DFS follow-up) | Coding | 1 | R26 | todo |
 | 77 | Implement `throttle` | Coding | 0 | not yet seen | todo |
 | 78 | Implement the `new` operator | Coding | 0 | not yet seen | todo |
 | 79 | Implement `Promise.race` and a mini `Promise` | Coding | 0 | not yet seen | todo |
@@ -68,18 +75,18 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | Topic | Questions (numbers) |
 |---|---|
 | Language core | #1, #9, #17, #20, #21, #22, #23, #24, #25, #32, #33, #50, #51, #52, #87, #88, #89 |
-| Browser and storage | #2, #8, #31, #70, #71, #72, #73, #95 |
+| Browser and storage | #2, #8, #31, #70, #71, #72, #73, #95, #103 |
 | Arrays and strings | #3, #11, #12, #14, #34, #63, #64 |
 | Async and the runtime | #4, #6, #7, #13, #15, #18, #19, #26, #36, #38, #53, #54, #55, #56, #79, #83, #84, #85 |
 | Memory and performance | #5, #30, #74, #75, #76 |
 | General | #10, #90, #91, #92, #93, #94 |
-| Functions and patterns | #96, #16, #35, #39, #40, #43, #57, #58, #59, #60, #61, #62, #77, #78, #80, #81 |
+| Functions and patterns | #99, #96, #16, #35, #39, #40, #43, #57, #58, #59, #60, #61, #62, #77, #78, #80, #81 |
 | Data and objects | #27, #28, #29, #37, #41, #42, #65, #82 |
-| UI coding | #44, #86 |
-| DSA | #45, #46, #47, #48, #49 |
+| UI coding | #44, #86, #101 |
+| DSA | #45, #46, #47, #48, #49, #97, #98, #100, #102 |
 | Modules and tooling | #66, #67, #68, #69 |
 
-## The ranked list (all 96 questions)
+## The ranked list (all 103 questions)
 
 | # | Question | Type | Topic | Times asked | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|---|---|---|
@@ -179,11 +186,18 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 94 | Keeping JavaScript bundles small as a team scales | Discussion | General | 0 | not yet seen in a report | todo | none yet |
 | 95 | `async` vs `defer` scripts: how each downloads and runs (and where `type="module"` fits) | Concept | Browser and storage | 1 | R21 | todo | none yet |
 | 96 | Predict the output: `const sum = (...args) => args.reduce((t, n) => t + n, 0); sum([1, 2, 3, 4])` (rest wraps the array; the result is the string `"01,2,3,4"`) | Output | Functions and patterns | 1 | R23 | todo | `map-filter-reduce` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
+| 97 | Pattern matching in a string (wildcard `?` and `*`, or substring search) | DSA | DSA | 1 | R26 | todo | none yet |
+| 98 | Find the next palindrome | DSA | DSA | 1 | R26 | todo | none yet |
+| 99 | Implement a chainable calculator (`calc.add(5).multiply(2).value()`) | Coding | Functions and patterns | 1 | R26 | todo | none yet |
+| 100 | Split an array into two parts with the smallest absolute difference of sums (prefix sums, negative numbers) | DSA | DSA | 1 | R26 | todo | none yet |
+| 101 | An n × n memory pattern game in vanilla JavaScript and CSS | Coding | UI coding | 1 | R26 | todo | none yet |
+| 102 | Gas station on a circular route (greedy, O(n)) | DSA | DSA | 1 | R26 | todo | none yet |
+| 103 | Delete all siblings of a DOM node without deleting the node (and the BFS/DFS follow-up) | Coding | Browser and storage | 1 | R26 | todo | none yet |
 
 Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JavaScript);
 R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2;
 R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript; R15 and R16 are LinkedIn study posts, not interviews (R16 lists modern JavaScript topics); R17 CTS Tech, system design;
-R18 24 frontend challenges (list post); R19 JavaScript question 124; R20 LinkedIn preparation guide (React, architecture, behavioural); R21 four-round frontend interview; R22 scenario questions (React and Node); R23 JavaScript question 131; R24 product cart study post.
+R18 24 frontend challenges (list post); R19 JavaScript question 124; R20 LinkedIn preparation guide (React, architecture, behavioural); R21 four-round frontend interview; R22 scenario questions (React and Node); R23 JavaScript question 131; R24 product cart study post; R25 React question list; R26 Harness, frontend engineer; R27 repeat of R13.
 
 ## How the most asked questions were worded
 
