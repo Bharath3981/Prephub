@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Infinite scroll</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      li {
+        border: 1px solid #e4e4e7;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+      }
+      #sentinel {
+        min-height: 3rem;
+        text-align: center;
+        color: #52525b;
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Infinite scroll</h1>
+    <p>Scroll down: when the empty box under the list comes into view, the next 10 posts are loaded.</p>
+    <ul id="list"></ul>
+    <div id="sentinel"></div>
+    <script src="infinite-scroll.js"></script>
+  </body>
+</html>
