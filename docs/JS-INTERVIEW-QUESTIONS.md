@@ -1,6 +1,6 @@
 # JavaScript interview questions: ranked list and tracker
 
-One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 20), plus the senior checklist
+One list of every JavaScript question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 24), plus the senior checklist
 (`docs/JS-SENIOR-INTERVIEW-LIST.md`) for the topics no report has asked yet, with duplicates merged. The list is **ranked by how many reports asked each question**, so the number
 of a question is its rank: **#1 is the most asked**. Coding questions are in the same list and also have their own view. Model answers live on the site (JavaScript, Interview Questions,
 and Coding Round); this file is the **queue and the tracker**.
@@ -21,8 +21,8 @@ and Coding Round); this file is the **queue and the tracker**.
 
 **#1: Closures: explain with an example, practical uses, loop pitfalls and how they cause memory leaks** (asked in 6 reports)
 
-Progress: **0 done**, 0 partly, 94 todo, out of 94 questions (49 were asked in at least one report; 45 come from the senior checklist and have not been seen in a report yet).
-By type: 50 Concept, 7 Output, 26 Coding, 4 DSA, 7 Discussion.
+Progress: **0 done**, 0 partly, 96 todo, out of 96 questions (53 were asked in at least one report; 43 come from the senior checklist and have not been seen in a report yet).
+By type: 51 Concept, 8 Output, 26 Coding, 4 DSA, 7 Discussion.
 
 ## Coding questions (write it live), ranked
 
@@ -36,7 +36,7 @@ By type: 50 Concept, 7 Output, 26 Coding, 4 DSA, 7 Discussion.
 | 13 | Print the numbers 1 to 10 with a one-second delay between them | Coding | 2 | R6, R14 | todo |
 | 14 | Capitalise the first letter of every word (`split`, `map`, `join`) | Coding | 2 | R6, R14 | todo |
 | 15 | Implement `Promise.all` from scratch (and `allSettled`) | Coding | 2 | R8, R9 | todo |
-| 35 | Implement a debounce function | Coding | 1 | R13 | todo |
+| 35 | Implement a debounce function (with `cancel` and `flush`) | Coding | 2 | R13, R21 | todo |
 | 36 | A promise-based delay function (`sleep`) | Coding | 1 | R13 | todo |
 | 37 | Merge two objects so the skills sit inside `emp` (nested spread) | Coding | 1 | R3 | todo |
 | 38 | A timer with `setInterval` that shows `hh:mm:ss` from 0 | Coding | 1 | R3 | todo |
@@ -45,7 +45,7 @@ By type: 50 Concept, 7 Output, 26 Coding, 4 DSA, 7 Discussion.
 | 41 | Deep-compare two nested objects and arrays (write `deepEqual`) | Coding | 1 | R8 | todo |
 | 42 | Implement a deep clone function | Coding | 1 | R9 | todo |
 | 43 | Implement a custom `bind()` (and `call`, `apply`) | Coding | 1 | R9 | todo |
-| 44 | Shopping cart in vanilla JavaScript, HTML and CSS (add and remove, quantity, totals, the UI in sync with the data) | Coding | 1 | R2 | todo |
+| 44 | Shopping cart in vanilla JavaScript, HTML and CSS (add and remove, quantity, totals, the UI in sync with the data) | Coding | 2 | R2, R24 | todo |
 | 45 | Reverse a linked list in O(n) time and O(1) space | DSA | 1 | R2 | todo |
 | 46 | Merge K sorted linked lists (min-heap, O(N log K)) | DSA | 1 | R11 | todo |
 | 47 | Lowest Common Ancestor in a binary tree (and in a BST) | DSA | 1 | R11 | todo |
@@ -59,7 +59,7 @@ By type: 50 Concept, 7 Output, 26 Coding, 4 DSA, 7 Discussion.
 | 83 | Implement a `fetch` retry wrapper | Coding | 0 | not yet seen | todo |
 | 84 | Implement an async pool (limit concurrency) and a task queue | Coding | 0 | not yet seen | todo |
 | 85 | Implement `sleep` with cancellation | Coding | 0 | not yet seen | todo |
-| 86 | Autocomplete with debounce, and infinite scroll | Coding | 0 | not yet seen | todo |
+| 86 | Live search in plain JavaScript (debounce, keyboard navigation, click-outside), and infinite scroll | Coding | 1 | R21 | todo |
 
 React coding questions (a timer, toast, OTP input, autocomplete, and so on) are in `docs/REACT-INTERVIEW-QUESTIONS.md`, section J.
 
@@ -68,29 +68,29 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | Topic | Questions (numbers) |
 |---|---|
 | Language core | #1, #9, #17, #20, #21, #22, #23, #24, #25, #32, #33, #50, #51, #52, #87, #88, #89 |
-| Browser and storage | #2, #8, #31, #70, #71, #72, #73 |
+| Browser and storage | #2, #8, #31, #70, #71, #72, #73, #95 |
 | Arrays and strings | #3, #11, #12, #14, #34, #63, #64 |
 | Async and the runtime | #4, #6, #7, #13, #15, #18, #19, #26, #36, #38, #53, #54, #55, #56, #79, #83, #84, #85 |
 | Memory and performance | #5, #30, #74, #75, #76 |
 | General | #10, #90, #91, #92, #93, #94 |
-| Functions and patterns | #16, #35, #39, #40, #43, #57, #58, #59, #60, #61, #62, #77, #78, #80, #81 |
+| Functions and patterns | #96, #16, #35, #39, #40, #43, #57, #58, #59, #60, #61, #62, #77, #78, #80, #81 |
 | Data and objects | #27, #28, #29, #37, #41, #42, #65, #82 |
 | UI coding | #44, #86 |
 | DSA | #45, #46, #47, #48, #49 |
 | Modules and tooling | #66, #67, #68, #69 |
 
-## The ranked list (all 94 questions)
+## The ranked list (all 96 questions)
 
 | # | Question | Type | Topic | Times asked | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|---|---|---|
-| 1 | Closures: explain with an example, practical uses, loop pitfalls and how they cause memory leaks | Concept | Language core | 6 | R1, R6, R9, R11, R13, R14 | todo | `closures` (JavaScript), `what-is-a-closure` (JavaScript) |
+| 1 | Closures: explain with an example, practical uses, loop pitfalls and how they cause memory leaks | Concept | Language core | 7 | R1, R6, R9, R11, R13, R14, R21 | todo | `closures` (JavaScript), `what-is-a-closure` (JavaScript) |
 | 2 | `localStorage` vs `sessionStorage` (and cookies): differences and when to use each | Concept | Browser and storage | 4 | R6, R11, R14, R16 | todo | `localstorage-vs-sessionstorage-vs-cookies` (JavaScript), `browser-storage` (JavaScript) |
 | 3 | Flatten a nested array without `flat()` (with a depth parameter) | Coding | Arrays and strings | 3 | R2, R11, R13 | todo | `flatten-nested-array` (JavaScript) |
-| 4 | The event loop: call stack, microtasks vs macrotasks, how it works | Concept | Async and the runtime | 3 | R9, R11, R13 | todo | `the-event-loop` (JavaScript), `explain-the-event-loop` (JavaScript), `call-stack-and-async` (JavaScript) |
-| 5 | Garbage collection and memory leaks (closures, listeners, timers, detached DOM nodes) | Concept | Memory and performance | 3 | R9, R10, R18 | todo | `garbage-collection-and-memory-leaks-in-javascript` (JavaScript), `memory-and-garbage-collection` (JavaScript) |
+| 4 | The event loop: call stack, microtasks vs macrotasks, how it works | Concept | Async and the runtime | 4 | R9, R11, R13, R21 | todo | `the-event-loop` (JavaScript), `explain-the-event-loop` (JavaScript), `call-stack-and-async` (JavaScript) |
+| 5 | Garbage collection and memory leaks (closures, listeners, timers, detached DOM nodes) | Concept | Memory and performance | 4 | R9, R10, R18, R21 | todo | `garbage-collection-and-memory-leaks-in-javascript` (JavaScript), `memory-and-garbage-collection` (JavaScript) |
 | 6 | Predict the output: sync code, `setTimeout`, `Promise.then` and `async/await` ordering | Output | Async and the runtime | 2 | R3, R8 | todo | `event-loop-output-order-timeout-promise-microtask-async` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 7 | Race conditions in async code: stale search results and how `AbortController` cancels a request | Concept | Async and the runtime | 2 | R9, R18 | todo | `abortcontroller-cancel-requests-and-async-race-conditions` (JavaScript) |
-| 8 | Event bubbling vs event capturing, and event delegation | Concept | Browser and storage | 3 | R6, R14, R20 | todo | `event-bubbling-capturing-delegation` (JavaScript), `dom-events` (JavaScript) |
+| 8 | Event bubbling vs event capturing, and event delegation | Concept | Browser and storage | 4 | R6, R14, R20, R21 | todo | `event-bubbling-capturing-delegation` (JavaScript), `dom-events` (JavaScript) |
 | 9 | Hoisting, lexical scope and the Temporal Dead Zone | Concept | Language core | 2 | R9, R11 | todo | `var-let-const` (JavaScript), `scope-and-hoisting` (JavaScript), `execution-context-lexical-environment-scope-chain` (JavaScript) |
 | 10 | Rate yourself in JavaScript; the practical concepts you used in your projects | Discussion | General | 2 | R1, R3 | todo | `rate-yourself-and-describe-your-experience-javascript-react-node` (JavaScript) |
 | 11 | First non-repeating character in a string in O(n) | Coding | Arrays and strings | 2 | R11, R13 | todo | none yet |
@@ -117,7 +117,7 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 32 | Predict the output: `var x = 21; var func = function () { console.log(x); var x = 20; }; func();` (hoisting and shadowing) | Output | Language core | 1 | R3 | todo | `scope-and-hoisting` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 33 | Predict the output: `for (var ...)` with `setTimeout` prints the same value; fix it with an IIFE (no `let`) | Output | Language core | 1 | R3 | todo | `closures` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 34 | Predict the output: `reduce` with an object as the initial value and `acc.push(...)` (it throws `TypeError`) | Output | Arrays and strings | 1 | R19 | todo | `map-filter-reduce` (JavaScript) |
-| 35 | Implement a debounce function | Coding | Functions and patterns | 1 | R13 | todo | `debounce-vs-throttle` (JavaScript), `debounce-a-search-box` (JavaScript) |
+| 35 | Implement a debounce function (with `cancel` and `flush`) | Coding | Functions and patterns | 2 | R13, R21 | todo | `debounce-vs-throttle` (JavaScript), `debounce-a-search-box` (JavaScript) |
 | 36 | A promise-based delay function (`sleep`) | Coding | Async and the runtime | 1 | R13 | todo | `print-numbers-1-to-10-with-a-one-second-delay` (JavaScript) |
 | 37 | Merge two objects so the skills sit inside `emp` (nested spread) | Coding | Data and objects | 1 | R3 | todo | `merge-two-objects-nested-spread` (JavaScript) |
 | 38 | A timer with `setInterval` that shows `hh:mm:ss` from 0 | Coding | Async and the runtime | 1 | R3 | todo | `timer-hh-mm-ss-with-setinterval` (JavaScript) |
@@ -126,7 +126,7 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 41 | Deep-compare two nested objects and arrays (write `deepEqual`) | Coding | Data and objects | 1 | R8 | todo | `deep-compare-nested-objects-and-arrays` (JavaScript) |
 | 42 | Implement a deep clone function | Coding | Data and objects | 1 | R9 | todo | `shallow-vs-deep-copy` (JavaScript) |
 | 43 | Implement a custom `bind()` (and `call`, `apply`) | Coding | Functions and patterns | 1 | R9 | todo | `implement-custom-bind-call-apply` (JavaScript) |
-| 44 | Shopping cart in vanilla JavaScript, HTML and CSS (add and remove, quantity, totals, the UI in sync with the data) | Coding | UI coding | 1 | R2 | todo | none yet |
+| 44 | Shopping cart in vanilla JavaScript, HTML and CSS (add and remove, quantity, totals, the UI in sync with the data) | Coding | UI coding | 2 | R2, R24 | todo | none yet |
 | 45 | Reverse a linked list in O(n) time and O(1) space | DSA | DSA | 1 | R2 | todo | none yet |
 | 46 | Merge K sorted linked lists (min-heap, O(N log K)) | DSA | DSA | 1 | R11 | todo | none yet |
 | 47 | Lowest Common Ancestor in a binary tree (and in a BST) | DSA | DSA | 1 | R11 | todo | none yet |
@@ -152,7 +152,7 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 67 | Dynamic `import()`, code splitting, tree shaking, side effects | Concept | Modules and tooling | 0 | not yet seen in a report | todo | `js-modules` (JavaScript) |
 | 68 | Bundlers, transpilation, polyfills, browserslist | Concept | Modules and tooling | 0 | not yet seen in a report | todo | `js-tooling` (JavaScript) |
 | 69 | Source maps and debugging a production-only bug | Concept | Modules and tooling | 0 | not yet seen in a report | todo | none yet |
-| 70 | Critical rendering path; reflow vs repaint; layout thrashing | Concept | Browser and storage | 0 | not yet seen in a report | todo | none yet |
+| 70 | Critical rendering path (why CSS blocks rendering); reflow vs repaint; layout thrashing | Concept | Browser and storage | 1 | R21 | todo | none yet |
 | 71 | `fetch` vs XHR; CORS and preflight; cookies with `SameSite` | Concept | Browser and storage | 0 | not yet seen in a report | todo | `fetch-api` (JavaScript), `rest-cors-and-csrf` (JavaScript) |
 | 72 | `IntersectionObserver`, `MutationObserver`, `ResizeObserver` | Concept | Browser and storage | 0 | not yet seen in a report | todo | `browser-apis` (JavaScript) |
 | 73 | Service workers and caching strategies | Concept | Browser and storage | 0 | not yet seen in a report | todo | none yet |
@@ -168,7 +168,7 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 83 | Implement a `fetch` retry wrapper | Coding | Async and the runtime | 0 | not yet seen in a report | todo | none yet |
 | 84 | Implement an async pool (limit concurrency) and a task queue | Coding | Async and the runtime | 0 | not yet seen in a report | todo | none yet |
 | 85 | Implement `sleep` with cancellation | Coding | Async and the runtime | 0 | not yet seen in a report | todo | none yet |
-| 86 | Autocomplete with debounce, and infinite scroll | Coding | UI coding | 0 | not yet seen in a report | todo | `react-machine-coding-autocomplete-debounce` (JavaScript), `react-machine-coding-infinite-scroll` (Coding Round) |
+| 86 | Live search in plain JavaScript (debounce, keyboard navigation, click-outside), and infinite scroll | Coding | UI coding | 1 | R21 | todo | `react-machine-coding-autocomplete-debounce` (JavaScript), `react-machine-coding-infinite-scroll` (Coding Round) |
 | 87 | Predict the output: coercion puzzles (`[] + {}`, `[] == ![]`) and prototype property shadowing | Output | Language core | 0 | not yet seen in a report | todo | `operators-and-coercion` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 88 | Predict the output: `this` lost in callbacks | Output | Language core | 0 | not yet seen in a report | todo | `this-keyword` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 | 89 | Predict the output: hoisting and TDZ traps; a function and a variable with the same name | Output | Language core | 0 | not yet seen in a report | todo | `var-let-const` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
@@ -177,11 +177,13 @@ React coding questions (a timer, toast, OTP input, autocomplete, and so on) are 
 | 92 | Error monitoring, logging and feature flags in the browser | Discussion | General | 0 | not yet seen in a report | todo | none yet |
 | 93 | Describe a performance or memory problem you diagnosed and fixed | Discussion | General | 0 | not yet seen in a report | todo | `defend-performance-numbers-30-percent-faster` (JavaScript) |
 | 94 | Keeping JavaScript bundles small as a team scales | Discussion | General | 0 | not yet seen in a report | todo | none yet |
+| 95 | `async` vs `defer` scripts: how each downloads and runs (and where `type="module"` fits) | Concept | Browser and storage | 1 | R21 | todo | none yet |
+| 96 | Predict the output: `const sum = (...args) => args.reduce((t, n) => t + n, 0); sum([1, 2, 3, 4])` (rest wraps the array; the result is the string `"01,2,3,4"`) | Output | Functions and patterns | 1 | R23 | todo | `map-filter-reduce` (JavaScript), `javascript-output-based-quick-fire` (JavaScript) |
 
 Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JavaScript);
 R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2;
 R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript; R15 and R16 are LinkedIn study posts, not interviews (R16 lists modern JavaScript topics); R17 CTS Tech, system design;
-R18 24 frontend challenges (list post); R19 JavaScript question 124.
+R18 24 frontend challenges (list post); R19 JavaScript question 124; R20 LinkedIn preparation guide (React, architecture, behavioural); R21 four-round frontend interview; R22 scenario questions (React and Node); R23 JavaScript question 131; R24 product cart study post.
 
 ## How the most asked questions were worded
 
@@ -194,6 +196,7 @@ The wording changes between interviews. These are the questions asked in three o
 - R11: MCQs on closures
 - R13: Closures and their practical use
 - R14: Closures with a practical example
+- R21: Closures and memory leaks
 
 **#2 `localStorage` vs `sessionStorage`**
 - R6: localStorage vs sessionStorage, with practical examples
@@ -210,11 +213,13 @@ The wording changes between interviews. These are the questions asked in three o
 - R9: Event loop, microtasks vs macrotasks
 - R11: MCQs on the event loop
 - R13: How does the event loop work in JavaScript?
+- R21: Microtasks vs macrotasks and the event loop
 
 **#5 Garbage collection and memory leaks**
 - R9: How garbage collection works, and what causes memory leaks
 - R10: A memory leak in a React app: debug and fix
 - R18: Debug memory leaks in React; memory grows after every route change
+- R21: Closures and memory leaks
 
 ## Discussion log (what has been covered in depth)
 

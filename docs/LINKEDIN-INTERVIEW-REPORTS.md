@@ -846,3 +846,148 @@ console.log(result);
 - [ ] The migration plan to TypeScript in five steps, with the first file you would convert and why
 - [ ] A STAR story for "coordinating design, backend and QA", and an honest answer to "how do you keep your skills up to date"
 
+
+## Report 21: Four-round frontend interview (technical, vanilla JS machine coding, React machine coding, cultural fit) (LinkedIn post, "Some more questions")
+
+- **Source:** LinkedIn post, pasted 2026-10-27. Twenty-five questions in four rounds. No company named.
+- **What it shows:** the post's own takeaway is that frontend interviews test more than React: vanilla JavaScript machine coding, forms with validation and state, and rendering and performance trade-offs.
+- **Status:** `added` (React master list rows 69 to 71, JavaScript list row 95 and a new ask on row 70; the rest mapped)
+
+### Round 1: Technical
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Event bubbling vs event delegation | JavaScript list **#8**, `event-bubbling-capturing-delegation`, `dom-events` | covered |
+| 2 | `async` vs `defer` and script execution | no entry (only a passing mention in `reduce-react-initial-page-load-time-by-40-percent`) | added as JavaScript **#95** |
+| 3 | Why CSS can block rendering | JavaScript **#70** (critical rendering path); the render-blocking CSS answer is not written out | covered by #70 (R21 added) |
+| 4 | Implement debounce with cancellation | JavaScript **#35**, `debounce-vs-throttle`, `debounce-a-search-box`; the `cancel` and `flush` methods are the follow-up | covered (note added to #35) |
+| 5 | Closures and memory leaks | JavaScript **#1**, **#5**, `garbage-collection-and-memory-leaks-in-javascript` | covered |
+| 6 | Discuss your projects and technical decisions | React **#42**, `walk-me-through-your-project` | covered |
+
+### Round 2: Vanilla JavaScript machine coding
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 7 | Live search with debounced API calls, keyboard navigation and click-outside handling, in plain JavaScript | JavaScript **#86**, `react-machine-coding-autocomplete-debounce` (React version, debounce and stale answers). The vanilla version, arrow keys and click-outside are not written out | partly covered (#86 reworded) |
+| 8 | React reconciliation and re-renders | React **#1**, **#3**, **#19** | covered |
+| 9 | How Context updates affect components | **#17** covers when to choose Context, not what re-renders when the value changes | added as **#71** |
+| 10 | Microtasks vs macrotasks and the event loop | JavaScript **#4**, **#6**, `explain-the-event-loop`, `event-loop-output-order-timeout-promise-microtask-async` | covered |
+| 11 | SSR vs CSR vs ISR in Next.js | `rsc-ssr-ssg-isr-csr-ppr-explained`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` (Next.js) | covered |
+
+### Round 3: React machine coding
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 12 | A multi-field PAN / Aadhaar form with validation and error states | related: **#15** `controlled-vs-uncontrolled`, **#60** (textarea validation). A masked, multi-field form is not written out | added as **#69** |
+| 13 | Optimise a form with 10+ fields | **#54** `optimise-complex-dynamic-forms-in-react` (not on the site yet) | covered by #54 |
+| 14 | Which fields cause unnecessary re-renders | **#19**, **#54** | covered |
+| 15 | One state object vs multiple `useState` | no entry | added as **#70** |
+| 16 | How dependent fields update | **#70** (derive instead of syncing with an effect) | added as **#70** |
+
+### Round 4: Cultural fit
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 17 | Technical weaknesses and how you improve | related: `rate-yourself-and-describe-your-experience-javascript-react-node` (Project and Scenario Questions); the personal answer is yours to prepare | partly covered |
+| 18 | How you approach an unfamiliar codebase | no entry; a method to prepare (see `INTERVIEW-PLAN.md`) | partly covered |
+| 19 | A technical decision you regretted | no entry; a STAR story to prepare | partly covered |
+| 20 | How you handle feedback from previous rounds | no entry; a short honest answer to prepare | partly covered |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **React #69 PAN / Aadhaar form:** PAN is `AAAAA9999A` (5 letters, 4 digits, 1 letter), Aadhaar is 12 digits with the first digit 2 to 9; uppercase PAN as typed, group Aadhaar as `1234 5678 9012`; validate on blur and again on submit; show the error only after the field was touched; `aria-invalid` and `aria-describedby`; disable submit while invalid; a mask must not break the caret or paste.
+- **React #70 State shape:** one object vs several `useState` (related values change together, `useReducer` for many fields, one source of truth); never store what can be derived; dependent fields (country then state) are computed or reset in the same event handler, not with an effect that sets state; why a form library (React Hook Form with uncontrolled inputs) avoids a re-render per keystroke.
+- **React #71 Context re-renders:** every consumer re-renders when the `value` changes by `Object.is`, even if it uses another field; an inline object as `value` changes on every parent render; fixes: memoise the value, split contexts (state and dispatch, or by concern), keep state low, `memo` does not stop a context re-render; `use(Context)` in React 19.
+- **JavaScript #95 `async` vs `defer`:** a normal script blocks the parser; `async` downloads in parallel and runs as soon as it arrives (order not guaranteed, may run before the DOM is ready); `defer` downloads in parallel and runs in order after parsing, before `DOMContentLoaded`; module scripts are deferred; where each fits (analytics vs the app bundle); `preload` and `fetchpriority`.
+- **JavaScript #70 Why CSS blocks rendering (inside the critical rendering path):** the browser needs the CSSOM before it paints (no flash of unstyled content); CSS is render-blocking, and it also blocks scripts that follow it because a script may read styles; keep the critical CSS small and inline, load the rest with `media` or `preload`, avoid `@import` chains; the critical rendering path from HTML to paint.
+
+**Study checklist:**
+
+- [ ] Write the live search in plain JavaScript once: debounce with `cancel`, ArrowUp, ArrowDown, Enter and Escape, click-outside with one document listener, a stale-response guard
+- [ ] `async` vs `defer` in two sentences, and which one the app bundle should use
+- [ ] The three ways a Context update re-renders more than it should, and the fix for each
+- [ ] A PAN and Aadhaar form built with validation on blur, in under 30 minutes
+- [ ] One state object or several: the rule you use, and how a dependent field is updated without an effect
+- [ ] Answers for weaknesses, an unfamiliar codebase, a regretted decision and feedback (STAR, honest, ending in what changed)
+
+## Report 22: Scenario-based questions, React and Node (LinkedIn post by an interviewer)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. Six scenarios the author asked candidates. No company named.
+- **What it shows:** the interviewer's takeaway: years of experience do not equal skill; knowing definitions is not understanding real projects; a strong answer explains **why** the solution fits. The selected candidate stood out for practical understanding and problem-solving.
+- **Status:** `added` (React rows 72 to 74, Node rows 49 and 50; Node #3 gains this report)
+
+| # | Scenario as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | The API takes 5 seconds and the component re-renders several times: identify and fix the performance problem | related: React **#19**, **#23**, **#39**; the 5-second wait itself (loading state, cache, abort, stale-while-revalidate) is not framed as a scenario | added as React **#72** |
+| 2 | A user adds a product at ₹200, the admin changes the price to ₹300 before checkout: what happens? | related: `react-usereducer-cart` (cart state only). The price rule (the server decides the price) is missing | added as React **#73** |
+| 3 | After navigating, the previous page's state appears on the next page: reason and fix | related: `layout-vs-template-nextjs` (Next.js). The cause in React (same component at the same position keeps state; no `key`) is missing | added as React **#74** |
+| 4 | 1,000 concurrent requests and the response time suddenly rises: investigate and resolve | pieces only: Node **#1**, **#8**, **#9**, **#16**, **#43** | added as Node **#49** |
+| 5 | Two users book the last seat at the same moment: prevent a double booking | Node **#3** (race conditions); the working example is `apps/ReactExamples` PlaceOrder (naive, atomic update, row lock, optimistic version) and its API in `apps/api` | covered (Node #3 gains R22) |
+| 6 | The API works in Postman but fails from the React frontend: debug it | partly: `cors` topics are not framed this way | added as Node **#50** |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **React #72 slow API and repeated renders:** measure first (Network panel timing, React Profiler, why-did-you-render); the renders are usually loading, data and error state changes plus a parent re-render, not the API itself; fixes: one request (dedupe, `useQuery`), a skeleton, cache with `staleTime`, abort on unmount or a new request, show stale data while refetching, move slow work on the server (indexes, caching, pagination), a timeout and retry policy, and tell the user about progress.
+- **React #73 price changed after add-to-cart:** the client's price is never trusted; the cart stores product id and quantity, the server prices it; re-validate at checkout and return the new price with a clear message; keep a price snapshot only on the order; decide a rule (honour the old price for a short window or ask the user to confirm), and show a diff ("price changed from ₹200 to ₹300").
+- **React #74 state from the previous page:** React keeps state when the same component type sits at the same place in the tree, so two routes that render the same component share its state; fix with `key={id}`, or reset in the route; also stale module-level variables, a global store that is not cleared, a cache entry shown as placeholder, Next.js layouts (kept) vs templates (re-created), a form not reset after submit.
+- **Node #49 slow under 1,000 concurrent requests:** find the bottleneck by layer: event loop lag (blocking sync code, big JSON), CPU (profile with `--cpu-prof`), database (pool size, slow queries, missing index, N+1), downstream calls (timeouts), memory and GC pauses, connection limits; then fix: caching, pagination, worker threads, clustering and horizontal scale, rate limits, backpressure.
+- **Node #50 Postman works, browser fails:** CORS (the browser enforces it, Postman does not): preflight `OPTIONS`, allowed origin, methods and headers, `Access-Control-Allow-Credentials` with a specific origin (not `*`) for cookies; also cookies (`SameSite`, `Secure`, `withCredentials`), mixed content, a proxy and a different base URL, the request body or content-type differences.
+
+**Study checklist:**
+
+- [ ] The first three steps for each scenario, said out loud, before any fix
+- [ ] "The server decides the price" and the checkout re-validation flow
+- [ ] When state survives navigation, and the `key` fix
+- [ ] The layer-by-layer way to find a slowdown, and the CORS preflight steps
+
+---
+
+## Report 23: JavaScript interview question #131, `reduce` with a rest parameter ("80% fail", LinkedIn)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. One predict-the-output question.
+- **Status:** `added` (JavaScript row 96, answered and run)
+
+```js
+const sum = (...args) => {
+  return args.reduce((total, num) => total + num, 0);
+};
+
+console.log(sum([1, 2, 3, 4]));
+```
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What does `console.log` print? | `map-filter-reduce`, `javascript-output-based-quick-fire` | covered by the topic; this exact trap added as JavaScript **#96** |
+
+**Answer (run in Node):** `01,2,3,4` (a string), not `10`.
+
+- `...args` collects **all** arguments into an array. One argument was passed (the array), so `args` is `[[1, 2, 3, 4]]`.
+- `reduce` runs once: `0 + [1, 2, 3, 4]`. `+` with an array converts the array to a string (`"1,2,3,4"`), so the result is the string `"01,2,3,4"`.
+- Fix: spread at the call, `sum(...[1, 2, 3, 4])` or `sum(1, 2, 3, 4)`, which gives `10`; or accept an array parameter.
+- The trap: rest parameters wrap what you pass; the same `+` coercion is behind `[] + {}` puzzles.
+
+**Study checklist:**
+
+- [ ] `...args` (rest, in a definition) vs `...x` (spread, in a call), and what `args` holds for `sum([1,2,3])`
+- [ ] `number + array` converts to a string; `reduce` with `0` starts the sum as a number
+
+---
+
+## Report 24: "Product cart" machine-coding study post (LinkedIn, not an interview)
+
+- **Source:** LinkedIn post, pasted 2026-10-27. A learner's notes after building a cart with add, remove, quantity and a coupon.
+- **Status:** `mapped` (a study post: it counts as one more ask for the cart task; React row 75 added)
+
+| # | Topic in the post | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Update one property of an object in state without losing the rest | `state-vs-props`, `react-usestate-batching-functional-updates`, `react-usereducer-cart` | covered |
+| 2 | Validate input before processing (the coupon code) | React **#60**, **#69** (validation) | covered |
+| 3 | Make functions dynamic and reusable | `custom-hooks` (React) | covered |
+| 4 | DRY: compute subtotal, discount and total in one place | derive totals from the items (**#70**: never store what can be derived) | covered |
+
+**What React row 75 should contain:** items as `{id, price, qty}` in a reducer (`add`, `remove`, `setQty`, `applyCoupon`); totals derived in one pure function (subtotal, discount, final) and never stored; coupon validation (case, expiry, minimum amount, percentage vs flat, one coupon at a time); quantity limits and removing at zero; money in integer paise to avoid float errors; persistence in `localStorage`; the vanilla JavaScript version is JavaScript **#44**.
+
+**Study checklist:**
+
+- [ ] Build the cart once with `useReducer`, with the totals as one derived function
+- [ ] A coupon that is invalid, expired, or below the minimum: three error messages

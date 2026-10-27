@@ -1,6 +1,6 @@
 # Node.js interview questions: ranked list and tracker
 
-One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18), plus a
+One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18, 22), plus a
 senior checklist for the topics no report has asked yet, with duplicates merged. **Ranked by how many reports asked each question** (#1 is the most asked); on a tie, the order added.
 Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUESTIONS.md`. This file is the **queue and the tracker**; model answers are not on the site unless asked.
 
@@ -16,9 +16,9 @@ Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUES
 
 ## Next up
 
-**#3: Race conditions with shared data in Node: the await gap, mutex, atomic SQL / Redis, optimistic locking** (asked in 2 reports)
+**#3: Race conditions with shared data in Node: the await gap, mutex, atomic SQL / Redis, optimistic locking** (asked in 3 reports)
 
-Progress: **4 done**, 0 partly, 44 todo, out of 48 questions (26 asked in at least one report; 22 come from the senior checklist).
+Progress: **4 done**, 0 partly, 46 todo, out of 50 questions (28 asked in at least one report; 22 come from the senior checklist).
 
 ## Full list, ranked
 
@@ -26,7 +26,7 @@ Progress: **4 done**, 0 partly, 44 todo, out of 48 questions (26 asked in at lea
 |---|---|---|---|---|---|
 | 1 | Event loop: phases, `nextTick` vs microtasks vs `setImmediate` vs `setTimeout`, output order | Concept / Output | 5 | R5, R8, R9, R11, R13 | done |
 | 2 | Memory leaks in a Node service: causes, how to find and fix them (heap snapshots) | Concept | 3 | R9, R10, R18 | done |
-| 3 | Race conditions with shared data in Node: the await gap, mutex, atomic SQL / Redis, optimistic locking | Concept / Coding | 2 | R7, R9 | todo |
+| 3 | Race conditions with shared data in Node (two users book the last seat): the await gap, mutex, atomic SQL / Redis, optimistic locking | Concept / Coding | 3 | R7, R9, R22 | todo |
 | 4 | How does Express middleware work internally? (build a mini Express) | Concept / Coding | 1 | R5 | done |
 | 5 | Centralized error handling in Express (error middleware, async errors) | Concept | 1 | R5 | todo |
 | 6 | API rate limiting: algorithms, in-memory vs Redis, `429` + `Retry-After` | Design / Coding | 1 | R5 | done |
@@ -72,6 +72,8 @@ Progress: **4 done**, 0 partly, 44 todo, out of 48 questions (26 asked in at lea
 | 46 | Logging, correlation IDs, and tracing across services (OpenTelemetry) | Concept | 0 | Senior | todo |
 | 47 | Zero-downtime deploys, health/readiness probes, running Node in Docker/Kubernetes | Discussion | 0 | Senior | todo |
 | 48 | `package.json` details: `dependencies` vs `devDependencies`, lockfiles, semver, supply-chain safety | Concept | 0 | Senior | todo |
+| 49 | Scenario: the API handles 1,000 concurrent requests and the response time suddenly rises. How do you investigate and fix it? | Design / Discussion | 1 | R22 | todo |
+| 50 | Scenario: the API works in Postman but fails from the React frontend. How do you debug it (CORS, preflight, cookies)? | Concept / Discussion | 1 | R22 | todo |
 
 ## Discussion log
 
