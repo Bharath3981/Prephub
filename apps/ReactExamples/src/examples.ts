@@ -11,6 +11,7 @@ import { ListKeys } from "./examples/ListKeys";
 import { RulesOfHooks } from "./examples/RulesOfHooks";
 import { TimerControls } from "./examples/TimerControls";
 import { UseCallback } from "./examples/UseCallback";
+import { UseFetch } from "./examples/UseFetch";
 import { UseCallbackMemo } from "./examples/UseCallbackMemo";
 import { UseCallback1 } from "./examples/UseCallback1";
 import { UseEffect } from "./examples/UseEffect";
@@ -51,6 +52,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "use-sync-external-store", title: "useSyncExternalStore", summary: "A variable outside React changes: without the hook the screen does not update, with useSyncExternalStore it does.", level: "Easy", Component: UseSyncExternalStore },
   { id: "race-conditions", title: "Race conditions in API calls", summary: "Click post 1 (slow), then post 2: the slow answer for post 1 arrives last and overwrites post 2. The bug and the fix with AbortController, using the JSONPlaceholder API.", level: "Easy", Component: RaceConditions },
   { id: "place-order", title: "Place an order: a race condition on the server", summary: "Five buyers click buy for ONE item at the same moment. The page sends the requests together and protects nothing; the PrepHub API sells it once with an atomic update, a row lock or an optimistic version, while the naive version sells it five times. Needs the API (yarn api:dev).", level: "Hard", Component: PlaceOrder },
+  { id: "use-fetch", title: "Custom hook: useFetch", summary: "The same three states (data, loading, error) and the same effect copied into every component, moved into one useFetch(url) hook: error handling for a 404, cancelling the old request when the url changes, and taking only the first item.", level: "Easy", Component: UseFetch },
   { id: "use-callback", title: "useCallback", summary: "A new function is created on every render: without useCallback a memo child re-renders on every keystroke, with it the child is skipped.", level: "Easy", Component: UseCallback },
   { id: "use-callback-theme", title: "useCallback: slow theme switch", summary: "Switching a theme re-runs heavy logic in an effect because getData is a new function each render; with useCallback it runs once.", level: "Medium", Component: UseCallback1 },
   { id: "use-memo", title: "useMemo: slow theme switch", summary: "Switching a theme re-runs an unrelated 200 ms calculation on every render; with useMemo the result is remembered and the switch is instant.", level: "Medium", Component: UseMemo },
