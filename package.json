@@ -8,6 +8,7 @@
     "web:dev": "yarn --cwd apps/web dev",
     "web:build": "yarn --cwd apps/web build",
     "web:start": "yarn --cwd apps/web start",
+    "js:dev": "yarn --cwd apps/JSExamples dev",
     "playground:dev": "yarn --cwd apps/playground dev",
     "playground:build": "yarn --cwd apps/playground build"
   }

@@ -12,6 +12,7 @@ import "./openapi.entry.management.js";
 import "./openapi.tag.management.js";
 import "./openapi.delivery.js";
 import "./openapi.admin-phase6.js";
+import "./openapi.example-order.js";
 
 export const buildOpenApiDocument = () =>
   new OpenApiGeneratorV31(registry.definitions).generateDocument({

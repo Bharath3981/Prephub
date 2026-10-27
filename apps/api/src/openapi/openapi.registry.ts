@@ -22,6 +22,7 @@ export const tags = [
   { name: "Auth", description: "Login, token refresh, logout, current user." },
   { name: "Admin", description: "Management API: create/edit content, users, roles, settings, audit log." },
   { name: "System", description: "Health checks." },
+  { name: "Examples", description: "Real-time examples (race conditions). Development only: not mounted in production." },
 ] as const;
 
 registry.registerComponent("securitySchemes", "cookieAuth", {

@@ -279,3 +279,37 @@ model SiteSetting {
   /// Plain column (no relation), like AuditLog.actorId: it must survive user deletion.
   updatedById String?
 }
+
+// ---------------------------------------------------------------------------
+// Real-time examples (race conditions). NOT part of the content: two small tables that the "place an
+// order" demo uses to show what happens when many requests buy the last item at once
+// (see src/repos/repo.example-order.ts and the "place-order" example in apps/ReactExamples). The routes are mounted
+// only outside production.
+// ---------------------------------------------------------------------------
+
+/// The item that people fight over. The migration adds CHECK (stock >= 0): the database itself refuses a negative stock.
+model ExampleProduct {
+  id           String @id
+  name         String
+  stock        Int
+  /// How much stock there was when the experiment started: more orders than this means the item was oversold.
+  initialStock Int    @default(1)
+  /// Counted up on every sale; the "optimistic" strategy updates only if it still matches what it read.
+  version      Int    @default(0)
+
+  orders ExampleOrder[]
+}
+
+/// One row per accepted order. After a race, more orders than the stock was is the bug.
+model ExampleOrder {
+  id        String   @id @default(uuid())
+  productId String
+  buyer     String
+  /// Which strategy accepted the order (naive, atomic, row-lock, optimistic).
+  strategy  String
+  createdAt DateTime @default(now())
+
+  product ExampleProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}

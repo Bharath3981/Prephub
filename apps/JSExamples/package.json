@@ -1,0 +1,14 @@
+{
+  "name": "@prephub/js-examples",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Small plain-JavaScript examples for interview prep: each folder is a page (index.html + a script). `yarn dev` serves them all.",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "6.4.4"
+  }
+}
