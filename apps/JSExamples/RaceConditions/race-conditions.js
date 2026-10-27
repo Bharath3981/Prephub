@@ -62,7 +62,7 @@ function loadFixed(id) {
 function clickPost(id) {
   lastClicked = id;
   loadBroken(id);
-  //loadFixed(id);
+  loadFixed(id);
 }
 
 // The race on demand: post 1 is slow, post 2 is fast, clicked 50 ms later.
