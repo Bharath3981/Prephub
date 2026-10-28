@@ -8,28 +8,44 @@ import { indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { buttonClass } from "@/components/ui/button";
-import { PRESETS } from "./presets";
+import { cn } from "@/lib/utils";
+import { PRESETS, type Lang, type Preset } from "./presets";
+import { REACT_PRESETS } from "./presets-react";
+import { buildReactDoc, PREVIEW_SOURCE } from "./react-runner";
 import { run } from "./runner";
 
+const ALL_PRESETS: Preset[] = [...PRESETS, ...REACT_PRESETS];
+const langOf = (p: Preset): Lang => p.lang ?? "javascript";
+const firstOf = (lang: Lang) => ALL_PRESETS.find((p) => langOf(p) === lang)!;
+
+/** The filter row. Next.js and Node cannot run in a browser tab yet, so they are shown but switched off. */
+const LANGUAGES: { id: Lang | "nextjs" | "node"; label: string; enabled: boolean }[] = [
+  { id: "javascript", label: "JavaScript", enabled: true },
+  { id: "react", label: "React", enabled: true },
+  { id: "nextjs", label: "Next.js", enabled: false },
+  { id: "node", label: "Node.js", enabled: false },
+];
+
 const STORE = "prephub-playground:code";
+const STORE_LANG = "prephub-playground:lang";
 const store = {
-  get: () => {
+  get: (key = STORE) => {
     try {
-      return localStorage.getItem(STORE);
+      return localStorage.getItem(key);
     } catch {
       return null;
     }
   },
-  set: (v: string) => {
+  set: (v: string, key = STORE) => {
     try {
-      localStorage.setItem(STORE, v);
+      localStorage.setItem(key, v);
     } catch {
       /* private mode: ignore */
     }
   },
 };
 
-/** The site theme lives in <html data-theme="dark">; the editor and the console follow it. */
+/** The site theme lives in <html data-theme="dark">; the editor, console and preview follow it. */
 const isDark = () => document.documentElement.dataset.theme === "dark";
 
 const baseTheme = EditorView.theme({
@@ -51,26 +67,34 @@ function snippetFromHash(): string | null {
 }
 
 type ConsoleTool = { config: { set: (k: string, v: unknown) => void }; clear: () => void };
+/** Eruda keeps its theme on a private dev-tools object; setting it there switches the console live. */
+type ErudaWithTheme = { _devTools?: { config: { set: (k: string, v: string) => void } } };
+const applyConsoleTheme = (eruda: unknown) => (eruda as ErudaWithTheme | null)?._devTools?.config.set("theme", isDark() ? "Dark" : "Light");
 
 export function Playground() {
   const editorHost = useRef<HTMLDivElement>(null);
   const consoleHost = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const view = useRef<EditorView | null>(null);
   const consoleTool = useRef<ConsoleTool | null>(null);
+  const erudaRef = useRef<unknown>(null);
   const stopRun = useRef<(() => void) | null>(null);
   const snippet = useRef<string | null>(null);
+  const startedAt = useRef(0);
   const startRef = useRef<(debug?: boolean) => void>(() => {});
 
-  const [presetId, setPresetId] = useState(PRESETS[0]!.id);
+  const [lang, setLang] = useState<Lang>("javascript");
+  const [presetId, setPresetId] = useState(firstOf("javascript").id);
   const [hasSnippet, setHasSnippet] = useState(false);
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
+  const [preview, setPreview] = useState<{ doc: string; id: number } | null>(null);
 
   const groups = useMemo(() => {
-    const map = new Map<string, typeof PRESETS>();
-    for (const p of PRESETS) map.set(p.group, [...(map.get(p.group) ?? []), p]);
+    const map = new Map<string, Preset[]>();
+    for (const p of ALL_PRESETS.filter((x) => langOf(x) === lang)) map.set(p.group, [...(map.get(p.group) ?? []), p]);
     return [...map];
-  }, []);
+  }, [lang]);
 
   const clearConsole = useCallback(() => consoleTool.current?.clear(), []);
   const toConsole = useCallback((method: string, args: unknown[]) => {
@@ -89,21 +113,24 @@ export function Playground() {
     let erudaInstance: { destroy: () => void } | null = null;
 
     const params = new URLSearchParams(location.search);
-    const fromUrl = PRESETS.find((p) => p.id === params.get("preset"));
+    const fromUrl = ALL_PRESETS.find((p) => p.id === params.get("preset"));
     const fromHash = snippetFromHash();
     snippet.current = fromHash;
+    const savedLang = store.get(STORE_LANG) === "react" ? "react" : "javascript";
+    const startLang: Lang = fromUrl ? langOf(fromUrl) : fromHash ? "javascript" : savedLang;
+    setLang(startLang);
     if (fromUrl) setPresetId(fromUrl.id);
     else if (fromHash) {
       setHasSnippet(true);
       setPresetId("snippet");
-    }
+    } else setPresetId(firstOf(startLang).id);
 
     const theme = new Compartment();
     const themeFor = (dark: boolean) => (dark ? oneDark : []);
     const editor = new EditorView({
       parent: editorHost.current,
       state: EditorState.create({
-        doc: fromUrl?.code ?? fromHash ?? store.get() ?? PRESETS[0]!.code,
+        doc: fromUrl?.code ?? fromHash ?? store.get() ?? firstOf(startLang).code,
         extensions: [
           basicSetup,
           javascript({ jsx: true, typescript: true }),
@@ -119,7 +146,11 @@ export function Playground() {
       }),
     });
     view.current = editor;
-    const observer = new MutationObserver(() => editor.dispatch({ effects: theme.reconfigure(themeFor(isDark())) }));
+    // When the site theme is toggled, the editor and the console follow it.
+    const observer = new MutationObserver(() => {
+      editor.dispatch({ effects: theme.reconfigure(themeFor(isDark())) });
+      applyConsoleTheme(erudaRef.current);
+    });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     // Eruda is a DevTools-style console. It needs `window`, so it is loaded on the client only.
@@ -144,7 +175,10 @@ export function Playground() {
       tool.config.set("jsExecution", false);
       tool.config.set("displayExtraInfo", false);
       consoleTool.current = tool;
+      erudaRef.current = eruda;
       erudaInstance = eruda;
+      // Eruda remembers its theme in localStorage and that would win over `defaults`; the site theme is the truth.
+      applyConsoleTheme(eruda);
     });
 
     return () => {
@@ -154,13 +188,43 @@ export function Playground() {
       editor.destroy();
       view.current = null;
       consoleTool.current = null;
+      erudaRef.current = null;
       erudaInstance?.destroy();
       if (consoleHost.current) consoleHost.current.replaceChildren();
     };
   }, []);
 
+  // ---- React preview: the sandboxed iframe sends its console calls and "ready" back as messages -----------------
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      if (!frame.current || e.source !== frame.current.contentWindow) return;
+      const m = e.data as { source?: string; type?: string; method?: string; args?: unknown[] } | null;
+      if (m?.source !== PREVIEW_SOURCE) return;
+      if (m.type === "console") toConsole(m.method ?? "log", m.args ?? []);
+      else if (m.type === "ready") setStatus(`Rendered in ${Math.round(performance.now() - startedAt.current)} ms`);
+      else if (m.type === "failed") setStatus("Error");
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [toConsole]);
+
   // ---- running --------------------------------------------------------------------------------------------------
+  const runReact = () => {
+    if (!view.current) return;
+    clearConsole();
+    try {
+      const doc = buildReactDoc(view.current.state.doc.toString(), isDark());
+      startedAt.current = performance.now();
+      setStatus("Running...");
+      setPreview((p) => ({ doc, id: (p?.id ?? 0) + 1 })); // a new id remounts the iframe: a fresh page for every run
+    } catch (err) {
+      toConsole("error", ["Syntax error: " + (err instanceof Error ? err.message : String(err))]);
+      setStatus("Error");
+    }
+  };
+
   const startRun = (debug = false) => {
+    if (lang === "react") return runReact();
     if (stopRun.current || !view.current) return;
     clearConsole();
     setStatus(debug ? "Debugging (no time limit): press Stop to end" : "Running...");
@@ -180,7 +244,7 @@ export function Playground() {
   };
   startRef.current = startRun;
 
-  const codeFor = (id: string) => (id === "snippet" ? snippet.current : PRESETS.find((p) => p.id === id)?.code);
+  const codeFor = (id: string) => (id === "snippet" ? snippet.current : ALL_PRESETS.find((p) => p.id === id)?.code);
 
   const choosePreset = (id: string) => {
     setPresetId(id);
@@ -188,17 +252,50 @@ export function Playground() {
     if (code !== undefined && code !== null) setDoc(code);
     clearConsole();
     setStatus("");
+    setPreview(null);
+  };
+
+  const chooseLang = (next: Lang) => {
+    if (next === lang) return;
+    stopRun.current?.();
+    setLang(next);
+    store.set(next, STORE_LANG);
+    choosePreset(firstOf(next).id);
   };
 
   const select = "h-8 rounded-lg border border-border bg-surface px-2 text-sm text-foreground";
+  const isReact = lang === "react";
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Language">
+        {LANGUAGES.map((l) => {
+          const active = l.enabled && l.id === lang;
+          return (
+            <button
+              key={l.id}
+              type="button"
+              disabled={!l.enabled}
+              aria-pressed={active}
+              title={l.enabled ? undefined : "Needs a server, so it cannot run in the browser yet"}
+              onClick={() => l.enabled && chooseLang(l.id as Lang)}
+              className={cn(
+                "h-8 rounded-lg border px-3 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                active ? "border-accent bg-accent-soft font-medium text-accent" : "border-border bg-surface text-foreground hover:bg-surface-2",
+              )}
+            >
+              {l.label}
+              {!l.enabled && <span className="ml-1 text-xs text-muted">soon</span>}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-muted">
           Example
           <select className={select} value={presetId} onChange={(e) => choosePreset(e.target.value)} aria-label="Starter program">
-            {hasSnippet && <option value="snippet">Snippet from PrepHub</option>}
+            {hasSnippet && lang === "javascript" && <option value="snippet">Snippet from PrepHub</option>}
             {groups.map(([group, items]) => (
               <optgroup key={group} label={group}>
                 {items.map((p) => (
@@ -223,14 +320,16 @@ export function Playground() {
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              className={buttonClass("secondary", "sm")}
-              onClick={() => startRun(true)}
-              title="Runs with no time limit and pauses on the first line when the browser DevTools is open (F12, then Sources, then main.js)"
-            >
-              Debug
-            </button>
+            {!isReact && (
+              <button
+                type="button"
+                className={buttonClass("secondary", "sm")}
+                onClick={() => startRun(true)}
+                title="Runs with no time limit and pauses on the first line when the browser DevTools is open (F12, then Sources, then main.js)"
+              >
+                Debug
+              </button>
+            )}
             <button type="button" className={buttonClass("primary", "sm")} onClick={() => startRun()}>
               Run
             </button>
@@ -241,20 +340,39 @@ export function Playground() {
       <div className="grid h-[75vh] grid-rows-2 overflow-hidden rounded-lg border border-border md:grid-cols-2 md:grid-rows-1">
         <section aria-label="Code" className="flex min-h-0 min-w-0 flex-col">
           <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-sm font-medium">
-            main.js <span className="text-xs font-normal text-muted">Ctrl/Cmd + Enter to run</span>
+            {isReact ? "App.jsx" : "main.js"} <span className="text-xs font-normal text-muted">Ctrl/Cmd + Enter to run</span>
           </div>
           <div ref={editorHost} className="min-h-0 flex-1 overflow-hidden bg-surface" />
         </section>
-        <section aria-label="Console" className="flex min-h-0 min-w-0 flex-col border-t border-border md:border-l md:border-t-0">
-          <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-sm font-medium">
-            Console
-            <span className="text-xs font-normal text-muted">to debug: DevTools (F12), Sources, main.js, then press Debug</span>
-            <button type="button" className="ml-auto rounded-md border border-border bg-surface px-2 text-xs font-normal hover:bg-surface-2" onClick={clearConsole}>
-              Clear
-            </button>
-          </div>
-          <div ref={consoleHost} className="relative min-h-0 flex-1 bg-surface" role="log" aria-live="polite" />
-        </section>
+
+        <div className="flex min-h-0 min-w-0 flex-col border-t border-border md:border-l md:border-t-0">
+          {isReact && (
+            <section aria-label="Preview" className="flex min-h-0 flex-1 flex-col border-b border-border">
+              <div className="border-b border-border bg-surface-2 px-3 py-1.5 text-sm font-medium">
+                Preview <span className="text-xs font-normal text-muted">your component, rendered</span>
+              </div>
+              <div className="min-h-0 flex-1 bg-surface">
+                {preview ? (
+                  <iframe key={preview.id} ref={frame} title="Preview" sandbox="allow-scripts" srcDoc={preview.doc} className="h-full w-full border-0" />
+                ) : (
+                  <p className="p-4 text-sm text-muted">Press Run to render the component here.</p>
+                )}
+              </div>
+            </section>
+          )}
+          <section aria-label="Console" className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-sm font-medium">
+              Console
+              <span className="text-xs font-normal text-muted">
+                {isReact ? "console.log from your component" : "to debug: DevTools (F12), Sources, main.js, then press Debug"}
+              </span>
+              <button type="button" className="ml-auto rounded-md border border-border bg-surface px-2 text-xs font-normal hover:bg-surface-2" onClick={clearConsole}>
+                Clear
+              </button>
+            </div>
+            <div ref={consoleHost} className="relative min-h-0 flex-1 bg-surface" role="log" aria-live="polite" />
+          </section>
+        </div>
       </div>
     </div>
   );
