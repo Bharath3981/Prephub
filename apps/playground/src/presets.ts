@@ -4665,4 +4665,72 @@ console.log(detached());                        // this is lost: undefined
 console.log(detached.call({ name: "Ravi" }));   // set explicitly
 `,
   },
+  {
+    id: "exercise-group-anagrams",
+    group: "Coding exercises",
+    title: "Group anagrams: write it yourself",
+    code: `// GROUP ANAGRAMS: put words that use the same letters into one list.
+//
+// groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"])
+//   -> [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]
+//
+// Idea: sort the letters of a word. All anagrams give the same text ("eat", "tea", "ate" -> "aet").
+// Use that text as a key, and keep one list of words for each key (a Map works well).
+
+function groupAnagrams(words) {
+  // TODO: write it yourself
+}
+
+// ---- checks (nothing to change below) ----
+const cases = [
+  [["eat", "tea", "tan", "ate", "nat", "bat"], [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]]],
+  [[], []],
+  [[""], [[""]]],
+  [["a"], [["a"]]],
+  [["abc", "abc"], [["abc", "abc"]]],
+];
+
+function runCase(pair) {
+  const input = pair[0];
+  const expected = pair[1];
+  let actual;
+  try {
+    actual = groupAnagrams(input);
+  } catch (error) {
+    actual = "threw: " + error.message;
+  }
+  const same = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log((same ? "PASS" : "FAIL") + "  " + JSON.stringify(input) + " -> got " + JSON.stringify(actual));
+}
+
+cases.forEach(runCase);
+`,
+  },
+  {
+    id: "exercise-group-anagrams-solution",
+    group: "Coding exercises",
+    title: "Group anagrams: solution",
+    code: `// Step by step: key = sorted letters, then one list (pile) per key.
+
+function groupAnagrams(words) {
+  const groups = new Map();                 // "aet" -> ["eat", "tea", "ate"]
+
+  for (const word of words) {
+    const letters = word.split("");         // "eat" -> ["e", "a", "t"]
+    letters.sort();                         // ["a", "e", "t"]
+    const key = letters.join("");           // "aet"
+
+    if (!groups.has(key)) {
+      groups.set(key, []);                  // first word with this key: start a new pile
+    }
+    groups.get(key).push(word);
+  }
+
+  return Array.from(groups.values());
+}
+
+console.log(groupAnagrams(["eat", "tea", "tan", "ate", "nat", "bat"]));
+// [ [ 'eat', 'tea', 'ate' ], [ 'tan', 'nat' ], [ 'bat' ] ]
+`,
+  },
 ];

@@ -16,9 +16,9 @@ Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUES
 
 ## Next up
 
-**#3: Race conditions with shared data in Node: the await gap, mutex, atomic SQL / Redis, optimistic locking** (asked in 3 reports)
+**#7: Sync vs async middleware; promise rejections in Express 4 vs 5** (asked in 1 report)
 
-Progress: **4 done**, 0 partly, 46 todo, out of 50 questions (28 asked in at least one report; 22 come from the senior checklist).
+Progress: **6 done**, 0 partly, 44 todo, out of 50 questions (28 asked in at least one report; 22 come from the senior checklist).
 
 ## Full list, ranked
 
@@ -26,9 +26,9 @@ Progress: **4 done**, 0 partly, 46 todo, out of 50 questions (28 asked in at lea
 |---|---|---|---|---|---|
 | 1 | Event loop: phases, `nextTick` vs microtasks vs `setImmediate` vs `setTimeout`, output order | Concept / Output | 5 | R5, R8, R9, R11, R13 | done |
 | 2 | Memory leaks in a Node service: causes, how to find and fix them (heap snapshots) | Concept | 3 | R9, R10, R18 | done |
-| 3 | Race conditions with shared data in Node (two users book the last seat): the await gap, mutex, atomic SQL / Redis, optimistic locking | Concept / Coding | 3 | R7, R9, R22 | todo |
+| 3 | Race conditions with shared data in Node (two users book the last seat): the await gap, mutex, atomic SQL / Redis, optimistic locking | Concept / Coding | 3 | R7, R9, R22 | done |
 | 4 | How does Express middleware work internally? (build a mini Express) | Concept / Coding | 1 | R5 | done |
-| 5 | Centralized error handling in Express (error middleware, async errors) | Concept | 1 | R5 | todo |
+| 5 | Centralized error handling in Express (error middleware, async errors) | Concept | 1 | R5 | done |
 | 6 | API rate limiting: algorithms, in-memory vs Redis, `429` + `Retry-After` | Design / Coding | 1 | R5 | done |
 | 7 | Sync vs async middleware; promise rejections in Express 4 vs 5 | Concept | 1 | R5 | todo |
 | 8 | How does non-blocking I/O work? libuv and the thread pool | Concept | 1 | R5 | todo |
@@ -81,3 +81,5 @@ Progress: **4 done**, 0 partly, 46 todo, out of 50 questions (28 asked in at lea
 - 2026-10-24: #2 memory leaks done (causes, 3-snapshot technique, retainers, fixes, tricky questions).
 - 2026-10-24: #4 Express middleware internals done (mini Express built and run: stack of layers, next(), error mode by arity, async errors).
 - 2026-10-26: #6 API rate limiting done (fixed window, sliding window log and counter, token bucket, leaky bucket; in-memory vs Redis; 429 and Retry-After; PrepHub has no limiter yet, step 5.2).
+- 2026-10-28: #3 race conditions done (the await gap, in-process mutex and why it fails across instances, atomic conditional UPDATE, SELECT FOR UPDATE, optimistic version check, Redis INCR/Lua/locks; PrepHub's repo.example-order.ts has all four strategies).
+- 2026-10-28: #5 centralized error handling done (AppError hierarchy, one 4-parameter errorHandler, notFoundHandler, asyncHandler for Express 4, operational vs programmer errors, headersSent; PrepHub implements all of it).
