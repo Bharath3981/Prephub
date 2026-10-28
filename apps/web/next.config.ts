@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const API_URL = process.env.API_URL ?? "http://localhost:5001";
-// The code playground is a separate app (apps/playground); this site only redirects /playground to it.
-const PLAYGROUND_URL = process.env.PLAYGROUND_URL ?? "http://localhost:5173";
 
 /**
  * Swagger UI (served by the API at /api-docs/) loads its files with RELATIVE urls ("./swagger-ui.css").
@@ -29,9 +27,6 @@ const nextConfig: NextConfig = {
   cacheComponents: true, // Next.js 16: dynamic by default, cache on purpose with "use cache"
   // The repo root has a stray yarn.lock too; pin Turbopack's root to this app (silences the warning).
   turbopack: { root: process.cwd() },
-  async redirects() {
-    return [{ source: "/playground", destination: PLAYGROUND_URL, permanent: false }];
-  },
   async rewrites() {
     return [
       // The browser calls the web app (same origin); Next.js forwards /api/* to the API.
