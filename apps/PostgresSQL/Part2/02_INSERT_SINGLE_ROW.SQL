@@ -1,0 +1,8 @@
+
+
+insert into BASICS.PRODUCTS (NAME, CATEGORY, PRICE, STOCK, SKU, DESCRIPTION)
+values (
+'LAPTOP STAND', 'ELECTRONICS', '500.00', 23, 'ELEC-KEYB-003', 'LAPTOP STAND DESCRIPTION'
+);
+
+select * from basics.products;
