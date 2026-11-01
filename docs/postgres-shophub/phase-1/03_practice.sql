@@ -52,9 +52,9 @@ VALUES ('neha@example.com', 'Neha Joshi', '+919700011122', crypt('Test@1234', ge
 RETURNING id, email, created_at;
 
 -- upsert: insert a new user, or update the name if the email already exists
-INSERT INTO shop.users (email, full_name, password_hash)
-VALUES ('neha@example.com', 'Neha J. Joshi', 'unused-on-conflict')
-ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, updated_at = now()
+INSERT INTO shop.users (email, full_name, phone, password_hash)
+VALUES ('neha@example.com', 'Neha J. Joshi', '+919391431530' 'unused-on-conflict')
+ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone updated_at = now()
 RETURNING id, full_name, updated_at;
 
 -- update with RETURNING

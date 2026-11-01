@@ -6,7 +6,7 @@ Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 1](../
 
 **Prerequisite:** phase 1 done (`shop.users`, `shop.addresses`).
 
-**Status:** plan only. The SQL files (`01_schema.sql`, `02_seed.sql`, `03_practice.sql`, `04_lab.sql`) are written when we start this phase.
+**Status:** SQL files written (`01_schema.sql`, `02_seed.sql`, `03_practice.sql`). Waiting for you to run them.
 
 **Tables built:** `sellers`, `brands`, `categories` (self-reference), `products`, `product_variants`, `tags`, `product_tags` (composite primary key).
 
