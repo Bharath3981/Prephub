@@ -1,72 +1,51 @@
-# Phase 10: Transactions and concurrency
+# Phase 10: Search, JSONB, views and triggers
 
 Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 9](../phase-9/README.md). Next: [phase 11](../phase-11/README.md).
 
-**Goal:** keep data correct when many users act at once: stock, payments, double clicks, retries.
+**Goal:** add the practical features a real app needs next: product search, flexible attributes, saved queries and automatic bookkeeping.
 
-**Prerequisite:** phase 9 done. You will need two `psql` windows open at the same time.
+**Why it matters:** every shop has a search box and flexible product specs, and "view vs materialized view" and "triggers: good or bad?" are common design questions.
 
-**Status:** plan only. SQL files are written when we start this phase.
+**Status:** plan only. SQL files written when we start.
 
-**Tables built:** `warehouses`, `inventory` (composite primary key `(variant_id, warehouse_id)`, `CHECK (quantity >= 0)`), `inventory_movements`.
+**Built:** search columns and indexes on `products`; `audit_log` table; an `updated_at` trigger.
 
-## The complete topic list for phase 10
+## Must-know topics
 
-### A. Transaction basics
-- P10-1 `BEGIN`, `COMMIT`, `ROLLBACK`, autocommit, `SAVEPOINT`, `ROLLBACK TO`, `RELEASE`
-- P10-2 ACID: atomicity, consistency, isolation, durability; the write-ahead log (WAL) in one line
-- P10-3 Failed statement aborts the transaction (`25P02`); `ON_ERROR_ROLLBACK`
-- P10-4 `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout`
+- P10-1 **`LIKE` / `ILIKE` search** and why `'%word%'` cannot use a normal index
+- P10-2 **Trigram search** (`pg_trgm`) in one lesson: typo-tolerant matching with a GIN index
+- P10-3 **Full-text search basics:** `tsvector`, `tsquery`, `websearch_to_tsquery`, a generated `search_vector` column with a **GIN** index, ranking (`ts_rank`)
+- P10-4 **`JSONB`:** `->` vs `->>`, `@>` (contains), `?` (key exists), GIN index on a JSONB column; JSONB vs normal columns
+- P10-5 **Views** (a saved query) vs **materialized views** (stored result; `REFRESH`), and when to use each
+- P10-6 Functions vs procedures in one lesson; when logic belongs in the database
+- P10-7 **Triggers:** `BEFORE` vs `AFTER`, row vs statement level, `NEW` / `OLD`; examples: `updated_at`, audit log
+- P10-8 **Trigger pros and cons:** hidden logic, performance, hard to test, recursion
 
-### B. MVCC and isolation
-- P10-5 MVCC: row versions, `xmin` / `xmax`, snapshots, readers do not block writers
-- P10-6 Anomalies: dirty read, non-repeatable read, phantom read, lost update, write skew
-- P10-7 Levels: `READ COMMITTED` (default), `REPEATABLE READ`, `SERIALIZABLE`; what Postgres really does (no dirty reads even at the lowest level)
-- P10-8 Serialization failures (`40001`) and retry loops
+## Know it exists (skip for now)
 
-### C. Locking
-- P10-9 Row locks: `SELECT ... FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, `FOR KEY SHARE`; `NOWAIT`; `SKIP LOCKED`
-- P10-10 Table locks and `LOCK TABLE` modes; which statements take which
-- P10-11 Advisory locks (`pg_advisory_lock`, `pg_advisory_xact_lock`)
-- P10-12 Inspecting: `pg_locks`, `pg_stat_activity`, `pg_blocking_pids`, cancelling with `pg_cancel_backend`
-- P10-13 Deadlocks: how they form, detection, error `40P01`, lock ordering
+Arrays and array operators, range types and exclusion constraints, enums beyond basics, PL/pgSQL control flow and exceptions, dynamic SQL, cursors, `LISTEN` / `NOTIFY` and the outbox pattern, event triggers, `INSTEAD OF` triggers, text-search dictionaries, `unaccent`.
 
-### D. Patterns for correctness
-- P10-14 Atomic conditional update (`SET qty = qty - 1 WHERE qty > 0`)
-- P10-15 Pessimistic locking (`FOR UPDATE`) versus optimistic locking (`version` column)
-- P10-16 Unique constraints as locks; `INSERT ... ON CONFLICT` for idempotency
-- P10-17 Idempotency keys for payments; exactly-once effects; retries
-- P10-18 Job queue with `FOR UPDATE SKIP LOCKED`
-- P10-19 Long transactions: bloat, held locks, blocked vacuum
+## Steps
 
-## Step by step
+- **10.1** `LIKE` vs trigram vs full-text on 50,000 products with timings. (P10-1 to P10-3)
+- **10.2** JSONB attributes: load, query, index. (P10-4)
+- **10.3** A view for sellers; a materialized view for daily sales. (P10-5)
+- **10.4** `updated_at` trigger and `audit_log` trigger. (P10-7, P10-8)
+- **10.5** Compare with PrepHub's `Entry.searchVector`.
+- **10.6** Query practice: 8 real-world questions.
 
-- **10.1** Create inventory tables; seed stock.
-- **10.2** Transactions, savepoints, errors inside a transaction. (P10-1 to P10-4)
-- **10.3** Reproduce lost update with two windows; fix with each pattern. (P10-14, P10-15)
-- **10.4** Isolation levels: reproduce non-repeatable read and phantom; see `REPEATABLE READ` and `SERIALIZABLE` behaviour. (P10-5 to P10-8)
-- **10.5** Row locks, `NOWAIT`, `SKIP LOCKED`. (P10-9, P10-18)
-- **10.6** Cause and read a deadlock; fix with lock ordering. (P10-13)
-- **10.7** Observe locks in `pg_locks` and `pg_stat_activity`. (P10-12)
-- **10.8** Place-order transaction: reserve stock, create order and items, create payment with idempotency key. (P10-16, P10-17)
-- **10.9** Advisory locks and timeouts. (P10-4, P10-11)
+## Top interview questions
 
-## Interview questions
-
-1. What does ACID mean, with an example of each letter?
-2. What is MVCC, and why do readers not block writers?
-3. Name the isolation levels and the anomaly each prevents. What is Postgres's default?
-4. Two users buy the last item: show three fixes.
-5. `SELECT ... FOR UPDATE` versus optimistic locking: trade-offs?
-6. What is `SKIP LOCKED` for?
-7. What is a deadlock, and how do you prevent it?
-8. What is a serialization failure, and what must the application do?
-9. How does an idempotency key stop a double payment?
-10. Why are long transactions harmful?
-11. How do you find who is blocking a query?
-12. What does `lock_timeout` protect against?
+1. Why is `ILIKE '%shoe%'` slow on a big table, and what are the fixes?
+2. `tsvector` vs `tsquery`; what does `@@` do?
+3. What can a GIN index do that a B-tree cannot?
+4. `JSON` vs `JSONB`; `->` vs `->>`; when should JSONB be a real column instead?
+5. View vs materialized view: differences and trade-offs.
+6. How would you keep `updated_at` current, and how would you build an audit log?
+7. Triggers: benefits and problems.
+8. Function vs stored procedure in Postgres.
 
 ## Done when
-- [ ] Each race reproduced and fixed
-- [ ] You ticked P10-1 to P10-19
-- [ ] You answered the 12 questions and I reviewed them
+- [ ] Search, JSONB, view and trigger exercises done
+- [ ] You can explain P10-1 to P10-8
+- [ ] You answered the 8 questions and I reviewed them

@@ -2,60 +2,51 @@
 
 Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 6](../phase-6/README.md). Next: [phase 8](../phase-8/README.md).
 
-**Goal:** review everything built so far like a designer: normalise, fix mistakes, and add the history tables.
+**Goal:** review everything built so far like a database architect: normalise, fix mistakes, and add history tables.
 
-**Prerequisite:** phase 6 done.
+**Why it matters:** "design the database for X" is a standard interview exercise, and a bad design costs far more than a slow query.
 
-**Status:** plan only. Deliverables: an ER diagram of ShopHub so far, a list of design flaws found and fixed (as a migration file), `order_status_history` and `refunds`.
+**Status:** plan only. Deliverables: an ER diagram of ShopHub, a list of flaws found and fixed (as a migration file), `order_status_history`.
 
-## The complete topic list for phase 7
+## Must-know topics
 
-### A. Normalization
-- P7-1 Functional dependencies; update, insert and delete anomalies
-- P7-2 1NF (atomic values, no repeating groups), 2NF (no partial dependency), 3NF (no transitive dependency), BCNF
-- P7-3 Normalising a bad flat "orders sheet" step by step
-- P7-4 When and how to denormalize (read speed, counters, snapshots)
+- P7-1 **Normalization:** 1NF, 2NF, 3NF in plain words with examples; update, insert and delete anomalies
+- P7-2 Normalising a bad flat "orders sheet" step by step
+- P7-3 **When to denormalize** (counters, snapshots) and the cost
+- P7-4 ER diagrams (crow's foot): entities, relationships, cardinality; drawing ShopHub
+- P7-5 Relationships: 1:1, 1:N, **M:N via a link table**, self-reference
+- P7-6 Key choices: surrogate vs natural; UUID vs `BIGINT`
+- P7-7 **Store data as it was at the time:** price, address, product name on the order
+- P7-8 Status workflows (enum vs lookup table vs `CHECK`), soft delete, **history and audit tables**
+- P7-9 Constraints as the safety net: which rules belong in the database and which in the app
+- P7-10 **Safe migrations:** add column, backfill, then enforce; never edit an applied migration
 
-### B. Modelling
-- P7-5 ER diagrams, crow's foot notation; entities, attributes, relationships, cardinality
-- P7-6 Surrogate versus natural keys; UUID versus `BIGINT`; sortable ids
-- P7-7 Money and currency; time zones; storing data as it was at the time (price, address, name)
-- P7-8 Status workflows: `ENUM` versus lookup table versus text with `CHECK`
-- P7-9 Soft delete, archiving, retention
-- P7-10 History and temporal tables (`valid_from`, `valid_to`), status history, price history
-- P7-11 Polymorphic references (and why to avoid them), optional relationships, nullable foreign keys
-- P7-12 Multi-tenancy models (shared tables with `seller_id`, schema per tenant, database per tenant)
-- P7-13 Audit columns and who-changed-what
+## Know it exists (skip for now)
 
-### C. Practical rules
-- P7-14 Naming conventions (`snake_case`, singular or plural, key and index names)
-- P7-15 Constraints as the safety net; where to put business rules (database versus application)
-- P7-16 Safe migrations: add column, backfill, enforce; `NOT VALID` + `VALIDATE`; renames with compatibility
-- P7-17 Design review checklist
+BCNF, multi-tenancy models, polymorphic references (and why to avoid), temporal tables (`valid_from` / `valid_to`), naming-convention debates.
 
-## Step by step
+## Steps
 
-- **7.1** Draw the ER diagram of the 20 or so tables so far (boxes, keys, lines).
-- **7.2** Normalise the flat orders sheet through 1NF to 3NF.
-- **7.3** Review each table with the checklist; list flaws.
-- **7.4** Write the fixes as a migration file; apply them safely.
-- **7.5** Add `order_status_history` and `refunds`.
-- **7.6** Decide and document every denormalization.
+- **7.1** Draw the ER diagram of the tables so far. (P7-4, P7-5)
+- **7.2** Normalise the flat orders sheet. (P7-1, P7-2)
+- **7.3** Review each table; list flaws and fix them in a migration. (P7-6 to P7-9)
+- **7.4** Add `order_status_history`. (P7-8)
+- **7.5** Practise "design the database for a library / ride-sharing app" on paper.
 
-## Interview questions
+## Top interview questions
 
-1. What are 1NF, 2NF, 3NF in plain words, with an example each?
+1. Explain 1NF, 2NF and 3NF with an example.
 2. What anomalies does normalization prevent?
-3. When do you denormalize, and what is the cost?
-4. Surrogate versus natural key: trade-offs? UUID versus `BIGINT`?
-5. Why copy price and address into an order instead of referencing?
-6. `ENUM` versus lookup table versus `CHECK`: when each?
-7. How do you model history of a changing value?
-8. Why avoid polymorphic references?
+3. When do you denormalize, and what does it cost?
+4. How do you model one-to-many and many-to-many?
+5. Surrogate vs natural key; UUID vs `BIGINT`.
+6. Why copy price and address into an order instead of referencing the product?
+7. Enum vs lookup table for statuses.
+8. How do you keep a history of changes?
 9. How do you add a `NOT NULL` column to a huge live table safely?
-10. What business rules belong in the database and which in the app?
+10. Design the tables for a simple library system.
 
 ## Done when
 - [ ] ER diagram drawn; flaws listed and fixed
-- [ ] You ticked P7-1 to P7-17
+- [ ] You can explain P7-1 to P7-10
 - [ ] You answered the 10 questions and I reviewed them

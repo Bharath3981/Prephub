@@ -1,78 +1,52 @@
-# Phase 4: Aggregation
+# Phase 4: Aggregation and grouping
 
 Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 3](../phase-3/README.md). Next: [phase 5](../phase-5/README.md).
 
-**Goal:** summarise data with every aggregate function, `GROUP BY` and its variants, and build the order tables to summarise.
+**Goal:** summarise data (counts, totals, averages) and build the order tables to summarise.
 
-**Prerequisite:** phase 3 done.
+**Why it matters:** dashboards, reports and "orders per user" screens all use `GROUP BY`. `WHERE` vs `HAVING` and `COUNT(*)` vs `COUNT(col)` are among the most asked questions.
 
-**Status:** plan only. SQL files are written when we start this phase.
+**Status:** plan only. SQL files written when we start.
 
-**Tables built:** `carts`, `cart_items`, `orders` (enum status), `order_items` (composite PK `(order_id, line_no)`, generated `line_total`, price stored at purchase time). Seed about 50,000 orders.
+**Tables built:** `carts`, `cart_items`, `orders` (status enum), `order_items` (composite PK, price stored at purchase time).
 
-## The complete topic list for phase 4
+## Must-know topics
 
-### A. Aggregate functions
-- P4-1 Counting: `COUNT(*)`, `COUNT(col)`, `COUNT(DISTINCT col)`
-- P4-2 Totals: `SUM`, `AVG`, `MIN`, `MAX`
-- P4-3 Collecting: `STRING_AGG`, `ARRAY_AGG`
-- P4-4 JSON: `JSON_AGG`, `JSONB_AGG`, `JSON_OBJECT_AGG`, `JSONB_OBJECT_AGG`
-- P4-5 Boolean: `BOOL_AND`, `BOOL_OR`, `EVERY`
-- P4-6 Bit: `BIT_AND`, `BIT_OR`, `BIT_XOR`
-- P4-7 Statistics: `STDDEV`, `STDDEV_POP`, `STDDEV_SAMP`, `VARIANCE`, `VAR_POP`, `VAR_SAMP`
-- P4-8 Correlation and regression: `CORR`, `COVAR_POP`, `COVAR_SAMP`, `REGR_SLOPE`, `REGR_INTERCEPT`, `REGR_R2`, `REGR_COUNT`, `REGR_AVGX`, `REGR_AVGY`
-- P4-9 Ordered-set: `MODE() WITHIN GROUP`, `PERCENTILE_CONT`, `PERCENTILE_DISC`
-- P4-10 Hypothetical-set: `RANK(x) / DENSE_RANK(x) / PERCENT_RANK(x) / CUME_DIST(x) WITHIN GROUP (ORDER BY ...)`
-- P4-11 Range aggregates: `RANGE_AGG`, `RANGE_INTERSECT_AGG`
+- P4-1 Core aggregates: `COUNT(*)`, `COUNT(col)`, `COUNT(DISTINCT col)`, `SUM`, `AVG`, `MIN`, `MAX`
+- P4-2 `STRING_AGG`, `ARRAY_AGG`, `JSON_AGG` / `JSONB_AGG` (shape data for an API)
+- P4-3 `GROUP BY` (columns and expressions such as `date_trunc('month', ...)`); the rule that selected columns must be grouped or aggregated
+- P4-4 **`WHERE` vs `HAVING`** (rows before grouping, groups after)
+- P4-5 **`NULL` in aggregates:** ignored by `COUNT(col)`, `SUM`, `AVG`; `SUM` of no rows is `NULL`, so use `COALESCE`
+- P4-6 `FILTER (WHERE ...)` for conditional counts and sums
+- P4-7 **Double counting** when aggregating across joins, and how to fix it (aggregate first, or `COUNT(DISTINCT ...)`)
+- P4-8 Order design: cart vs order, **copy price and address into the order**, money as `NUMERIC(12,2)`, status as enum, composite key `(order_id, line_no)`
+- P4-9 `PERCENTILE_CONT(0.5)` for a median (one-line recognition)
 
-### B. Aggregate behaviour
-- P4-12 How `NULL`s are treated by each aggregate; `SUM` of no rows is `NULL` (use `COALESCE`)
-- P4-13 `DISTINCT` inside an aggregate, `ORDER BY` inside an aggregate (`STRING_AGG(x, ',' ORDER BY x)`)
-- P4-14 `FILTER (WHERE ...)` for conditional counts and sums
-- P4-15 Aggregate without `GROUP BY` (whole table is one group)
+## Know it exists (skip for now)
 
-### C. Grouping
-- P4-16 `GROUP BY` columns, expressions, and positions; the "every selected column must be grouped" rule
-- P4-17 `HAVING` versus `WHERE`
-- P4-18 `GROUPING SETS`, `ROLLUP`, `CUBE`, the `GROUPING()` function
-- P4-19 Grouping by date parts (`date_trunc('month', ...)`)
-- P4-20 Aggregates over joins: row multiplication traps, aggregate before you join
+`BIT_*`, `BOOL_AND` / `BOOL_OR`, `STDDEV` / `VARIANCE`, `CORR` / `REGR_*`, `MODE`, hypothetical-set aggregates, `RANGE_AGG`, `GROUPING SETS` / `ROLLUP` / `CUBE`.
 
-### D. Order tables design
-- P4-21 Cart versus order; why an order copies price, name and address at purchase time
-- P4-22 Money: `NUMERIC(12,2)`, line total, order total, discount, tax rounding
-- P4-23 Order status as `ENUM`; composite primary key `(order_id, line_no)`
-- P4-24 `ON DELETE` choices for orders (`RESTRICT`) versus carts (`CASCADE`)
+## Steps
 
-## Step by step
+- **4.1** Design and create the cart and order tables. (P4-8)
+- **4.2** Seed about 50,000 orders with `generate_series`.
+- **4.3** Counts and totals. (P4-1, P4-5)
+- **4.4** `GROUP BY`, `HAVING`, monthly revenue. (P4-3, P4-4)
+- **4.5** `STRING_AGG`, `JSON_AGG`, `FILTER`. (P4-2, P4-6)
+- **4.6** The double-counting trap. (P4-7)
+- **4.7** Query practice: 10 real-world questions.
 
-- **4.1** Design and create the cart and order tables. (P4-21 to P4-24)
-- **4.2** Seed 50,000 orders with `generate_series` and random picks.
-- **4.3** Counting and totals: orders per user, revenue, average order value. (P4-1, P4-2, P4-12, P4-15)
-- **4.4** `GROUP BY` and `HAVING`: revenue by month, users with more than 5 orders. (P4-16, P4-17, P4-19)
-- **4.5** `STRING_AGG`, `ARRAY_AGG`, JSON aggregates: product lists, API-shaped orders. (P4-3, P4-4, P4-13)
-- **4.6** Boolean and bit aggregates. (P4-5, P4-6)
-- **4.7** Statistics, correlation, percentiles, mode. (P4-7 to P4-10)
-- **4.8** `FILTER`, `GROUPING SETS`, `ROLLUP`, `CUBE`. (P4-14, P4-18)
-- **4.9** Aggregates over joins and fixing double counting. (P4-20)
+## Top interview questions
 
-## Interview questions
-
-1. `COUNT(*)` versus `COUNT(col)` versus `COUNT(DISTINCT col)`?
-2. `WHERE` versus `HAVING`: when does each run?
-3. Why must selected columns be grouped or aggregated?
+1. `COUNT(*)` vs `COUNT(col)` vs `COUNT(DISTINCT col)`.
+2. `WHERE` vs `HAVING`.
+3. Why must a selected column be grouped or aggregated?
 4. What does `SUM` return for zero rows, and how do you get 0?
-5. What does `FILTER (WHERE ...)` do, and how does it replace `CASE`?
-6. `PERCENTILE_CONT` versus `PERCENTILE_DISC` versus `AVG`: which gives the median?
-7. What do `ROLLUP`, `CUBE` and `GROUPING SETS` produce?
-8. Why do aggregates over joined tables sometimes double count, and how do you fix it?
-9. How do you build a JSON array of items per order in SQL?
-10. Why does an order store the price at purchase time instead of referencing the product price?
-11. Why `NUMERIC` for totals, and where does rounding happen?
-12. `STRING_AGG` with `ORDER BY` inside: why does it matter?
+5. How do you count only some rows inside one query (`FILTER` or `CASE`)?
+6. Why do aggregates over joined tables sometimes double count?
+7. Why does an order store the price at purchase time?
+8. Why `NUMERIC` for totals?
 
 ## Done when
-- [ ] Order tables and seed ran
-- [ ] Every function in P4-1 to P4-11 used with a ShopHub question
-- [ ] You ticked P4-1 to P4-24
-- [ ] You answered the 12 questions and I reviewed them
+- [ ] Order tables and seed ran; you can explain P4-1 to P4-9
+- [ ] You answered the 8 questions and I reviewed them

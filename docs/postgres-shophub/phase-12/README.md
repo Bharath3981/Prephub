@@ -1,66 +1,55 @@
-# Phase 12: Scale (partitioning, materialized views, bulk loading, maintenance)
+# Phase 12: Application integration and capstone
 
-Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 11](../phase-11/README.md). Next: [phase 13](../phase-13/README.md).
+Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 11](../phase-11/README.md).
 
-**Goal:** keep very large tables fast and healthy.
+**Goal:** use ShopHub from a Node API, run the full shopping flow end to end, and finish with a mock interview.
 
-**Prerequisite:** phase 11 done.
+**Why it matters:** this is where database knowledge turns into working features: pooling, transactions in code, error mapping, N+1 and migrations are what a full-stack developer deals with daily.
 
-**Status:** plan only. SQL files are written when we start this phase.
+**Status:** plan only. Deliverables: a small Node API (own folder), a capstone SQL script, a final review document.
 
-**Tables built:** partitioned `product_views` and `inventory_movements` (by month); materialized views `daily_sales` and `co_purchases`.
+## Must-know topics
 
-## The complete topic list for phase 12
+- P12-1 `pg` driver or Prisma: **one connection pool per process**, parameterised queries
+- P12-2 **Transactions in code:** begin, commit, rollback with a checked-out client; `prisma.$transaction`
+- P12-3 **Retry** on serialization failure (`40001`) and deadlock (`40P01`)
+- P12-4 **Map database errors to HTTP:** `23505` to 409, `23503` to 409/422, `23502` and `23514` to 400/422
+- P12-5 **N+1 in an ORM** and its fixes (`include`, `IN` batching, a join)
+- P12-6 Pagination and search endpoints (offset and keyset; filters; sort whitelist)
+- P12-7 **Migrations:** create, apply, never edit an applied one; seed data; backward-compatible changes
+- P12-8 **Idempotent POST** (idempotency key) and optimistic locking (`version`)
+- P12-9 Raw SQL vs ORM: when to leave the ORM (reports, search, window functions)
+- P12-10 Testing against a real database (transaction per test, fixtures)
+- P12-11 **Capstone flows:** register, search, cart, checkout (coupon, stock reservation, payment, status history), shipping, review, refund, reports
 
-### A. Partitioning
-- P12-1 Why partition: pruning, fast deletes of old data, maintenance on smaller pieces
-- P12-2 Declarative partitioning: `PARTITION BY RANGE / LIST / HASH`, `CREATE TABLE ... PARTITION OF`, default partition
-- P12-3 Primary keys and unique indexes must include the partition key; indexes on partitions
-- P12-4 Partition pruning in `EXPLAIN`; `ATTACH PARTITION`, `DETACH PARTITION [CONCURRENTLY]`, dropping old months
-- P12-5 Migrating an existing table to a partitioned one
-- P12-6 Table inheritance (older approach, awareness) and partitionwise joins
+## Know it exists (skip for now)
 
-### B. Materialized views
-- P12-7 `CREATE MATERIALIZED VIEW`, `REFRESH MATERIALIZED VIEW [CONCURRENTLY]` (needs a unique index), `WITH NO DATA`
-- P12-8 When to use them (reports, recommendations) and their staleness trade-off
+Serverless pool caveats, read/write splitting in code, query builders vs ORMs debates, schema-per-tenant.
 
-### C. Bulk loading
-- P12-9 `COPY` performance, batching inserts, multi-row inserts versus single
-- P12-10 `UNLOGGED` tables, dropping and recreating indexes and constraints around a load, `ANALYZE` after a load
-- P12-11 Generating large test data with `generate_series`
+## Steps
 
-### D. Maintenance and health
-- P12-12 MVCC bloat; `VACUUM`, `VACUUM FULL`, `VACUUM (ANALYZE, VERBOSE)`, autovacuum and its settings
-- P12-13 `fillfactor`, HOT updates, `REINDEX`, `CLUSTER`
-- P12-14 Table and index sizes: `pg_relation_size`, `pg_total_relation_size`, `pg_size_pretty`
-- P12-15 Transaction id wraparound (what it is, how autovacuum prevents it)
-- P12-16 Parallel query, memory settings (`work_mem`, `maintenance_work_mem`), `pg_stat_user_tables`
-- P12-17 Foreign data wrappers (`postgres_fdw`) and archiving old data
+- **12.1** Set up the API project, pool, first parameterised query. (P12-1)
+- **12.2** Transaction helper with retry; error mapper. (P12-2 to P12-4)
+- **12.3** Prisma introspection and the N+1 demo. (P12-5)
+- **12.4** Product listing and search endpoints. (P12-6)
+- **12.5** Cart and checkout endpoints. (P12-8, P12-11)
+- **12.6** Shipping, review, refund, reports. (P12-11)
+- **12.7** Tests and migrations. (P12-7, P12-10)
+- **12.8** Final review and mock interview over all phases.
 
-## Step by step
+## Top interview questions
 
-- **12.1** Create the partitioned tables; load 5M rows. (P12-1 to P12-3, P12-9 to P12-11)
-- **12.2** Prune demo with `EXPLAIN`; add next month; detach and drop the oldest. (P12-4)
-- **12.3** Migrate an existing table into partitions. (P12-5)
-- **12.4** Materialized views: build, refresh, concurrent refresh. (P12-7, P12-8)
-- **12.5** Bloat lab: update many rows, measure size, vacuum. (P12-12 to P12-14)
-- **12.6** Tune autovacuum for a hot table; inspect `pg_stat_user_tables`. (P12-12, P12-16)
-- **12.7** FDW example and archive pattern. (P12-17)
-
-## Interview questions
-
-1. Why partition a table, and what are the three methods?
-2. What is partition pruning?
-3. Why must the partition key be part of the primary key?
-4. How do you drop one month of data instantly?
-5. Materialized view versus view; what does `CONCURRENTLY` need?
-6. What is bloat, and why does `UPDATE` cause it?
-7. `VACUUM` versus `VACUUM FULL`?
-8. What does autovacuum do, and what happens if it is too slow?
-9. How do you load millions of rows fast?
-10. What is transaction id wraparound?
+1. Why one connection pool per process?
+2. How do parameterised queries stop SQL injection?
+3. How do you run a transaction safely from Node, including errors?
+4. How do you map `23505` and `40001` to HTTP responses?
+5. What is N+1 and what are three fixes?
+6. When do you drop from an ORM to raw SQL?
+7. How do you make a payment endpoint idempotent?
+8. How do you test code that talks to a database?
+9. Walk through the checkout transaction and what can fail at each step.
 
 ## Done when
-- [ ] Partitions, materialized views, and a vacuum experiment done
-- [ ] You ticked P12-1 to P12-17
-- [ ] You answered the 10 questions and I reviewed them
+- [ ] Capstone flows run end to end
+- [ ] You can explain P12-1 to P12-11
+- [ ] Final review done; mock interview done

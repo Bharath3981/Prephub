@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cookies</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      label {
+        display: inline-grid;
+        gap: 0.25rem;
+        margin: 0 1rem 0.75rem 0;
+        font-size: 0.9rem;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 0.3rem 0.5rem;
+      }
+      pre {
+        background: #f4f4f5;
+        padding: 1rem;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      td,
+      th {
+        text-align: left;
+        border-bottom: 1px solid #e4e4e7;
+        padding: 0.3rem;
+      }
+      small {
+        color: #52525b;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Cookies in plain JavaScript</h1>
+    <p>Set a cookie, see it in <code>document.cookie</code>, delete it. Open DevTools, Application, Cookies, to see the same cookies with their flags.</p>
+
+    <form id="form">
+      <label>Name <input id="name" value="theme" required /></label>
+      <label>Value <input id="value" value="dark" /></label>
+      <label>
+        Lifetime
+        <select id="lifetime">
+          <option value="">session (until the browser closes)</option>
+          <option value="60">1 minute</option>
+          <option value="3600">1 hour</option>
+          <option value="86400">1 day</option>
+        </select>
+      </label>
+      <label>
+        SameSite
+        <select id="sameSite">
+          <option>Lax</option>
+          <option>Strict</option>
+          <option>None</option>
+        </select>
+      </label>
+      <label><span><input id="secure" type="checkbox" /> Secure</span></label>
+      <br />
+      <button type="submit">Set cookie</button>
+    </form>
+    <p><small>SameSite=None needs Secure; the browser ignores the cookie otherwise. HttpOnly cannot be set from JavaScript, only by the server (Set-Cookie header).</small></p>
+
+    <h2>document.cookie (the raw string)</h2>
+    <pre id="raw"></pre>
+
+    <h2>Parsed</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Value</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <script type="module" src="./cookies.js"></script>
+  </body>
+</html>

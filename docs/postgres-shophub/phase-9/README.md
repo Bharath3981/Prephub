@@ -1,71 +1,58 @@
-# Phase 9: Search and rich data types
+# Phase 9: Transactions and concurrency
 
 Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 8](../phase-8/README.md). Next: [phase 10](../phase-10/README.md).
 
-**Goal:** build ShopHub search (substring, typo-tolerant, full-text, filters) and master `JSONB`, arrays, ranges and the indexes behind them.
+**Goal:** keep data correct when many users act at once: stock, payments, double clicks, retries.
 
-**Prerequisite:** phase 8 done.
+**Why it matters:** ACID, isolation levels and "two users buy the last item" are among the most asked backend interview topics, and the bugs they prevent are expensive.
 
-**Status:** plan only. SQL files are written when we start this phase.
+**Status:** plan only. SQL files written when we start. You will need two `psql` windows open at the same time.
 
-**Tables built:** `search_queries` (log); new columns and indexes on `products` (`attributes JSONB`, `keywords TEXT[]`, `search_vector tsvector GENERATED`).
+**Tables built:** `warehouses`, `inventory` (composite PK `(variant_id, warehouse_id)`, `CHECK (quantity >= 0)`), `inventory_movements`.
 
-## The complete topic list for phase 9
+## Must-know topics
 
-### A. JSONB
-- P9-1 `JSON` versus `JSONB`; storing flexible product attributes
-- P9-2 Operators: `->`, `->>`, `#>`, `#>>`, `@>`, `<@`, `?`, `?|`, `?&`, `||`, `-`
-- P9-3 Functions: `jsonb_build_object`, `jsonb_build_array`, `jsonb_set`, `jsonb_insert`, `jsonb_each`, `jsonb_object_keys`, `jsonb_array_elements`, `jsonb_path_query`, `to_jsonb`, `jsonb_pretty`
-- P9-4 GIN on JSONB: `jsonb_ops` versus `jsonb_path_ops`; expression indexes on one key
-- P9-5 When JSONB is right and when a normal column is better
+- P9-1 `BEGIN`, `COMMIT`, `ROLLBACK`; autocommit; a failed statement aborts the transaction
+- P9-2 **ACID** in plain words with an example each (atomicity, consistency, isolation, durability)
+- P9-3 **MVCC** idea: readers do not block writers; snapshots
+- P9-4 **Isolation levels:** read committed (default), repeatable read, serializable; the anomalies each prevents (dirty read, non-repeatable read, phantom read, lost update)
+- P9-5 **The race condition:** two users buy the last item
+- P9-6 **Fixes:** atomic conditional update (`SET qty = qty - 1 WHERE qty > 0`), `SELECT ... FOR UPDATE`, optimistic locking (`version` column), unique constraint
+- P9-7 **Deadlocks:** how they form, lock ordering, error `40P01`
+- P9-8 Serialization failures (`40001`) and the retry loop
+- P9-9 **Idempotency keys** so a retried payment is not charged twice
+- P9-10 Keep transactions short; long ones hold locks and cause bloat
+- P9-11 Seeing locks: `pg_stat_activity` (find the blocker)
 
-### B. Arrays
-- P9-6 `TEXT[]`, `ARRAY[...]`, indexing from 1, slices
-- P9-7 Operators `@> <@ && ||`, `= ANY(arr)`, functions `unnest`, `array_length`, `array_append`, `array_remove`, `array_cat`, `array_position`, `array_agg`
-- P9-8 GIN on arrays
+## Know it exists (skip for now)
 
-### C. Ranges, enums, composite types
-- P9-9 Range types: `int4range`, `numrange`, `daterange`, `tstzrange`; operators `@> && -|-`; multiranges
-- P9-10 `EXCLUDE USING gist` (no overlapping validity periods), `btree_gist`
-- P9-11 Enums and composite types revisited
+`SAVEPOINT`, `FOR SHARE` / `NOWAIT` / `SKIP LOCKED` (job queues), advisory locks, table lock modes, `lock_timeout` and other timeouts, two-phase commit.
 
-### D. Text search
-- P9-12 `LIKE` / `ILIKE` cost; why a B-tree cannot help `'%abc%'`
-- P9-13 `pg_trgm`: `similarity`, `%`, `<->`, GIN / GiST trigram indexes, typo tolerance
-- P9-14 Full-text search: `tsvector`, `tsquery`, `to_tsvector`, `to_tsquery`, `plainto_tsquery`, `websearch_to_tsquery`, `@@`
-- P9-15 Ranking and highlighting: `ts_rank`, `ts_rank_cd`, `ts_headline`, weights `setweight` (A to D)
-- P9-16 Generated `tsvector` column + GIN index; text search configurations and dictionaries (`english`, `simple`)
-- P9-17 Autocomplete (prefix search `:*`), "did you mean" with trigrams, `unaccent`
-- P9-18 Search with filters (category, brand, price) and ranking together; the PrepHub `searchVector` as a real example
+## Steps
 
-## Step by step
+- **9.1** Create inventory tables; seed stock.
+- **9.2** Transactions: commit, rollback, an error mid-transaction. (P9-1)
+- **9.3** Reproduce the lost update with two windows; fix it three ways. (P9-5, P9-6)
+- **9.4** Reproduce each isolation anomaly. (P9-3, P9-4)
+- **9.5** Cause and fix a deadlock. (P9-7)
+- **9.6** Retry loop and idempotent payment. (P9-8, P9-9)
+- **9.7** The place-order transaction: reserve stock, create order, create payment.
+- **9.8** Query practice: 6 real-world questions.
 
-- **9.1** Add `attributes JSONB`; load attributes; query with every operator. (P9-1 to P9-3)
-- **9.2** Index JSONB and compare plans. (P9-4, P9-5)
-- **9.3** Arrays: keywords and filters. (P9-6 to P9-8)
-- **9.4** Ranges and an exclusion constraint on coupon validity. (P9-9 to P9-11)
-- **9.5** `LIKE` timings, then trigram indexes. (P9-12, P9-13)
-- **9.6** Full-text search with a generated column and GIN. (P9-14 to P9-16)
-- **9.7** Ranking, highlighting, autocomplete, typo correction. (P9-15, P9-17)
-- **9.8** The combined search query with filters and `EXPLAIN`. (P9-18)
-- **9.9** Compare with PrepHub's `Entry.searchVector`.
+## Top interview questions
 
-## Interview questions
-
-1. `JSON` versus `JSONB`?
-2. `->` versus `->>`? `@>` versus `?`?
-3. What can a GIN index do that a B-tree cannot?
-4. `jsonb_ops` versus `jsonb_path_ops`?
-5. When should JSONB be a real column instead?
-6. Why is `ILIKE '%shoe%'` slow on a big table, and what are the fixes?
-7. What is a trigram, and what does `pg_trgm` enable?
-8. `tsvector` versus `tsquery`; what does `@@` do?
-9. `to_tsquery` versus `plainto_tsquery` versus `websearch_to_tsquery`?
-10. How do you rank results, and how do you weight the title above the description?
-11. What does an exclusion constraint prevent that `UNIQUE` cannot?
-12. How do you do prefix autocomplete with full-text search?
+1. What does ACID mean, with an example of each letter?
+2. What is MVCC and why do readers not block writers?
+3. Name the isolation levels and the anomaly each prevents. What is Postgres's default?
+4. Two users buy the last item: show three fixes.
+5. `SELECT ... FOR UPDATE` vs optimistic locking: trade-offs.
+6. What is a deadlock and how do you prevent it?
+7. What is a serialization failure and what must the application do?
+8. How does an idempotency key stop a double payment?
+9. Why are long transactions harmful?
+10. How do you find who is blocking a query?
 
 ## Done when
-- [ ] Every operator and function above tried
-- [ ] You ticked P9-1 to P9-18
-- [ ] You answered the 12 questions and I reviewed them
+- [ ] Each race reproduced and fixed
+- [ ] You can explain P9-1 to P9-11
+- [ ] You answered the 10 questions and I reviewed them

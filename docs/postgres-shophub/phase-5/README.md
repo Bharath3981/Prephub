@@ -1,71 +1,54 @@
-# Phase 5: Relationships and joins
+# Phase 5: Joins and subqueries
 
 Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 4](../phase-4/README.md). Next: [phase 6](../phase-6/README.md).
 
-**Goal:** combine tables with every kind of join and set operation, and add the tables that relate orders to money and delivery.
+**Goal:** combine tables correctly and ask questions that use another query's result.
 
-**Prerequisite:** phase 4 done.
+**Why it matters:** joins are the most asked SQL topic. Almost every real screen (orders with users, products with sellers) needs one.
 
-**Status:** plan only. SQL files are written when we start this phase.
+**Status:** plan only. SQL files written when we start. Joins on the catalog already appeared in the phase 2 practice.
 
-**Tables built:** `payments` (unique idempotency key), `shipments` (an order can have several), `coupons`, `coupon_redemptions`, `wishlists` and `wishlist_items`.
+**Tables built:** `payments` (idempotency key), `shipments`, `coupons`.
 
-## The complete topic list for phase 5
+## Must-know topics
 
-### A. Relationship design
-- P5-1 One-to-one, one-to-many, many-to-many; optional versus mandatory sides
-- P5-2 Link tables and composite keys; self-referencing relationships
-- P5-3 Choosing `ON DELETE` and `ON UPDATE` per table (`payments` must never vanish with an order)
-- P5-4 Idempotency key (`UNIQUE`) to stop double payment
+- P5-1 Relationships: one-to-one, one-to-many, many-to-many (link table); choosing `ON DELETE` per table (payments must not vanish with an order)
+- P5-2 **`INNER JOIN`** and **`LEFT JOIN`**; table aliases; joining 3 to 5 tables by following the foreign keys
+- P5-3 **Self join** (category and parent)
+- P5-4 **Anti-join:** rows with no match (`LEFT JOIN ... IS NULL` and `NOT EXISTS`)
+- P5-5 Join traps: row multiplication, filter in `ON` vs `WHERE` for outer joins, `NULL` keys never match
+- P5-6 `UNION` vs `UNION ALL`
+- P5-7 Subqueries: scalar, `IN`, **`EXISTS` / `NOT EXISTS`**, correlated subquery; subquery vs join
+- P5-8 Join algorithms in one picture: nested loop, hash join, merge join (planner decides)
+- P5-9 Idempotency key (`UNIQUE`) to stop double payment
 
-### B. Joins
-- P5-5 `INNER JOIN` with `ON`; table aliases; `USING`
-- P5-6 `LEFT`, `RIGHT`, `FULL OUTER JOIN`
-- P5-7 `CROSS JOIN` (all combinations)
-- P5-8 Self join (employee-manager style, categories with parent)
-- P5-9 Anti-join (`LEFT JOIN ... WHERE right.id IS NULL`, `NOT EXISTS`) and semi-join (`EXISTS`)
-- P5-10 `LATERAL` join (a subquery that uses the left row)
-- P5-11 Joining three to six tables (orders, items, variants, products, sellers, users)
-- P5-12 Non-equality joins and joins on expressions or ranges
-- P5-13 `NATURAL JOIN` and why to avoid it
+## Know it exists (skip for now)
 
-### C. Join behaviour and traps
-- P5-14 Row multiplication in one-to-many and many-to-many
-- P5-15 Filter in `ON` versus `WHERE` for outer joins
-- P5-16 `NULL` keys never match
-- P5-17 Join order does not change an inner join's result; row order is never guaranteed
+`RIGHT JOIN` and `FULL JOIN` details, `CROSS JOIN`, `NATURAL JOIN` (avoid), `LATERAL`, `INTERSECT` / `EXCEPT`, joins on ranges.
 
-### D. Set operations
-- P5-18 `UNION`, `UNION ALL`, `INTERSECT`, `EXCEPT` (and the `ALL` forms)
-- P5-19 Matching column counts and types; ordering a combined result
+## Steps
 
-## Step by step
+- **5.1** Create `payments`, `shipments`, `coupons`; seed. (P5-1, P5-9)
+- **5.2** Inner and left joins across 4 to 5 tables. (P5-2)
+- **5.3** Self join and anti-join. (P5-3, P5-4)
+- **5.4** Subqueries and `EXISTS`. (P5-7)
+- **5.5** Traps on purpose: row multiplication, `ON` vs `WHERE`. (P5-5)
+- **5.6** Compare join plans with `EXPLAIN`. (P5-8)
+- **5.7** Query practice: 10 real-world questions.
 
-- **5.1** Create `payments`, `shipments`, `coupons`, `coupon_redemptions`, `wishlists`. (P5-1 to P5-4)
-- **5.2** Seed payments (including failed attempts), split shipments, coupons.
-- **5.3** Inner join chains across 4 to 6 tables. (P5-5, P5-11)
-- **5.4** Outer joins and anti-joins: users with no orders, products never sold. (P5-6, P5-9, P5-15)
-- **5.5** Self join and cross join. (P5-7, P5-8)
-- **5.6** `LATERAL`: latest order per user, top 3 products per category. (P5-10)
-- **5.7** Many-to-many and double-counting. (P5-14)
-- **5.8** Set operations. (P5-18, P5-19)
-- **5.9** Run the same join in different table orders and compare plans with `EXPLAIN`. (P5-17)
+## Top interview questions
 
-## Interview questions
-
-1. `INNER` versus `LEFT` versus `RIGHT` versus `FULL` join?
+1. `INNER` vs `LEFT` vs `RIGHT` vs `FULL` join.
 2. How do you find rows with no match?
-3. Why can an outer join silently turn into an inner join, and where should the filter go?
-4. What is a `CROSS JOIN` used for?
-5. What is `LATERAL`, and when do you need it?
-6. `UNION` versus `UNION ALL`: which is faster, and why?
-7. `INTERSECT` and `EXCEPT`: write "bought A but not B".
-8. Why does a join multiply rows, and how do you avoid wrong totals?
-9. What does the idempotency key on `payments` protect against?
-10. Does the order of tables in `FROM` change an inner join's rows? The row order?
-11. Why do `NULL` join keys not match?
+3. Why can an outer join silently turn into an inner join, and where does the filter go?
+4. What is a self join? Give an example.
+5. `IN` vs `EXISTS`; why is `NOT EXISTS` safer than `NOT IN`?
+6. `UNION` vs `UNION ALL`: which is faster and why?
+7. Why does a join multiply rows, and how do you avoid wrong totals?
+8. Subquery vs join: when each?
+9. What does the planner choose between nested loop, hash join and merge join?
+10. How does an idempotency key prevent a double payment?
 
 ## Done when
-- [ ] New tables and seed ran
-- [ ] You ticked P5-1 to P5-19
-- [ ] You answered the 11 questions and I reviewed them
+- [ ] New tables and seed ran; you can explain P5-1 to P5-9
+- [ ] You answered the 10 questions and I reviewed them
