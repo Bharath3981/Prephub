@@ -6,7 +6,7 @@ Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 2](../
 
 **Why it matters:** these are the clauses behind every list, search box and report. The `NULL` and pagination traps are interview favourites and real bug sources.
 
-**Status:** plan only. SQL files (a seed top-up of about 5,000 products and 2,000 users, and a practice file) are written when we start.
+**Status:** SQL files written (`01_seed_topup.sql`, `02_practice.sql`). Waiting for you to run them.
 
 ## Must-know topics
 
