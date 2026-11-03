@@ -19,17 +19,31 @@
 // }
 
 export function flatten(arr, depth = 1) {
-  return arr.reduce((acc, item) => {
+  var result = [];
+  arr.forEach(item => {
     if(Array.isArray(item) && depth > 0) {
-      let res = flatten(item, depth - 1);
-      acc.push(...res);
-    } else  {
-      acc.push(item);
+      const innerResult = flatten(item, depth - 1);
+      console.log('Inner result: ', innerResult);
+      result.push(...innerResult);
+    } else {
+      result.push(item);
     }
-    return acc;
-  }, []);
+  });
+  return result;
+}
+
+// export function flatten(arr, depth = 1) {
+//   return arr.reduce((acc, item) => {
+//     if(Array.isArray(item) && depth > 0) {
+//       let res = flatten(item, depth - 1);
+//       acc.push(...res);
+//     } else  {
+//       acc.push(item);
+//     }
+//     return acc;
+//   }, []);
   
-};
+// };
 
 let resultArray = flatten([1, [2, [3, [4]]]], 4);
 console.log('Result: ', resultArray);
