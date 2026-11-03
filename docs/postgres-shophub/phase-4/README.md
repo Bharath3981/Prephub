@@ -6,7 +6,7 @@ Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 3](../
 
 **Why it matters:** dashboards, reports and "orders per user" screens all use `GROUP BY`. `WHERE` vs `HAVING` and `COUNT(*)` vs `COUNT(col)` are among the most asked questions.
 
-**Status:** plan only. SQL files written when we start.
+**Status:** SQL files written (`01_schema.sql`, `02_seed.sql`, `03_practice.sql`). Waiting for you to run them.
 
 **Tables built:** `carts`, `cart_items`, `orders` (status enum), `order_items` (composite PK, price stored at purchase time).
 

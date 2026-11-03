@@ -6,7 +6,7 @@ Part of the [master plan](../POSTGRESQL-MASTER-PLAN.md). Previous: [phase 4](../
 
 **Why it matters:** joins are the most asked SQL topic. Almost every real screen (orders with users, products with sellers) needs one.
 
-**Status:** plan only. SQL files written when we start. Joins on the catalog already appeared in the phase 2 practice.
+**Status:** SQL files written (`01_schema.sql`, `02_seed.sql`, `03_practice.sql`). Waiting for you to run them.
 
 **Tables built:** `payments` (idempotency key), `shipments`, `coupons`.
 
