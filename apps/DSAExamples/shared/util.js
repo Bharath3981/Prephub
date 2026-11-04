@@ -15,6 +15,7 @@ export function el(tag, props = {}, ...children) {
 /** A readable one-line form of any value (undefined, Map, Set and bigint included). */
 export function show(value) {
   if (value === undefined) return "undefined";
+  if (Object.is(value, -0)) return "-0"; // JSON.stringify would print 0, and 0 and -0 are different answers
   if (typeof value === "function") return `[function ${value.name || "anonymous"}]`;
   if (typeof value === "bigint") return `${value}n`;
   try {
