@@ -8,7 +8,20 @@
 const RUN_TESTS = true;
 
 function solve(number) {
-  // your code
+  if(number == 0) {
+    return true;
+  }
+  if(number < 0) {
+    return false;
+  }
+  let num = number;
+  let resultNumber = "";
+  while( num > 0) {
+    const reminder = num%10;
+    num = parseInt(num/10);
+    resultNumber = resultNumber+reminder;
+  }
+  return parseInt(resultNumber) === number? true: false;
 }
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
