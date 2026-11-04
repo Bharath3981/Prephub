@@ -143,6 +143,7 @@ export function Playground() {
           baseTheme,
           theme.of(themeFor(isDark())),
           // VS Code touches: vertical indent guides and a minimap on the right (the box shows the visible part on hover).
+          EditorView.lineWrapping, // long lines wrap instead of scrolling sideways, so all the code stays visible
           indentationMarkers({ colors: { light: "#d3d3d3", activeLight: "#939393", dark: "#404040", activeDark: "#707070" } }),
           showMinimap.compute(["doc"], () => ({
             create: () => ({ dom: document.createElement("div") }),
@@ -355,7 +356,7 @@ export function Playground() {
         )}
       </div>
 
-      <div className="grid h-[75vh] grid-rows-2 overflow-hidden rounded-lg border border-border md:grid-cols-2 md:grid-rows-1">
+      <div className="grid h-[75vh] grid-rows-2 overflow-hidden rounded-lg border border-border md:grid-cols-[3fr_2fr] md:grid-rows-1">
         <section aria-label="Code" className="flex min-h-0 min-w-0 flex-col">
           <div className="flex items-center gap-3 border-b border-border bg-surface-2 px-3 py-1.5 text-sm font-medium">
             {isReact ? "App.jsx" : "main.js"} <span className="text-xs font-normal text-muted">Ctrl/Cmd + Enter to run</span>
