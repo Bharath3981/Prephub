@@ -1,0 +1,101 @@
+/* One small stylesheet for every page. Colours follow the system light or dark setting. */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1b1f27;
+  --muted: #5f6877;
+  --border: #e1e4ea;
+  --accent: #4f46e5;
+  --accent-soft: #eef0ff;
+  --easy: #15803d;
+  --easy-bg: #e7f6ec;
+  --medium: #b45309;
+  --medium-bg: #fdf1dc;
+  --hard: #b91c1c;
+  --hard-bg: #fdeaea;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1218;
+    --card: #171b23;
+    --text: #e6e9ef;
+    --muted: #9aa3b2;
+    --border: #2a303b;
+    --accent: #8b93ff;
+    --accent-soft: #1f2340;
+    --easy: #4ade80;
+    --easy-bg: #12301f;
+    --medium: #fbbf24;
+    --medium-bg: #35280f;
+    --hard: #f87171;
+    --hard-bg: #3a1515;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 8px 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 28px 0 10px; }
+.lead { color: var(--muted); margin: 0 0 20px; }
+.back { font-size: 14px; }
+.muted { color: var(--muted); }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.top .brand { font-weight: 700; font-size: 18px; color: var(--text); }
+.top .crumbs { color: var(--muted); font-size: 14px; }
+
+/* home page */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+input[type="search"] {
+  width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text);
+  padding: 8px 12px; font-size: 15px;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.chip {
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip small { color: var(--muted); margin-left: 4px; }
+.chip.empty { opacity: 0.55; }
+.badge { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.badge.easy { background: var(--easy-bg); color: var(--easy); }
+.badge.medium { background: var(--medium-bg); color: var(--medium); }
+.badge.hard { background: var(--hard-bg); color: var(--hard); }
+.group { margin-top: 18px; }
+.group h2 { margin: 0 0 8px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.group .blurb { font-size: 14px; font-weight: 400; color: var(--muted); }
+.level { margin: 10px 0 4px; display: flex; align-items: center; gap: 8px; }
+.problems { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.problem-link { display: block; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); }
+.problem-link:hover { border-color: var(--accent); text-decoration: none; }
+.problem-link strong { display: block; }
+.problem-link span { color: var(--muted); font-size: 14px; }
+.empty-state { text-align: center; padding: 28px; color: var(--muted); }
+/* the test panel on a problem page */
+.tests { margin-top: 8px; }
+code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; white-space: nowrap; }
+td.mono { word-break: break-word; }
+.summary { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+.summary.ok { background: var(--easy-bg); color: var(--easy); }
+.summary.bad { background: var(--hard-bg); color: var(--hard); }
+.status { font-weight: 700; white-space: nowrap; }
+.status.pass { color: var(--easy); }
+.status.fail { color: var(--hard); }
+tr.failed td { background: var(--hard-bg); }
+.result { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
+.result.error { border-color: var(--hard); color: var(--hard); }

@@ -1,0 +1,14 @@
+{
+  "name": "@prephub/dsa-examples",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DSA examples in plain JavaScript: every problem is its own page (category / difficulty / problem) with a statement, a solution and tests. `yarn dev` serves them all.",
+  "scripts": {
+    "dev": "vite",
+    "new": "node scripts/new-problem.mjs"
+  },
+  "devDependencies": {
+    "vite": "6.4.4"
+  }
+}

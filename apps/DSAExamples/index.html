@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DSA examples</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="top"><span class="brand">DSA examples</span><span class="crumbs">plain JavaScript, one page per problem</span></div>
+      <h1>Data structures and algorithms</h1>
+      <p class="lead">Pick a category and a difficulty. Every problem has its statement, a solution, your own test input and a test table.</p>
+
+      <input id="search" type="search" placeholder="Search problems" aria-label="Search problems" />
+      <div class="chips" id="categories" role="group" aria-label="Category"></div>
+      <div class="chips" id="difficulties" role="group" aria-label="Difficulty"></div>
+      <p class="muted" id="count"></p>
+
+      <div id="list"></div>
+    </div>
+    <script type="module" src="/shared/home.js"></script>
+  </body>
+</html>
