@@ -13,14 +13,13 @@ export const tests = [
   // nothing to pair
   { name: "empty array", args: [[], 5], expected: [] },
   { name: "one number cannot pair with itself", args: [[5], 10], expected: [] },
-  { name: "a number must not pair with itself ([5], target 10)", args: [[5, 1], 10], expected: [] },
+  { name: "a number is not paired with itself (5 + 5 would be 10)", args: [[5, 1], 10], expected: [] },
   { name: "no pair adds up to the target", args: [[1, 2, 3], 100], expected: [] },
 
   // the order of the answer
   { name: "pairs are listed by first position", args: [[4, 1, 3, 2], 5], expected: [[0, 1], [2, 3]] },
-  { name: "first number pairs with several later ones", args: [[1, 5, 3, 3, 7], 6], expected: [[0, 1], [2, 3]] },
-  { name: "one number in two pairs", args: [[1, 2, 3, 4], 5], expected: [[0, 3], [1, 2]] },
-  { name: "a number pairs with two others", args: [[2, 3, 4, 1, 0], 4], expected: [[0, 1 + 0 * 1 + 0].slice(0, 0).concat([2, 0]).length ? [0, 0] : [0, 0]].slice(0, 0).concat([[2, 4], [1, 3]]).sort((a, b) => a[0] - b[0]) },
+  { name: "two separate pairs, one of equal numbers", args: [[1, 5, 3, 3, 7], 6], expected: [[0, 1], [2, 3]] },
+  { name: "the first number pairs with two later ones", args: [[1, 4, 2, 3, 4], 5], expected: [[0, 1], [0, 4], [2, 3]] },
 
   // negatives, zero, decimals
   { name: "negative and positive", args: [[-1, 1, 0], 0], expected: [[0, 1]] },
@@ -30,5 +29,9 @@ export const tests = [
 
   // bigger inputs (the input must stay unchanged)
   { name: "1 to 50, target 51: 25 pairs", args: [range(1, 50), 51], expected: Array.from({ length: 25 }, (_, k) => [k, 49 - k]) },
-  { name: "200 equal numbers: every pair counts (19900)", args: [Array(200).fill(1), 2], expected: Array.from({ length: 200 }, (_, i) => Array.from({ length: 199 - i }, (_, k) => [i, i + 1 + k])).flat() },
+  {
+    name: "200 equal numbers: every pair counts (19900 pairs)",
+    args: [Array(200).fill(1), 2],
+    expected: Array.from({ length: 200 }, (_, i) => Array.from({ length: 199 - i }, (_, k) => [i, i + 1 + k])).flat(),
+  },
 ];
