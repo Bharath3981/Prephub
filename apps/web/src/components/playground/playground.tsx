@@ -6,7 +6,9 @@ import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
-import { oneDark } from "@codemirror/theme-one-dark";
+import { vscodeDark, vscodeLight } from "@uiw/codemirror-theme-vscode";
+import { indentationMarkers } from "@replit/codemirror-indentation-markers";
+import { showMinimap } from "@replit/codemirror-minimap";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PRESETS, type Lang, type Preset } from "./presets";
@@ -91,6 +93,7 @@ export function Playground() {
   const [running, setRunning] = useState(false);
   const [status, setStatus] = useState("");
   const [preview, setPreview] = useState<{ doc: string; id: number } | null>(null);
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
 
   const groups = useMemo(() => {
     const map = new Map<string, Preset[]>();
@@ -129,7 +132,7 @@ export function Playground() {
     } else setPresetId(firstOf(startLang).id);
 
     const theme = new Compartment();
-    const themeFor = (dark: boolean) => (dark ? oneDark : []);
+    const themeFor = (dark: boolean) => (dark ? vscodeDark : vscodeLight);
     const editor = new EditorView({
       parent: editorHost.current,
       state: EditorState.create({
@@ -139,11 +142,23 @@ export function Playground() {
           javascript({ jsx: true, typescript: true }),
           baseTheme,
           theme.of(themeFor(isDark())),
+          // VS Code touches: vertical indent guides and a minimap on the right (the box shows the visible part on hover).
+          indentationMarkers({ colors: { light: "#d3d3d3", activeLight: "#939393", dark: "#404040", activeDark: "#707070" } }),
+          showMinimap.compute(["doc"], () => ({
+            create: () => ({ dom: document.createElement("div") }),
+            displayText: "blocks",
+            showOverlay: "mouse-over",
+          })),
           // Highest priority: basicSetup binds Mod-Enter to "insert blank line", which would win otherwise.
           Prec.highest(keymap.of([{ key: "Mod-Enter", run: () => (startRef.current(), true) }])),
           keymap.of([indentWithTab]),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) store.set(u.state.doc.toString());
+            if (u.selectionSet || u.docChanged) {
+              const head = u.state.selection.main.head;
+              const line = u.state.doc.lineAt(head);
+              setCursor({ line: line.number, col: head - line.from + 1 });
+            }
           }),
         ],
       }),
@@ -346,6 +361,14 @@ export function Playground() {
             {isReact ? "App.jsx" : "main.js"} <span className="text-xs font-normal text-muted">Ctrl/Cmd + Enter to run</span>
           </div>
           <div ref={editorHost} className="min-h-0 flex-1 overflow-hidden bg-surface" />
+          <div className="flex items-center gap-4 bg-accent px-3 py-0.5 text-xs text-accent-foreground" aria-label="Editor status">
+            <span>
+              Ln {cursor.line}, Col {cursor.col}
+            </span>
+            <span className="ml-auto">Spaces: 2</span>
+            <span>UTF-8</span>
+            <span>{isReact ? "JavaScript React" : "JavaScript"}</span>
+          </div>
         </section>
 
         <div className="flex min-h-0 min-w-0 flex-col border-t border-border md:border-l md:border-t-0">

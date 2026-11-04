@@ -6,8 +6,8 @@
 
 /** Sections whose code blocks get the code editor view: "<category>/<section>". */
 const EDITOR_SECTIONS = new Set(["javascript/coding-questions"]);
-/** Topics where every section gets it (React questions, lessons and the machine-coding tasks). */
-const EDITOR_CATEGORIES = new Set(["react", "coding-round"]);
+/** Topics where every section gets it (React questions, lessons, the machine-coding tasks and the DSA problems). */
+const EDITOR_CATEGORIES = new Set(["react", "coding-round", "dsa"]);
 
 export const usesCodeEditor = (category: string, section: string): boolean =>
   EDITOR_CATEGORIES.has(category) || EDITOR_SECTIONS.has(`${category}/${section}`);
