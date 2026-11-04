@@ -9,6 +9,7 @@ export const categoryTags: Record<string, string> = {
   databases: "Databases",
   "project-scenarios": "Project Scenarios",
   "coding-round": "Coding Round",
+  dsa: "DSA",
   react: "React",
   "next-js": "Next.js",
   "node-js": "Node.js",
@@ -39,7 +40,7 @@ export const sectionTags: Record<string, string> = {
  * Question sections that stay on their own instead of being folded into "Interview Questions".
  * key: "<category slug>/<section slug>"
  */
-export const standaloneQuestionSections = new Set(["javascript/coding-questions"]);
+export const standaloneQuestionSections = new Set(["javascript/coding-questions", "dsa/problems"]);
 
 /** Tags this file used to use that a topic tag now replaces; removed once nothing uses them. */
 export const retiredTagSlugs = ["rest", "config"];

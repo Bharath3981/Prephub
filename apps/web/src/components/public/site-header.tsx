@@ -22,6 +22,9 @@ export async function SiteHeader() {
 
         <nav aria-label="Main" className="flex items-center gap-1 text-sm">
           <TopicsMenu topics={categories.map((c) => ({ slug: c.slug, name: c.name }))} />
+          <Link href="/dsa" className="rounded-lg px-3 py-1.5 text-muted hover:bg-surface-2 hover:text-foreground">
+            DSA
+          </Link>
           <Link href="/questions" className="rounded-lg px-3 py-1.5 text-muted hover:bg-surface-2 hover:text-foreground">
             Questions
           </Link>

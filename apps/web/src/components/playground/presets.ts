@@ -3,8 +3,8 @@
  * They use plain `function` declarations and expressions (no arrow functions) and give every function a name, so the
  * call stack in the DevTools debugger reads clearly.
  */
-/** What an example runs as. JavaScript runs in a worker; React is compiled and rendered in a sandboxed preview. */
-export type Lang = "javascript" | "react";
+/** What an example runs as. JavaScript and DSA run in a worker (DSA is the problem-solving group); React is compiled and rendered in a sandboxed preview. */
+export type Lang = "javascript" | "react" | "dsa";
 
 export interface Preset {
   id: string;

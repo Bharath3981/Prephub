@@ -10,11 +10,12 @@ import { oneDark } from "@codemirror/theme-one-dark";
 import { buttonClass } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PRESETS, type Lang, type Preset } from "./presets";
+import { DSA_PRESETS } from "./presets-dsa";
 import { REACT_PRESETS } from "./presets-react";
 import { buildReactDoc, PREVIEW_SOURCE } from "./react-runner";
 import { run } from "./runner";
 
-const ALL_PRESETS: Preset[] = [...PRESETS, ...REACT_PRESETS];
+const ALL_PRESETS: Preset[] = [...PRESETS, ...REACT_PRESETS, ...DSA_PRESETS];
 const langOf = (p: Preset): Lang => p.lang ?? "javascript";
 const firstOf = (lang: Lang) => ALL_PRESETS.find((p) => langOf(p) === lang)!;
 
@@ -22,6 +23,7 @@ const firstOf = (lang: Lang) => ALL_PRESETS.find((p) => langOf(p) === lang)!;
 const LANGUAGES: { id: Lang | "nextjs" | "node"; label: string; enabled: boolean }[] = [
   { id: "javascript", label: "JavaScript", enabled: true },
   { id: "react", label: "React", enabled: true },
+  { id: "dsa", label: "DSA", enabled: true },
   { id: "nextjs", label: "Next.js", enabled: false },
   { id: "node", label: "Node.js", enabled: false },
 ];
@@ -116,7 +118,8 @@ export function Playground() {
     const fromUrl = ALL_PRESETS.find((p) => p.id === params.get("preset"));
     const fromHash = snippetFromHash();
     snippet.current = fromHash;
-    const savedLang = store.get(STORE_LANG) === "react" ? "react" : "javascript";
+    const stored = store.get(STORE_LANG);
+    const savedLang: Lang = stored === "react" || stored === "dsa" ? stored : "javascript";
     const startLang: Lang = fromUrl ? langOf(fromUrl) : fromHash ? "javascript" : savedLang;
     setLang(startLang);
     if (fromUrl) setPresetId(fromUrl.id);

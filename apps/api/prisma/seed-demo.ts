@@ -13,6 +13,7 @@ import { dbInterview } from "./seed-content/db-interview.js";
 import { devopsInterview } from "./seed-content/devops-interview.js";
 import { projectInterview } from "./seed-content/project-interview.js";
 import { codingInterview } from "./seed-content/coding-interview.js";
+import { dsa } from "./seed-content/dsa.js";
 import { nodeBasics } from "./seed-content/node-basics.js";
 import { nodeInterview } from "./seed-content/node-interview.js";
 import { authInterview } from "./seed-content/auth-interview.js";
@@ -172,7 +173,7 @@ function mergeCatalog(parts: CategoryDef[][]): CategoryDef[] {
   const sectionRank = (s: SectionDef) => rank[s.kind] + (s.kind === "QUESTION" && s.slug !== QUESTIONS_SLUG ? 0.5 : 0);
   for (const category of categories.values()) category.sections.sort((x, y) => sectionRank(x) - sectionRank(y));
   // Topic order on the home page does not depend on which source file mentions a topic first.
-  const order = ["javascript", "typescript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "databases", "caching-redis", "aws-queues-cron", "docker-configs", "project-scenarios", "coding-round"];
+  const order = ["javascript", "typescript", "node-js", "react", "next-js", "rest-apis", "jwt-authentication", "databases", "caching-redis", "aws-queues-cron", "docker-configs", "project-scenarios", "dsa", "coding-round"];
   const rankOf = (slug: string) => (order.includes(slug) ? order.indexOf(slug) : order.length);
   return [...categories.values()].sort((x, y) => rankOf(x.slug) - rankOf(y.slug));
 }
@@ -186,7 +187,7 @@ function topicTags(categorySlug: string, own: string[]): string[] {
   return all.filter((t) => !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
 }
 
-const catalog = mergeCatalog([jsBasics, nodeBasics, nodeInterview, authInterview, reactBasics, reactInterview, tsInterview, dbInterview, devopsInterview, projectInterview, codingInterview, nextRoadmap, nextLearningPath, nextExamples, nextIssues, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, jsInterview, backend, nodeConcepts, infra]);
+const catalog = mergeCatalog([jsBasics, nodeBasics, nodeInterview, authInterview, reactBasics, reactInterview, tsInterview, dbInterview, devopsInterview, projectInterview, codingInterview, dsa, nextRoadmap, nextLearningPath, nextExamples, nextIssues, nextBasics, nextQuestions, restBasics, authBasics, cacheBasics, awsBasics, dockerBasics, baseCatalog, jsInterview, backend, nodeConcepts, infra]);
 
 async function main() {
   const entryIds = new Map<string, string>();
