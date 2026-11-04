@@ -12,7 +12,7 @@
 
 // true:  the page runs all the test cases (tests/ folder) and shows PASS or FAIL. Your own examples below are skipped.
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
-const RUN_TESTS = true;
+const RUN_TESTS = false;
 
 function solve(numbers, target) {
   const pairs = [];
@@ -21,9 +21,7 @@ function solve(numbers, target) {
     // outer loop: the first number of the pair
     for (let j = i + 1; j < numbers.length; j++) {
       // inner loop: every number after it
-      if (numbers[i] + numbers[j] === target) {
-        pairs.push([i, j]);
-      }
+      console.log('*');
     }
   }
 
