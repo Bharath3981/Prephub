@@ -12,6 +12,13 @@ const RUN_TESTS = true;
 
 function solve(s) {
   // your code
+  let temp = "";
+  for(i=0; i < s.length/2; i++) {
+    temp = s[i];
+    s[i] = s[s.length - 1 - i];
+    s[s.length - 1 -i] = temp;
+  }
+  return s;
 }
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
