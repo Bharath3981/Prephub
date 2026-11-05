@@ -48,7 +48,9 @@ So when you want to try the solution on a simple example, set it to `false`, rel
 - `args`: the list of arguments passed to `solve(...)`
 - `expected`: the exact result (arrays and objects are compared by their contents)
 - `name` (optional): the label shown instead of the arguments
-- `compare` (optional): `(actual, expected) => boolean`, for answers that can come in more than one order
+- `compare` (optional): `(actual, expected, args) => boolean`, for answers that can come in more than one order, or when the array in `args` must be checked after the call (a problem that changes its array in place)
+- `display` (optional): `(actual, args) => string`, to describe what `solve` gave (and the changed `args`) in the "Got" column
+- `expectedLabel` (optional): a short text for the "Expected" column when the expected value is very long
 
 The panel also marks a case as FAIL when `solve` throws, or when it changes its arguments (add `export const mutates = true;` to the tests file to allow that). The shared code is in `shared/tests-panel.js`: nothing about testing is repeated in each problem.
 

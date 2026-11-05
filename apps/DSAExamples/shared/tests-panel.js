@@ -30,9 +30,11 @@ function runOne(solve, test, mutates) {
     return { pass: false, text: `threw: ${error?.message ?? error}`, ms: performance.now() - start };
   }
   const ms = performance.now() - start;
-  const same = test.compare ? test.compare(actual, test.expected) : deepEqual(actual, test.expected);
+  // compare(actual, expected, args) may also look at the arguments after the call: a problem that changes its array in place needs that.
+  const same = test.compare ? test.compare(actual, test.expected, test.args) : deepEqual(actual, test.expected);
   const untouched = before === null || deepEqual(before, test.args);
-  return { pass: same && untouched, text: show(actual) + (untouched ? "" : "  (the input was changed)"), ms };
+  const got = test.display ? test.display(actual, test.args) : show(actual); // display(actual, args) can describe the result and the changed arguments
+  return { pass: same && untouched, text: got + (untouched ? "" : "  (the input was changed)"), ms };
 }
 
 async function mount() {
@@ -61,13 +63,14 @@ async function mount() {
     const label = test.name ?? (test.args.map(show).join(", ") || `test ${index + 1}`); // before solve runs: it might change the arguments
     const result = runOne(solve, test, mutates);
     if (result.pass) passed += 1;
-    if (!result.pass) console.log(`FAIL  ${label}  got ${result.text}, expected ${show(test.expected)}`);
+    const expectedText = test.expectedLabel ?? show(test.expected); // expectedLabel: a short text for an expected value that is very long
+    if (!result.pass) console.log(`FAIL  ${label}  got ${result.text}, expected ${expectedText}`);
     return el(
       "tr",
       { class: result.pass ? "" : "failed" },
       el("td", { class: `status ${result.pass ? "pass" : "fail"}`, text: result.pass ? "PASS" : "FAIL" }),
       el("td", { class: "mono", text: label }),
-      el("td", { class: "mono", text: show(test.expected) }),
+      el("td", { class: "mono", text: expectedText }),
       el("td", { class: "mono", text: result.text }),
       el("td", { class: "muted", text: `${result.ms.toFixed(2)} ms` }),
     );

@@ -5,7 +5,7 @@
 
 // true:  the page runs all the test cases (tests/ folder) and shows PASS or FAIL. Your own examples below are skipped.
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
-const RUN_TESTS = false;
+const RUN_TESTS = true;
 
 function solve(number) {
   // your code
