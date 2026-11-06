@@ -37,6 +37,8 @@ if (!RUN_TESTS) {
 | `true` | runs every case from `tests/` and shows PASS or FAIL for each, with a summary (for example "31 of 31 passed") | skipped, so only the tests run |
 | `false` | does not run the tests and shows **FAIL** with the reason "RUN_TESTS is false in main.js" | run, and print to the console (F12) |
 
+Every row has a **Details** button. It opens the full input (each argument on its own line), the expected value and what `solve` gave, so you can see exactly what a failed case was. Very long values are cut after 3000 characters.
+
 So when you want to try the solution on a simple example, set it to `false`, reload the page and look at the console. Set it back to `true` to run all the cases. A problem without a tests file shows no test panel at all.
 
 `main.js` has no imports and exports nothing, so it also works with `node main.js` (set `RUN_TESTS` to `false` to see your examples) and in the PrepHub playground (paste it in).

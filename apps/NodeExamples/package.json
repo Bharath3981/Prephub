@@ -22,6 +22,7 @@
     "memory-leak:simple-fixed": "node --expose-gc --max-old-space-size=256 memory-leak/simple.mjs --fixed",
     "express-middleware:demo": "node express-middleware/demo.mjs",
     "rate-limit:demo": "node rate-limit/demo.mjs",
-    "rate-limit:server": "node rate-limit/server.mjs"
+    "rate-limit:server": "node rate-limit/server.mjs",
+    "products-api": "node products-api/server.mjs"
   }
 }

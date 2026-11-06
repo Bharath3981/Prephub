@@ -12,6 +12,19 @@ const loadTests = testFiles[`/tests/${category}/${difficulty}/${slug}.js`];
 /** Reads a top-level name of main.js: it is a plain script, so its const and function declarations are visible from the global scope. */
 const readGlobal = (name) => (0, eval)(`typeof ${name} === 'undefined' ? undefined : ${name}`);
 
+/** A long text cut to `max` characters (a 100000-item array would fill the page), saying how much was left out. */
+const cap = (text, max = 3000) => (text.length > max ? `${text.slice(0, max)} ... (${text.length - max} more characters)` : text);
+
+/** The "Details" block of a row: the full input, the expected value and what solve gave, as plain text. */
+function detailsRow(inputText, expectedText, result, afterText) {
+  const part = (title, text) => el("div", { class: "detail" }, el("div", { class: "detail-title", text: title }), el("pre", { class: "mono", text }));
+  return el(
+    "tr",
+    { class: "details", hidden: true },
+    el("td", { colspan: "6" }, part("Input", inputText), part("Expected", expectedText), part("Got", result.text), afterText ? part("Input after the call", afterText) : null),
+  );
+}
+
 function runOne(solve, test, mutates) {
   const before = mutates
     ? null
@@ -25,7 +38,7 @@ function runOne(solve, test, mutates) {
   const start = performance.now();
   let actual;
   try {
-    actual = solve(...test.args);
+    actual = test.run ? test.run(solve) : solve(...test.args); // run(solve) lets a case drive solve itself (timers, several calls)
   } catch (error) {
     return { pass: false, text: `threw: ${error?.message ?? error}`, ms: performance.now() - start };
   }
@@ -59,21 +72,31 @@ async function mount() {
 
   const { tests = [], mutates = false } = await loadTests();
   let passed = 0;
-  const rows = tests.map((test, index) => {
+  const rows = tests.flatMap((test, index) => {
     const label = test.name ?? (test.args.map(show).join(", ") || `test ${index + 1}`); // before solve runs: it might change the arguments
+    const inputText = test.args.length ? test.args.map((arg, i) => `${test.args.length > 1 ? `arg ${i + 1}: ` : ""}${cap(show(arg))}`).join("\n") : "(no arguments)"; // also before solve runs
     const result = runOne(solve, test, mutates);
     if (result.pass) passed += 1;
     const expectedText = test.expectedLabel ?? show(test.expected); // expectedLabel: a short text for an expected value that is very long
     if (!result.pass) console.log(`FAIL  ${label}  got ${result.text}, expected ${expectedText}`);
-    return el(
+    const afterText = mutates ? test.args.map((arg) => cap(show(arg))).join("\n") : "";
+    const details = detailsRow(inputText, cap(expectedText), { ...result, text: cap(result.text) }, afterText);
+    const button = el("button", { class: "details-button", type: "button", text: "Details", "aria-expanded": "false" });
+    button.addEventListener("click", () => {
+      details.hidden = !details.hidden;
+      button.setAttribute("aria-expanded", String(!details.hidden));
+    });
+    const row = el(
       "tr",
       { class: result.pass ? "" : "failed" },
       el("td", { class: `status ${result.pass ? "pass" : "fail"}`, text: result.pass ? "PASS" : "FAIL" }),
-      el("td", { class: "mono", text: label }),
-      el("td", { class: "mono", text: expectedText }),
-      el("td", { class: "mono", text: result.text }),
+      el("td", { class: "mono", text: cap(label, 200) }),
+      el("td", { class: "mono", text: cap(expectedText, 200) }),
+      el("td", { class: "mono", text: cap(result.text, 200) }),
       el("td", { class: "muted", text: `${result.ms.toFixed(2)} ms` }),
+      el("td", {}, button),
     );
+    return [row, details];
   });
   console.log(`${passed} of ${tests.length} tests passed`);
 
@@ -82,7 +105,7 @@ async function mount() {
     el(
       "div",
       { class: "card table-scroll", style: "margin-top:10px" },
-      el("table", {}, el("thead", {}, el("tr", {}, ...["", "Input", "Expected", "Got", "Time"].map((h) => el("th", { text: h })))), el("tbody", {}, ...rows)),
+      el("table", {}, el("thead", {}, el("tr", {}, ...["", "Input", "Expected", "Got", "Time", ""].map((h) => el("th", { text: h })))), el("tbody", {}, ...rows)),
     ),
   );
 }

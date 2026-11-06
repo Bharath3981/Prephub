@@ -1132,3 +1132,34 @@ console.log(sum([1, 2, 3, 4]));
 | 12 to 17 | A deployment that caused a UI issue; last-minute client changes; performance vs deadlines; working with backend and design; mentoring; career plan | `INTERVIEW-PLAN.md` behavioural list (reports 11 and 13) | covered (as Report 13) |
 
 If this is a different interview that happens to use the same questions, tell me and the counts will be raised.
+
+## Report 28: Your own interview (told in chat, 2026-10-28): React Fiber, five scenarios and a coding task
+
+- **Source:** your own account of an interview you attended, told in chat. Seven questions; no company named.
+- **What it shows:** after one definition question the whole interview was **scenarios**: find a bottleneck (twice), design for server rendering and live prices, a Redis experience question, and a small full-stack build.
+- **Status:** `added` (React rows 84 and 85, Node row 51; React #3, #19, #22, #37, #39, #57 and Node #16, #49 gain this report)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is React Fiber? | React **#3**, `react-fiber-architecture` | covered |
+| 2 | A table of 10,000 records with search, filter and sorting; typing in the search box re-renders again and again and the page is very slow. How do you find the bottleneck? | React **#39**, **#19**, **#22**, **#37**, `dashboard-lagging-when-filters-change-profile-and-optimise`, `design-performant-real-time-data-table-react` | covered |
+| 3 | An e-cart page: the order page is server rendered, the cart panel on the right is fully client-interactive (add, remove, increase, decrease, delete). How is this page rendered? | React **#57**; Next.js `server-vs-client-components-when-to-use`, `client-component-import-server-component-children-pattern`. The e-cart layout itself is not written as a scenario | partly covered (answer in the notes below) |
+| 4 | The price of an item on the order page was updated. How does the page get the new price without rebuilding the whole page? | Next.js `isr-incremental-static-regeneration-nextjs-16`, `how-caching-works-internally-nextjs-16`; related **#73**. The "price changed" scenario in one answer is missing | added as **#84** |
+| 5 | Where did you use Redis? | Node **#16**, **#6**; `redis-cache-aside-node-example`, `redis-node-ioredis`, `caching-multiple-instances-shared-cache-handler-redis`; your own story is yours to prepare | covered (needs your own story) |
+| 6 | A Node API returns about 1,000 records and works locally. In production at 20,000 hits a minute the response time rises from 500 ms to about a minute. How do you find the bottleneck? | Node **#49** (the same kind of scenario as Report 22) | covered by #49 (gains R28) |
+| 7 | Machine coding: a React product screen with search, edit and delete; the products live in a static JSON file on the back end; write the APIs for search, add, edit and delete | no entry | added as React **#85** and Node **#51** |
+
+**Answer notes for the new and partly covered ones** (not on the site yet):
+
+- **#3 the e-cart page:** the page is a Server Component (it fetches the order data on the server and sends HTML, no client JavaScript for it). The cart panel is a **Client Component** (`"use client"`) because it needs state and click handlers. Keep the cart state in one place (a store such as Zustand or Context in a client provider, kept in `localStorage` or synced to the server). Pass server data into the client panel as props, and put the interactive part as a small "island" so most of the page ships no JavaScript. Say what is server and what is client, and why.
+- **#84 the price changes:** do not rebuild the whole site. Options by freshness: **on-demand revalidation** (`revalidateTag("product-42")` or `revalidatePath` called from a webhook when the price changes) for static or ISR pages; a short time-based `revalidate` for loose freshness; **dynamic rendering** (`no-store`) for pages that must be always right; on the client, refetch the price with polling, SSE or WebSockets for a live update. And never trust the page's price at checkout: the server prices the order (Report 22, #73). Cache tags let one product's page change while the rest stay cached.
+- **#2 and #6 find the bottleneck:** say the method before any fix: reproduce, measure, find the layer, fix, measure again. Front end: React Profiler (why it re-rendered, commit time), the Performance panel (long tasks), debounce the search, move filtering out of render (`useMemo` or `useDeferredValue`), virtualise the rows, paginate or filter on the server. Back end: split the time into network, event loop lag, CPU, database, downstream calls, memory; check slow queries and missing indexes, N+1 queries, response size (1,000 records: paginate, select fewer fields, compress), a cache (Redis) for hot reads, pool size, connection limits, a load balancer and horizontal scaling, rate limits and timeouts, and APM or tracing to prove where the time goes. 20,000 hits a minute is about 333 a second, which a single instance with a slow query or no cache can not hold.
+- **#85 and #51 product screen and API:** API on Express: `GET /products?q=` (search), `POST /products`, `PUT/PATCH /products/:id`, `DELETE /products/:id`; read the JSON file once into memory, write it back on change (an atomic write: write a temp file then rename, and serialise writes so two requests do not corrupt it); validate input (Zod), return correct status codes (201, 404, 400); React: a debounced search box, a table, an edit form (controlled), delete with confirmation, loading and error states, and the list updated after each action (refetch or update the cache).
+
+**Study checklist:**
+
+- [ ] The bottleneck method in five steps, once for the front end and once for the API
+- [ ] The e-cart page: what is a Server Component and what is a Client Component, and why
+- [ ] The price-change answer: on-demand revalidation vs polling, and "the server prices the order"
+- [ ] A Redis story from your own work (what you cached, the key, the TTL, how you invalidated it)
+- [ ] The product CRUD (UI and API) built once in 45 minutes

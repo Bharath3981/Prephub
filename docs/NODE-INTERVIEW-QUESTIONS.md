@@ -1,6 +1,6 @@
 # Node.js interview questions: ranked list and tracker
 
-One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18, 22), plus a
+One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18, 22, 28), plus a
 senior checklist for the topics no report has asked yet, with duplicates merged. **Ranked by how many reports asked each question** (#1 is the most asked); on a tie, the order added.
 Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUESTIONS.md`. This file is the **queue and the tracker**; model answers are not on the site unless asked.
 
@@ -18,7 +18,7 @@ Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUES
 
 **#7: Sync vs async middleware; promise rejections in Express 4 vs 5** (asked in 1 report)
 
-Progress: **6 done**, 0 partly, 44 todo, out of 50 questions (28 asked in at least one report; 22 come from the senior checklist).
+Progress: **6 done**, 0 partly, 44 todo, out of 51 questions (29 asked in at least one report; 22 come from the senior checklist).
 
 ## Full list, ranked
 
@@ -39,7 +39,7 @@ Progress: **6 done**, 0 partly, 44 todo, out of 50 questions (28 asked in at lea
 | 13 | Structure a production-ready MERN / Node application | Design | 1 | R5 | todo |
 | 14 | Manage environment configuration and secrets | Concept | 1 | R5 | todo |
 | 15 | Design a REST API for a social media feed (pagination, keyset cursor) | Design | 1 | R7 | todo |
-| 16 | Caching with Redis to cut API latency (cache-aside, invalidation, stampede) | Design / Coding | 1 | R7 | todo |
+| 16 | Caching with Redis to cut API latency (cache-aside, invalidation, stampede) | Design / Coding | 2 | R7, R28 | todo |
 | 17 | Event-driven notification system: fan-out, retries, dedupe, dead-letter | Design | 2 | R7, R17 | todo |
 | 18 | Real-time chat with WebSockets / Socket.IO; SSE vs WebSockets vs polling | Design | 2 | R7, R17 | todo |
 | 19 | Monolith vs microservices: how to decide | Discussion | 1 | R7 | todo |
@@ -72,7 +72,8 @@ Progress: **6 done**, 0 partly, 44 todo, out of 50 questions (28 asked in at lea
 | 46 | Logging, correlation IDs, and tracing across services (OpenTelemetry) | Concept | 0 | Senior | todo |
 | 47 | Zero-downtime deploys, health/readiness probes, running Node in Docker/Kubernetes | Discussion | 0 | Senior | todo |
 | 48 | `package.json` details: `dependencies` vs `devDependencies`, lockfiles, semver, supply-chain safety | Concept | 0 | Senior | todo |
-| 49 | Scenario: the API handles 1,000 concurrent requests and the response time suddenly rises. How do you investigate and fix it? | Design / Discussion | 1 | R22 | todo |
+| 49 | Scenario: the API handles 1,000 concurrent requests and the response time suddenly rises. How do you investigate and fix it? | Design / Discussion | 2 | R22, R28 | todo |
+| 51 | Build a CRUD API on a JSON file: search, add, edit, delete (validation, status codes, safe file writes) | Coding | 1 | R28 | todo |
 | 50 | Scenario: the API works in Postman but fails from the React frontend. How do you debug it (CORS, preflight, cookies)? | Concept / Discussion | 1 | R22 | todo |
 
 ## Discussion log

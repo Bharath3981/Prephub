@@ -99,3 +99,11 @@ td.mono { word-break: break-word; }
 tr.failed td { background: var(--hard-bg); }
 .result { margin: 10px 0; padding: 10px 14px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
 .result.error { border-color: var(--hard); color: var(--hard); }
+
+.details-button { font: inherit; font-size: 13px; padding: 2px 10px; border: 1px solid var(--border, #ccc); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.details-button:hover { background: var(--hard-bg); }
+tr.details[hidden] { display: none; }
+tr.details td { padding: 10px 12px; }
+.detail { margin-bottom: 8px; }
+.detail-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.detail pre { margin: 2px 0 0; white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto; }

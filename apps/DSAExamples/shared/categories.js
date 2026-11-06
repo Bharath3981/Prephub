@@ -3,6 +3,7 @@
 
 export const CATEGORIES = [
   { id: "problem-solving", name: "Problem solving", blurb: "Math, patterns, simulation and general logic" },
+  { id: "javascript", name: "JavaScript", blurb: "Closures, timers, promises and other language features" },
   { id: "arrays", name: "Arrays", blurb: "Loops, prefix sums, in-place changes" },
   { id: "strings", name: "Strings", blurb: "Characters, words, palindromes, anagrams" },
   { id: "hashing", name: "Hashing", blurb: "Maps and sets for fast lookup and counting" },
