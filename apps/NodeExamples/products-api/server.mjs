@@ -1,53 +1,28 @@
 // PRODUCTS API with plain Node: no Express, no packages.
 //
-//   yarn products-api                 (port 3200)
-//   GET  /products?q=mouse&category=Electronics    search by name and filter by category
-//   POST /products  { "name": "...", "price": 100, "category": "..." }    add a product
+// Port: 3200 (the React example's dev server forwards /products-api to it).
+// Run it:   yarn products-api:dev      (from the repo root)
 //
-// The data is read from products.json into memory. Additions live in memory only: restart the server to start again.
+// Steps (build them one by one):
+//   2  create the server and answer on port 3200                      <- done
+//   3  read products.json into memory and return it from GET /products
+//   4  search (?q=) and filter (?category=)
+//   5  404 for other paths, 405 for other methods
+//   6  POST /products: read the body, validate, add, answer 201
 import http from 'node:http';
-import fs from 'node:fs';
+import { products } from './products.js';
 
-const products = JSON.parse(fs.readFileSync(new URL('./products.json', import.meta.url), 'utf8'));
-
-const send = (res, status, body) => {
-  res.writeHead(status, { 'content-type': 'application/json' });
-  res.end(JSON.stringify(body));
-};
-
+// This function runs once for EVERY request. req = what the client sent, res = what we send back.
 const server = http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  if (url.pathname !== '/products') return send(res, 404, { error: { message: 'Not found' } });
-
-  if (req.method === 'GET') {
-    const q = (url.searchParams.get('q') || '').toLowerCase();
-    const category = url.searchParams.get('category') || '';
-    const data = products.filter((p) => p.name.toLowerCase().includes(q) && (!category || p.category === category));
-    return send(res, 200, { data });
+  res.setHeader("Access-Control-Allow-Origin", "http://localhost:5174");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  if(req.method == "GET" && req.url == "/api/products") {
+    res.writeHead(200, {'content-type': 'application/json'});
+    res.end(JSON.stringify({data: products}));
   }
-
-  if (req.method === 'POST') {
-    let body = '';
-    req.on('data', (chunk) => (body += chunk)); // the body arrives in pieces
-    req.on('end', () => {
-      let product;
-      try {
-        product = JSON.parse(body);
-      } catch {
-        return send(res, 400, { error: { message: 'Body is not valid JSON' } });
-      }
-      const { name, price, category } = product;
-      if (!name || !category || typeof price !== 'number' || price < 0) {
-        return send(res, 400, { error: { message: 'name, category and a price of 0 or more are required' } });
-      }
-      const created = { id: Math.max(0, ...products.map((p) => p.id)) + 1, name, price, category };
-      products.push(created);
-      send(res, 201, { data: created });
-    });
-    return;
-  }
-
-  send(res, 405, { error: { message: 'Method not allowed' } });
+  // res.writeHead(200, { 'content-type': 'application/json' });
+  // res.end(JSON.stringify({ ok: true }));
 });
 
-server.listen(3200, () => console.log('Products API on http://localhost:3200/products'));
+server.listen(3200, () => console.log('Products API on http://localhost:3200'));
