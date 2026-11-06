@@ -13,17 +13,45 @@ import { useEffect, useState } from "react";
 const baseURL = "http://localhost:3200"
 
 type Product = {
-  id: Number;
-  name: String;
-  price: Number;
-  category: String;
+  id: number;
+  name: string;
+  price: number;
+  category: string;
 
 }
 
 //   13 plain CSS
 export function Products() {
 
-  const [productsData, setProductsData] = useState([]);
+  const [productsData, setProductsData] = useState<Product[]>([]);
+
+  // EDIT: which row is being edited (null = none) and what is typed in its inputs. The price is text while typing.
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [draft, setDraft] = useState({ name: "", price: "", category: "" });
+  const [error, setError] = useState("");
+
+  const startEdit = (product: Product) => {
+    setEditingId(product.id);
+    setDraft({ name: product.name, price: String(product.price), category: product.category });
+    setError("");
+  };
+
+  const saveEdit = async (id: number) => {
+    try {
+      const response = await fetch(`${baseURL}/api/products/${id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: draft.name, price: Number(draft.price), category: draft.category }),
+      });
+      const body = await response.json();
+      if (!response.ok) return setError(body.error.message);
+      // Replace only the edited product with the one the API returned. map makes a NEW array; React needs that to re-render.
+      setProductsData(productsData.map((product) => (product.id === id ? body.data : product)));
+      setEditingId(null);
+    } catch {
+      setError("Could not save. Is the API running?");
+    }
+  };
 
   const getProducts = async() => {
     const response = await fetch(`${baseURL}/api/products`);
@@ -39,23 +67,38 @@ export function Products() {
   return <>
     <p>Products page: start building here.</p>
     <h3>Products</h3>
+    {error && <p style={{ color: "red" }}>{error}</p>}
     <table>
       <thead>
         <tr>
-          <td>Id</td>
-          <td>Name</td>
-          <td>Price</td>
-          <td>Category</td>
-          <td>Actions</td>
+          <th>Id</th>
+          <th>Name</th>
+          <th>Price</th>
+          <th>Category</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
-        {productsData.map((product: any) => {
+        {productsData.map((product: Product) => {
+          // The row being edited shows inputs; every other row shows plain text.
+          if (product.id === editingId) {
+            return <tr key={product.id}>
+              <td>{product.id}</td>
+              <td><input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></td>
+              <td><input type="number" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></td>
+              <td><input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} /></td>
+              <td>
+                <button onClick={() => saveEdit(product.id)} title="Save">✅</button>
+                <button onClick={() => setEditingId(null)} title="Cancel">❌</button>
+              </td>
+            </tr>
+          }
           return <tr key={product.id}>
             <td>{product.id}</td>
             <td>{product.name}</td>
             <td>{product.price}</td>
             <td>{product.category}</td>
+            <td><button onClick={() => startEdit(product)} title="Edit">✏️</button></td>
           </tr>
         })}
       </tbody>

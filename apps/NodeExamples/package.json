@@ -23,6 +23,11 @@
     "express-middleware:demo": "node express-middleware/demo.mjs",
     "rate-limit:demo": "node rate-limit/demo.mjs",
     "rate-limit:server": "node rate-limit/server.mjs",
-    "products-api": "node products-api/server.mjs"
+    "products-api": "node products-api/server.mjs",
+    "products-api:express": "node --watch products-api/server.express.mjs"
+  },
+  "dependencies": {
+    "cors": "2.8.5",
+    "express": "4.22.2"
   }
 }

@@ -17,12 +17,42 @@ const server = http.createServer((req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "http://localhost:5174");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "content-type");
-  if(req.method == "GET" && req.url == "/api/products") {
-    res.writeHead(200, {'content-type': 'application/json'});
-    res.end(JSON.stringify({data: products}));
+
+  const send = (status, body) => {
+    res.writeHead(status, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(body));
+  };
+
+  // The browser asks "may I?" before a PATCH or a JSON POST (the preflight). Answer yes, with no body.
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    return res.end();
   }
-  // res.writeHead(200, { 'content-type': 'application/json' });
-  // res.end(JSON.stringify({ ok: true }));
+
+  if (req.method === 'GET' && req.url === '/api/products') {
+    return send(200, { data: products });
+  }
+
+  // EDIT: PATCH /api/products/3  with a body like { "price": 999 }  (only the fields you send are changed)
+  const match = req.url.match(/^\/api\/products\/(\d+)$/); // the id is the number at the end of the url
+  if (req.method === 'PATCH' && match) {
+    const product = products.find((p) => p.id === Number(match[1]));
+    if (!product) return send(404, { error: { message: 'Product not found' } });
+
+    let body = '';
+    req.on('data', (chunk) => (body += chunk)); // the body arrives in pieces
+    req.on('end', () => {
+      try {
+        Object.assign(product, JSON.parse(body), { id: product.id }); // copy the changes onto the product; the id stays
+        send(200, { data: product });
+      } catch {
+        send(400, { error: { message: 'Body is not valid JSON' } });
+      }
+    });
+    return;
+  }
+
+  send(404, { error: { message: 'Not found' } });
 });
 
 server.listen(3200, () => console.log('Products API on http://localhost:3200'));
