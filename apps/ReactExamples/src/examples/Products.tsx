@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 const baseURL = "http://localhost:3200"
 
 type Product = {
-  id: number;
+  id: number | null;
   name: string;
   price: number;
   category: string;
@@ -24,34 +24,15 @@ type Product = {
 export function Products() {
 
   const [productsData, setProductsData] = useState<Product[]>([]);
+  const [editinId, setEditingId] = useState<number | null>();
+  const [error, setError] = useState<string | null>(null);
+  const [draftProduct, setDraftProduct] = useState<Product>({id: null, name: "", price: 0, category: ""});
+  const [search, setSearch] = useState<string>("");
+  const debouncedSearch = useDebounce(search, 500);
 
-  // EDIT: which row is being edited (null = none) and what is typed in its inputs. The price is text while typing.
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [draft, setDraft] = useState({ name: "", price: "", category: "" });
-  const [error, setError] = useState("");
-
-  const startEdit = (product: Product) => {
-    setEditingId(product.id);
-    setDraft({ name: product.name, price: String(product.price), category: product.category });
-    setError("");
-  };
-
-  const saveEdit = async (id: number) => {
-    try {
-      const response = await fetch(`${baseURL}/api/products/${id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: draft.name, price: Number(draft.price), category: draft.category }),
-      });
-      const body = await response.json();
-      if (!response.ok) return setError(body.error.message);
-      // Replace only the edited product with the one the API returned. map makes a NEW array; React needs that to re-render.
-      setProductsData(productsData.map((product) => (product.id === id ? body.data : product)));
-      setEditingId(null);
-    } catch {
-      setError("Could not save. Is the API running?");
-    }
-  };
+  useEffect(() => {
+    searchProduct(debouncedSearch);
+  }, [debouncedSearch]);
 
   const getProducts = async() => {
     const response = await fetch(`${baseURL}/api/products`);
@@ -61,13 +42,44 @@ export function Products() {
     return products;
   }
 
+  const searchProduct = (value:string) => {
+    console.log(value);
+  }
+
+  
+
+  const saveEdit = async ( draftProduct: Product ) => {
+    const response = await fetch(`${baseURL}/api/products/${draftProduct.id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" }, // without this, Express does not read the body, so nothing is updated
+      body: JSON.stringify(draftProduct)
+    });
+    const data = await response.json();
+    if(!response.ok) { setError("There is some issue in the backend"); return; }
+    setError(null);
+    console.log("Server response: ",data);
+    // Show what the server saved (data.data), not what was typed: the screen then always matches the backend.
+    setProductsData((previousProduct) => {
+      return previousProduct.map(product => {
+        return product.id === draftProduct.id ? data.data : product;
+      })
+    })
+    setEditingId(null)
+  }
+
+  const setEdit = (product:Product) => {
+    setEditingId(product.id);
+    setDraftProduct(product);
+  }
+
   useEffect(() => {
     getProducts();
   }, [])
   return <>
     <p>Products page: start building here.</p>
     <h3>Products</h3>
-    {error && <p style={{ color: "red" }}>{error}</p>}
+    {error && <p>{error}</p>}
+    <input type="text" onChange={(event) => setSearch(event.target.value)} ></input>
     <table>
       <thead>
         <tr>
@@ -80,16 +92,15 @@ export function Products() {
       </thead>
       <tbody>
         {productsData.map((product: Product) => {
-          // The row being edited shows inputs; every other row shows plain text.
-          if (product.id === editingId) {
+          if(product.id === editinId ) { 
             return <tr key={product.id}>
               <td>{product.id}</td>
-              <td><input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></td>
-              <td><input type="number" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></td>
-              <td><input value={draft.category} onChange={(event) => setDraft({ ...draft, category: event.target.value })} /></td>
+              <td><input type="text" value={draftProduct.name} onChange={(event) => setDraftProduct({...draftProduct, name: event.target.value})}></input></td>
+              <td><input type="text" value={draftProduct.price} onChange={(event) => setDraftProduct({...draftProduct, price: parseInt(event.target.value)})}></input></td>
+              <td><input type="text" value={draftProduct.category} onChange={(event) => setDraftProduct({...draftProduct, category: event.target.value})}></input></td>
               <td>
-                <button onClick={() => saveEdit(product.id)} title="Save">✅</button>
-                <button onClick={() => setEditingId(null)} title="Cancel">❌</button>
+                <button onClick={() => saveEdit(draftProduct)}>✅</button>
+                <button onClick={() => setEditingId(null)}>❌</button>
               </td>
             </tr>
           }
@@ -98,10 +109,23 @@ export function Products() {
             <td>{product.name}</td>
             <td>{product.price}</td>
             <td>{product.category}</td>
-            <td><button onClick={() => startEdit(product)} title="Edit">✏️</button></td>
+            <td><button onClick={() => setEdit(product)}>Edit</button></td>
           </tr>
         })}
       </tbody>
     </table>
   </>;
 }
+
+
+
+export const useDebounce = function(value: string, delay:number = 500) {
+  const [debounced, setDebounced] = useState<string>();
+  useEffect(function() {
+    const timeoutId:number = setTimeout(() => setDebounced(value), delay);
+    return () => {
+      return clearTimeout(timeoutId);
+    }
+  }, [value, delay]);
+  return debounced;
+} 

@@ -7,10 +7,23 @@
 
 // true:  the page runs all the test cases (tests/ folder) and shows PASS or FAIL. Your own examples below are skipped.
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
-const RUN_TESTS = true;
+const RUN_TESTS = false;
 
 function solve(nums1, m, nums2, n) {
   // your code
+  const nums1Copy = [...nums1];
+  let p1 = 0;
+  let p2 = 0;
+  let maxLength = m > n ? m: n;
+  for(let i=0; i<m+n; i++) {
+    if((nums1[p1] < nums2[p2])) {
+      nums1[i] = nums1Copy[p1];
+      p1++;
+    } else {
+      nums1[i] = nums2[p2]
+      p2++;
+    }
+  }
 }
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
