@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event loop order</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 720px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      pre {
+        background: #f4f4f5;
+        padding: 1rem;
+        border-radius: 8px;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Event loop order</h1>
+    <p>What does this print? Write your guess down first, then press Run.</p>
+    <pre>console.log("1");
+
+setTimeout(() =&gt; console.log("2"), 0);
+
+Promise.resolve().then(() =&gt;
+  console.log("3"));
+
+queueMicrotask(() =&gt; console.log("4"));
+
+(async () =&gt; {
+  console.log("5");
+  await null;
+  console.log("6");
+})();
+
+console.log("7");</pre>
+    <button id="start">Run</button>
+    <pre id="result">Press Run.</pre>
+    <h2>Why</h2>
+    <p>
+      Three places decide the order: the <b>call stack</b> (synchronous code, runs first), the <b>microtask queue</b> (promise callbacks, <code>queueMicrotask</code>, the code after an
+      <code>await</code>) and the <b>macrotask queue</b> (timers such as <code>setTimeout</code>). The event loop runs all synchronous code, then empties the microtask queue completely, and only
+      then takes the next macrotask.
+    </p>
+    <pre id="explain">Press Run to see the line by line explanation.</pre>
+    <script type="module" src="./event-loop.js"></script>
+  </body>
+</html>

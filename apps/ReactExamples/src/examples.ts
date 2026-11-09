@@ -12,10 +12,12 @@ import { HigherOrderComponent } from "./examples/HigherOrderComponent";
 import { InfiniteScroll } from "./examples/infinite-scroll";
 import { ListKeys } from "./examples/ListKeys";
 import { RulesOfHooks } from "./examples/RulesOfHooks";
+import { SlowTableDeferred, SlowTableMemo, SlowTableProblem, SlowTableVirtual } from "./examples/slow-table";
 import { TimerControls } from "./examples/TimerControls";
 import { UseCallback } from "./examples/UseCallback";
 import { UseFetch } from "./examples/UseFetch";
 import { UseCallbackMemo } from "./examples/UseCallbackMemo";
+import { UseDeferredValue } from "./examples/UseDeferredValue";
 import { UseCallback1 } from "./examples/UseCallback1";
 import { UseEffect } from "./examples/UseEffect";
 import { UseMemo } from "./examples/UseMemo";
@@ -55,12 +57,17 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "use-sync-external-store", title: "useSyncExternalStore", summary: "A variable outside React changes: without the hook the screen does not update, with useSyncExternalStore it does.", level: "Easy", Component: UseSyncExternalStore },
   { id: "race-conditions", title: "Race conditions in API calls", summary: "Click post 1 (slow), then post 2: the slow answer for post 1 arrives last and overwrites post 2. The bug and the fix with AbortController, using the JSONPlaceholder API.", level: "Easy", Component: RaceConditions },
   { id: "place-order", title: "Place an order: a race condition on the server", summary: "Five buyers click buy for ONE item at the same moment. The page sends the requests together and protects nothing; the PrepHub API sells it once with an atomic update, a row lock or an optimistic version, while the naive version sells it five times. Needs the API (yarn api:dev).", level: "Hard", Component: PlaceOrder },
+  { id: "slow-table-problem", title: "Slow table 1: the problem", summary: "A long list of products and a search box. Every keystroke renders every row again: the last column shows how many times each row rendered.", level: "Medium", Component: SlowTableProblem },
+  { id: "slow-table-memo", title: "Slow table 2: React.memo", summary: "The same table with each row wrapped in React.memo: rows whose props did not change are skipped, so typing a letter renders no rows.", level: "Medium", Component: SlowTableMemo },
+  { id: "slow-table-deferred", title: "Slow table 3: useDeferredValue", summary: "The input updates at once and the table follows with a deferred copy of the text, so typing stays smooth while the table catches up.", level: "Medium", Component: SlowTableDeferred },
+  { id: "slow-table-virtual", title: "Slow table 4: render only the visible rows", summary: "Only the rows in view (about 10 of thousands) are in the DOM, with spacer rows for the scroll height.", level: "Medium", Component: SlowTableVirtual },
   { id: "products", title: "Products table: search, filter and an inline add row", summary: "A product table (ID, name, price, category) with a search, a category filter and an inline row to add a product. The API is plain Node with no Express (apps/NodeExamples/products-api, yarn products-api:dev); the data starts from a JSON file.", level: "Medium", Component: Products },
   { id: "use-fetch", title: "Custom hook: useFetch", summary: "The same three states (data, loading, error) and the same effect copied into every component, moved into one useFetch(url) hook: error handling for a 404, cancelling the old request when the url changes, and taking only the first item.", level: "Easy", Component: UseFetch },
   { id: "infinite-scroll", title: "Infinite scroll with IntersectionObserver", summary: "A reusable useInfiniteScroll({ url, page, limit, parse, ref }) hook in its own folder: it loads the first page when the component opens, then loads the next page and calls parse again every time the sentinel element scrolls into view (IntersectionObserver).", level: "Medium", Component: InfiniteScroll },
   { id: "higher-order-component", title: "Higher-order component: withLoading", summary: "A function that takes a component and returns a new one with extra behaviour: withLoading(UserList) shows Loading... while isLoading is true. The original and the enhanced component side by side, and why the HOC is created outside the component.", level: "Easy", Component: HigherOrderComponent },
   { id: "use-callback", title: "useCallback", summary: "A new function is created on every render: without useCallback a memo child re-renders on every keystroke, with it the child is skipped.", level: "Easy", Component: UseCallback },
   { id: "use-callback-theme", title: "useCallback: slow theme switch", summary: "Switching a theme re-runs heavy logic in an effect because getData is a new function each render; with useCallback it runs once.", level: "Medium", Component: UseCallback1 },
+  { id: "use-deferred-value", title: "useDeferredValue", summary: "The simplest case, with nothing slow: type a letter and see on the screen (and in the console) that React runs the component twice, first with the old deferred copy and then with the new one.", level: "Easy", Component: UseDeferredValue },
   { id: "use-memo", title: "useMemo: slow theme switch", summary: "Switching a theme re-runs an unrelated 200 ms calculation on every render; with useMemo the result is remembered and the switch is instant.", level: "Medium", Component: UseMemo },
 ];
 
