@@ -10,6 +10,8 @@
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
 const RUN_TESTS = true;
 
+// Best possible: O(n) time and O(1) space (every item must be looked at once, and it can be done in place).
+// This solution: O(n) time (one loop over the array) and O(1) space (only i, j and temp). It reaches the best possible.
 function solve(nums) {
   let temp = nums[0];
   let i=0;
@@ -28,7 +30,7 @@ function solve(nums) {
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
 if (!RUN_TESTS) {
-  const nums = [1,2,3,4,0];
+  const nums = [1,2,3,4,0,0,0,0,4,0,8,0,7,0,2,0,5,0,0,0,0,0,7,7];
   solve(nums);
   console.log(nums); // [1, 3, 12, 0, 0]
 }

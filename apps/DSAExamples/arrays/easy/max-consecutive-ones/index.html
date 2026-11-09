@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Max consecutive ones</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Max consecutive ones</h1>
+      <p class="lead">Given a binary array nums (every item is 0 or 1), return the maximum number of consecutive 1s in the array. Example: [1, 1, 0, 1, 1, 1] returns 3 (the last three items are 1s). Example: [1, 0, 1, 1, 0, 1] returns 2. Constraints: the array has 1 to 100000 items, and each item is 0 or 1.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(n)</code> time and <code>O(1)</code> space. Every item must be looked at once, and only a running count and the best count are needed.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n)</code> time (one loop over the array) and <code>O(1)</code> space (only <code>currCount</code> and <code>maxCount</code>). It reaches the best possible.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>
