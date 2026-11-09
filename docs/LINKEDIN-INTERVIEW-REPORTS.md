@@ -1133,9 +1133,9 @@ console.log(sum([1, 2, 3, 4]));
 
 If this is a different interview that happens to use the same questions, tell me and the counts will be raised.
 
-## Report 28: Your own interview (told in chat, 2026-10-28): React Fiber, five scenarios and a coding task
+## Report 28: Techstart Group, your own interview (told in chat, 2026-10-28): React Fiber, five scenarios and a coding task
 
-- **Source:** your own account of an interview you attended, told in chat. Seven questions; no company named.
+- **Source:** your own account of an interview you attended, told in chat. Seven questions. **Company: Techstart Group** (named by you on 2026-11-09). Next.js questions: #3 and #4.
 - **What it shows:** after one definition question the whole interview was **scenarios**: find a bottleneck (twice), design for server rendering and live prices, a Redis experience question, and a small full-stack build.
 - **Status:** `added` (React rows 84 and 85, Node row 51; React #3, #19, #22, #37, #39, #57 and Node #16, #49 gain this report)
 
