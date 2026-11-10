@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sum of n numbers</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Sum of n numbers</h1>
+      <p class="lead">Given a number n, return the sum of the numbers from 1 to n, using recursion. Example: n = 5 returns 15 (1 + 2 + 3 + 4 + 5). Example: n = 1 returns 1. Example: n = 0 returns 0 (there is nothing to add). Constraints: n is a whole number from 0 to 5000.</p>
+      <h2>Recursion in short</h2>
+      <p>A recursive function calls itself with a smaller input, and stops at a simple case it can answer directly. Every recursive function needs two parts: a <strong>base case</strong> (the input so small that the answer is known, so no more calls) and a <strong>recursive case</strong> (solve a smaller version of the same problem, then use that answer to build the answer for the current input). Here, the sum up to n is n plus the sum up to n - 1.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(1)</code> time and <code>O(1)</code> space, with the formula <code>n * (n + 1) / 2</code>. The recursive way is <code>O(n)</code> time (n calls) and <code>O(n)</code> space (n calls waiting on the call stack at the deepest point).</p>
+      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

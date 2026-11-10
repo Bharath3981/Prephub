@@ -13,7 +13,8 @@
       <p class="lead">Given a non-empty array of integers nums, every item appears twice except for one item that appears only once. Find and return that single item. The numbers are in any order. Example: [2, 2, 1] returns 1. Example: [4, 1, 2, 1, 2] returns 4. Example: [1] returns 1. Constraints: the array has 1 to 30000 items, each from -30000 to 30000. Try to solve it in linear time with constant extra space.</p>
       <h2>Complexity</h2>
       <p><strong>Best possible:</strong> <code>O(n)</code> time and <code>O(1)</code> space. Every item must be looked at once, and an XOR of all the items cancels the pairs and leaves the single number, without storing anything.</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p><strong>Solution 1 (XOR, <code>solve1</code>):</strong> <code>O(n)</code> time (one loop over the array) and <code>O(1)</code> space (only the running XOR value). It reaches the best possible.</p>
+      <p style="margin-bottom: 16px"><strong>Solution 2 (counting in an object, <code>solve</code>, the one the tests run):</strong> <code>O(n)</code> time (one loop to count, one loop over the counts) and <code>O(n)</code> space (the object holds about n / 2 + 1 different numbers). The time is the best possible, the space is not.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>
