@@ -13,7 +13,7 @@
       <p class="lead">Given an array nums that holds n distinct numbers taken from the range 0 to n (so the range has n + 1 numbers and one of them is not in the array), return the number that is missing. The numbers are in any order. Example: [3, 0, 1] returns 2 (n = 3, the range is 0 to 3). Example: [0, 1] returns 2 (n = 2, the range is 0 to 2). Example: [9, 6, 4, 2, 3, 5, 7, 0, 1] returns 8. Constraints: n is 1 to 10000, every number is from 0 to n, and all numbers are different.</p>
       <h2>Complexity</h2>
       <p><strong>Best possible:</strong> <code>O(n)</code> time and <code>O(1)</code> space. Every item must be looked at once, and the missing number can be found from a running total or an XOR without storing anything.</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n)</code> time (one loop over the array) and <code>O(1)</code> space (only <code>n</code>, <code>totalSum</code> and <code>partialSum</code>). It reaches the best possible.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>

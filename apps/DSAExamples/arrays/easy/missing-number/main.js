@@ -8,9 +8,16 @@
 const RUN_TESTS = true;
 
 // Best possible: O(n) time and O(1) space (every item must be looked at once; a running total or an XOR needs no extra storage).
-// This solution: to be added after the solution is written.
+// This solution: O(n) time (one loop over the array) and O(1) space (only n, totalSum and partialSum). It reaches the best possible.
 function solve(nums) {
   // your code
+  const n = nums.length;
+  const totalSum = n * (n + 1)/2; // This is to find the sum of n numbers
+  let partialSum = nums[0];
+  for(let i=1; i < nums.length; i++) {
+    partialSum+=nums[i];
+  }
+  return totalSum - partialSum;
 }
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
