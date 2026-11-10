@@ -1163,3 +1163,448 @@ If this is a different interview that happens to use the same questions, tell me
 - [ ] The price-change answer: on-demand revalidation vs polling, and "the server prices the order"
 - [ ] A Redis story from your own work (what you cached, the key, the TTL, how you invalidated it)
 - [ ] The product CRUD (UI and API) built once in 45 minutes
+
+## Report 29: "Cracked another technical interview round": React deep dive, JavaScript tooling, performance and architecture (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. A topic list in four groups (about 20 topics); no company named.
+- **What it shows:** a React-heavy round that mixes internals (batching, stale closures, Fiber, `useDeferredValue`) with practical performance and routing questions.
+- **Status:** `added` (React row 86; the rest mapped; JavaScript #22 and #54 and Node #48 gain this report)
+
+### React deep dive
+
+| # | Topic as written | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Component design principles and reusability patterns | related: **#42**, **#68**, **#80**, `custom-hooks`; the principles themselves (composition, props design, single responsibility, compound components) are not written out | added as **#86** |
+| 2 | Batching in `useState` (consecutive `setCount(count + 1)`) | **#4**, **#61**, **#62**, `react-usestate-batching-functional-updates` | covered |
+| 3 | Stale closures in `setTimeout` and async state updates | **#53**, `react-stale-closures-in-hooks` | covered |
+| 4 | Root causes of infinite re-renders with `useEffect`, and how to prevent them | **#6**, **#5**, `useeffect-dependency-array-pitfalls` | covered |
+| 5 | Passing refs between parent and child with `useRef` | **#10**, **#77** (`forwardRef`) | covered |
+| 6 | `useMemo` vs `useCallback` vs `React.memo` trade-offs | **#11** | covered |
+| 7 | React Fiber architecture and its purpose | **#3**, `react-fiber-architecture` | covered |
+| 8 | Concurrent features: optimising heavy renders with `useDeferredValue` | **#26** (the answer must include `useDeferredValue` and `useTransition`) | covered by #26 (gains R29) |
+
+### JavaScript fundamentals and tooling
+
+| # | Topic as written | Where in PrepHub | Status |
+|---|---|---|---|
+| 9 | `call()` vs `apply()`, argument handling, output-based scenarios | JavaScript **#22**, **#88**, `this-keyword`; JSExamples `CallApplyBind` | covered |
+| 10 | Tilde (`~`) vs caret (`^`) in `package.json` | Node **#48** (semver and lockfiles), `js-tooling` | covered (#48 gains R29) |
+
+### Performance and optimisation
+
+| # | Topic as written | Where in PrepHub | Status |
+|---|---|---|---|
+| 11 | Handling many concurrent API calls efficiently | React **#23**; JavaScript **#54** (parallel awaits, concurrency limits), **#84** (async pool) | covered |
+| 12 | Client-side filtering across 1,000+ rows | React **#39**, **#37**, **#22**, **#46** (also the Report 28 table scenario) | covered |
+| 13 | Debouncing, memoisation, list virtualisation, pagination, fewer renders | React **#20**, **#19**, **#22**, **#24** | covered |
+
+### Architecture and routing
+
+| # | Topic as written | Where in PrepHub | Status |
+|---|---|---|---|
+| 14 | Role-based access control (RBAC) | React **#29**, `react-protected-routes-rbac` | covered |
+| 15 | A graceful 404 / Page Not Found in React Router | React **#28** (a `path="*"` route; the answer must include it) | covered (#28 gains R29) |
+| 16 | Global state with Redux Toolkit | React **#18** | covered |
+| 17 | Reconciliation and why unique keys matter | React **#1**, **#2** | covered |
+
+**What the new row should contain** (not on the site yet):
+
+- **#86 component design and reusability:** one job per component (single responsibility), small and composable; composition over inheritance (`children`, slots as props); controlled props with sensible defaults; keep state at the lowest useful level; extract logic into custom hooks and keep components for markup; compound components (`Tabs`, `Tab`) and render props where they fit; a HOC for wrappers; consistent prop names and TypeScript types; accessibility built in; avoid prop drilling and "boolean prop explosion" (`isPrimary`, `isLarge`...); document with Storybook.
+
+**Study checklist:**
+
+- [ ] `setCount(count + 1)` three times vs the functional form, and what batching does in React 18
+- [ ] A stale closure in `setTimeout`: why it happens and two fixes (functional update, ref)
+- [ ] The three causes of an infinite effect loop (no dependency array, a state set in the effect that is also a dependency, a new object or function each render)
+- [ ] `useDeferredValue` in one sentence and a 1,000-row filter example
+- [ ] `~1.2.3` vs `^1.2.3`: the version ranges each allows
+- [ ] The 404 route and the RBAC route guard, as a small router setup
+
+## Report 30: Razorpay, Frontend (three rounds: machine coding, hiring manager, UI engineering and web fundamentals) (LinkedIn post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. The start of Round 1 (the coding task itself) was cut off in the paste; only its discussion topics are listed. Rounds 2 and 3 are complete.
+- **What it shows:** the round 1 goal is "maintainable and scalable", not just working: reusable APIs, accessibility, large data. Round 3 is browser fundamentals plus a custom hook to write.
+- **Status:** `added` (React row 87, JavaScript row 104; the rest mapped; JavaScript #70, #71, #73, #95 and several React rows gain this report)
+
+### Round 1: Machine coding (discussion topics)
+
+| # | Topic as written | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Component structure and reusable APIs | React **#86**, **#42**, **#68** | covered |
+| 2 | Search filtering and state management | React **#46** (debounced search), **#70** (state shape), **#17** | covered |
+| 3 | Accessibility and keyboard navigation | React **#44**, `accessibility-wcag-compliance-react-frontend`; the keyboard part of **#46** | covered |
+| 4 | Handling large datasets efficiently | React **#22**, **#37**, **#39** | covered |
+| 5 | When to use pagination or list virtualisation | React **#24**, **#22** | covered |
+
+### Round 2: Hiring manager
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 6 | Walk through your current and previous projects | `walk-me-through-your-project`, React **#42** | covered (needs your own story) |
+| 7 | Your individual contributions and technical decisions | `walk-me-through-your-project`; a STAR story with the problem, the trade-off and the result | partly covered |
+| 8 | Why are you interested in Razorpay? | no entry (a "why this company" answer; see `INTERVIEW-PLAN.md`) | partly covered |
+| 9 | What are you looking for in your next role? | no entry (career goals; see `INTERVIEW-PLAN.md`) | partly covered |
+
+### Round 3: UI engineering and web fundamentals
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 10 | Service Workers and their use cases | JavaScript **#73** (no site entry yet) | covered by the list (gains R30) |
+| 11 | CORS and cross-origin requests | JavaScript **#71**, `rest-cors-and-csrf`, `fetch-api` | covered |
+| 12 | Critical Rendering Path | JavaScript **#70** | covered (gains R30) |
+| 13 | REST APIs and HTTP caching | `rest-apis` entries; the HTTP caching part (`Cache-Control`, `ETag`, `304`, CDN) has no row | added as JavaScript **#104** |
+| 14 | Script loading and execution, `async` and `defer` | JavaScript **#95** | covered (gains R30; now asked twice) |
+| 15 | Explain a challenging project and your approach | `walk-me-through-your-project` | covered (needs your own story) |
+| 16 | Design a custom hook that tracks whether a component is mounted | React **#12** is the nearest (`useDebounce`); this hook is not written | added as React **#87** |
+| 17 | React Hooks, their use cases and their rules | React **#14**, **#9** | covered |
+| 18 | Defend your architectural choices with practical examples | React **#42**, `walk-me-through-your-project` | covered |
+
+**What the new rows should contain** (not on the site yet):
+
+- **React #87 `useIsMounted`:** a `useRef(false)` set to `true` in an effect and back to `false` in the cleanup, returned as a function `() => ref.current` so it does not re-render; a `useCallback` for a stable function; why it is useful (skip `setState` after an async call finishes on an unmounted component); the trap: **Strict Mode** runs the effect, the cleanup and the effect again in development, so set the flag to `true` on every effect run; and the better answer, which is usually to cancel the work (`AbortController`, ignore flag) and not to track "mounted" at all (React 18 removed the "state update on an unmounted component" warning).
+- **JavaScript #104 HTTP caching:** `Cache-Control` (`max-age`, `no-cache` vs `no-store`, `public` vs `private`, `immutable`), validators (`ETag` with `If-None-Match`, `Last-Modified` with `If-Modified-Since`) and `304 Not Modified`, `stale-while-revalidate`, content hashes in file names for long caching, CDN and browser caches, and which headers for an API response vs a static asset.
+
+**Study checklist:**
+
+- [ ] A service worker in one paragraph: register, install, activate, fetch, and caching strategies (cache first, network first, stale while revalidate)
+- [ ] The critical rendering path and where `async` and `defer` fit
+- [ ] `useIsMounted` written from memory, with the Strict Mode trap
+- [ ] The headers of one cached static file and one API response
+- [ ] Answers for "why this company" and "what do you want in your next role"
+
+---
+
+## Report 31: JavaScript output question: `await` on a function that does not return a Promise (LinkedIn)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. One predict-the-output question with the answer in the post.
+- **Status:** `added` (JavaScript row 105, answered and run)
+
+```js
+function delay() {
+  setTimeout(() => {
+    console.log("2");
+  }, 1000);
+}
+
+async function test() {
+  console.log("1");
+  await delay();
+  console.log("3");
+}
+
+test();
+```
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is the output? | JavaScript **#6** (ordering), `event-loop-output-order-timeout-promise-microtask-async`; this exact trap is new | covered by the topic; added as JavaScript **#105** |
+
+**Answer (run in Node):** `1`, `3`, `2`.
+
+- `delay()` starts the timer and returns `undefined`. `await undefined` is the same as `await Promise.resolve(undefined)`: it still gives up control for one **microtask**, but the continuation runs as soon as the current synchronous code and the microtasks are done.
+- The timer callback is a **macrotask** and runs about a second later. So `3` prints before `2`.
+- Fix: return a Promise that resolves inside the timer: `return new Promise((resolve) => setTimeout(() => { console.log("2"); resolve(); }, 1000))`. Now the output is `1`, `2`, `3`.
+- The trap: `await` waits only for a Promise (or a thenable). It does not wait for callbacks, timers or "async-looking" code. Also `async` on `delay` would not help: it would return a promise that resolves at once.
+
+**Study checklist:**
+
+- [ ] `await` on a non-Promise value is still one microtask turn
+- [ ] Wrap a callback API in a Promise (`sleep(ms)`), and resolve in the callback
+
+## Report 32: A 42-question JavaScript, Node.js, React, security, SQL and architecture interview (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. Forty-two questions in seven groups; no company named. The questions are short definitions, so expect "why" and "how" follow-ups.
+- **What it shows:** a full-stack round with a strong back-end side: Node internals, security basics, SQL theory and microservices.
+- **Status:** `added` (Node rows 52 to 58, JavaScript rows 106 and 107; the rest mapped; many existing rows gain this report)
+
+### JavaScript
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What is hoisting? | JavaScript **#9**, `var-let-const` | covered |
+| 2 | What is a constructor in JavaScript? | JavaScript **#23** (prototypes and `new`), **#78** | covered (#23 gains R32) |
+| 3 | What is a recursive function? | no entry | added as JavaScript **#106** |
+| 4 | `setTimeout` vs `setInterval` | related: **#38** (a timer with `setInterval`), **#13**; the comparison itself is not written | added as JavaScript **#107** |
+| 5 | The Node.js event loop | Node **#1**, `nodejs-event-loop-phases` | covered (gains R32) |
+| 6 | Microtasks and macrotasks | JavaScript **#4** | covered (gains R32) |
+| 7 | What is `EventEmitter`? | Node **#29** | covered (gains R32) |
+| 8 | How does the callback queue work? | JavaScript **#4**, Node **#1** | covered |
+| 9 | What are Promises? | JavaScript **#26**, **#15**, `promises-vs-async-await` | covered (#26 gains R32) |
+| 10 | Errors in synchronous and asynchronous code | JavaScript **#53**, `js-error-handling` | covered (gains R32) |
+
+### Node.js
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 11 | What are worker threads? | Node **#9** | covered (gains R32) |
+| 12 | Middleware in Express | Node **#4** | covered (gains R32) |
+| 13 | The `process` object | no entry | added as Node **#53** |
+| 14 | Improving Node.js application security | Node **#12** | covered (gains R32) |
+| 15 | Optimising Node.js code and server performance | Node **#49**, **#16**, **#9**, **#43** | covered |
+| 16 | A difficult situation you faced in a Node.js application | behavioural: a STAR story (see `INTERVIEW-PLAN.md`) | partly covered |
+| 17 | REST frameworks other than Express | no entry | added as Node **#54** |
+
+### React.js
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 18 | The React component lifecycle | React **#8**, `react-lifecycle-to-hooks-uselayouteffect` | covered (gains R32) |
+| 19 | Class vs functional components | React **#34** | covered (gains R32) |
+| 20 | What is the Virtual DOM? | React **#1** | covered (gains R32) |
+| 21 | What is a React Fragment? | React **#76** | covered (gains R32) |
+| 22 | Higher-order functions and higher-order components | JavaScript **#57**, React **#80**, `HigherOrderComponent.tsx` | covered (gains R32) |
+| 23 | `useEffect` vs `useLayoutEffect` | React **#8** | covered |
+| 24 | State-management libraries you have used | React **#17** | covered |
+| 25 | What is Redux Toolkit and why use it? | React **#18** | covered (gains R32) |
+| 26 | `useNavigate` vs `<Navigate />` | React **#28** (the answer must include this pair) | covered (gains R32) |
+| 27 | Designing RBAC in React | React **#29** | covered (gains R32) |
+
+### Security, SQL, architecture and coding
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 28 to 32 | Authentication vs authorisation; encryption vs hashing; symmetric vs asymmetric encryption; salting; common hashing algorithms | related: `jwt-authentication-end-to-end`, `auth-xss-and-token-theft`; no entry for the encryption and hashing basics | added as Node **#52** |
+| 33, 34 | Normalisation; 1NF, 2NF and 3NF | no entry in the lists (PostgreSQL topics are in `INTERVIEW-PLAN.md` 5.5) | added as Node **#55** |
+| 35, 37 | Optimising an SQL query; subquery vs JOIN | no entry | added as Node **#56** |
+| 36 | Transaction management | related: Node **#43** (transactions in Prisma); ACID and isolation levels are not written | added as Node **#57** |
+| 38 | Monolith vs microservices | Node **#19** | covered (gains R32) |
+| 39, 40 | How you manage microservices; Docker and Kubernetes tools you have used | Node **#47** (Docker and Kubernetes); the microservices management part is missing | added as Node **#58** |
+| 41 | Predict the output of Node.js event loop code | JavaScript **#6**, Node **#1** | covered (#6 gains R32) |
+| 42 | Predict the output of `for` loops with `var` and `let` | JavaScript **#33** | covered (gains R32) |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **JS #106 recursion:** a base case and a recursive case; each call adds a frame to the call stack, so no base case or too deep gives `RangeError: Maximum call stack size exceeded`; recursion vs a loop; memoisation for overlapping calls (Fibonacci); tail calls (not reliably optimised in JavaScript); typical tasks: factorial, flatten, deep clone, tree walk.
+- **JS #107 `setTimeout` vs `setInterval`:** once vs repeatedly; both return an id for `clearTimeout` and `clearInterval`; `setInterval` can drift and bunch up when the callback is slow, so a recursive `setTimeout` is safer; the minimum delay and "at least this long"; clean up in React effects.
+- **Node #52 security basics:** authentication (who are you) vs authorisation (what may you do); hashing is one-way (passwords: bcrypt or argon2, slow on purpose), encryption is two-way with a key; symmetric (one key, AES, fast) vs asymmetric (public and private key, RSA or ECC, used for key exchange and signatures); a salt is a random value per password that stops rainbow tables and makes equal passwords hash differently; algorithms: SHA-256 (fast, not for passwords), bcrypt, scrypt, argon2, PBKDF2.
+- **Node #53 `process`:** `process.argv`, `process.env`, `process.exit(code)`, `process.on('SIGTERM')`, `process.nextTick`, `process.memoryUsage()`, `process.cwd()`, `process.stdout`, `uncaughtException` and `unhandledRejection`.
+- **Node #54 other REST frameworks:** Fastify (fast, schemas, plugins), NestJS (structured, decorators, TypeScript), Koa (small, async middleware), Hapi (configuration-driven); what they add over Express and when you would pick each.
+- **Node #55 normalisation:** 1NF (atomic values, no repeating groups), 2NF (no partial dependency on part of a composite key), 3NF (no transitive dependency: non-key columns depend only on the key); why (less duplication, fewer update anomalies); when to denormalise (read-heavy reporting).
+- **Node #56 SQL optimisation:** read the plan with `EXPLAIN` and `EXPLAIN ANALYZE`; add the right index (and know when an index is not used); select only the columns you need; avoid N+1 queries; paginate; filter early; avoid functions on indexed columns in `WHERE`; subquery vs JOIN: a JOIN is usually clearer and the planner handles both, a correlated subquery can run once per row, `EXISTS` for "has any".
+- **Node #57 transactions:** ACID (atomicity, consistency, isolation, durability); `BEGIN`, `COMMIT`, `ROLLBACK`; isolation levels (read committed, repeatable read, serialisable) and the problems each prevents (dirty read, non-repeatable read, phantom read); locking (`SELECT ... FOR UPDATE`); keeping transactions short.
+- **Node #58 managing microservices:** how services talk (REST, messages, events), an API gateway, service discovery, config and secrets, centralised logging, tracing and metrics, retries and circuit breakers, versioned contracts, independent deployment; the Docker and Kubernetes part is your own experience: images, `docker compose`, pods, deployments, services, probes.
+
+**Study checklist:**
+
+- [ ] The five security terms (authentication, hashing, encryption, symmetric, asymmetric, salt) in one sentence each
+- [ ] 1NF, 2NF and 3NF with one small table example
+- [ ] An `EXPLAIN` of a slow query and the index that fixed it
+- [ ] ACID and the isolation levels, with the problem each one solves
+- [ ] A STAR story for "a difficult situation in a Node.js application"
+- [ ] The `process` object: five properties and methods you actually use
+
+---
+
+## Report 33: "The round went deep": React, Next.js, performance and quality follow-ups (LinkedIn)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. Eleven questions in four groups; no company named. The post notes that the follow-ups asked "why" and "how", not definitions.
+- **Status:** `mapped` (everything is already in the lists; the matching rows gain this report)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What are Higher-Order Components? A real-world example | React **#80**, `HigherOrderComponent.tsx` | covered (gains R33) |
+| 2 | `useRef` in detail: can you only modify it, or read it too? | React **#10** | covered (gains R33) |
+| 3 | `useContext` vs Redux Toolkit, and when to use which | React **#17** | covered (gains R33) |
+| 4 | How do you fetch an API with loading and error states? | React **#48**, **#23**, **#56** | covered (gains R33) |
+| 5 | CSR vs SSR vs SSG vs ISR, with use cases | Next.js `rsc-ssr-ssg-isr-csr-ppr-explained`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` | covered |
+| 6 | What is hydration, and why does a mismatch happen? | Next.js `hydration-what-it-is-and-why-it-matters` | covered |
+| 7 | What do you do to improve performance? | React **#20** | covered (gains R33) |
+| 8 | How do you improve LCP, CLS and INP? | React **#40**, **#38** | covered (gains R33) |
+| 9 | How would you debug a slow page (Lighthouse, React Profiler, Network tab)? | React **#39**, **#19** | covered (gains R33) |
+| 10 | Which Jest APIs do you use (mocking, spies, async testing)? | React **#31** | covered (gains R33) |
+| 11 | What do you do for accessibility? | React **#44** | covered (gains R33) |
+
+**Study checklist:**
+
+- [ ] `useRef`: reading and writing `.current`, and why changing it does not re-render
+- [ ] Jest: `jest.fn()`, `jest.spyOn()`, `jest.mock()`, fake timers, `async`/`await` and `findBy`
+- [ ] LCP, CLS and INP: the cause of a bad score and one fix for each
+
+---
+
+## Report 34: "Ready to lead frontend teams?": 20 advanced architecture and leadership questions (LinkedIn list post, pasted twice)
+
+- **Source:** LinkedIn post, pasted twice on 2026-11-10 (the two pastes are identical, so it is logged once). Twenty questions in five groups.
+- **What it shows:** a senior and lead level list: architecture, platform concerns (CI/CD, flags, monitoring) and team leadership.
+- **Status:** `added` (React rows 88 to 90; the rest mapped)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Architect a micro-frontend system with independent deployments | React **#58**, `react-micro-frontends-module-federation` | covered (gains R34) |
+| 2 | Trade-offs between Redux, Zustand and Context | React **#17** | covered (gains R34) |
+| 3 | A design system that scales across multiple teams | React **#68** | covered (gains R34) |
+| 4 | Handling shared dependencies in a monorepo | no entry | added as React **#88** |
+| 5 | Server-side rendering with hydration for complex applications | Next.js `server-rendering-client-rendering-and-hydration`, `hydration-what-it-is-and-why-it-matters` | covered |
+| 6 | React 18 concurrent features and their effect on architecture | React **#26** | covered (gains R34) |
+| 7 | Bundle splitting for the best performance across routes | React **#21**, **#38** | covered (gains R34) |
+| 8 | Efficient data-fetching patterns | React **#23**, **#41** | covered (gains R34) |
+| 9 | A CI/CD pipeline for frontend applications with multiple environments | `ci-cd-pipeline-for-a-full-stack-app` (Docker and configs); Node **#47** | covered |
+| 10 | Feature flags in large frontend applications | JavaScript **#92**, React **#89** | covered by #92 (gains R34) |
+| 11 | Monitoring and error tracking for production frontend apps | JavaScript **#92** | covered |
+| 12 | A/B testing in React applications | no entry | added as React **#89** |
+| 13 | Progressive web app features | JavaScript **#73** (service workers and caching), React **#90** | added as React **#90** |
+| 14 | Responsive applications that work across devices | React **#63**, **#45** | covered (gains R34) |
+| 15 | Offline functionality and data synchronisation | React **#90** | added as React **#90** |
+| 16 | Real-time features (WebSockets, Server-Sent Events) | React **#65**, Node **#18** | covered (gains R34) |
+| 17 | Establishing code review processes and quality standards | leadership; see `INTERVIEW-PLAN.md` | partly covered |
+| 18 | Managing technical debt in large codebases | leadership; see `INTERVIEW-PLAN.md` | partly covered |
+| 19 | Mentoring junior developers and conducting technical interviews | leadership; see `INTERVIEW-PLAN.md` (mentoring appears in Reports 11 and 13) | partly covered |
+| 20 | Migrating legacy frontend applications to modern stacks | React **#66** | covered (gains R34) |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **React #88 monorepo dependencies:** workspaces (Yarn, pnpm, npm), one lockfile, hoisting vs strict isolation (pnpm), keeping a single version of React and TypeScript across packages (`peerDependencies`, resolutions), internal packages versus published ones, build orchestration and caching (Turborepo, Nx), affected-only builds, ownership with `CODEOWNERS`. In this project the apps deliberately do not share packages (see `CLAUDE.md`): say why.
+- **React #89 A/B testing and feature flags:** assign a user to a variant once (a stable id hashed to a bucket) and keep it sticky; a flag provider or context; render the variant without a layout flash (decide on the server or before first paint); track exposure and conversion events; clean up old flags; test both variants.
+- **React #90 PWA, offline and sync:** a web app manifest and installability; a service worker with cache strategies (cache first, network first, stale while revalidate); IndexedDB for local data; queueing writes while offline and replaying them (background sync); conflict handling (last write wins, versions or merge); show offline status to the user.
+
+**Study checklist:**
+
+- [ ] The micro-frontend answer with the trade-offs (independent deploys vs shared runtime and duplicated code)
+- [ ] A frontend CI/CD pipeline from commit to production, with one environment per stage
+- [ ] Your answers for code review, technical debt and mentoring (three short STAR stories)
+- [ ] The offline flow: a queued write, the replay and one conflict
+
+## Report 35: "15 practical scenarios worth preparing for" (LinkedIn list post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. Fifteen scenarios in three groups (performance and React, architecture and security, production engineering); no company named.
+- **What it shows:** scenario questions that ask for a method: measure first, find the cause, fix it, then prove the fix (the same pattern as Reports 22 and 28).
+- **Status:** `added` (React rows 92 and 93, JavaScript row 111; the rest mapped)
+
+| # | Scenario as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | A React app renders 100,000+ records without freezing the UI | React **#22**, **#37**; JavaScript **#56** (long tasks, Web Workers) | covered |
+| 2 | The page loads slowly for users in different countries | React **#38**, **#40** (CDN, caching, image sizes, SSR) | covered |
+| 3 | A production SPA keeps using more memory: investigate a leak | JavaScript **#5**, **#74** (heap snapshots), Node **#2** | covered |
+| 4 | A third-party library breaks after an upgrade: cause and dependency management | no entry | added as React **#92** |
+| 5 | React DevTools shows unnecessary renders: find the bottleneck and verify the fix | React **#19** | covered |
+| 6 | Gradually modernise a legacy frontend without disrupting users | React **#66** | covered |
+| 7 | Protect sensitive data and reduce security risks in a browser app | JavaScript **#31** (XSS, CSRF, `innerHTML`), `auth-xss-and-token-theft`, `auth-csrf-in-depth` | covered |
+| 8 | The UI behaves differently across browsers: reproduce, debug, resolve | React **#45** | covered |
+| 9 | A critical feature fails during a traffic spike: immediate steps | Node **#49** (back end); the incident method and the front-end side are missing | added as React **#93** |
+| 10 | Structure state in a complex React app: predictable, no wasted renders | React **#17**, **#70**, **#18** | covered |
+| 11 | Frontend error tracking, logging and performance monitoring | JavaScript **#92** | covered |
+| 12 | Process a huge dataset without blocking the main thread | JavaScript **#56** (Web Workers, chunking, `requestIdleCallback`), React **#55** | covered |
+| 13 | A/B testing with controlled rollouts and reliable measurement | React **#89** | covered |
+| 14 | A CSS animation stutters on mobile: profile and improve | only a mention in JavaScript **#70** (reflow and repaint) | added as JavaScript **#111** |
+| 15 | Real-time updates with WebSockets or another approach | React **#65**, Node **#18** | covered |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **React #92 a library breaks after an upgrade:** reproduce, then bisect (the lockfile diff, `git bisect`, pin the old version and compare); read the changelog and migration guide; check peer dependency and transitive version changes (`yarn why`); isolate with a minimal repro; fix with a patch or a codemod, or pin and plan the upgrade; dependency hygiene: lockfile committed, exact versions, small upgrade PRs, an automated update tool with CI, and tests around the library boundary (a thin wrapper).
+- **React #93 production incident and debugging method:** first stop the damage (roll back, turn off the feature flag, a kill switch), then investigate from the evidence (error tracker, source maps, logs, metrics, the release that went out), reproduce with the user's browser, version and data, form a hypothesis, test it, fix, add a test and a monitor, and write a short post-mortem. For a traffic spike: rate limits, caching, queueing, graceful degradation, scale out.
+- **JavaScript #111 a stuttering CSS animation:** record with the Performance panel (frames per second, long frames, layout and paint markers); animate only `transform` and `opacity` (compositor, no layout); avoid layout thrashing (read then write in batches); `will-change` sparingly; fewer or smaller layers; `requestAnimationFrame` for script-driven animation; test on a real low-end phone with throttling.
+
+**Study checklist:**
+
+- [ ] The method in four words for every scenario: measure, find the cause, fix, verify
+- [ ] The rollback and kill-switch answer for "a feature fails in a traffic spike"
+- [ ] The three properties that animate cheaply (`transform`, `opacity`, and `filter` on the compositor in most browsers)
+
+---
+
+## Report 36: Altimetrik, Frontend Developer, Round 1 (30 minutes, 24 LPA expected) (LinkedIn post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. First technical round: JavaScript, React and Next.js. The interviewer wanted functions written and concepts shown with examples, not only definitions.
+- **Status:** `added` (React row 91, JavaScript row 108; the rest mapped)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Write a `curry` function with an example | JavaScript **#80**, **#57**, `currying-and-function-composition`; JSExamples `Currying` | covered (#80 gains R36) |
+| 2 | Generator functions: how do they work? | JavaScript **#25** | covered (gains R36) |
+| 3 | Event capturing, bubbling and delegation | JavaScript **#8** | covered (gains R36; now asked five times) |
+| 4 | JavaScript design patterns | JavaScript **#60** (module, factory), **#61** (observer), **#62** (strategy and DI) | covered (#60 gains R36) |
+| 5 | The event loop and execution order | JavaScript **#4** | covered (gains R36) |
+| 6 | `WeakMap` vs `WeakSet` | JavaScript **#28**, `map-set-weakmap-weakset-vs-objects-and-arrays` | covered (gains R36) |
+| 7 | Prototypal vs classical inheritance | JavaScript **#23**, **#51** | covered (#23 gains R36) |
+| 8 | Output: `console.log("Hello, World!")`, `"A"`, `setTimeout` "B", `queueMicrotask` "D", `Promise.then` "C" | JavaScript **#6**; the exact `queueMicrotask` question is new | added as JavaScript **#108** |
+| 9 | `useImperativeHandle`: when and why | React **#77** (`forwardRef`); the hook itself is not written | added as React **#91** |
+| 10 | `useTransition` and non-urgent updates | React **#26** (the answer must include it) | covered (#26 gains R36) |
+| 11 | `useDebugValue`: its purpose | no entry | added as React **#91** |
+| 12 | React Hooks and their use cases | React **#14**, **#9** | covered (#14 gains R36) |
+| 13 | Dynamic routing in Next.js, and how dynamic route parameters work | Next.js routing entries (`[id]`, `params`, `generateStaticParams`); not a row in the lists | covered by the site (Next.js) |
+
+**Answer (run in Node):** `Hello, World!`, `A`, `D`, `C`, `B`.
+
+- Synchronous code runs first, so `Hello, World!` and `A`.
+- `queueMicrotask(D)` and `Promise.resolve().then(C)` both schedule a **microtask**, in that order, so `D` runs before `C`.
+- The follow-up: `queueMicrotask` has **no priority** over a promise callback. It ran first only because it was queued first. Swap the two lines and `C` prints before `D`.
+- `setTimeout(B, 0)` is a macrotask and runs after all microtasks, so `B` is last.
+
+**What React #91 should contain:** `useImperativeHandle(ref, () => ({ focus, reset }), [])` exposes a small, chosen API of a child to its parent (with `forwardRef`, or `ref` as a prop in React 19) instead of the whole DOM node, used for `focus()`, `scrollTo()`, `play()`; `useTransition` marks a state update as non-urgent (`startTransition`, `isPending`) so typing stays responsive; `useDebugValue(value, format)` adds a label in React DevTools for a custom hook (only useful inside shared hooks).
+
+**Study checklist:**
+
+- [ ] `curry` written from memory, with `fn.length`
+- [ ] The microtask order puzzle, with the `queueMicrotask` and `Promise` lines swapped
+- [ ] One example each: `useImperativeHandle`, `useTransition`, `useDebugValue`
+- [ ] A Next.js dynamic route `app/products/[id]/page.tsx` that reads `params`
+
+---
+
+## Report 37: Frontend interview in three rounds (coding, technical, chat application design) (LinkedIn post)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. No company named. Several questions were links to solved questions that are not in the paste (the polyfill and `mapAsync` ones).
+- **Status:** `added` (JavaScript rows 109 and 110; the rest mapped)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Implement a Promise from scratch (18 test cases) | JavaScript **#79** (mini Promise), **#15** | covered (#79 gains R37) |
+| 2 | Build a React timer | React **#49**, `TimerControls.tsx` | covered (gains R37; asked three times) |
+| 3 | Web security: XSS, CSP and CORS | JavaScript **#31**, **#71** | covered (both gain R37) |
+| 4 | Implement a specific polyfill (named in a link, not in the paste) | JavaScript **#43** (`bind`, `call`, `apply`), **#79**, React **#59** | unknown which one; the polyfill group is covered |
+| 5 | `MutationObserver` and its use cases | JavaScript **#72** | covered (gains R37) |
+| 6 | Number of Islands (DFS and BFS) | no entry | added as JavaScript **#109** |
+| 7 | Implement `mapAsync` (named in a link) | related: JavaScript **#84** (async pool); `mapAsync` itself is not written | added as JavaScript **#110** |
+| 8 | Rendering 1,000+ items efficiently | React **#22** | covered (gains R37) |
+| 9 | Design a chat application: protocols, real-time communication, state, components, accessibility, performance | React **#65**, Node **#18** | covered (both gain R37) |
+
+**What the new rows should contain when they are written** (not on the site yet):
+
+- **JS #109 Number of Islands:** a grid of `1` (land) and `0` (water); count the connected groups of land (4 directions). Loop over every cell; when you find an unvisited `1`, count one island and flood-fill it (DFS with recursion or an explicit stack, or BFS with a queue), marking cells visited (or setting them to `0`); O(rows × columns) time; the recursion-depth trap on a big grid; the follow-up: diagonal connections, island size, the largest island.
+- **JS #110 `mapAsync`:** `mapAsync(items, asyncFn, limit?)` returns a promise of the results **in the input order**; all at once is `Promise.all(items.map(fn))`; with a concurrency limit keep a pool of workers that pull the next index; decide what a failure does (reject at once, or collect like `allSettled`); pass the index to the callback.
+
+**Study checklist:**
+
+- [ ] Number of Islands with DFS, then with BFS, with the complexity
+- [ ] `mapAsync` with `Promise.all`, then with a concurrency limit
+- [ ] The chat design in order (see Report 20): protocol, state, components, accessibility (`aria-live` for new messages), performance (virtualised message list)
+
+---
+
+## Report 38: "A blank white page for some users": a production debugging scenario (LinkedIn story)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. The author had no method and started guessing; the interviewer stopped them. The point: senior frontend work is largely debugging.
+- **Status:** `added` (React row 93; JavaScript #69 and React #25 gain this report)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | How do you debug issues that only happen in production? | JavaScript **#69** (source maps and production-only bugs) | covered (gains R38) |
+| 2 | Which tools do you use when there are no error messages? | JavaScript **#92** (error tracking), **#69** | covered |
+| 3 | How do you reproduce bugs that happen randomly? | React **#93** (the method) | added as React **#93** |
+| 4 | Your systematic approach to finding root causes | React **#93** | added as React **#93** |
+| 5 | A blank white page for some users, with no error logs | React **#25** (an error boundary stops a white screen), React **#93** | covered by #25 and #93 |
+
+**The method to say aloud** (a short version of React #93): (1) stop the damage: roll back, flag off; (2) gather evidence: who is affected (browser, device, country, release, route), the error tracker and the network tab, the release diff; (3) reproduce with the same browser and data, or add logging and a source-map enabled error report; (4) form one hypothesis and test it, not five at once; (5) fix, add a test, add a monitor, and write a short post-mortem. For a blank page: a render error with no error boundary, a failed chunk load after a deploy (old HTML, new hashes), a blocked script (CSP, an extension), or an unsupported browser feature.
+
+**Study checklist:**
+
+- [ ] The five-step method, in your own words, once for a white page and once for a random bug
+- [ ] The three usual causes of "white page for some users": a render error, a stale chunk after a deploy, a browser or extension problem
+
+---
+
+## Report 39: Memory leaks in JavaScript and React (LinkedIn study post, not an interview)
+
+- **Source:** LinkedIn post, pasted 2026-11-10. A study post with causes and prevention.
+- **Status:** `mapped` (all of it is already in the lists; JavaScript #5 and React #5 gain this report)
+
+| # | Topic in the post | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | What a memory leak is; causes: uncleared timers, listeners, closures, globals, stale references | JavaScript **#5**, `garbage-collection-and-memory-leaks-in-javascript` | covered (gains R39) |
+| 2 | In React: no cleanup of subscriptions, async work outliving the component, listeners, effects with timers | React **#5**, `useeffect-cleanup` | covered (gains R39) |
+| 3 | Prevention and Chrome DevTools memory monitoring | JavaScript **#74** (heap snapshots), Node **#2** | covered |
+
+**Study checklist:**
+
+- [ ] Five leak causes, with the one-line fix for each
+- [ ] A heap snapshot comparison: take one, repeat the action, take another, look at "Objects allocated between snapshots"

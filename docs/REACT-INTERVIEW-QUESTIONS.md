@@ -1,7 +1,7 @@
 # React interview questions: master list and tracker
 
 One list of every React question collected so far: the PrepHub React questions, the React machine-coding tasks, and every React
-question from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 28), with duplicates merged. The order is the
+question from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 1 to 39), with duplicates merged. The order is the
 order they are studied in. Model answers live on the site (React, Interview Questions, and Coding Round); this file is the
 **queue and the tracker**.
 
@@ -21,55 +21,76 @@ order they are studied in. Model answers live on the site (React, Interview Ques
 
 **#6: What are the common useEffect dependency pitfalls?** (`useeffect-dependency-array-pitfalls`)
 
-Progress: **7 done**, 2 partly, 76 todo, out of 85 questions.
+Progress: **7 done**, 2 partly, 84 todo, out of 93 questions.
 
 ## Asked most often
 
 | Times asked (reports) | Question | Reports |
 |---|---|---|
-| 9 | #19 How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18, R21, R25, R28 |
-| 7 | #1 What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10, R20, R21, R25 |
-| 7 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18, R21, R25 |
-| 6 | #5 Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14, R25 |
-| 5 | #20 How do you optimise the performance of a React application? | R1, R4, R7, R13, R20 |
-| 5 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18, R25 |
-| 4 | #6 What are the common useEffect dependency pitfalls? | R5, R6, R14, R25 |
-| 4 | #10 What is useRef, and when do you use it? | R4, R6, R14, R25 |
-| 3 | #3 What is React Fiber? How does it make rendering interruptible? | R7, R10, R28 |
-| 3 | #4 Is setState synchronous? Why use the functional update form? | R4, R12, R25 |
-| 3 | #8 Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4, R20, R25 |
-| 3 | #11 useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4, R25 |
-| 3 | #18 What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 |
-| 3 | #22 How would you optimise rendering a large list in React? | R5, R18, R28 |
-| 3 | #25 What are error boundaries? | R4, R10, R25 |
+| 11 | #17 Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18, R21, R25, R32, R33, R34, R35 |
+| 11 | #19 How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18, R21, R25, R28, R33, R35 |
+| 9 | #1 What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10, R20, R21, R25, R29, R32 |
+| 8 | #23 How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18, R25, R29, R33, R34 |
+| 7 | #5 Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14, R25, R39 |
+| 7 | #20 How do you optimise the performance of a React application? | R1, R4, R7, R13, R20, R29, R33 |
+| 7 | #22 How would you optimise rendering a large list in React? | R5, R18, R28, R29, R30, R35, R37 |
+| 6 | #10 What is useRef, and when do you use it? | R4, R6, R14, R25, R29, R33 |
+| 5 | #6 What are the common useEffect dependency pitfalls? | R5, R6, R14, R25, R29 |
+| 5 | #18 What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10, R29, R32 |
+| 5 | #39 A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18, R28, R29, R33 |
+| 4 | #3 What is React Fiber? How does it make rendering interruptible? | R7, R10, R28, R29 |
+| 4 | #4 Is setState synchronous? Why use the functional update form? | R4, R12, R25, R29 |
+| 4 | #8 Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4, R20, R25, R32 |
+| 4 | #11 useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4, R25, R29 |
+| 4 | #25 What are error boundaries? | R4, R10, R25, R38 |
+| 4 | #26 What are Suspense and concurrent rendering? | R4, R29, R34, R36 |
+| 4 | #37 How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18, R28, R35 |
+| 4 | #38 How would you reduce the initial page load time of a React application by 40%? | R10, R18, R34, R35 |
+| 4 | #42 How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18, R20, R30 |
+| 4 | #45 How do you ensure consistent rendering and layout across different browsers and devices? | R10, R20, R34, R35 |
+| 4 | #48 React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4, R20, R33 |
+| 4 | #65 Design a real-time chat interface using React and WebSockets | R20, R34, R35, R37 |
+| 3 | #2 Why do list items need a key, and why is the index a bad key? | R4, R25, R29 |
+| 3 | #9 What are the Rules of Hooks, and why do they exist? | R4, R25, R30 |
+| 3 | #14 Which React hooks do you use in real projects, and when do you use each? | R1, R30, R36 |
+| 3 | #21 What is lazy loading, and how does React.lazy work? | R4, R25, R34 |
+| 3 | #28 What is React Router, and how do you use it? | R4, R29, R32 |
+| 3 | #29 How do you implement protected routes with role-based access in React? | R4, R29, R32 |
+| 3 | #31 How do you test React components with Jest and React Testing Library? What types of test cases have you written? | R1, R25, R33 |
+| 3 | #34 Functional components vs class components, and why were hooks introduced? | R4, R25, R32 |
 | 3 | #35 What is the difference between props and state? What is lifting state up? | R4, R20, R25 |
-| 3 | #37 How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18, R28 |
-| 3 | #39 A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18, R28 |
-| 3 | #42 How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18, R20 |
-| 3 | #48 React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4, R20 |
-| 2 | #2 Why do list items need a key, and why is the index a bad key? | R4, R25 |
-| 2 | #9 What are the Rules of Hooks, and why do they exist? | R4, R25 |
+| 3 | #40 What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders? | R10, R20, R33 |
+| 3 | #44 How would you ensure accessibility (a11y) and WCAG compliance in your frontend application? | R10, R30, R33 |
+| 3 | #46 React machine coding: a search box with debounce and API call (autocomplete) | R8, R21, R30 |
+| 3 | #49 React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14, R37 |
+| 3 | #66 How would you gradually migrate a legacy JavaScript codebase to TypeScript? | R20, R34, R35 |
+| 3 | #80 What are higher-order components? Presentational vs container components? | R25, R32, R33 |
 | 2 | #12 What is a custom hook? Write useDebounce | R1, R4 |
 | 2 | #13 When would you choose useReducer over useState? Show a cart reducer. | R2, R25 |
 | 2 | #15 Controlled vs uncontrolled components: how do you handle forms in React? | R4, R25 |
-| 2 | #21 What is lazy loading, and how does React.lazy work? | R4, R25 |
-| 2 | #31 How do you test React components with Jest and React Testing Library? What types of test cases have you written? | R1, R25 |
+| 2 | #24 How do you implement pagination in React? | R4, R30 |
 | 2 | #32 What is React.js, and what are its key features? | R4, R25 |
 | 2 | #33 What is JSX, and how does it work? | R4, R25 |
-| 2 | #34 Functional components vs class components, and why were hooks introduced? | R4, R25 |
-| 2 | #38 How would you reduce the initial page load time of a React application by 40%? | R10, R18 |
-| 2 | #40 What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders? | R10, R20 |
 | 2 | #41 How would you design client-side caching, API retries and error boundaries so the app fails gracefully? | R10, R18 |
-| 2 | #45 How do you ensure consistent rendering and layout across different browsers and devices? | R10, R20 |
-| 2 | #46 React machine coding: a search box with debounce and API call (autocomplete) | R8, R21 |
 | 2 | #47 React machine coding: infinite scroll | R4, R18 |
-| 2 | #49 React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 |
+| 2 | #53 What is a stale closure in React hooks, and how do you fix it? | R18, R29 |
 | 2 | #54 How do you optimise complex, dynamic forms (many fields, conditional fields, validation)? | R18, R21 |
 | 2 | #57 What are Server Components vs Client Components, and how do you choose? | R18, R28 |
+| 2 | #58 How would you design a micro-frontend architecture with React? | R18, R34 |
+| 2 | #61 A click handler calls `setCount(count + 1)` three times and then `console.log(count)`: what is displayed and what is logged? Then fix it so one click adds 3 | R12, R29 |
+| 2 | #62 One click runs `setCount(count + 5); setCount(c => c + 2); setCount(c => c * 2);`: what is displayed (starting from 0)? | R12, R29 |
+| 2 | #63 Create a responsive layout using Flexbox or CSS Grid | R20, R34 |
+| 2 | #68 Design a reusable component library shared across multiple projects | R20, R34 |
+| 2 | #70 One state object or several `useState`? How do dependent fields (country, then state) update? | R21, R35 |
 | 2 | #71 How do Context updates affect components? What re-renders when the value changes, and how do you stop it? | R21, R25 |
 | 2 | #74 Scenario: after navigating, the previous page's state appears on the next page. Why, and how do you fix it? | R22, R25 |
+| 2 | #76 What are a React node, a React element and a React component? What are Fragments for? | R25, R32 |
+| 2 | #77 What are `forwardRef`, Portals and `useId` used for? | R25, R36 |
+| 2 | #86 What are the component design principles and reusability patterns (composition, props design, compound components)? | R29, R30 |
+| 2 | #89 How do you implement A/B testing and feature flags in a React application? | R34, R35 |
+| 2 | #93 Scenario: a production bug with no error logs (a blank page for some users) or a feature failing in a traffic spike: your systematic debugging and incident method | R35, R38 |
 
-Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind); R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript (R15 and R16 are LinkedIn study posts, not interviews); R17 CTS Tech, system design scenarios; R18 24 frontend challenges (list post); R19 JavaScript output question 124; R20 LinkedIn preparation guide (React, architecture and behavioural rounds); R21 four-round frontend interview (technical, vanilla JavaScript and React machine coding, cultural fit); R22 scenario questions, React and Node (interviewer post); R23 JavaScript question 131; R24 product cart study post; R25 list of 40 React questions; R26 Harness, frontend engineer (seven rounds); R27 a repeat of R13; R28 your own interview (Fiber and scenarios).
+Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular; R4 React question list (post); R5 Backend, React, Node list; R6 Friend, frontend (React and JS); R7 Walmart, full stack; R8 Zepto, frontend SDE-2; R9 20 advanced JavaScript questions; R10 Walmart, frontend; R11 Myntra, frontend SDE-2; R12 React toughest interview series, challenge 2 (state one step behind); R13 Oracle, full stack; R14 Wissen Technology, React and JavaScript (R15 and R16 are LinkedIn study posts, not interviews); R17 CTS Tech, system design scenarios; R18 24 frontend challenges (list post); R19 JavaScript output question 124; R20 LinkedIn preparation guide (React, architecture and behavioural rounds); R21 four-round frontend interview (technical, vanilla JavaScript and React machine coding, cultural fit); R22 scenario questions, React and Node (interviewer post); R23 JavaScript question 131; R24 product cart study post; R25 list of 40 React questions; R26 Harness, frontend engineer (seven rounds); R27 a repeat of R13; R28 your own interview (Fiber and scenarios); R29 LinkedIn topic list (React deep dive, performance, routing); R30 Razorpay, frontend (three rounds); R31 JavaScript await-on-non-promise output; R32 42-question full-stack interview; R33 "the round went deep"; R34 frontend lead questions (pasted twice); R35 15 practical scenarios; R36 Altimetrik, frontend; R37 three-round frontend interview; R38 production debugging story; R39 memory-leak study post.
 
 ## The list
 
@@ -77,26 +98,27 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 1 | What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10, R20, R21, R25 | done | `virtual-dom-reconciliation` (React) |
-| 2 | Why do list items need a key, and why is the index a bad key? | R4, R25 | done | `keys-in-lists` (React) |
-| 3 | What is React Fiber? How does it make rendering interruptible? | R7, R10, R28 | done | `react-fiber-architecture` (React) |
+| 1 | What is the virtual DOM and how does reconciliation work? | R4, R5, R7, R10, R20, R21, R25, R29, R32 | done | `virtual-dom-reconciliation` (React) |
+| 2 | Why do list items need a key, and why is the index a bad key? | R4, R25, R29 | done | `keys-in-lists` (React) |
+| 3 | What is React Fiber? How does it make rendering interruptible? | R7, R10, R28, R29 | done | `react-fiber-architecture` (React) |
 
 ### B. Core hooks
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 4 | Is setState synchronous? Why use the functional update form? | R4, R12, R25 | done | `react-usestate-batching-functional-updates` (React) |
-| 5 | Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14, R25 | done | `useeffect-cleanup` (React) |
-| 6 | What are the common useEffect dependency pitfalls? | R5, R6, R14, R25 | partly | `useeffect-dependency-array-pitfalls` (React) |
+| 4 | Is setState synchronous? Why use the functional update form? | R4, R12, R25, R29 | done | `react-usestate-batching-functional-updates` (React) |
+| 5 | Explain useEffect: the dependency array, cleanup and common mistakes | R4, R5, R6, R10, R14, R25, R39 | done | `useeffect-cleanup` (React) |
+| 6 | What are the common useEffect dependency pitfalls? | R5, R6, R14, R25, R29 | partly | `useeffect-dependency-array-pitfalls` (React) |
 | 7 | What is the difference between useEffect and event handlers? | R4 | partly | `useeffect-vs-event-handlers-in-react` (React) |
-| 8 | Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4, R20, R25 | todo | `react-lifecycle-to-hooks-uselayouteffect` (React) |
-| 9 | What are the Rules of Hooks, and why do they exist? | R4, R25 | todo | `react-rules-of-hooks` (React) |
-| 10 | What is useRef, and when do you use it? | R4, R6, R14, R25 | done | `react-useref` (React) |
-| 11 | useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4, R25 | todo | `memo-usememo-usecallback` (React) |
+| 8 | Map class lifecycle methods to hooks. useEffect vs useLayoutEffect? | R4, R20, R25, R32 | todo | `react-lifecycle-to-hooks-uselayouteffect` (React) |
+| 9 | What are the Rules of Hooks, and why do they exist? | R4, R25, R30 | todo | `react-rules-of-hooks` (React) |
+| 10 | What is useRef, and when do you use it? | R4, R6, R14, R25, R29, R33 | done | `react-useref` (React) |
+| 11 | useMemo vs useCallback vs React.memo: when should you NOT use them? | R2, R4, R25, R29 | todo | `memo-usememo-usecallback` (React) |
 | 12 | What is a custom hook? Write useDebounce | R1, R4 | todo | `custom-hooks` (React) |
+| 87 | Write a custom hook that tracks whether a component is mounted (`useIsMounted`) | R30 | todo | `react-useismounted-custom-hook` (React) (not on the site yet); related `custom-hooks` |
 | 13 | When would you choose useReducer over useState? Show a cart reducer. | R2, R25 | todo | `react-usereducer-cart` (React) |
-| 14 | Which React hooks do you use in real projects, and when do you use each? | R1 | todo | `react-hooks-used-in-real-projects-and-when` (React) |
-| 53 | What is a stale closure in React hooks, and how do you fix it? | R18 | todo | `react-stale-closures-in-hooks` (React) (not on the site yet) |
+| 14 | Which React hooks do you use in real projects, and when do you use each? | R1, R30, R36 | todo | `react-hooks-used-in-real-projects-and-when` (React) |
+| 53 | What is a stale closure in React hooks, and how do you fix it? | R18, R29 | todo | `react-stale-closures-in-hooks` (React) (not on the site yet) |
 
 ### C. Data flow and state management
 
@@ -105,38 +127,38 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | 15 | Controlled vs uncontrolled components: how do you handle forms in React? | R4, R25 | todo | `controlled-vs-uncontrolled` (React) |
 | 16 | What is prop drilling, and how can you avoid it? | R4 | todo | `prop-drilling-and-how-to-avoid-it` (React) |
 | 79 | What is the Flux pattern, and what are the advantages of one-way data flow? | R25 | todo | `flux-pattern-and-one-way-data-flow` (React) (not on the site yet) |
-| 80 | What are higher-order components? Presentational vs container components? | R25 | todo | `higher-order-components-and-presentational-vs-container` (React) (not on the site yet); the example `apps/ReactExamples` `HigherOrderComponent.tsx` |
+| 80 | What are higher-order components? Presentational vs container components? | R25, R32, R33 | todo | `higher-order-components-and-presentational-vs-container` (React) (not on the site yet); the example `apps/ReactExamples` `HigherOrderComponent.tsx` |
 | 82 | Why does React recommend against mutating state? | R25 | todo | `state-updates-and-immutability` (React) |
-| 17 | Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18, R21, R25 | todo | `context-vs-redux-zustand-react-query` (React) |
-| 18 | What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10 | todo | `redux-toolkit-and-managing-global-state-in-large-apps` (React) |
+| 17 | Context API vs Redux vs Zustand vs React Query: how do you choose? | R1, R4, R7, R10, R18, R21, R25, R32, R33, R34, R35 | todo | `context-vs-redux-zustand-react-query` (React) |
+| 18 | What is Redux Toolkit, and how do you manage global state in a large application? | R4, R7, R10, R29, R32 | todo | `redux-toolkit-and-managing-global-state-in-large-apps` (React) |
 | 54 | How do you optimise complex, dynamic forms (many fields, conditional fields, validation)? | R18, R21 | todo | `optimise-complex-dynamic-forms-in-react` (React) (not on the site yet) |
-| 70 | One state object or several `useState`? How do dependent fields (country, then state) update? | R21 | todo | `react-state-shape-one-object-vs-many-usestate` (React) (not on the site yet) |
+| 70 | One state object or several `useState`? How do dependent fields (country, then state) update? | R21, R35 | todo | `react-state-shape-one-object-vs-many-usestate` (React) (not on the site yet) |
 | 71 | How do Context updates affect components? What re-renders when the value changes, and how do you stop it? | R21, R25 | todo | `react-context-re-renders-and-how-to-avoid-them` (React) (not on the site yet) |
 
 ### D. Performance
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 19 | How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18, R21, R25, R28 | todo | `react-find-and-fix-unnecessary-re-renders` (React) |
-| 20 | How do you optimise the performance of a React application? | R1, R4, R7, R13, R20 | todo | `react-performance-optimisation` (React) |
-| 21 | What is lazy loading, and how does React.lazy work? | R4, R25 | todo | `react-lazy-loading-and-code-splitting` (React) |
-| 22 | How would you optimise rendering a large list in React? | R5, R18, R28 | todo | `react-render-a-large-list-virtualisation` (React) |
+| 19 | How do you identify and fix unnecessary re-renders in React? | R1, R4, R5, R7, R10, R18, R21, R25, R28, R33, R35 | todo | `react-find-and-fix-unnecessary-re-renders` (React) |
+| 20 | How do you optimise the performance of a React application? | R1, R4, R7, R13, R20, R29, R33 | todo | `react-performance-optimisation` (React) |
+| 21 | What is lazy loading, and how does React.lazy work? | R4, R25, R34 | todo | `react-lazy-loading-and-code-splitting` (React) |
+| 22 | How would you optimise rendering a large list in React? | R5, R18, R28, R29, R30, R35, R37 | todo | `react-render-a-large-list-virtualisation` (React) |
 | 55 | When do Web Workers make sense in a React app? | R18 | todo | `web-workers-when-they-make-sense-in-react` (React) (not on the site yet) |
 
 ### E. Data fetching and async
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18, R25 | todo | `api-calls-and-race-conditions-in-react` (React) |
-| 24 | How do you implement pagination in React? | R4 | todo | `pagination-in-react-page-based-and-cursor` (React) |
+| 23 | How do you handle API calls in React and avoid race conditions? | R4, R9, R13, R18, R25, R29, R33, R34 | todo | `api-calls-and-race-conditions-in-react` (React) |
+| 24 | How do you implement pagination in React? | R4, R30 | todo | `pagination-in-react-page-based-and-cursor` (React) |
 | 56 | How do you standardise loading, error and empty states across an app? | R18 | todo | `standardise-loading-error-and-empty-states-in-react` (React) (not on the site yet) |
 
 ### F. Errors, Suspense and new React
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 25 | What are error boundaries? | R4, R10, R25 | done | `error-boundaries` (React) |
-| 26 | What are Suspense and concurrent rendering? | R4 | todo | `suspense-and-concurrent-rendering-in-react` (React) |
+| 25 | What are error boundaries? | R4, R10, R25, R38 | done | `error-boundaries` (React) |
+| 26 | What are Suspense and concurrent rendering? | R4, R29, R34, R36 | todo | `suspense-and-concurrent-rendering-in-react` (React) |
 | 27 | What is new in React 18, and what changed in React 19? | R1 | todo | `react-18-19-new-features` (React) |
 | 57 | What are Server Components vs Client Components, and how do you choose? | R18, R28 | todo | `react-server-components` (React) |
 
@@ -144,10 +166,10 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 28 | What is React Router, and how do you use it? | R4 | todo | `react-router-basics-routes-links-params` (React) |
-| 29 | How do you implement protected routes with role-based access in React? | R4 | todo | `react-protected-routes-rbac` (React) |
+| 28 | What is React Router, and how do you use it? | R4, R29, R32 | todo | `react-router-basics-routes-links-params` (React) |
+| 29 | How do you implement protected routes with role-based access in React? | R4, R29, R32 | todo | `react-protected-routes-rbac` (React) |
 | 30 | How do you handle an expired access token in React (axios interceptor)? | R4 | todo | `react-axios-interceptor-token-refresh` (React) |
-| 31 | How do you test React components with Jest and React Testing Library? What types of test cases have you written? | R1, R25 | todo | `react-testing-jest-rtl-types-of-tests` (React) |
+| 31 | How do you test React components with Jest and React Testing Library? What types of test cases have you written? | R1, R25, R33 | todo | `react-testing-jest-rtl-types-of-tests` (React) |
 
 ### H. Foundations (quick wins)
 
@@ -155,36 +177,43 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 |---|---|---|---|---|
 | 32 | What is React.js, and what are its key features? | R4, R25 | todo | `react-what-is-react-and-its-key-features` (React) |
 | 33 | What is JSX, and how does it work? | R4, R25 | todo | `jsx-what-it-is-and-how-it-compiles` (React) |
-| 76 | What are a React node, a React element and a React component? What are Fragments for? | R25 | todo | `react-node-element-component-and-fragments` (React) (not on the site yet) |
-| 34 | Functional components vs class components, and why were hooks introduced? | R4, R25 | todo | `functional-vs-class-components-and-why-hooks-were-introduced` (React) |
+| 76 | What are a React node, a React element and a React component? What are Fragments for? | R25, R32 | todo | `react-node-element-component-and-fragments` (React) (not on the site yet) |
+| 34 | Functional components vs class components, and why were hooks introduced? | R4, R25, R32 | todo | `functional-vs-class-components-and-why-hooks-were-introduced` (React) |
 | 78 | What is React Strict Mode, and how do you debug a React app effectively? | R25 | todo | `react-strict-mode-and-debugging-react-apps` (React) (not on the site yet) |
 | 35 | What is the difference between props and state? What is lifting state up? | R4, R20, R25 | todo | `state-vs-props` (React) |
 | 74 | Scenario: after navigating, the previous page's state appears on the next page. Why, and how do you fix it? | R22, R25 | todo | `react-state-leaks-between-pages-scenario` (React) (not on the site yet) |
 | 36 | What are Synthetic Events in React? | R4 | todo | `react-synthetic-events` (React) |
-| 77 | What are `forwardRef`, Portals and `useId` used for? | R25 | todo | `forwardref-portals-and-useid` (React) (not on the site yet) |
-| 63 | Create a responsive layout using Flexbox or CSS Grid | R20 | todo | `responsive-layout-flexbox-and-css-grid` (React) (not on the site yet) |
+| 77 | What are `forwardRef`, Portals and `useId` used for? | R25, R36 | todo | `forwardref-portals-and-useid` (React) (not on the site yet) |
+| 91 | What do `useImperativeHandle`, `useTransition` and `useDebugValue` do, and when would you use them? | R36 | todo | `useimperativehandle-usetransition-and-usedebugvalue` (React) (not on the site yet); related `react-18-19-new-features` |
+| 63 | Create a responsive layout using Flexbox or CSS Grid | R20, R34 | todo | `responsive-layout-flexbox-and-css-grid` (React) (not on the site yet) |
 | 64 | Web Components vs React components: what distinguishes them? | R20 | todo | `web-components-vs-react-components` (React) (not on the site yet) |
 
 ### I. Design and senior questions
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 37 | How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18, R28 | todo | `design-performant-real-time-data-table-react` (React) |
-| 38 | How would you reduce the initial page load time of a React application by 40%? | R10, R18 | todo | `reduce-react-initial-page-load-time-by-40-percent` (React) |
-| 39 | A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18, R28 | todo | `dashboard-lagging-when-filters-change-profile-and-optimise` (React) |
+| 37 | How would you design a highly performant web app that renders large data tables with real-time updates? | R10, R18, R28, R35 | todo | `design-performant-real-time-data-table-react` (React) |
+| 38 | How would you reduce the initial page load time of a React application by 40%? | R10, R18, R34, R35 | todo | `reduce-react-initial-page-load-time-by-40-percent` (React) |
+| 39 | A complex dashboard lags when users apply filters. How do you profile and optimise it? | R10, R18, R28, R29, R33 | todo | `dashboard-lagging-when-filters-change-profile-and-optimise` (React) |
 | 72 | Scenario: the API takes 5 seconds and the component re-renders several times. How do you find and fix the problem? | R22 | todo | `react-slow-api-and-repeated-renders-scenario` (React) (not on the site yet) |
-| 40 | What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders? | R10, R20 | todo | `explain-web-performance-metrics-to-non-technical-stakeholders` (React) |
+| 40 | What are TTFB, FCP, LCP, TTI, INP and CLS, and how do you explain them to non-technical stakeholders? | R10, R20, R33 | todo | `explain-web-performance-metrics-to-non-technical-stakeholders` (React) |
 | 41 | How would you design client-side caching, API retries and error boundaries so the app fails gracefully? | R10, R18 | todo | `client-side-caching-api-retries-and-error-boundaries-design` (React) |
-| 42 | How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18, R20 | todo | `structure-and-scale-a-large-react-codebase` (React) |
+| 42 | How would you structure and optimise a large-scale React codebase for scalability and readability? | R10, R18, R20, R30 | todo | `structure-and-scale-a-large-react-codebase` (React) |
 | 43 | How would you implement dynamic theming (light and dark mode) in a large web application without performance issues? | R10 | todo | `dynamic-theming-light-dark-mode-react` (React) |
-| 44 | How would you ensure accessibility (a11y) and WCAG compliance in your frontend application? | R10 | todo | `accessibility-wcag-compliance-react-frontend` (React) |
+| 44 | How would you ensure accessibility (a11y) and WCAG compliance in your frontend application? | R10, R30, R33 | todo | `accessibility-wcag-compliance-react-frontend` (React) |
 | 81 | How do you localise (i18n) a React application? | R25 | todo | `localise-a-react-application-i18n` (React) (not on the site yet) |
-| 45 | How do you ensure consistent rendering and layout across different browsers and devices? | R10, R20 | todo | `cross-browser-and-device-consistency-frontend` (React) |
-| 58 | How would you design a micro-frontend architecture with React? | R18 | todo | `react-micro-frontends-module-federation` (React) (not on the site yet) |
-| 65 | Design a real-time chat interface using React and WebSockets | R20 | todo | `design-real-time-chat-interface-react-websockets` (React) (not on the site yet); the server side and the protocols are on the site in Node.js and REST APIs: `design-real-time-chat-application-websockets-socket-io`, `websockets-vs-polling-vs-sse`, `rest-realtime-options` |
-| 66 | How would you gradually migrate a legacy JavaScript codebase to TypeScript? | R20 | todo | `migrate-a-javascript-codebase-to-typescript-gradually` (React) (not on the site yet); only `typescript-strict-mode-tsconfig` is related |
+| 45 | How do you ensure consistent rendering and layout across different browsers and devices? | R10, R20, R34, R35 | todo | `cross-browser-and-device-consistency-frontend` (React) |
+| 58 | How would you design a micro-frontend architecture with React? | R18, R34 | todo | `react-micro-frontends-module-federation` (React) (not on the site yet) |
+| 88 | How do you handle shared dependencies in a monorepo (workspaces, versions, hoisting, build caching)? | R34 | todo | `monorepo-shared-dependencies-for-frontend-apps` (React) (not on the site yet) |
+| 89 | How do you implement A/B testing and feature flags in a React application? | R34, R35 | todo | `ab-testing-and-feature-flags-in-react` (React) (not on the site yet); related JavaScript #92 |
+| 90 | PWA, offline support and data synchronisation in a frontend app | R34 | todo | `pwa-offline-support-and-data-sync-in-a-frontend-app` (React) (not on the site yet); related JavaScript #73 |
+| 92 | Scenario: a third-party library breaks after an upgrade. How do you find the cause and manage dependencies? | R35 | todo | `third-party-library-breaks-after-an-upgrade-scenario` (React) (not on the site yet) |
+| 93 | Scenario: a production bug with no error logs (a blank page for some users) or a feature failing in a traffic spike: your systematic debugging and incident method | R35, R38 | todo | `debug-production-issues-systematically-frontend` (React) (not on the site yet); related **#25**, JavaScript **#69** and **#92** |
+| 65 | Design a real-time chat interface using React and WebSockets | R20, R34, R35, R37 | todo | `design-real-time-chat-interface-react-websockets` (React) (not on the site yet); the server side and the protocols are on the site in Node.js and REST APIs: `design-real-time-chat-application-websockets-socket-io`, `websockets-vs-polling-vs-sse`, `rest-realtime-options` |
+| 66 | How would you gradually migrate a legacy JavaScript codebase to TypeScript? | R20, R34, R35 | todo | `migrate-a-javascript-codebase-to-typescript-gradually` (React) (not on the site yet); only `typescript-strict-mode-tsconfig` is related |
 | 67 | How do you manage API version changes and inconsistent response formats on the frontend? | R20 | todo | `frontend-api-versioning-and-inconsistent-response-formats` (React) (not on the site yet); the server side is `api-versioning` and `rest-versioning` in REST APIs |
-| 68 | Design a reusable component library shared across multiple projects | R20 | todo | `design-a-shared-react-component-library` (React) (not on the site yet) |
+| 68 | Design a reusable component library shared across multiple projects | R20, R34 | todo | `design-a-shared-react-component-library` (React) (not on the site yet) |
+| 86 | What are the component design principles and reusability patterns (composition, props design, compound components)? | R29, R30 | todo | `react-component-design-principles-and-reusability` (React) (not on the site yet); related `custom-hooks`, `design-a-shared-react-component-library` |
 | 73 | Scenario: a user adds a product at ₹200 and the admin changes the price to ₹300 before checkout. What happens? | R22 | todo | `price-changes-between-cart-and-checkout-scenario` (React) (not on the site yet) |
 | 84 | Scenario: the price of an item on a server-rendered order page changes. How does the page show the new price without rebuilding the whole site? | R28 | todo | `price-update-without-rebuilding-the-page-nextjs-scenario` (Next.js) (not on the site yet); related `isr-incremental-static-regeneration-nextjs-16` |
 
@@ -192,10 +221,10 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 46 | React machine coding: a search box with debounce and API call (autocomplete) | R8, R21 | todo | `react-machine-coding-autocomplete-debounce` (Coding Round) |
+| 46 | React machine coding: a search box with debounce and API call (autocomplete) | R8, R21, R30 | todo | `react-machine-coding-autocomplete-debounce` (Coding Round) |
 | 47 | React machine coding: infinite scroll | R4, R18 | todo | `react-machine-coding-infinite-scroll` (Coding Round) |
-| 48 | React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4, R20 | todo | `react-machine-coding-usefetch-custom-hook` (Coding Round) |
-| 49 | React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14 | todo | `react-machine-coding-timer-start-stop-pause-resume` (Coding Round) |
+| 48 | React live coding: fetch from an API with a custom hook, handle errors, list the titles, then return only the first item | R1, R4, R20, R33 | todo | `react-machine-coding-usefetch-custom-hook` (Coding Round) |
+| 49 | React machine coding: a counter with Start, Pause, Resume and Stop buttons that ticks every second | R6, R14, R37 | todo | `react-machine-coding-timer-start-stop-pause-resume` (Coding Round) |
 | 50 | React machine coding: build a Toast notification system (variants, auto-dismiss, queue, positions, dismiss by ref, no app-wide re-renders) | R8 | todo | `react-machine-coding-toast-notification-system` (Coding Round) |
 | 51 | React machine coding: a 6-box OTP input with paste and keyboard handling | R8 | todo | `react-machine-coding-otp-input-paste-keyboard` (Coding Round) |
 | 52 | React machine coding: a star rating component with half-star support | R8 | todo | `react-machine-coding-star-rating-half-star` (Coding Round) |
@@ -210,8 +239,8 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 
 | # | Question | Asked in | Status | PrepHub entry |
 |---|---|---|---|---|
-| 61 | A click handler calls `setCount(count + 1)` three times and then `console.log(count)`: what is displayed and what is logged? Then fix it so one click adds 3 | R12 | todo | `react-usestate-batching-functional-updates` (React); ReactExamples `/examples/use-state` |
-| 62 | One click runs `setCount(count + 5); setCount(c => c + 2); setCount(c => c * 2);`: what is displayed (starting from 0)? | R12 | todo | `react-usestate-batching-functional-updates` (React); worked in Report 12 |
+| 61 | A click handler calls `setCount(count + 1)` three times and then `console.log(count)`: what is displayed and what is logged? Then fix it so one click adds 3 | R12, R29 | todo | `react-usestate-batching-functional-updates` (React); ReactExamples `/examples/use-state` |
+| 62 | One click runs `setCount(count + 5); setCount(c => c + 2); setCount(c => c * 2);`: what is displayed (starting from 0)? | R12, R29 | todo | `react-usestate-batching-functional-updates` (React); worked in Report 12 |
 
 ## Asked but not on the site yet (gaps)
 
@@ -240,13 +269,22 @@ Report legend: R1 Synechron, React; R2 Flipkart, frontend; R3 Deloitte, Angular;
 | GitHub Pull Request page, machine coding (#83) | R26 | no entry |
 | Price changes on a server-rendered page without a full rebuild (#84) | R28 | the ISR and caching entries explain the tools; the scenario answer (on-demand revalidation, polling, the server prices the order) is missing |
 | Product CRUD with an Express API on a JSON file (#85) | R28 | no entry; the API half is Node #51 |
+| Component design principles and reusability patterns (#86) | R29 | related answers exist (#42, #68, #80, custom hooks) but not the principles themselves: composition, props design, compound components |
+| `useIsMounted`: a custom hook that tracks whether a component is mounted (#87) | R30 | `custom-hooks` covers `useDebounce`; the mounted-flag hook, its Strict Mode trap and the "cancel instead" answer are not written |
+| Shared dependencies in a monorepo (#88) | R34 | no entry; this project keeps its apps separate on purpose (see `CLAUDE.md`), so say why |
+| A/B testing and feature flags in React (#89) | R34 | no entry; JavaScript #92 covers flags in the browser only in the list, not on the site |
+| PWA, offline support and data synchronisation (#90) | R34 | no entry (service workers are JavaScript #73) |
+| `useImperativeHandle`, `useTransition`, `useDebugValue` (#91) | R36 | `react-18-19-new-features` mentions them; none is explained |
+| A third-party library breaks after an upgrade (#92) | R35 | no entry |
+| Production debugging method and incident response (#93) | R35, R38 | no entry; the pieces are error boundaries (#25) and source maps (JavaScript #69) |
 
 ## Questions from other topics that React interviews pair with these
 
 | Question | Where |
 |---|---|
-| Hydration: what it is and when it breaks (R2, R25) | `hydration-what-it-is-and-why-it-matters` (Next.js) |
-| Client-side vs server-side rendering, SSG (R4, R7, R25) | `server-rendering-client-rendering-and-hydration`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` (Next.js) |
+| Next.js dynamic routing: `[id]` segments and `params` (R36) | Next.js routing entries |
+| Hydration: what it is and when it breaks (R2, R25, R33, R34) | `hydration-what-it-is-and-why-it-matters` (Next.js) |
+| Client-side vs server-side rendering, SSG, ISR (R4, R7, R25, R33, R34) | `server-rendering-client-rendering-and-hydration`, `ssr-vs-ssg-vs-isr-vs-csr-what-why-where-how` (Next.js) |
 | Authentication with JWT in a React app (R4) | `jwt-authentication-end-to-end`, `react-axios-interceptor-token-refresh` |
 | Finding and fixing a memory leak in a React app, including growth after every route change (R10, R18) | `garbage-collection-and-memory-leaks-in-javascript`, `useeffect-cleanup` |
 | Closures and memory leaks, the event loop (microtasks vs macrotasks), event delegation, `async` vs `defer`, why CSS blocks rendering, `this`, async/await, debounce with cancel and throttle (R21 asks several) | JavaScript, Interview Questions; `docs/JS-INTERVIEW-QUESTIONS.md` (R9 has 20 advanced JavaScript questions) |

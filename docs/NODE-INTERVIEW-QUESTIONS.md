@@ -1,6 +1,6 @@
 # Node.js interview questions: ranked list and tracker
 
-One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18, 22, 28), plus a
+One list of every Node.js / backend-in-Node question collected so far: the questions from the LinkedIn reports (`docs/LINKEDIN-INTERVIEW-REPORTS.md`, reports 5, 7, 9, 10, 17, 18, 22, 28, 29, 32, 34, 35, 37), plus a
 senior checklist for the topics no report has asked yet, with duplicates merged. **Ranked by how many reports asked each question** (#1 is the most asked); on a tie, the order added.
 Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUESTIONS.md`. This file is the **queue and the tracker**; model answers are not on the site unless asked.
 
@@ -18,31 +18,31 @@ Same workflow as `docs/JS-INTERVIEW-QUESTIONS.md` and `docs/REACT-INTERVIEW-QUES
 
 **#7: Sync vs async middleware; promise rejections in Express 4 vs 5** (asked in 1 report)
 
-Progress: **6 done**, 0 partly, 44 todo, out of 51 questions (29 asked in at least one report; 22 come from the senior checklist).
+Progress: **6 done**, 0 partly, 52 todo, out of 58 questions (38 asked in at least one report; 20 come from the senior checklist).
 
 ## Full list, ranked
 
 | # | Question | Type | Times asked | Asked in | Status |
 |---|---|---|---|---|---|
-| 1 | Event loop: phases, `nextTick` vs microtasks vs `setImmediate` vs `setTimeout`, output order | Concept / Output | 5 | R5, R8, R9, R11, R13 | done |
+| 1 | Event loop: phases, `nextTick` vs microtasks vs `setImmediate` vs `setTimeout`, output order | Concept / Output | 6 | R5, R8, R9, R11, R13, R32 | done |
 | 2 | Memory leaks in a Node service: causes, how to find and fix them (heap snapshots) | Concept | 3 | R9, R10, R18 | done |
 | 3 | Race conditions with shared data in Node (two users book the last seat): the await gap, mutex, atomic SQL / Redis, optimistic locking | Concept / Coding | 3 | R7, R9, R22 | done |
-| 4 | How does Express middleware work internally? (build a mini Express) | Concept / Coding | 1 | R5 | done |
+| 4 | How does Express middleware work internally? (build a mini Express) | Concept / Coding | 2 | R5, R32 | done |
 | 5 | Centralized error handling in Express (error middleware, async errors) | Concept | 1 | R5 | done |
 | 6 | API rate limiting: algorithms, in-memory vs Redis, `429` + `Retry-After` | Design / Coding | 1 | R5 | done |
 | 7 | Sync vs async middleware; promise rejections in Express 4 vs 5 | Concept | 1 | R5 | todo |
 | 8 | How does non-blocking I/O work? libuv and the thread pool | Concept | 1 | R5 | todo |
-| 9 | Handling CPU-intensive tasks: worker threads, child processes, offloading | Concept / Coding | 1 | R5 | todo |
+| 9 | Handling CPU-intensive tasks: worker threads, child processes, offloading | Concept / Coding | 2 | R5, R32 | todo |
 | 10 | Clustering: what it is, when to use it, vs worker threads vs containers | Concept | 1 | R5 | todo |
 | 11 | JWT vs sessions: which and why | Concept | 1 | R5 | todo |
-| 12 | How do you secure a REST API in Node/Express? | Concept | 1 | R5 | todo |
+| 12 | How do you secure a REST API in Node/Express? | Concept | 2 | R5, R32 | todo |
 | 13 | Structure a production-ready MERN / Node application | Design | 1 | R5 | todo |
 | 14 | Manage environment configuration and secrets | Concept | 1 | R5 | todo |
 | 15 | Design a REST API for a social media feed (pagination, keyset cursor) | Design | 1 | R7 | todo |
 | 16 | Caching with Redis to cut API latency (cache-aside, invalidation, stampede) | Design / Coding | 2 | R7, R28 | todo |
 | 17 | Event-driven notification system: fan-out, retries, dedupe, dead-letter | Design | 2 | R7, R17 | todo |
-| 18 | Real-time chat with WebSockets / Socket.IO; SSE vs WebSockets vs polling | Design | 2 | R7, R17 | todo |
-| 19 | Monolith vs microservices: how to decide | Discussion | 1 | R7 | todo |
+| 18 | Real-time chat with WebSockets / Socket.IO; SSE vs WebSockets vs polling | Design | 4 | R7, R17, R34, R37 | todo |
+| 19 | Monolith vs microservices: how to decide | Discussion | 2 | R7, R32 | todo |
 | 20 | Monitoring and logging in production (Prometheus, ELK, structured logs) | Discussion | 1 | R7 | todo |
 | 21 | Circuit breaker pattern: implement it | Coding | 1 | R17 | todo |
 | 22 | Unique random numbers for 100 concurrent users (atomic pop, unique constraint + retry) | Design / Coding | 1 | R17 | todo |
@@ -52,7 +52,7 @@ Progress: **6 done**, 0 partly, 44 todo, out of 51 questions (29 asked in at lea
 | 26 | Rate yourself in Node.js; describe your experience | Discussion | 1 | R1 | todo |
 | 27 | Streams: Readable/Writable/Transform, `pipeline`, backpressure | Concept / Coding | 0 | Senior | todo |
 | 28 | Buffers, encodings, and why not to read large files with `readFile` | Concept | 0 | Senior | todo |
-| 29 | `EventEmitter`: how it works, memory-leak warning, `once`, error event | Concept / Coding | 0 | Senior | todo |
+| 29 | `EventEmitter`: how it works, memory-leak warning, `once`, error event | Concept / Coding | 1 | R32 | todo |
 | 30 | CommonJS vs ES modules in Node: loading, caching, interop, `require.cache` | Concept | 0 | Senior | todo |
 | 31 | Unhandled rejections and uncaught exceptions: what Node does, what you should do | Concept | 0 | Senior | todo |
 | 32 | Graceful shutdown: SIGTERM, draining connections, closing DB and queues | Coding | 0 | Senior | todo |
@@ -71,9 +71,16 @@ Progress: **6 done**, 0 partly, 44 todo, out of 51 questions (29 asked in at lea
 | 45 | Testing Node APIs: unit vs integration, supertest, mocking, test DB | Discussion | 0 | Senior | todo |
 | 46 | Logging, correlation IDs, and tracing across services (OpenTelemetry) | Concept | 0 | Senior | todo |
 | 47 | Zero-downtime deploys, health/readiness probes, running Node in Docker/Kubernetes | Discussion | 0 | Senior | todo |
-| 48 | `package.json` details: `dependencies` vs `devDependencies`, lockfiles, semver, supply-chain safety | Concept | 0 | Senior | todo |
-| 49 | Scenario: the API handles 1,000 concurrent requests and the response time suddenly rises. How do you investigate and fix it? | Design / Discussion | 2 | R22, R28 | todo |
+| 48 | `package.json` details: `dependencies` vs `devDependencies`, lockfiles, semver, supply-chain safety | Concept | 1 | R29 | todo |
+| 49 | Scenario: the API handles 1,000 concurrent requests and the response time suddenly rises. How do you investigate and fix it? | Design / Discussion | 3 | R22, R28, R35 | todo |
 | 51 | Build a CRUD API on a JSON file: search, add, edit, delete (validation, status codes, safe file writes) | Coding | 1 | R28 | todo |
+| 52 | Security basics: authentication vs authorisation, encryption vs hashing, symmetric vs asymmetric encryption, salting, common hash algorithms (bcrypt, argon2, SHA-256) | Concept | 1 | R32 | todo |
+| 53 | The `process` object: `argv`, `env`, `exit`, signals, `nextTick`, `memoryUsage` | Concept | 1 | R32 | todo |
+| 54 | REST frameworks other than Express (Fastify, NestJS, Koa, Hapi): what they add and when to choose them | Discussion | 1 | R32 | todo |
+| 55 | Database normalisation: 1NF, 2NF, 3NF, and when to denormalise | Concept | 1 | R32 | todo |
+| 56 | How to optimise an SQL query (indexes, `EXPLAIN`, N+1); subquery vs JOIN | Concept | 1 | R32 | todo |
+| 57 | Transaction management: ACID, isolation levels, commit and rollback | Concept | 1 | R32 | todo |
+| 58 | Managing microservices (communication, discovery, gateway, observability) and your Docker and Kubernetes experience | Discussion | 1 | R32 | todo |
 | 50 | Scenario: the API works in Postman but fails from the React frontend. How do you debug it (CORS, preflight, cookies)? | Concept / Discussion | 1 | R22 | todo |
 
 ## Discussion log
