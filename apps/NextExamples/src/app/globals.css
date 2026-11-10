@@ -1,0 +1,164 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #18181b;
+  background: #fafafa;
+  line-height: 1.5;
+}
+.nav {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  background: #fff;
+  border-bottom: 1px solid #e4e4e7;
+}
+.nav a {
+  color: #4338ca;
+  text-decoration: none;
+}
+.nav a:hover {
+  text-decoration: underline;
+}
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.stack > * + * {
+  margin-top: 0.75rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+ol,
+ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+li {
+  margin: 0.3rem 0;
+}
+code {
+  background: #f4f4f5;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+.grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.two-columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+}
+.card {
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 10px;
+  padding: 1rem;
+}
+.card-server {
+  border-color: #93c5fd;
+  background: #f0f7ff;
+}
+.card-client {
+  border-color: #86efac;
+  background: #f1fbf4;
+}
+.link-card {
+  color: inherit;
+  text-decoration: none;
+}
+.link-card:hover {
+  border-color: #6366f1;
+}
+.tag {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.tag-server {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.tag-client {
+  background: #dcfce7;
+  color: #166534;
+}
+.note {
+  font-size: 0.85rem;
+  color: #52525b;
+}
+dl {
+  display: grid;
+  grid-template-columns: 6rem 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+dt {
+  color: #52525b;
+}
+dd {
+  margin: 0;
+  font-weight: 500;
+}
+.lines {
+  list-style: none;
+  padding: 0;
+}
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.grow {
+  flex: 1;
+}
+button {
+  font: inherit;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.primary {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #fff;
+}
+button.danger {
+  color: #b91c1c;
+}
+.compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.compare th,
+.compare td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.5rem;
+  border-top: 1px solid #e4e4e7;
+}
