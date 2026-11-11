@@ -15,7 +15,7 @@
       <p>A recursive function calls itself with a smaller input, and stops at a simple case it can answer directly. Every recursive function needs two parts: a <strong>base case</strong> (the input so small that the answer is known, so no more calls) and a <strong>recursive case</strong> (solve a smaller version of the same problem, then use that answer to build the answer for the current input). Here, the sum up to n is n plus the sum up to n - 1.</p>
       <h2>Complexity</h2>
       <p><strong>Best possible:</strong> <code>O(1)</code> time and <code>O(1)</code> space, with the formula <code>n * (n + 1) / 2</code>. The recursive way is <code>O(n)</code> time (n calls) and <code>O(n)</code> space (n calls waiting on the call stack at the deepest point).</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n)</code> time (n calls, each doing one addition) and <code>O(n)</code> space (n calls wait on the call stack at the deepest point). The time is the recursive best, but the formula <code>n * (n + 1) / 2</code> needs only <code>O(1)</code> time and space.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>

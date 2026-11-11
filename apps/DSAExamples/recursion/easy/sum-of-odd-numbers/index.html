@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sum of odd numbers in an array</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Sum of odd numbers in an array</h1>
+      <p class="lead">Given an array of whole numbers, return the sum of only the odd numbers in it, using recursion (do not use a loop, and do not use reduce or filter). Do not change the array. Negative numbers can be odd too: -3 is odd, and -4 is even. 0 is even. Example: [1, 2, 3, 4, 5] returns 9 (1 + 3 + 5). Example: [2, 4, 6] returns 0 (no odd numbers). Example: [] returns 0. Constraints: the array has 0 to 5000 items, each a whole number from -1000000 to 1000000.</p>
+      <h2>Hint</h2>
+      <p>It is the sum of an array with one more decision: look at the first item (or the item at an index). If it is odd, the answer is that item plus the answer for the rest; if it is even, the answer is just the answer for the rest. The base case is the array with nothing left. Be careful with negative numbers: in JavaScript <code>-3 % 2</code> is <code>-1</code>, not <code>1</code>.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(n)</code> time and <code>O(1)</code> space, with a plain loop. With recursion it is <code>O(n)</code> time (n calls) and <code>O(n)</code> space (n calls waiting on the call stack).</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n&sup2;)</code> time and <code>O(n&sup2;)</code> space. There are n calls, and each call copies the rest of the array with <code>slice</code> (n + (n - 1) + ... + 1 items copied in total). All n calls are waiting on the call stack at the deepest point, and each one holds its own copy. Passing an index instead of copying makes it <code>O(n)</code> time and <code>O(n)</code> space.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

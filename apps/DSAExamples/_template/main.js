@@ -7,11 +7,16 @@
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
 const RUN_TESTS = true;
 
-function solve(input) {
+// The method has a name that says what it does. `solve` only calls it: the tests page runs `solve`.
+function __FUNCTION__(input) {
   // your code
+}
+
+function solve(...args) {
+  return __FUNCTION__(...args);
 }
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
 if (!RUN_TESTS) {
-  console.log(solve([]));
+  console.log(__FUNCTION__([]));
 }

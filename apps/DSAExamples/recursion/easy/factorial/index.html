@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Factorial</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Factorial</h1>
+      <p class="lead">Given a number n, return its factorial, using recursion (do not use a loop). The factorial of n, written n!, is n x (n - 1) x (n - 2) x ... x 1. By definition 0! is 1. Example: n = 5 returns 120 (5 x 4 x 3 x 2 x 1). Example: n = 1 returns 1. Example: n = 0 returns 1. Constraints: n is a whole number from 0 to 20 (20! is the biggest factorial that is still exact in a JavaScript number).</p>
+      <h2>Hint</h2>
+      <p>The factorial of n is n times the factorial of n - 1. Be careful with the base case: it is 0! = 1, not 0 (a base case that returns 0 would make every answer 0, because everything is multiplied by it).</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(n)</code> time (n multiplications) and <code>O(1)</code> space, with a plain loop. With recursion it is <code>O(n)</code> time (n calls) and <code>O(n)</code> space (n calls waiting on the call stack).</p>
+      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

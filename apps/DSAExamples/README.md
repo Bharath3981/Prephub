@@ -22,13 +22,27 @@ arrays/easy/second-largest/
 tests/arrays/easy/second-largest.js     the test cases (optional, outside the problem folder)
 ```
 
+## The method name in main.js
+
+The method that does the work has a name that says what it does (`sumOfArray`, `sumOfN`, `twoSum`). `yarn new` makes it from the folder name (`two-sum` becomes `twoSum`). The page also needs a function called `solve`, so main.js has a short `solve` that only calls the named method; the tests page runs `solve`.
+
+```js
+function sumOfArray(nums) {
+  // your code
+}
+
+function solve(...args) {
+  return sumOfArray(...args);
+}
+```
+
 ## The RUN_TESTS switch (in main.js)
 
 ```js
 const RUN_TESTS = true;
 ...
 if (!RUN_TESTS) {
-  console.log(solve([3, 1, 4, 1, 5])); // my own examples
+  console.log(twoSum([3, 1, 4, 1, 5])); // my own examples (call the named method)
 }
 ```
 

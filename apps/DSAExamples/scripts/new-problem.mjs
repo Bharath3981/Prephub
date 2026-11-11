@@ -54,7 +54,8 @@ const escapeHtml = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;
 async function copyTemplate(name, target, isHtml = false) {
   const text = await readFile(path.join(root, "_template", name), "utf8");
   await mkdir(path.dirname(target), { recursive: true });
-  await writeFile(target, text.replaceAll("__TITLE__", isHtml ? escapeHtml(title) : title));
+  const functionName = slug.replace(/-([a-z0-9])/g, (_, letter) => letter.toUpperCase()); // two-sum -> twoSum: the method that does the work
+  await writeFile(target, text.replaceAll("__TITLE__", isHtml ? escapeHtml(title) : title).replaceAll("__FUNCTION__", functionName));
 }
 
 await copyTemplate("index.html", path.join(folder, "index.html"), true);
