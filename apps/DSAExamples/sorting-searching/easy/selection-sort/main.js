@@ -8,7 +8,7 @@
 
 // true:  the page runs all the test cases (tests/ folder) and shows PASS or FAIL. Your own examples below are skipped.
 // false: the tests do not run (the page shows FAIL for them) and your own examples below run.
-const RUN_TESTS = false;
+const RUN_TESTS = true;
 
 // For selection sort: O(n^2) time in the best, average and worst case (every round looks at all the items after it), O(1) space (in place), at most n - 1 swaps.
 // This solution: to be added after the solution is written.
@@ -18,14 +18,20 @@ function selectionSort(nums) {
   let leastIndex = 0;
   let temp = 0;
   while (sortedIndex < nums.length - 1) {
-    for (let i = sortedIndex + 1; i < nums.length; i++) {
+    let isSorted = true;
+    leastIndex = sortedIndex;
+    for (let i = sortedIndex; i < nums.length; i++) {
       if (nums[leastIndex] > nums[i]) {
         leastIndex = i;
+        isSorted = false;
       }
     }
-    temp = nums[sortedIndex];
-    nums[sortedIndex] = nums[leastIndex];
-    nums[leastIndex] = temp;
+    if (!isSorted) {
+      temp = nums[sortedIndex];
+      nums[sortedIndex] = nums[leastIndex];
+      nums[leastIndex] = temp;
+    }
+
     sortedIndex++;
   }
   return nums;
@@ -38,7 +44,7 @@ function solve(...args) {
 
 // ---- my own quick examples (they run when RUN_TESTS is false) ----
 if (!RUN_TESTS) {
-  const nums = [1, 2, 3, 4, 5];
+  const nums = [2, 3, 4, 5, 1];
   selectionSort(nums);
   console.log(nums); // [11, 12, 22, 25, 64]
 }
