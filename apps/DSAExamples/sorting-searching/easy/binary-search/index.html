@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Binary search</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Binary search</h1>
+      <p class="lead">Given an array of integers nums that is sorted in ascending order (all values are different) and an integer target, find target in nums. If it exists, return its index, otherwise return -1. You must write an algorithm with O(log n) runtime complexity, so a loop over every item does not count: the tests count how many items your code reads on the long arrays, and a solution that reads too many fails. Example: nums = [-1, 0, 3, 5, 9, 12], target = 9 returns 4 (nums[4] is 9). Example: nums = [-1, 0, 3, 5, 9, 12], target = 2 returns -1 (2 is not in the array). Constraints: nums has 1 to 10000 items, every item and the target are between -9999 and 9999, the items are different and sorted from small to large.</p>
+      <h2>Hint</h2>
+      <p>Look at the middle item. If it is the target, you are done. If the target is smaller, it can only be in the left half, and if it is bigger, only in the right half, so throw the other half away and repeat. Keep two indexes, the first and the last place that can still hold the target, and stop when they cross (the target is not there). Do not copy the array with <code>slice</code> on every step: that reads every item again and loses the speed.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(log n)</code> time (the search range is halved on every step) and <code>O(1)</code> space with a loop. A recursive binary search is <code>O(log n)</code> time and <code>O(log n)</code> space (the call stack). A plain loop over every item is <code>O(n)</code> time.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(log n)</code> time and <code>O(1)</code> space. The range between <code>leftIndex</code> and <code>rightIndex</code> is halved on every pass of the loop, so there are at most about log2 n passes (14 for 10000 items), and only three index variables are kept. It reaches the best possible.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

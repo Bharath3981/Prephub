@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Selection sort</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Selection sort</h1>
+      <p class="lead">Sort an array of integers from small to large using selection sort: split the array into a sorted part (at the start, empty at first) and an unsorted part (the rest). Find the smallest item of the unsorted part, swap it with the first item of the unsorted part, and the sorted part grows by one. Repeat until everything is sorted. Sort the array itself (in place): after your function runs, the array must be sorted. You may also return it. Do not use the built-in <code>sort</code>. Selection sort makes at most one swap per round, so at most n swaps in total: the tests count how many times your code writes into the array and fail a solution that writes much more (a bubble sort or an insertion sort does). Example: [64, 25, 12, 22, 11] becomes [11, 12, 22, 25, 64]. Example: [3, 3, 1] becomes [1, 3, 3]. Example: [] stays []. Constraints: the array has 0 to 1000 items, each a whole number from -10000 to 10000. Values can repeat.</p>
+      <h2>Hint</h2>
+      <p>Round i (from 0): look at the items from position i to the end and remember the position of the smallest one (minIndex, starting at i). After looking at all of them, swap the item at i with the item at minIndex. The first i items are now in their final places, so the next round starts at i + 1. The last item needs no round of its own, because it is the only one left.</p>
+      <h2>Complexity</h2>
+      <p><strong>For selection sort:</strong> <code>O(n&sup2;)</code> time in the best, average and worst case, because round i always compares all the items after i, even when the array is already sorted (about n(n - 1) / 2 comparisons; unlike bubble sort it cannot stop early). <code>O(1)</code> space, because it sorts in place. It makes at most n - 1 swaps, which is the fewest of the simple sorts. A good general sort (merge sort, the built-in sort) is <code>O(n log n)</code> time.</p>
+      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

@@ -15,7 +15,8 @@
       <p>Think about what happens when you divide a power of two by 2: you get a power of two again, until you reach 1. So n is a power of two if n is 1 (the base case, true), or if n is even and n / 2 is a power of two. Some numbers can be answered at once (the base case that says false): anything smaller than 1, and any odd number other than 1.</p>
       <h2>Complexity</h2>
       <p><strong>Best possible:</strong> <code>O(1)</code> time and <code>O(1)</code> space, with a bit check and no loop or recursion. With recursion (dividing by 2 on every call) it is <code>O(log n)</code> time (about log2 n calls) and <code>O(log n)</code> space (the calls waiting on the call stack).</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p><strong>Solution 1 (recursion, <code>isPowerOfTwo</code>, the one the tests run):</strong> <code>O(log n)</code> time and <code>O(log n)</code> space. n is halved on every call, so there are about log2 n calls (30 for 2^30, 32 for the biggest values), and they all wait on the call stack at the deepest point. This is the best a recursive solution can do.</p>
+      <p style="margin-bottom: 16px"><strong>Solution 2 (bit check, <code>isPowerOfTwoBitCheck</code>):</strong> <code>O(1)</code> time and <code>O(1)</code> space. A power of two has exactly one 1-bit (8 is 1000), and <code>n - 1</code> flips that bit and every bit after it (7 is 0111), so <code>n &amp; (n - 1)</code> is 0 only for a power of two. It also needs <code>n &gt; 0</code>, because 0 and -2147483648 would pass the bit check. It reaches the best possible.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>

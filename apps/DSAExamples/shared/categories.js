@@ -12,7 +12,7 @@ export const CATEGORIES = [
   { id: "stacks", name: "Stacks", blurb: "Last in, first out" },
   { id: "queues", name: "Queues", blurb: "First in, first out, deques" },
   { id: "recursion", name: "Recursion and backtracking", blurb: "Smaller copies of the same problem, trying choices" },
-  { id: "sorting-searching", name: "Sorting and searching", blurb: "Sorting, binary search" },
+  { id: "sorting-searching", name: "Search and sort", blurb: "Binary search, sorting" },
   { id: "trees", name: "Trees", blurb: "Binary trees, BST, traversals" },
   { id: "heaps", name: "Heaps", blurb: "Priority queues, top K" },
   { id: "graphs", name: "Graphs", blurb: "BFS, DFS, shortest paths" },

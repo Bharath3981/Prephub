@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fibonacci number</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Fibonacci number</h1>
+      <p class="lead">The Fibonacci numbers, written F(n), form a sequence where each number is the sum of the two before it, starting from 0 and 1. That is F(0) = 0, F(1) = 1, and F(n) = F(n - 1) + F(n - 2) for n greater than 1: 0, 1, 1, 2, 3, 5, 8, 13, 21, ... Given n, return F(n), using recursion (do not use a loop). Example: n = 2 returns 1 (F(2) = F(1) + F(0) = 1 + 0). Example: n = 3 returns 2 (F(3) = F(2) + F(1) = 1 + 1). Example: n = 4 returns 3 (F(4) = F(3) + F(2) = 2 + 1). Constraints: n is a whole number from 0 to 30.</p>
+      <h2>Hint</h2>
+      <p>The recursive case is already given by the definition: F(n) is F(n - 1) plus F(n - 2). Note that this function calls itself twice, and that there are two base cases, n = 0 and n = 1, because F(n - 2) goes two steps back. Try n = 30 and look at how long it takes: the same values get calculated again and again (F(2) is calculated many times when you ask for F(30)). If you want to avoid that, keep the answers you already found in an object or a Map (memoization), and pass it as a second parameter.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible:</strong> <code>O(n)</code> time and <code>O(1)</code> space with a loop (<code>O(log n)</code> time with a faster method called fast doubling). Plain recursion with two calls is about <code>O(2<sup>n</sup>)</code> time (<code>O(1.618<sup>n</sup>)</code> to be exact) and <code>O(n)</code> space (the deepest chain of calls is n long). With memoization it is <code>O(n)</code> time and <code>O(n)</code> space.</p>
+      <p><strong>Solution 1 (loop, <code>fibonacci</code>):</strong> <code>O(n)</code> time (one pass through the loop for each step up to n) and <code>O(1)</code> space (only a few variables). It reaches the best possible for a loop.</p>
+      <p style="margin-bottom: 16px"><strong>Solution 2 (recursion, <code>fib</code>, the one the tests run):</strong> <code>O(2<sup>n</sup>)</code> time (to be exact <code>O(1.618<sup>n</sup>)</code>) and <code>O(n)</code> space. Every call makes two more calls, and the same values are calculated again and again (F(2) many times when you ask for F(30)). The deepest chain of calls is n long, and those calls wait on the call stack. Memoization would make it <code>O(n)</code> time and <code>O(n)</code> space.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bubble sort</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Bubble sort</h1>
+      <p class="lead">Sort an array of integers from small to large using bubble sort: go through the array again and again, compare each pair of neighbours, and swap them when they are in the wrong order, so the biggest values "bubble up" to the end. Sort the array itself (in place): after your function runs, the array must be sorted. You may also return it. Do not use the built-in <code>sort</code>. Example: [5, 1, 4, 2, 8] becomes [1, 2, 4, 5, 8]. Example: [3, 3, 1] becomes [1, 3, 3]. Example: [] stays []. Constraints: the array has 0 to 1000 items, each a whole number from -10000 to 10000. Values can repeat.</p>
+      <h2>Hint</h2>
+      <p>One pass: compare items at positions i and i + 1 for i from the start, and swap them when the left one is bigger. After the first pass the biggest value is at the end, after the second pass the two biggest are at the end, and so on, so every pass can stop one item earlier than the last. If a whole pass makes no swap, the array is already sorted and you can stop at once.</p>
+      <h2>Complexity</h2>
+      <p><strong>Best possible for bubble sort:</strong> <code>O(n)</code> time (an already sorted array, when you stop after a pass with no swap) and <code>O(1)</code> space. The average and the worst case (a reversed array) are <code>O(n&sup2;)</code> time, because about n passes make about n comparisons each. Bubble sort sorts in place, so the extra space is <code>O(1)</code>. A good general sort (merge sort, the built-in sort) is <code>O(n log n)</code> time.</p>
+      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>
