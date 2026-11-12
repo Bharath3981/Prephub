@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/products";
+import Link from "next/link";
 import { AddToCartButton } from "./AddToCartButton";
 
 // The products list. It has no state and no event handlers itself, so it is a Server Component (the default):
@@ -22,7 +23,11 @@ export function Products({ products }: { products: Product[] }) {
         {products.map((p) => (
           <tr key={p.id}>
             <td style={cell}>{p.id}</td>
-            <td style={cell}>{p.name}</td>
+            <td style={cell}>
+              <Link href={`/products/${p.id}`} prefetch={false}>
+                {p.name}
+              </Link>
+            </td>
             <td style={cell}>{p.category}</td>
             <td style={{ ...cell, textAlign: "right" }}>{p.price.toFixed(2)}</td>
             <td style={{ ...cell, textAlign: "right" }}>

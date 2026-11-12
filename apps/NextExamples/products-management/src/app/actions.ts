@@ -58,3 +58,8 @@ export async function updateProductAction(
   refresh(); // also re-read the page the user is on
   return { ok: true };
 }
+
+export async function clearFooterCacheAction() {
+  //revalidateTag("footer", { expire: 3600 }); // same name as cacheTag("footer") in SiteFooter
+  updateTag("footer");
+}

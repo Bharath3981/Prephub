@@ -20,3 +20,17 @@ export async function updateProduct(id: number, values: { name: string; price: n
   const result = await pool.query(`UPDATE products SET name = $2, price = $3, stock = $4 WHERE id = $1`, [id, values.name, values.price, values.stock]);
   return result.rowCount === 1;
 }
+
+/** One product by id, or null when there is no such product. */
+export async function getProduct(id: number): Promise<Product | null> {
+  const { rows } = await pool.query(`SELECT id, name, category, price, stock FROM products WHERE id = $1`, [id]);
+  if (rows.length === 0) return null;
+  const r = rows[0];
+  return { id: r.id, name: r.name, category: r.category, price: Number(r.price), stock: r.stock };
+}
+
+/** The ids of the first `limit` products. Used by generateStaticParams to choose which pages to build ahead of time. */
+export async function getProductIds(limit: number): Promise<number[]> {
+  const { rows } = await pool.query(`SELECT id FROM products ORDER BY id LIMIT $1`, [limit]);
+  return rows.map((r) => r.id);
+}

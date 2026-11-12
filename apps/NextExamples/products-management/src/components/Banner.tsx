@@ -10,7 +10,10 @@ export function Banner() {
         <Link href="/">Home</Link>
         <Link href="/products">Products</Link>
         <Link href="/manage-products">Manage products</Link>
-        <Link href="/address">Address</Link>
+        <Link href="/footer-management">Footer management</Link>
+        <Link href="/orders">Orders</Link>
+        <Link href="/parallel-route">Parallel route</Link>
+        <Link href="/memory-leak">Memory leak</Link>
       </nav>
     </header>
   );
