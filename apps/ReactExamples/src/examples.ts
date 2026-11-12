@@ -7,13 +7,16 @@ import { PlaceOrder } from "./examples/PlaceOrder";
 import { Products } from "./examples/Products";
 import { RaceConditions } from "./examples/RaceConditions";
 import { Debounce } from "./examples/Debounce";
+import { DebounceSteps } from "./examples/DebounceSteps";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
 import { HigherOrderComponent } from "./examples/HigherOrderComponent";
 import { InfiniteScroll } from "./examples/infinite-scroll";
+import { InfiniteScrollSteps } from "./examples/InfiniteScrollSteps";
 import { ListKeys } from "./examples/ListKeys";
 import { RulesOfHooks } from "./examples/RulesOfHooks";
 import { SlowTableDeferred, SlowTableMemo, SlowTableProblem, SlowTableVirtual } from "./examples/slow-table";
 import { TimerControls } from "./examples/TimerControls";
+import { TrafficLight } from "./examples/TrafficLight";
 import { UseCallback } from "./examples/UseCallback";
 import { UseFetch } from "./examples/UseFetch";
 import { UseCallbackMemo } from "./examples/UseCallbackMemo";
@@ -42,11 +45,13 @@ export interface ReactExample {
 export const REACT_EXAMPLES: ReactExample[] = [
   { id: "counter", title: "Counter", summary: "useState: state kept in the component, changed by events.", level: "Easy", Component: Counter },
   { id: "list-keys", title: "List keys: index vs id", summary: "Remove the first row: with index keys the typed text and instance stay at the position (the wrong row), with id keys they leave with the person.", level: "Medium", Component: ListKeys },
+  { id: "traffic-light", title: "Traffic light (exercise)", summary: "Exercise: the dummy shows a traffic light with the red light always on. Make it cycle red, green, yellow by itself, and clean up when you leave the page.", level: "Medium", Component: TrafficLight },
   { id: "timer-controls", title: "Timer with Start, Pause, Resume and Stop", summary: "A counter that ticks every second: useEffect with setInterval, cleaned up on pause, stop and unmount.", level: "Medium", Component: TimerControls },
   { id: "context-api", title: "Context API", summary: "Steps 1 and 2: theme and auth contexts in their own folder: createContext, a Provider, a custom hook each, composed in AppProviders, and render counters that show only the components that read a context render again.", level: "Easy", Component: ContextApi },
   { id: "use-state", title: "useState", summary: "Updater functions, copying objects, lazy initial state and the same-value bail-out.", level: "Easy", Component: UseState },
   { id: "use-state-stale-closure", title: "useState: stale closure in a timer", summary: "setCount(count + 1) inside setInterval is stuck at 1 because the timer reads an old snapshot; fix it with an updater function, or with count in the dependency array.", level: "Medium", Component: UseStateStaleClosure },
   { id: "debounce", title: "Debounce: search box", summary: "Typing \"react\" sends five requests without debounce and one with it: a debounced value (useDebouncedValue) and a debounced callback (useDebouncedCallback), with the timer cleaned up on every keystroke.", level: "Medium", Component: Debounce },
+  { id: "debounce-steps", title: "Debounce (exercise)", summary: "Exercise: a search box calls search() on every keystroke. Make it call once, 500 ms after the user stops typing, and clean up the timer.", level: "Medium", Component: DebounceSteps },
   { id: "rules-of-hooks", title: "Rules of Hooks: hook inside an if", summary: "Call a hook inside an if and React throws \"Rendered fewer hooks than expected\": hooks are matched by call order. The broken component sits next to the fixed one.", level: "Easy", Component: RulesOfHooks },
   { id: "use-ref", title: "useRef", summary: "A box that survives re-renders without causing one: get a DOM element, compare a plain variable, a ref and state, and remember the previous value.", level: "Easy", Component: UseRef },
   { id: "use-callback-memo", title: "useCallback with and without React.memo", summary: "A 2 by 2 grid: memo yes or no, useCallback yes or no. Only memo together with useCallback skips the child; each alone changes nothing you can see.", level: "Easy", Component: UseCallbackMemo },
@@ -63,6 +68,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "slow-table-virtual", title: "Slow table 4: render only the visible rows", summary: "Only the rows in view (about 10 of thousands) are in the DOM, with spacer rows for the scroll height.", level: "Medium", Component: SlowTableVirtual },
   { id: "products", title: "Products table: search, filter and an inline add row", summary: "A product table (ID, name, price, category) with a search, a category filter and an inline row to add a product. The API is plain Node with no Express (apps/NodeExamples/products-api, yarn products-api:dev); the data starts from a JSON file.", level: "Medium", Component: Products },
   { id: "use-fetch", title: "Custom hook: useFetch", summary: "The same three states (data, loading, error) and the same effect copied into every component, moved into one useFetch(url) hook: error handling for a 404, cancelling the old request when the url changes, and taking only the first item.", level: "Easy", Component: UseFetch },
+  { id: "infinite-scroll-steps", title: "Infinite scroll, step by step (exercise)", summary: "Exercise: a table that loads 20 posts from an API and loads the next 20 when you scroll to the bottom (IntersectionObserver). You write it one step at a time; the file is only the dummy to start from.", level: "Medium", Component: InfiniteScrollSteps },
   { id: "infinite-scroll", title: "Infinite scroll with IntersectionObserver", summary: "A reusable useInfiniteScroll({ url, page, limit, parse, ref }) hook in its own folder: it loads the first page when the component opens, then loads the next page and calls parse again every time the sentinel element scrolls into view (IntersectionObserver).", level: "Medium", Component: InfiniteScroll },
   { id: "higher-order-component", title: "Higher-order component: withLoading", summary: "A function that takes a component and returns a new one with extra behaviour: withLoading(UserList) shows Loading... while isLoading is true. The original and the enhanced component side by side, and why the HOC is created outside the component.", level: "Easy", Component: HigherOrderComponent },
   { id: "use-callback", title: "useCallback", summary: "A new function is created on every render: without useCallback a memo child re-renders on every keystroke, with it the child is skipped.", level: "Easy", Component: UseCallback },

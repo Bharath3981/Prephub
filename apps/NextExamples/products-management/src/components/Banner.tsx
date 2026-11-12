@@ -1,0 +1,17 @@
+import Link from "next/link";
+
+// A simple banner with three links.
+// No state and no event handlers, so this is a Server Component (the default): it sends no JavaScript to the browser.
+// The styles are inline on purpose: your globals.css is empty, so Tailwind classes would have no effect yet.
+export function Banner() {
+  return (
+    <header style={{ padding: "12px 24px", borderBottom: "1px solid #ccc", background: "#f4f4f5" }}>
+      <nav style={{ display: "flex", gap: "24px" }}>
+        <Link href="/">Home</Link>
+        <Link href="/products">Products</Link>
+        <Link href="/manage-products">Manage products</Link>
+        <Link href="/address">Address</Link>
+      </nav>
+    </header>
+  );
+}

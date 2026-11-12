@@ -2,9 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "next-examples",
+      "name": "products-management",
       "runtimeExecutable": "yarn",
-      "runtimeArgs": ["--cwd", "apps/NextExamples", "dev"],
+      "runtimeArgs": [
+        "--cwd",
+        "apps/NextExamples/products-management",
+        "dev",
+        "-p",
+        "3100"
+      ],
       "port": 3100
     }
   ]
