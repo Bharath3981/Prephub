@@ -9,6 +9,8 @@ import { RaceConditions } from "./examples/RaceConditions";
 import { Debounce } from "./examples/Debounce";
 import { DebounceSteps } from "./examples/DebounceSteps";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
+import { MixedForm } from "./examples/MixedForm";
+import { MixedFormRefs } from "./examples/MixedFormRefs";
 import { HigherOrderComponent } from "./examples/HigherOrderComponent";
 import { InfiniteScroll } from "./examples/infinite-scroll";
 import { InfiniteScrollSteps } from "./examples/InfiniteScrollSteps";
@@ -55,6 +57,8 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "rules-of-hooks", title: "Rules of Hooks: hook inside an if", summary: "Call a hook inside an if and React throws \"Rendered fewer hooks than expected\": hooks are matched by call order. The broken component sits next to the fixed one.", level: "Easy", Component: RulesOfHooks },
   { id: "use-ref", title: "useRef", summary: "A box that survives re-renders without causing one: get a DOM element, compare a plain variable, a ref and state, and remember the previous value.", level: "Easy", Component: UseRef },
   { id: "use-callback-memo", title: "useCallback with and without React.memo", summary: "A 2 by 2 grid: memo yes or no, useCallback yes or no. Only memo together with useCallback skips the child; each alone changes nothing you can see.", level: "Easy", Component: UseCallbackMemo },
+  { id: "mixed-form", title: "Form: controlled and uncontrolled fields", summary: "A form with 10 fields: 4 controlled (live validation, password strength, character counter, a dependent select) and 6 uncontrolled (read with FormData on submit). A render counter shows that only the controlled ones re-render the page. Submit prints all 10 values to the console.", level: "Medium", Component: MixedForm },
+  { id: "mixed-form-refs", title: "Form without a form tag: refs and a Save button", summary: "The same 10 fields with no <form> element: 4 controlled (state) and 6 uncontrolled, each read with a ref when the Save button is clicked. Save prints all 10 values to the console.", level: "Medium", Component: MixedFormRefs },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },
