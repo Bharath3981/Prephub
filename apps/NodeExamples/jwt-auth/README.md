@@ -10,12 +10,12 @@ jwt-auth/
 │   └── src/
 │       ├── server.ts            starts the server (checks the database, listens)
 │       ├── app.ts               the Express app: the checks every request goes through, then the routes
-│       ├── routes/              route.index.ts, route.login.ts, route.account.ts, route.user.ts
-│       ├── controllers/         controller.login.ts, controller.account.ts, controller.user.ts
-│       ├── services/            service.login.ts, service.account.ts, service.user.ts
+│       ├── routes/              route.index.ts, route.login.ts, route.register.ts, route.account.ts, route.user.ts
+│       ├── controllers/         controller.login.ts, controller.register.ts, controller.account.ts, controller.user.ts
+│       ├── services/            service.login.ts, service.register.ts, service.account.ts, service.user.ts
 │       ├── repos/               repo.client.ts (the pool), repo.user.ts, repo.session.ts
-│       ├── dtos/                dto.common.ts, dto.login.ts, dto.account.ts, dto.user.ts
-│       ├── mappers/             mapper.user.ts, mapper.login.ts
+│       ├── dtos/                dto.common.ts, dto.login.ts, dto.register.ts, dto.account.ts, dto.user.ts
+│       ├── mappers/             mapper.user.ts, mapper.login.ts, mapper.register.ts
 │       ├── middlewares/         middleware.no-store.ts, .origin.ts, .content-type.ts, .body.ts, .validate.ts,
 │       │                        .method-not-allowed.ts, .session.ts, .error.ts
 │       ├── errors/              error.app.ts (AppError and its subclasses)
@@ -97,6 +97,7 @@ which executes the TypeScript directly, so there is no build step for it.
 |---|---|
 | `/` Home, `/home-one`, `/home-two` | Everybody (public) |
 | `/login` | Everybody |
+| `/register` | Everybody (creates a real VIEWER account, then goes to `/login` with the email filled in) |
 | `/account` | Logged-in users only (the user's information and the session id) |
 | `/users` | Logged-in users only (the users from the database) |
 
@@ -119,6 +120,29 @@ curl -X POST http://localhost:5003/api/auth/login -H "Content-Type: application/
 ```bash
 curl http://localhost:5003/api/users -H "X-Session-Id: <the sessionId from the login>"
 ```
+
+## Registering a user: `POST /api/auth/register`
+
+Body: `{ "name", "email", "password" }`. Public (nobody is logged in yet). It inserts a row into the PrepHub `"User"` table.
+
+| Rule | Where |
+|---|---|
+| Name 1 to 100 characters; email valid, trimmed and lowercased; **password not empty (no minimum length), at most 72 bytes** (bcrypt ignores the rest), and not equal to the email or the name | `dtos/dto.register.ts` (zod), checked before the controller |
+| Any other field, such as `role`, is refused (`400 "Unknown field."`): nobody picks their own role | `.strict()` on the schema |
+| The password is hashed with bcrypt (cost 12); only the hash is stored | `services/service.register.ts` |
+| The new user gets the role `VIEWER`, status `ACTIVE` | `services/service.register.ts`, `repos/repo.user.ts` |
+| A duplicate email is refused by the database itself in one statement (`INSERT ... ON CONFLICT (email) DO NOTHING`), so two requests at the same moment cannot both succeed | `repos/repo.user.ts` `create` |
+
+| Answer | When |
+|---|---|
+| `201` `{ "message": "Registered", "user": { id, name, email, role } }` | The user was created (no password, no hash in the answer) |
+| `400` with a list of fields | A rule above was broken |
+| `409` `"An account with this email already exists."` | The email is taken (this also tells a caller that the email is registered: a common trade-off) |
+| `403`, `413`, `415`, `405` | The shared checks (see the next section) |
+
+**Important:** the example writes to PrepHub's real `"User"` table, so a registered user is a real PrepHub account with the
+`VIEWER` role that can also sign in to PrepHub. There is no rate limit yet, and bcrypt is slow on purpose, so keep this example
+on your own machine. Remove a test user with `DELETE FROM "User" WHERE email = '...'` (its sessions are deleted with it).
 
 ## Checks and error codes
 

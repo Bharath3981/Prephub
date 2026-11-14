@@ -8,6 +8,7 @@ import HomeOne from "./pages/HomeOne";
 import HomeTwo from "./pages/HomeTwo";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import Register from "./pages/Register";
 import Users from "./pages/Users";
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
             <Route path="home-one" element={<HomeOne />} />
             <Route path="home-two" element={<HomeTwo />} />
             <Route path="login" element={<Login />} />
+            <Route path="register" element={<Register />} />
 
             {/* private routes: only after login */}
             <Route element={<ProtectedRoute />}>

@@ -64,9 +64,14 @@ export default function ProfileMenu() {
               </button>
             </>
           ) : (
-            <Link role="menuitem" to="/login" onClick={() => setOpen(false)}>
-              Login
-            </Link>
+            <>
+              <Link role="menuitem" to="/login" onClick={() => setOpen(false)}>
+                Login
+              </Link>
+              <Link role="menuitem" to="/register" onClick={() => setOpen(false)}>
+                Register
+              </Link>
+            </>
           )}
         </div>
       )}

@@ -17,6 +17,16 @@ export interface MessageResponse {
   message: string;
 }
 
+// One problem with one field of a request, for example { field: "email", message: "Email is not valid." }
+export interface FieldError {
+  field: string;
+  message: string;
+}
+
+export interface RegisterResponse extends MessageResponse {
+  user: User;
+}
+
 export interface LoginResponse extends MessageResponse {
   user: User;
   sessionId: string; // the id of the new row in the "Session" table
