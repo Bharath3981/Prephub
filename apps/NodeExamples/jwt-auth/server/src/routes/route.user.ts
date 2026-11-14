@@ -1,11 +1,12 @@
+// This router is mounted at /api/users (see route.index.ts).
 import { Router } from "express";
-import type { RequestHandler } from "express";
-import type { UserController } from "../controllers/controller.user.js";
+import * as userController from "../controllers/controller.user.js";
+import { methodNotAllowed } from "../middlewares/middleware.method-not-allowed.js";
+import { requireSession } from "../middlewares/middleware.session.js";
 
-// mounted at /api/users. Every route here is private: the session check runs first.
-export const createUserRouter = (controller: UserController, requireSession: RequestHandler): Router => {
-  const router = Router();
-  router.use(requireSession);
-  router.get("/", controller.list);
-  return router;
-};
+export const userRouter = Router();
+
+// GET /api/users: private, so requireSession runs first and refuses a request without an active session
+userRouter.get("/", requireSession, userController.list);
+// any other method on /api/users: 405
+userRouter.all("/", methodNotAllowed(["GET", "HEAD"]));

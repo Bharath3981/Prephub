@@ -1,40 +1,31 @@
-// Builds the Express app and wires the layers together: repos -> services -> controllers -> routes.
-// Each layer receives the one below it, so a test can build the same app with a fake repo.
+// The Express app. It loads the routes; each route file loads its controller; each controller loads its service;
+// each service loads the repos and utils it needs:
+//
+//   app.ts -> routes -> controllers -> services -> repos (SQL) and utils
+//
+// Nothing is passed around: every file imports what it uses, so you can follow the code by following the imports.
 import express from "express";
-import type { Express } from "express";
-import { createAccountController } from "./controllers/controller.account.js";
-import { createLoginController } from "./controllers/controller.login.js";
-import { createUserController } from "./controllers/controller.user.js";
+import { jsonBody } from "./middlewares/middleware.body.js";
+import { requireJson } from "./middlewares/middleware.content-type.js";
 import { errorHandler, notFoundHandler } from "./middlewares/middleware.error.js";
-import { createRequireSession } from "./middlewares/middleware.session.js";
-import { pool } from "./repos/repo.client.js";
-import { createSessionRepo } from "./repos/repo.session.js";
-import { createUserRepo } from "./repos/repo.user.js";
-import { createApiRouter } from "./routes/route.index.js";
-import { createAccountService } from "./services/service.account.js";
-import { createLoginService } from "./services/service.login.js";
-import { createUserService } from "./services/service.user.js";
+import { noStore } from "./middlewares/middleware.no-store.js";
+import { checkOrigin } from "./middlewares/middleware.origin.js";
+import { apiRouter } from "./routes/route.index.js";
 
-export const createApp = (): Express => {
-  // repos: the only code that talks to Postgres
-  const userRepo = createUserRepo(pool);
-  const sessionRepo = createSessionRepo(pool);
+export const app = express();
 
-  // services: the business rules
-  const loginService = createLoginService({ userRepo, sessionRepo });
-  const accountService = createAccountService();
-  const userService = createUserService({ userRepo });
+// The checks every /api request goes through, in this order. The cheap header checks come first,
+// so a bad request is refused before its body is read.
+app.use("/api", noStore); // answers are never cached
+app.use("/api", checkOrigin); // 403: another website may not send changes
+app.use("/api", requireJson); // 415: a body must be JSON
+app.use(jsonBody); // 413: body too large, 400: invalid JSON; otherwise the JSON is in req.body
 
-  // controllers and middleware: the HTTP side
-  const loginController = createLoginController(loginService);
-  const accountController = createAccountController(accountService);
-  const userController = createUserController(userService);
-  const requireSession = createRequireSession(sessionRepo);
+// The routes
+app.use("/api", apiRouter);
 
-  const app = express();
-  app.use(express.json()); // reads the JSON body into req.body
-  app.use("/api", createApiRouter({ loginController, accountController, userController, requireSession }));
-  app.use("/api", notFoundHandler); // an /api path no router handled
-  app.use(errorHandler);
-  return app;
-};
+// An /api path that no route handled
+app.use("/api", notFoundHandler);
+
+// Any error passed on with next(error) or thrown in a normal middleware ends up here (it must come last)
+app.use(errorHandler);

@@ -1,26 +1,34 @@
 // A controller reads the request, calls the service, and sends the answer. No business rules, no SQL.
-import type { LoginRequest, LoginResponse, LogoutRequest } from "../dtos/dto.login.js";
+//
+// Every controller function has the same shape: try to do the work; if anything throws, call next(error).
+// Express does not catch errors from async functions by itself, so next(error) is how an error reaches errorHandler
+// (middleware.error.ts), which turns it into the HTTP answer.
+import type { NextFunction, Request, Response } from "express";
 import type { MessageResponse } from "../dtos/dto.common.js";
+import type { LoginRequest, LoginResponse, LogoutRequest } from "../dtos/dto.login.js";
 import { toLoginResponse } from "../mappers/mapper.login.js";
-import type { LoginService } from "../services/service.login.js";
-import { asyncHandler } from "../utils/util.async-handler.js";
+import * as loginService from "../services/service.login.js";
 import { asText } from "../utils/util.input.js";
 
-export const createLoginController = (loginService: LoginService) => ({
-  // POST /api/auth/login   body: { email, password }
-  login: asyncHandler<LoginRequest, LoginResponse>(async (req, res) => {
+// POST /api/auth/login   body: { email, password }
+export async function login(req: Request<object, LoginResponse, LoginRequest>, res: Response<LoginResponse>, next: NextFunction): Promise<void> {
+  try {
     const result = await loginService.login(asText(req.body?.email), asText(req.body?.password), {
       userAgent: req.get("user-agent") ?? null,
       ipAddress: req.ip ?? null,
     });
     res.json(toLoginResponse(result));
-  }),
+  } catch (error) {
+    next(error);
+  }
+}
 
-  // POST /api/auth/logout   body: { sessionId }
-  logout: asyncHandler<LogoutRequest, MessageResponse>(async (req, res) => {
+// POST /api/auth/logout   body: { sessionId }
+export async function logout(req: Request<object, MessageResponse, LogoutRequest>, res: Response<MessageResponse>, next: NextFunction): Promise<void> {
+  try {
     await loginService.logout(asText(req.body?.sessionId));
     res.json({ message: "Logged out" });
-  }),
-});
-
-export type LoginController = ReturnType<typeof createLoginController>;
+  } catch (error) {
+    next(error);
+  }
+}

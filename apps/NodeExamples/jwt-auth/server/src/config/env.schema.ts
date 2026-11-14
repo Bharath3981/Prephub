@@ -1,5 +1,5 @@
 // The rules for the server's settings. This file only DEFINES and CHECKS them (no process.env here),
-// so a test can feed it any values. config/env.ts applies it to the real environment.
+// so it can be checked on its own. config/env.ts applies it to the real environment.
 //
 // Every setting of this example starts with EXAMPLE_ on purpose: the server also loads apps/api/.env (for DATABASE_URL),
 // and that file has names like PORT and ACCESS_TOKEN_SECRET that belong to the PrepHub API. We never read those.
@@ -28,6 +28,35 @@ const blankAsMissing = (schema: z.ZodTypeAny) => z.preprocess((value) => (value 
 
 const wholeNumber = (min: number, max: number, fallback: number) =>
   blankAsMissing(z.coerce.number().int().min(min).max(max).default(fallback));
+
+// An origin is scheme + host + optional port, exactly as a browser sends it in the Origin header: no path, no trailing slash.
+const isOrigin = (value: string): boolean => {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.origin === value;
+  } catch {
+    return false;
+  }
+};
+
+// "http://localhost:5177,https://app.example.com" -> ["http://localhost:5177", "https://app.example.com"]
+const originList = z
+  .string()
+  .transform((value) =>
+    value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
+  .pipe(
+    z
+      .array(
+        z
+          .string()
+          .refine(isOrigin, "must be an origin such as http://localhost:5177 (scheme, host and optional port; no path, no trailing slash)."),
+      )
+      .min(1, "needs at least one origin."),
+  );
 
 const schema = z
   .object({
@@ -62,6 +91,9 @@ const schema = z
 
     // `false` is only for plain http on a local machine; production must keep cookies Secure
     EXAMPLE_COOKIE_SECURE: blankAsMissing(z.enum(["true", "false"]).default("true")),
+
+    // the websites allowed to send state-changing requests (login, logout, ...). Comma-separated. Anything else gets 403.
+    EXAMPLE_ALLOWED_ORIGINS: blankAsMissing(originList.default("http://localhost:5177")),
   })
   .superRefine((settings, context) => {
     if (settings.EXAMPLE_REFRESH_IDLE_DAYS > settings.EXAMPLE_REFRESH_ABSOLUTE_DAYS) {
@@ -76,6 +108,13 @@ const schema = z
         code: z.ZodIssueCode.custom,
         path: ["EXAMPLE_COOKIE_SECURE"],
         message: "must be true when NODE_ENV is production.",
+      });
+    }
+    if (settings.NODE_ENV === "production" && settings.EXAMPLE_ALLOWED_ORIGINS.some((origin: string) => !origin.startsWith("https://"))) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["EXAMPLE_ALLOWED_ORIGINS"],
+        message: "must use https when NODE_ENV is production.",
       });
     }
   });
@@ -98,6 +137,7 @@ export interface Env {
   cookie: {
     secure: boolean;
   };
+  allowedOrigins: readonly string[];
 }
 
 const deepFreeze = <T extends object>(value: T): T => {
@@ -134,5 +174,6 @@ export const parseEnv = (source: Record<string, string | undefined>): Env => {
     cookie: {
       secure: settings.EXAMPLE_COOKIE_SECURE === "true",
     },
+    allowedOrigins: settings.EXAMPLE_ALLOWED_ORIGINS,
   });
 };

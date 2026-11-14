@@ -9,17 +9,18 @@ jwt-auth/
 ├── server/   Express + pg (port 5003), organised by layer; every file name starts with its layer prefix
 │   └── src/
 │       ├── server.ts            starts the server (checks the database, listens)
-│       ├── app.ts               builds the app and wires the layers: repos -> services -> controllers -> routes
+│       ├── app.ts               the Express app: the checks every request goes through, then the routes
 │       ├── routes/              route.index.ts, route.login.ts, route.account.ts, route.user.ts
 │       ├── controllers/         controller.login.ts, controller.account.ts, controller.user.ts
 │       ├── services/            service.login.ts, service.account.ts, service.user.ts
 │       ├── repos/               repo.client.ts (the pool), repo.user.ts, repo.session.ts
 │       ├── dtos/                dto.common.ts, dto.login.ts, dto.account.ts, dto.user.ts
 │       ├── mappers/             mapper.user.ts, mapper.login.ts
-│       ├── middlewares/         middleware.session.ts, middleware.error.ts
+│       ├── middlewares/         middleware.no-store.ts, .origin.ts, .content-type.ts, .body.ts, .validate.ts,
+│       │                        .method-not-allowed.ts, .session.ts, .error.ts
 │       ├── errors/              error.app.ts (AppError and its subclasses)
-│       ├── utils/               util.async-handler.ts, util.input.ts
-│       └── config/              env.ts
+│       ├── utils/               util.input.ts, util.http.ts
+│       └── config/              env.ts, env.schema.ts
 └── client/   React + React Router (port 5177), proxies /api to the server
               src/main.tsx, App.tsx, api.ts, types.ts, auth/, components/, pages/
 ```
@@ -35,8 +36,29 @@ jwt-auth/
 | Mapper | Turns repo data into response data (the password hash is left behind here) | |
 | Middleware | Code that runs before a route (session check) or turns errors into answers | |
 
-Each layer receives the one below it as an argument (`createLoginService({ userRepo, sessionRepo })`), so a test can build
-the same service with a fake repo. `app.ts` is the one place that connects them.
+### How the layers connect
+
+Every file simply **imports what it uses**, so you can follow the code by following the imports:
+
+```
+app.ts  ->  routes  ->  controllers  ->  services  ->  repos (SQL) and utils
+```
+
+- `app.ts` imports `route.index.ts`, which imports the three route files.
+- Each route file imports its controller (and the middlewares that guard the route).
+- Each controller imports its service (and a mapper for the answer).
+- Each service imports the repos (and the utils) it needs.
+
+Routes are written one line each, with nothing hidden:
+
+```ts
+loginRouter.post("/login", validateBody(loginSchema), loginController.login);   // POST /api/auth/login
+loginRouter.all("/login", methodNotAllowed(["POST"]));                           // any other method on /login: 405
+```
+
+Controllers and the session middleware are `async`, and Express does not catch errors from async functions, so each one
+does `try { ... } catch (error) { next(error); }`. `next(error)` sends the error to `errorHandler` (`middleware.error.ts`),
+which turns it into the HTTP answer. A normal (not async) middleware can simply `throw`.
 
 ## Run it
 
@@ -97,6 +119,32 @@ curl -X POST http://localhost:5003/api/auth/login -H "Content-Type: application/
 ```bash
 curl http://localhost:5003/api/users -H "X-Session-Id: <the sessionId from the login>"
 ```
+
+## Checks and error codes
+
+Every `/api` request goes through these checks in `app.ts`, in this order (the cheap header checks first, so a bad request is
+refused before its body is read). The login route then validates the body with a zod schema (`dtos/dto.login.ts`).
+
+| Order | Check | Where | Answer |
+|---|---|---|---|
+| 1 | Answers are never cached | `middleware.no-store.ts` | `Cache-Control: no-store` on every response |
+| 2 | Origin: a changing request (POST, PUT, PATCH, DELETE) must come from an allowed origin, and not be marked cross-site by the browser | `middleware.origin.ts` | `403` |
+| 3 | A request with a body must be `application/json` | `middleware.content-type.ts` | `415` |
+| 4 | Body size (10 KB) and valid JSON | `middleware.body.ts` | `413`, `400` |
+| 5 | The body has the right fields (login: `email`, `password`) | `middleware.validate.ts` with `loginSchema` | `400` with a list of fields |
+| 6 | The credentials are right | `service.login.ts` | `401`, one message for every failure |
+
+Other answers: `405` (a wrong method on a path that exists, with an `Allow` header), `404` (no such path), `500` (unexpected, with a
+generic message; the details are only logged).
+
+A validation answer looks like this, and never contains the value that was sent:
+
+```json
+{ "message": "Validation failed.", "errors": [ { "field": "email", "message": "Email is not valid." } ] }
+```
+
+The allowed origins come from `EXAMPLE_ALLOWED_ORIGINS` (default `http://localhost:5177`; see `.env.example`). The match is exact:
+`http://127.0.0.1:5177` is a different origin from `http://localhost:5177`.
 
 ## How the flow works
 

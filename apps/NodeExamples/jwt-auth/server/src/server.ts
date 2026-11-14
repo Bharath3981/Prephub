@@ -1,7 +1,7 @@
 // Starts the server: checks the database, then listens.
 //
 // Run it:   yarn dev      (port 5003; the database URL comes from apps/api/.env)
-import { createApp } from "./app.js";
+import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { pool } from "./repos/repo.client.js";
 
@@ -9,4 +9,4 @@ import { pool } from "./repos/repo.client.js";
 await pool.query("SELECT 1");
 console.log("Connected to Postgres");
 
-createApp().listen(env.port, () => console.log(`JWT example API on http://localhost:${env.port}`));
+app.listen(env.port, () => console.log(`JWT example API on http://localhost:${env.port}`));

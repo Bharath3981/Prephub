@@ -1,24 +1,17 @@
-// Registers every router under /api, in one place.
+// Puts every router under /api. app.ts mounts this one router at /api.
 import { Router } from "express";
-import type { RequestHandler } from "express";
-import type { AccountController } from "../controllers/controller.account.js";
-import type { LoginController } from "../controllers/controller.login.js";
-import type { UserController } from "../controllers/controller.user.js";
-import { createAccountRouter } from "./route.account.js";
-import { createLoginRouter } from "./route.login.js";
-import { createUserRouter } from "./route.user.js";
+import { accountRouter } from "./route.account.js";
+import { loginRouter } from "./route.login.js";
+import { registerRouter } from "./route.register.js";
+import { userRouter } from "./route.user.js";
 
-export interface ApiDependencies {
-  loginController: LoginController;
-  accountController: AccountController;
-  userController: UserController;
-  requireSession: RequestHandler;
-}
+export const apiRouter = Router();
 
-export const createApiRouter = ({ loginController, accountController, userController, requireSession }: ApiDependencies): Router => {
-  const router = Router();
-  router.use("/auth", createLoginRouter(loginController)); // POST /api/auth/login, /api/auth/logout
-  router.use("/auth", createAccountRouter(accountController)); // POST /api/auth/forgot-password, /api/auth/change-password
-  router.use("/users", createUserRouter(userController, requireSession)); // GET /api/users
-  return router;
-};
+// /api/auth/login, /api/auth/logout
+apiRouter.use("/auth", loginRouter);
+// /api/auth/register
+apiRouter.use("/auth", registerRouter);
+// /api/auth/forgot-password, /api/auth/change-password
+apiRouter.use("/auth", accountRouter);
+// /api/users
+apiRouter.use("/users", userRouter);
