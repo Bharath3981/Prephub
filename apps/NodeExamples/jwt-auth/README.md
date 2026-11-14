@@ -43,6 +43,17 @@ the same service with a fake repo. `app.ts` is the one place that connects them.
 You need the Postgres container running (`tbn-postgres-1`) and `apps/api/.env`, which holds the `DATABASE_URL`.
 The server loads that file directly (`--env-file=../../../api/.env`), so the password is not copied anywhere.
 
+The server also needs its own secret, in a git-ignored `server/.env`. Create it once:
+
+```bash
+cd apps/NodeExamples/jwt-auth/server && cp .env.example .env
+```
+
+Then put a random value after `EXAMPLE_JWT_SECRET=` (generate one with `openssl rand -base64 48`). The server checks every setting at
+start-up (see `src/config/env.schema.ts`) and refuses to start if the secret is missing or weak. All the settings of this
+example start with `EXAMPLE_`, so they never clash with the PrepHub API's names (`PORT`, `ACCESS_TOKEN_SECRET`, ...) that
+come in through `apps/api/.env`.
+
 Two terminals:
 
 ```bash
