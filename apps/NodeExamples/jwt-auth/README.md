@@ -6,14 +6,37 @@ The users and the sessions are **real**: they live in the PrepHub Postgres datab
 
 ```
 jwt-auth/
-├── server/   Express + pg (port 5003)
-│             src/server.ts       routes
-│             src/db.ts           the one connection pool
-│             src/userRepo.ts     SQL on "User" and "Role"
-│             src/sessionRepo.ts  SQL on "Session"
+├── server/   Express + pg (port 5003), organised by layer; every file name starts with its layer prefix
+│   └── src/
+│       ├── server.ts            starts the server (checks the database, listens)
+│       ├── app.ts               builds the app and wires the layers: repos -> services -> controllers -> routes
+│       ├── routes/              route.index.ts, route.login.ts, route.account.ts, route.user.ts
+│       ├── controllers/         controller.login.ts, controller.account.ts, controller.user.ts
+│       ├── services/            service.login.ts, service.account.ts, service.user.ts
+│       ├── repos/               repo.client.ts (the pool), repo.user.ts, repo.session.ts
+│       ├── dtos/                dto.common.ts, dto.login.ts, dto.account.ts, dto.user.ts
+│       ├── mappers/             mapper.user.ts, mapper.login.ts
+│       ├── middlewares/         middleware.session.ts, middleware.error.ts
+│       ├── errors/              error.app.ts (AppError and its subclasses)
+│       ├── utils/               util.async-handler.ts, util.input.ts
+│       └── config/              env.ts
 └── client/   React + React Router (port 5177), proxies /api to the server
               src/main.tsx, App.tsx, api.ts, types.ts, auth/, components/, pages/
 ```
+
+### The layers
+
+| Layer | Job | Must not |
+|---|---|---|
+| Route | URL, HTTP method, which middleware and controller | contain logic |
+| Controller | Read the request, call the service, send the answer (through a mapper) | contain business rules or SQL |
+| Service | The rules (check the password, create a session). Takes plain values, throws an `AppError` | know about `req` or `res` |
+| Repo | SQL. The only code that touches Postgres | contain rules |
+| Mapper | Turns repo data into response data (the password hash is left behind here) | |
+| Middleware | Code that runs before a route (session check) or turns errors into answers | |
+
+Each layer receives the one below it as an argument (`createLoginService({ userRepo, sessionRepo })`), so a test can build
+the same service with a fake repo. `app.ts` is the one place that connects them.
 
 ## Run it
 
