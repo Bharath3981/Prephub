@@ -9,6 +9,7 @@ import { RaceConditions } from "./examples/RaceConditions";
 import { Debounce } from "./examples/Debounce";
 import { DebounceSteps } from "./examples/DebounceSteps";
 import { ErrorBoundaries } from "./examples/ErrorBoundaries";
+import { InpDemo } from "./examples/InpDemo";
 import { MixedForm } from "./examples/MixedForm";
 import { MixedFormRefs } from "./examples/MixedFormRefs";
 import { HigherOrderComponent } from "./examples/HigherOrderComponent";
@@ -59,6 +60,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "use-callback-memo", title: "useCallback with and without React.memo", summary: "A 2 by 2 grid: memo yes or no, useCallback yes or no. Only memo together with useCallback skips the child; each alone changes nothing you can see.", level: "Easy", Component: UseCallbackMemo },
   { id: "mixed-form", title: "Form: controlled and uncontrolled fields", summary: "A form with 10 fields: 4 controlled (live validation, password strength, character counter, a dependent select) and 6 uncontrolled (read with FormData on submit). A render counter shows that only the controlled ones re-render the page. Submit prints all 10 values to the console.", level: "Medium", Component: MixedForm },
   { id: "mixed-form-refs", title: "Form without a form tag: refs and a Save button", summary: "The same 10 fields with no <form> element: 4 controlled (state) and 6 uncontrolled, each read with a ref when the Save button is clicked. Save prints all 10 values to the console.", level: "Medium", Component: MixedFormRefs },
+  { id: "inp-demo", title: "INP: typing and clicking, without and with useTransition", summary: "Interaction to Next Paint: a text box that prints what you type, above a slow list of 200 rows. Without a transition every key press renders the whole list first, so the box lags. With useTransition the typed text appears at once and the list catches up. Measure both in Chrome DevTools (Performance tab, Interactions track).", level: "Medium", Component: InpDemo },
   { id: "complex-form", title: "Complex form with nested addresses", summary: "Immutable updates without Immer: objects with spread, a nested array of addresses with map, filter and append. Submissions persist in localStorage; edit loads a row back into the form.", level: "Hard", Component: ComplexForm },
   { id: "complex-form-immer", title: "Complex form with Immer", summary: "The same form, but state is updated with Immer's produce: write mutating-style code (assign, push, splice) and get a new immutable state. Compare with the plain spread/map/filter version.", level: "Hard", Component: ComplexFormImmer },
   { id: "use-effect", title: "useEffect", summary: "Dependency arrays and cleanup, fetch race conditions, subscriptions, timers and stale closures, Strict Mode double run, derived state, and effect order.", level: "Medium", Component: UseEffect },

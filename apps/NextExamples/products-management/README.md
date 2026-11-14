@@ -86,3 +86,18 @@ src/components/EditableProductRow.tsx  one editable row: name, price, stock and 
 - Editing a product (`updateProductAction`) calls `updateTag("products")`, so the cached list is rebuilt on the next visit.
 - Cart actions call `refresh()`: the page is requested again, the cart is re-read, and the cached list is **not** touched.
 - To see it: the line `[server] CachedProducts is rendering` is printed in the terminal only when the list is built, not when it is served from the cache.
+
+## Login and the private page
+
+- **Log in** at `/login` with e-mail and password. The demo account is `demo@example.com`; its password is `DEMO_USER_PASSWORD` in your `.env.local`.
+  To choose your own, edit that value (10 characters or more) and run `yarn user:set-password`.
+- **`/account` is private.** It shows the user's details and lets them change their display name (a Server Action that works only for the logged-in user).
+- **How it works**
+  - Users are in Postgres (`users`); only a scrypt **hash** of the password is stored (`src/lib/password.ts`).
+  - A login creates a **session** in the database (`sessions`). The browser gets a random token in an `httpOnly` cookie, and the database keeps only the token's SHA-256 hash.
+    Deleting the row logs the browser out at once (`src/lib/auth.ts`).
+  - **Two gates** protect `/account`: `src/proxy.ts` (no cookie: redirect to `/login`) and `requireUser()` in the page and in the Server Action,
+    which look the session up in the database. The proxy is only a fast first check, the second gate is the real security.
+  - Login uses one generic error for a wrong e-mail or password, checks the password against a dummy hash when the e-mail does not exist,
+    locks an e-mail for 15 minutes after 5 failed attempts, makes a new token for each login, and only follows `?next=` to a path inside the site.
+- The cart and the Manage products page are **not** protected yet, and the cart still belongs to the demo user.

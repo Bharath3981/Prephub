@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { AuthLinks } from "./AuthLinks";
 
 // A simple banner with three links.
 // No state and no event handlers, so this is a Server Component (the default): it sends no JavaScript to the browser.
@@ -14,6 +16,11 @@ export function Banner() {
         <Link href="/orders">Orders</Link>
         <Link href="/parallel-route">Parallel route</Link>
         <Link href="/memory-leak">Memory leak</Link>
+        <span style={{ marginLeft: "auto" }}>
+          <Suspense fallback={<div>Loading</div>}>
+            <AuthLinks />
+          </Suspense>
+        </span>
       </nav>
     </header>
   );

@@ -1,48 +1,44 @@
 import { useEffect, useState } from "react";
 
-const lightSteps = [
-  { color: "red", delay: 1 },
-  { color: "orange", delay: 2 },
+const LIGHT_STEPS = [
+  { color: "red", delay: 5 },
+  { color: "orange", delay: 1 },
   { color: "green", delay: 4 },
 ];
 
 export function TrafficLight() {
-  const [lightIndex, setLightIndex] = useState(0);
-
+  const [activeLight, setActivelight] = useState<number>(0);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setLightIndex((index) => {
-        if (index > 1) {
+    let timer = setTimeout(() => {
+      setActivelight((index) => {
+        if (index >= 2) {
           return 0;
         } else {
-          index++;
-          return index;
+          return activeLight + 1;
         }
       });
-    }, lightSteps[lightIndex].delay * 1000);
+    }, LIGHT_STEPS[activeLight].delay * 1000);
     return () => {
       clearTimeout(timer);
     };
-  }, [lightIndex]);
+  });
   return (
     <div>
-      <div>
-        {lightIndex}
-        {lightSteps.map((step, index) => {
-          return (
-            <div
-              style={{
-                width: "50px",
-                height: "50px",
-                margin: "5px",
-                border: "1px solid black",
-                borderRadius: "30px",
-                backgroundColor: lightIndex == index ? step.color : "white",
-              }}
-            ></div>
-          );
-        })}
-      </div>
+      {LIGHT_STEPS.map((light, index) => {
+        return (
+          <div
+            key={light.color}
+            style={{
+              margin: "10px",
+              border: "1px solid black",
+              borderRadius: "30px",
+              background: index === activeLight ? light.color : "white",
+              width: "50px",
+              height: "50px",
+            }}
+          ></div>
+        );
+      })}
     </div>
   );
 }

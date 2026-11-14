@@ -2,40 +2,41 @@ import { useEffect, useRef, useState } from "react";
 
 type Todo = {
   id: number;
-  userId: number;
   title: string;
   completed: boolean;
 };
 
-const limit = 20;
+const limit = "https://jsonplaceholder.typicode.com/todos";
 export function InfiniteScrollSteps() {
-  const [todos, setTodos] = useState<Todo[]>([]);
+  const [rows, setRows] = useState<Todo[]>([]);
   const [error, setError] = useState<string>("");
   const sentinelRef = useRef(null);
   const page = useRef(0);
 
-  const getTodos = async (page = 1) => {
+  const getTodos = async (page: number = 1, signal) => {
     try {
-      const res = await fetch(`https://jsonplaceholder.typicode.com/todos?_page=${page}&_limit=${limit}`);
+      const res = await fetch(`https://jsonplaceholder.typicode.com/todos?_page=${page}&_limit=20`, { signal });
       if (!res.ok) {
-        setError("There is some error");
+        setError("There is osme error");
+        return;
       }
-      const todos = await res.json();
-      setTodos((oldTodos) => {
-        return [...oldTodos, ...todos];
+      const data = await res.json();
+      setRows((oldRows) => {
+        return [...oldRows, ...data];
       });
     } catch (e) {
       setError("There is some error");
     }
   };
+
   useEffect(() => {
-    //getTodos();
+    const aborter = new AbortController();
     const sentinel = sentinelRef.current;
     if (!sentinel) return;
     const observer = new IntersectionObserver((entires) => {
       if (entires[0].isIntersecting) {
         page.current = page.current + 1;
-        getTodos(page.current);
+        getTodos(page.current, aborter.signal);
       }
     });
     observer.observe(sentinel);
@@ -43,11 +44,12 @@ export function InfiniteScrollSteps() {
       observer.disconnect();
     };
   }, []);
+
   return (
     <div>
-      <div style={{ height: "300px", overflowY: "auto" }}>
-        <table style={{ border: "1px solid", width: "100%" }}>
-          <thead style={{ backgroundColor: "gray", color: "white", textAlign: "center" }}>
+      <div style={{ height: "300px", overflowY: "scroll" }}>
+        <table style={{ width: "100%" }}>
+          <thead style={{ background: "gray", color: "white" }}>
             <tr>
               <th>id</th>
               <th>title</th>
@@ -55,12 +57,12 @@ export function InfiniteScrollSteps() {
             </tr>
           </thead>
           <tbody>
-            {todos.map((todo) => {
+            {rows.map((row) => {
               return (
-                <tr key={todo.id}>
-                  <td>{todo.id}</td>
-                  <td>{todo.title}</td>
-                  <td>{todo.completed ? "YES" : "NO"}</td>
+                <tr key={row.id}>
+                  <td>{row.id}</td>
+                  <td>{row.title}</td>
+                  <td>{row.completed ? "YES" : "NO"}</td>
                 </tr>
               );
             })}
