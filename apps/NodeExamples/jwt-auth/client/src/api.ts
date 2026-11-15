@@ -26,8 +26,8 @@ const isFieldError = (value: unknown): value is FieldError =>
 const readFieldErrors = (data: unknown): FieldError[] =>
   typeof data === "object" && data !== null && "errors" in data && Array.isArray(data.errors) ? data.errors.filter(isFieldError) : [];
 
-// T is the shape of the JSON we expect back; the caller says what it is.
-const request = async <T>(url: string, options?: RequestInit): Promise<T> => {
+// One HTTP call. T is the shape of the JSON we expect back; the caller says what it is.
+const send = async <T>(url: string, options?: RequestInit): Promise<T> => {
   const headers = new Headers(options?.headers);
   headers.set("Content-Type", "application/json");
 
@@ -42,6 +42,42 @@ const request = async <T>(url: string, options?: RequestInit): Promise<T> => {
     throw new ApiError(message, response.status, readFieldErrors(data));
   }
   return data as T;
+};
+
+// ---- the refresh token ----
+// The access token lives only 10 minutes. When it ends, the server answers 401. We do not log the user out at once:
+// we ask /api/auth/refresh for a new pair of tokens (the browser sends the refresh cookie by itself), and repeat the call.
+//
+// A refresh token works only ONCE. If three calls fail together and each one refreshed on its own, the second and third
+// would present a token that is already used, and the server would take that for theft and end the session.
+// So all the calls that fail together share ONE refresh: the first starts it, the others wait for the same answer.
+let refreshInFlight: Promise<void> | null = null;
+
+const refreshTokens = (): Promise<void> => {
+  refreshInFlight ??= send<MessageResponse>("/api/auth/refresh", { method: "POST" })
+    .then(() => undefined)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+};
+
+// These answer 401 for their own reasons (wrong password, no refresh token...), so a refresh would not help.
+const NO_REFRESH = ["/api/auth/login", "/api/auth/register", "/api/auth/refresh"];
+
+const request = async <T>(url: string, options?: RequestInit): Promise<T> => {
+  try {
+    return await send<T>(url, options);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401 || NO_REFRESH.includes(url)) throw error;
+
+    try {
+      await refreshTokens();
+    } catch {
+      throw error; // refreshing failed too: the user really is logged out. Report the original 401.
+    }
+    return send<T>(url, options); // new cookies are in place: repeat the call, once
+  }
 };
 
 export const register = (name: string, email: string, password: string) =>

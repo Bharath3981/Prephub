@@ -14,6 +14,12 @@ loginRouter.post("/login", validateBody(loginSchema), loginController.login);
 // any other method on /api/auth/login: 405
 loginRouter.all("/login", methodNotAllowed(["POST"]));
 
+// POST /api/auth/refresh: trade the refresh cookie for a new pair of tokens (no body, no session check: the access token
+// is usually the thing that expired)
+loginRouter.post("/refresh", loginController.refresh);
+// any other method on /api/auth/refresh: 405
+loginRouter.all("/refresh", methodNotAllowed(["POST"]));
+
 // GET /api/auth/me: who is logged in (private)
 loginRouter.get("/me", requireSession, loginController.me);
 // any other method on /api/auth/me: 405
