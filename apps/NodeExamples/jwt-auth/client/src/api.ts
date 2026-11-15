@@ -1,5 +1,5 @@
 // Every call to the Express server goes through here, so the pages never deal with fetch details.
-import type { FieldError, LoginResponse, MessageResponse, RegisterResponse, UsersResponse } from "./types";
+import type { FieldError, LoginResponse, MeResponse, MessageResponse, RegisterResponse, UsersResponse } from "./types";
 
 // An error that remembers the HTTP status, so a page can react to 401 (not logged in) differently from other errors,
 // and the per-field messages of a 400 "Validation failed" answer, so a form can show each one under its field.
@@ -50,9 +50,10 @@ export const register = (name: string, email: string, password: string) =>
 export const login = (email: string, password: string) =>
   request<LoginResponse>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) });
 
-export const logout = (sessionId: string) =>
-  request<MessageResponse>("/api/auth/logout", { method: "POST", body: JSON.stringify({ sessionId }) });
+// Who is logged in? 401 when there is no valid cookie. The browser sends the cookies by itself (same origin).
+export const me = () => request<MeResponse>("/api/auth/me");
 
-// The session id travels in a header. With JWT login this becomes an httpOnly cookie the browser sends by itself.
-export const listUsers = (sessionId: string) =>
-  request<UsersResponse>("/api/users", { headers: { "X-Session-Id": sessionId } });
+// The server ends the session of the cookie, so there is nothing to send.
+export const logout = () => request<MessageResponse>("/api/auth/logout", { method: "POST" });
+
+export const listUsers = () => request<UsersResponse>("/api/users");

@@ -12,7 +12,7 @@ const isFormField = (field: string): field is "name" | "email" | "password" =>
   field === "name" || field === "email" || field === "password";
 
 export default function Register() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -21,6 +21,9 @@ export default function Register() {
   const [fieldMessages, setFieldMessages] = useState<FieldMessages>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Still asking the server who we are: show nothing yet.
+  if (loading) return null;
 
   // Already logged in: there is nothing to register.
   if (user) return <Navigate to="/account" replace />;

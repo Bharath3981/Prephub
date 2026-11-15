@@ -107,9 +107,10 @@ Opening `/account` or `/users` while logged out redirects to `/login`, and after
 
 | Method and path | What it does |
 |---|---|
-| `POST /api/auth/login` `{ email, password }` | **Real.** Finds the user, checks the bcrypt password, creates a `"Session"` row (valid 7 days), returns the user and the `sessionId`. Every failure gives the same `401`. It also sets two httpOnly cookies: the access JWT (10 minutes) and a random refresh token (7 idle days; only its SHA-256 hash is stored in `"RefreshToken"`). Nothing reads the cookies yet: private calls still use `X-Session-Id`. |
-| `POST /api/auth/logout` `{ sessionId }` | **Real.** Sets `revokedAt` on that session row. |
-| `GET /api/users` header `X-Session-Id` | **Real.** Lists the users (never the password hash). Needs an active session (not revoked, not expired, user still `ACTIVE`), and updates `lastUsedAt`. |
+| `POST /api/auth/login` `{ email, password }` | **Real.** Finds the user, checks the bcrypt password, creates a `"Session"` row (valid 30 days), returns the user. Every failure gives the same `401`. It sets two httpOnly cookies: the access JWT (10 minutes) and a random refresh token (7 idle days; only its SHA-256 hash is stored in `"RefreshToken"`). The tokens are never in the body. |
+| `GET /api/auth/me` | **Real, private.** Who is logged in, according to the access cookie: `{ user, sessionId }`. The client asks this when the page loads. |
+| `POST /api/auth/logout` (no body) | **Real, private.** Sets `revokedAt` on the session of the cookie and clears both cookies. |
+| `GET /api/users` | **Real, private.** Lists the users (never the password hash). `middleware.session.ts` checks the access JWT from the cookie, then that its session is active (not revoked, not expired, user still `ACTIVE`), and updates `lastUsedAt`. |
 | `POST /api/auth/forgot-password` | Dummy |
 | `POST /api/auth/change-password` | Dummy (an example should not change real passwords) |
 
@@ -118,7 +119,7 @@ curl -X POST http://localhost:5003/api/auth/login -H "Content-Type: application/
 ```
 
 ```bash
-curl http://localhost:5003/api/users -H "X-Session-Id: <the sessionId from the login>"
+curl http://localhost:5003/api/users -H "Cookie: __Host-access_token=<the value from the Set-Cookie header of the login>"
 ```
 
 ## Registering a user: `POST /api/auth/register`
@@ -174,9 +175,9 @@ The allowed origins come from `EXAMPLE_ALLOWED_ORIGINS` (default `http://localho
 
 1. **Login:** the server reads the user by email, compares the password with the stored bcrypt hash, and inserts a `"Session"` row.
    If the email is unknown it still runs a bcrypt compare against a dummy hash, so the timing does not reveal which emails exist.
-2. **The browser keeps the user and `sessionId`** in `localStorage` (see `client/src/auth/AuthContext.tsx`) so a reload does not log you out.
-3. **Private API calls** send `X-Session-Id`. The server looks the session up on every request, so ending a session takes effect at once.
-4. **Logout** sets `revokedAt`. The row stays as a record. A request that gets `401` makes the client log out locally too.
+2. **The browser keeps nothing it can read.** The tokens are httpOnly cookies. On page load the client asks `GET /api/auth/me` who is logged in (see `client/src/auth/AuthContext.tsx`); a reload therefore does not log you out.
+3. **Private API calls** carry the cookies by themselves. The server checks the JWT, then looks the session up on every request, so ending a session takes effect at once.
+4. **Logout** sets `revokedAt` and clears the cookies. The row stays as a record. A request that gets `401` makes the client log out locally too.
 
 ## What this example does and does not touch
 

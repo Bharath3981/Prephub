@@ -11,7 +11,7 @@ interface LoginLocationState {
 }
 
 export default function Login() {
-  const { user, login } = useAuth();
+  const { user, loading, login } = useAuth();
   const location = useLocation();
   const state = location.state as LoginLocationState | null;
 
@@ -22,6 +22,9 @@ export default function Login() {
 
   // Where to go after login: the private page the user tried to open, or the account page.
   const goTo = state?.from?.pathname ?? "/account";
+
+  // Still asking the server who we are: show nothing yet.
+  if (loading) return null;
 
   // Already logged in (or just logged in): leave the login screen.
   if (user) return <Navigate to={goTo} replace />;

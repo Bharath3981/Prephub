@@ -5,8 +5,9 @@
 // (middleware.error.ts), which turns it into the HTTP answer.
 import type { NextFunction, Request, Response } from "express";
 import type { MessageResponse } from "../dtos/dto.common.js";
-import type { LoginRequest, LoginResponse, LogoutRequest } from "../dtos/dto.login.js";
-import { toLoginResponse } from "../mappers/mapper.login.js";
+import type { LoginRequest, LoginResponse, MeResponse } from "../dtos/dto.login.js";
+import { toLoginResponse, toMeResponse } from "../mappers/mapper.login.js";
+import type { ActiveSession } from "../repos/repo.session.js";
 import * as loginService from "../services/service.login.js";
 import { clearAuthCookies, setAuthCookies } from "../utils/util.cookie.js";
 import { asText } from "../utils/util.input.js";
@@ -25,10 +26,16 @@ export async function login(req: Request<object, LoginResponse, LoginRequest>, r
   }
 }
 
-// POST /api/auth/logout   body: { sessionId }
-export async function logout(req: Request<object, MessageResponse, LogoutRequest>, res: Response<MessageResponse>, next: NextFunction): Promise<void> {
+// GET /api/auth/me   (private: requireSession ran first and put the session in res.locals)
+export function me(_req: Request, res: Response<MeResponse>): void {
+  res.json(toMeResponse(res.locals.session as ActiveSession));
+}
+
+// POST /api/auth/logout   (private: the session to end is the one in the cookie, not something the caller names)
+export async function logout(_req: Request, res: Response<MessageResponse>, next: NextFunction): Promise<void> {
   try {
-    await loginService.logout(asText(req.body?.sessionId));
+    const session = res.locals.session as ActiveSession;
+    await loginService.logout(session.sessionId);
     clearAuthCookies(res);
     res.json({ message: "Logged out" });
   } catch (error) {

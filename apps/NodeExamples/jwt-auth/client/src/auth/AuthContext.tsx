@@ -1,28 +1,13 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import * as api from "../api";
-import type { User } from "../types";
+import type { MeResponse, User } from "../types";
 
-// The login API returns the user and the id of the new row in the "Session" table. The browser keeps both in localStorage
-// so a page reload does not log you out. This is a stepping stone: with JWT login the session lives in an httpOnly cookie instead.
-const STORAGE_KEY = "jwt-demo-session";
-
-interface StoredSession {
-  user: User;
-  sessionId: string;
-}
-
-const readStoredSession = (): StoredSession | null => {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as StoredSession) : null;
-  } catch {
-    return null;
-  }
-};
-
+// The tokens live in httpOnly cookies: JavaScript cannot see them, and nothing is kept in localStorage.
+// So the only way to know who is logged in is to ASK the server (GET /api/auth/me). We ask once, when the page loads.
 interface AuthContextValue {
   user: User | null;
   sessionId: string | null;
+  loading: boolean; // true while the first question to the server is on its way
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -30,29 +15,47 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<StoredSession | null>(readStoredSession);
-  const currentSessionId = session?.sessionId ?? null;
+  const [session, setSession] = useState<MeResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Page load (or reload): is there a valid cookie? A 401 just means "not logged in".
+  useEffect(() => {
+    let ignore = false;
+    api
+      .me()
+      .then((me) => {
+        if (!ignore) setSession(me);
+      })
+      .catch(() => {
+        if (!ignore) setSession(null);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await api.login(email, password);
-    const next: StoredSession = { user: response.user, sessionId: response.sessionId };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    setSession(next);
+    await api.login(email, password); // the server answers with the user and sets the cookies
+    setSession(await api.me()); // from now on the cookies identify us; me() also tells us the session id
   };
 
-  // Tell the server to end the session, then forget it here (even if the call fails).
+  // Tell the server to end the session, then forget it here. If the server says 401 the session is already gone: same result.
   // useCallback keeps the function the same between renders, so a page can safely list it in an effect's dependencies.
   const logout = useCallback(async () => {
     try {
-      if (currentSessionId) await api.logout(currentSessionId);
+      await api.logout();
+    } catch {
+      // already logged out on the server
     } finally {
-      localStorage.removeItem(STORAGE_KEY);
       setSession(null);
     }
-  }, [currentSessionId]);
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user: session?.user ?? null, sessionId: currentSessionId, login, logout }}>
+    <AuthContext.Provider value={{ user: session?.user ?? null, sessionId: session?.sessionId ?? null, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

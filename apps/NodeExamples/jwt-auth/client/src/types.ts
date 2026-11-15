@@ -27,10 +27,15 @@ export interface RegisterResponse extends MessageResponse {
   user: User;
 }
 
+// The tokens are not in the body: the server puts them in httpOnly cookies, which JavaScript cannot read.
 export interface LoginResponse extends MessageResponse {
   user: User;
-  sessionId: string; // the id of the new row in the "Session" table
-  expiresAt: string;
+}
+
+// GET /api/auth/me: who is logged in, according to the cookie
+export interface MeResponse {
+  user: User;
+  sessionId: string; // the id of the row in the "Session" table
 }
 
 export interface UsersResponse {

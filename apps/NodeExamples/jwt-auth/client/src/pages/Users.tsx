@@ -5,21 +5,20 @@ import type { ListedUser } from "../types";
 
 // A private page: it is only reachable after login (see ProtectedRoute), and the server checks the session again.
 export default function Users() {
-  const { sessionId, logout } = useAuth();
+  const { logout } = useAuth();
   const [users, setUsers] = useState<ListedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!sessionId) return;
     let ignore = false; // if the page closes before the answer arrives, drop the answer
-    listUsers(sessionId)
+    listUsers()
       .then(({ data }) => {
         if (!ignore) setUsers(data);
       })
       .catch((e: unknown) => {
         if (ignore) return;
-        // The server says the session is gone (expired, or ended somewhere else): log out here too.
+        // The server says the login is gone (expired, or ended somewhere else): log out here too.
         if (e instanceof ApiError && e.status === 401) {
           void logout();
           return;
@@ -32,7 +31,7 @@ export default function Users() {
     return () => {
       ignore = true;
     };
-  }, [sessionId, logout]);
+  }, [logout]);
 
   return (
     <>

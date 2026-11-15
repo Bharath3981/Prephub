@@ -54,9 +54,7 @@ export async function login(rawEmail: string, password: string, client: ClientIn
   return { user, session, accessToken, refreshToken, refreshExpiresAt: stored.expiresAt };
 }
 
-// The same result even if the session was unknown or already revoked, so logout can be repeated safely.
+// Ends the session. The row stays, with revokedAt set. Repeating it is harmless.
 export async function logout(sessionId: string): Promise<void> {
-  if (sessionId) {
-    await sessionRepo.revoke(sessionId);
-  }
+  await sessionRepo.revoke(sessionId);
 }
