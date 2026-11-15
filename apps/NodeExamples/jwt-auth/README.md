@@ -108,9 +108,9 @@ Opening `/account` or `/users` while logged out redirects to `/login`, and after
 | Method and path | What it does |
 |---|---|
 | `POST /api/auth/login` `{ email, password }` | **Real.** Finds the user, checks the bcrypt password, creates a `"Session"` row (valid 30 days), returns the user. Every failure gives the same `401`. It sets two httpOnly cookies: the access JWT (10 minutes) and a random refresh token (7 idle days; only its SHA-256 hash is stored in `"RefreshToken"`). The tokens are never in the body. |
-| `POST /api/auth/refresh` (no body) | **Real.** Trades the refresh cookie (the browser sends it only to `/api/auth`) for a new access token AND a new refresh token. Each refresh token works once (`services/service.refresh.ts`): the old one gets `usedAt`. A used token that comes back means a copy exists, so the whole session is revoked. Any failure gives `401` and clears both cookies. |
+| `POST /api/auth/refresh` (no body) | **Real.** Trades the refresh cookie (the browser sends it only to `/api/auth`) for a new access token AND a new refresh token. Each refresh token works once (`services/service.refresh.ts`): the old one gets `usedAt`. A used token that comes back means a copy exists, so the whole session is revoked. Any failure gives `401` and clears the cookies. Needs the CSRF token (see below). |
 | `GET /api/auth/me` | **Real, private.** Who is logged in, according to the access cookie: `{ user, sessionId }`. The client asks this when the page loads. |
-| `POST /api/auth/logout` (no body) | **Real, private.** Sets `revokedAt` on the session of the cookie and clears both cookies. |
+| `POST /api/auth/logout` (no body) | **Real, private.** Needs the CSRF token. Sets `revokedAt` on the session of the cookie and clears the cookies. |
 | `GET /api/users` | **Real, private.** Lists the users (never the password hash). `middleware.session.ts` checks the access JWT from the cookie, then that its session is active (not revoked, not expired, user still `ACTIVE`), and updates `lastUsedAt`. |
 | `POST /api/auth/forgot-password` | Dummy |
 | `POST /api/auth/change-password` | Dummy (an example should not change real passwords) |
@@ -196,3 +196,14 @@ The allowed origins come from `EXAMPLE_ALLOWED_ORIGINS` (default `http://localho
 - A **verify middleware** that checks the JWT signature and expiry, then the session row.
 - Short-lived access tokens with the `"RefreshToken"` table (rotation and reuse detection).
 - Real **forgot password** and **change password** using `"PasswordResetToken"`.
+
+## CSRF token
+
+A website that is not ours can make a visitor's browser send a request to our API, and the browser adds our cookies by itself. Two layers already stop that: `SameSite=Strict` on the cookies and `middleware.origin.ts`. The CSRF token is a third one, and it covers `POST /api/auth/refresh` and `POST /api/auth/logout` (and any future private POST, PUT, PATCH or DELETE route should add `requireCsrf` too).
+
+- Login and every refresh set a third cookie, `__Host-csrf_token`. It is **not** httpOnly: our page's JavaScript must read it.
+- `client/src/api.ts` copies it into the `X-CSRF-Token` header on every call that changes something.
+- `middlewares/middleware.csrf.ts` accepts the request only if the header equals the cookie **and** the token is one we signed (`createCsrfToken` and `isValidCsrfToken` in `service.token.ts`: `random.hmac`). Otherwise `403`.
+- An evil page can neither read our cookie nor set our header, and cannot invent a signed token, even if it plants a cookie.
+- Login and register are not covered: nobody is logged in yet, and the origin check guards them.
+

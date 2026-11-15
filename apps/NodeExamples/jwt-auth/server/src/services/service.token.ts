@@ -1,6 +1,6 @@
 // Everything about tokens lives here. A service knows nothing about HTTP.
 // This file so far: creating and checking the ACCESS token (a signed JWT). The refresh token: created (S4.4) and hashed (S4.5) here.
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
 import { env } from "../config/env.js";
 import { UnauthorizedError } from "../errors/error.app.js";
@@ -76,4 +76,28 @@ export function createRefreshToken(): string {
 // Returns 64 hex characters.
 export function hashRefreshToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+// ---- the CSRF token ----
+// A random value plus its signature: "random.signature". The signature is an HMAC of the random part with our secret, so
+// only THIS server can make a valid one. An attacker who manages to plant a cookie of his own still cannot invent a
+// matching, signed pair. ("csrf:" is added before signing so that this signature can never be mistaken for another use of
+// the same secret, such as the JWT signature.)
+const CSRF_RANDOM_BYTES = 24;
+
+const csrfSignature = (random: string): string => createHmac("sha256", env.jwt.secret).update(`csrf:${random}`).digest("base64url");
+
+export function createCsrfToken(): string {
+  const random = randomBytes(CSRF_RANDOM_BYTES).toString("base64url");
+  return `${random}.${csrfSignature(random)}`;
+}
+
+// Did WE make this token? timingSafeEqual compares in constant time, so the time taken does not leak how many leading
+// characters of a guess were right. (It needs two buffers of the same length, hence the length check first.)
+export function isValidCsrfToken(token: string): boolean {
+  const [random, signature, ...rest] = token.split(".");
+  if (!random || !signature || rest.length > 0) return false;
+  const expected = Buffer.from(csrfSignature(random));
+  const given = Buffer.from(signature);
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }

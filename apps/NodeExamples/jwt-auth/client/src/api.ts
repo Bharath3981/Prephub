@@ -26,10 +26,25 @@ const isFieldError = (value: unknown): value is FieldError =>
 const readFieldErrors = (data: unknown): FieldError[] =>
   typeof data === "object" && data !== null && "errors" in data && Array.isArray(data.errors) ? data.errors.filter(isFieldError) : [];
 
+// ---- the CSRF token ----
+// The server puts a CSRF token in a cookie that JavaScript may read (the login and the refresh set it). For every call that
+// changes something we copy it into the X-CSRF-Token header. A page of ANOTHER website cannot read our cookie, so it cannot
+// send the header, and the server refuses its request. (The cookie is called __Host-csrf_token when cookies are Secure.)
+const readCsrfToken = (): string | null => {
+  const match = /(?:^|;\s*)(?:__Host-)?csrf_token=([^;]*)/.exec(document.cookie);
+  return match?.[1] ? decodeURIComponent(match[1]) : null;
+};
+
+const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
+
 // One HTTP call. T is the shape of the JSON we expect back; the caller says what it is.
 const send = async <T>(url: string, options?: RequestInit): Promise<T> => {
   const headers = new Headers(options?.headers);
   headers.set("Content-Type", "application/json");
+
+  const method = (options?.method ?? "GET").toUpperCase();
+  const csrfToken = readCsrfToken();
+  if (!SAFE_METHODS.includes(method) && csrfToken) headers.set("X-CSRF-Token", csrfToken);
 
   const response = await fetch(url, { ...options, headers });
   const data: unknown = await response.json().catch(() => ({}));
