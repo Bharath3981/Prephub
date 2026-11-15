@@ -107,7 +107,7 @@ Opening `/account` or `/users` while logged out redirects to `/login`, and after
 
 | Method and path | What it does |
 |---|---|
-| `POST /api/auth/login` `{ email, password }` | **Real.** Finds the user, checks the bcrypt password, creates a `"Session"` row (valid 7 days), returns the user and the `sessionId`. Every failure gives the same `401`. |
+| `POST /api/auth/login` `{ email, password }` | **Real.** Finds the user, checks the bcrypt password, creates a `"Session"` row (valid 7 days), returns the user and the `sessionId`. Every failure gives the same `401`. It also sets two httpOnly cookies: the access JWT (10 minutes) and a random refresh token (7 idle days; only its SHA-256 hash is stored in `"RefreshToken"`). Nothing reads the cookies yet: private calls still use `X-Session-Id`. |
 | `POST /api/auth/logout` `{ sessionId }` | **Real.** Sets `revokedAt` on that session row. |
 | `GET /api/users` header `X-Session-Id` | **Real.** Lists the users (never the password hash). Needs an active session (not revoked, not expired, user still `ACTIVE`), and updates `lastUsedAt`. |
 | `POST /api/auth/forgot-password` | Dummy |

@@ -5,7 +5,6 @@
 //   revoke        logout  -> set revokedAt (the row stays, as a record)
 import { pool } from "./repo.client.js";
 
-const SESSION_DAYS = 7; // the session ends this long after login, however often it is used
 const utcNow = `(now() AT TIME ZONE 'UTC')`; // the columns are `timestamp without time zone` holding UTC
 
 export interface NewSession {
@@ -21,14 +20,15 @@ export interface ActiveSession {
   role: string;
 }
 
-// Inserts a session row for this user and returns its id and expiry.
-export async function create(userId: string, userAgent: string | null, ipAddress: string | null): Promise<NewSession> {
+// Inserts a session row for this user and returns its id and expiry. The session ends `absoluteDays` days after login,
+// however often it is used.
+export async function create(userId: string, userAgent: string | null, ipAddress: string | null, absoluteDays: number): Promise<NewSession> {
   // "Session".id is plain text with no database default (Prisma made the ids in its own code), so we make one here.
   const result = await pool.query<NewSession>(
     `INSERT INTO "Session" (id, "userId", "userAgent", "ipAddress", "createdAt", "lastUsedAt", "expiresAt")
      VALUES (gen_random_uuid()::text, $1, $2, $3, ${utcNow}, ${utcNow}, ${utcNow} + make_interval(days => $4))
      RETURNING id, "expiresAt" AT TIME ZONE 'UTC' AS "expiresAt"`,
-    [userId, userAgent, ipAddress, SESSION_DAYS],
+    [userId, userAgent, ipAddress, absoluteDays],
   );
   const session = result.rows[0];
   if (!session) throw new Error("Session was not created");

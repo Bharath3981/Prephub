@@ -8,6 +8,7 @@ import type { MessageResponse } from "../dtos/dto.common.js";
 import type { LoginRequest, LoginResponse, LogoutRequest } from "../dtos/dto.login.js";
 import { toLoginResponse } from "../mappers/mapper.login.js";
 import * as loginService from "../services/service.login.js";
+import { clearAuthCookies, setAuthCookies } from "../utils/util.cookie.js";
 import { asText } from "../utils/util.input.js";
 
 // POST /api/auth/login   body: { email, password }
@@ -17,6 +18,7 @@ export async function login(req: Request<object, LoginResponse, LoginRequest>, r
       userAgent: req.get("user-agent") ?? null,
       ipAddress: req.ip ?? null,
     });
+    setAuthCookies(res, result); // the tokens travel in httpOnly cookies, never in the JSON body
     res.json(toLoginResponse(result));
   } catch (error) {
     next(error);
@@ -27,6 +29,7 @@ export async function login(req: Request<object, LoginResponse, LoginRequest>, r
 export async function logout(req: Request<object, MessageResponse, LogoutRequest>, res: Response<MessageResponse>, next: NextFunction): Promise<void> {
   try {
     await loginService.logout(asText(req.body?.sessionId));
+    clearAuthCookies(res);
     res.json({ message: "Logged out" });
   } catch (error) {
     next(error);
