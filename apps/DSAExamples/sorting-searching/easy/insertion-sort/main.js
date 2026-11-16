@@ -11,9 +11,24 @@
 const RUN_TESTS = true;
 
 // For insertion sort: O(n) time in the best case (already sorted), O(n^2) time in the average and worst case (reversed), O(1) space (in place), stable.
-// This solution: to be added after the solution is written.
+// This solution: O(n) time in the best case (an already sorted array: the first comparison of every key fails, so the break stops the inner loop at once, about n comparisons)
+// and O(n^2) time in the average and worst case (a reversed array: every key swaps all the way to the left, about n^2 / 2 swaps). O(1) space (only sorted, tempEle and i). It is stable: equal items are not swapped, because the swap needs nums[i - 1] > nums[i].
 function insertionSort(nums) {
   // your code
+  let sorted = 1;
+  let tempEle = 0;
+  while (nums.length > sorted) {
+    for (let i = sorted; i > 0; i--) {
+      if (nums[i - 1] > nums[i]) {
+        tempEle = nums[i];
+        nums[i] = nums[i - 1];
+        nums[i - 1] = tempEle;
+      } else {
+        break;
+      }
+    }
+    sorted++;
+  }
 }
 
 // The tests page runs solve, which only calls the named method.

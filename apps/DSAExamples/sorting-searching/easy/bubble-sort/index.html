@@ -15,7 +15,7 @@
       <p>One pass: compare items at positions i and i + 1 for i from the start, and swap them when the left one is bigger. After the first pass the biggest value is at the end, after the second pass the two biggest are at the end, and so on, so every pass can stop one item earlier than the last. If a whole pass makes no swap, the array is already sorted and you can stop at once.</p>
       <h2>Complexity</h2>
       <p><strong>Best possible for bubble sort:</strong> <code>O(n)</code> time (an already sorted array, when you stop after a pass with no swap) and <code>O(1)</code> space. The average and the worst case (a reversed array) are <code>O(n&sup2;)</code> time, because about n passes make about n comparisons each. Bubble sort sorts in place, so the extra space is <code>O(1)</code>. A good general sort (merge sort, the built-in sort) is <code>O(n log n)</code> time.</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n)</code> time in the best case (an already sorted array: one pass with no swap, then <code>isSorted</code> stays true and the loop stops) and <code>O(n&sup2;)</code> time in the average and worst case (about n passes, each with up to <code>nums.length - iterated</code> comparisons). <code>O(1)</code> space, only a few variables. The range shrinks by one on every pass because the biggest values are already at the end.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>

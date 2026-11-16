@@ -11,7 +11,8 @@
 const RUN_TESTS = true;
 
 // For selection sort: O(n^2) time in the best, average and worst case (every round looks at all the items after it), O(1) space (in place), at most n - 1 swaps.
-// This solution: to be added after the solution is written.
+// This solution: O(n^2) time in the best, average and worst case (round i always scans all the items from i to the end: n + (n - 1) + ... + 1 = about n^2 / 2 comparisons, even for a sorted array) and O(1) space (only sortedIndex, leastIndex, temp and i).
+// It swaps at most once per round (only when a smaller item was found), so at most n - 1 swaps. The isSorted flag only says that no smaller item was found in this round, so it cannot stop the whole sort early.
 function selectionSort(nums) {
   // your code
   let sortedIndex = 0;

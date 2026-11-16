@@ -1664,3 +1664,27 @@ test();
 - [ ] What a provider SDK is, and which key goes on the server and which in the browser
 - [ ] The CSP nonce flow in `proxy.ts`, why `strict-dynamic` is used, and why a nonce forces dynamic rendering
 - [ ] How Cache Components (PPR) decides static vs dynamic: finish at build, postpone on request data, Suspense fallback in the shell
+
+## Report 41: Company name forgotten (the owner's own interview, recorded 2026-11-15), backend and database questions
+
+- **Source:** the owner's own interview, told in chat on 2026-11-15; the owner listed six questions and could not remember the company, so it is logged as an unnamed interview. This is the complete list.
+- **Status:** `mapped` (questions only; no answers written in this report)
+
+| # | Question as asked | Where in PrepHub | Status |
+|---|---|---|---|
+| 1 | Optimistic locking | `optimistic-locking` (site); Node **#3** (race conditions: the version check next to the atomic UPDATE, `SELECT FOR UPDATE` and Redis locks); `repo.example-order.ts` in the API has all strategies | covered |
+| 2 | What is the N+1 problem? | `n-plus-one-query-problem` (Databases); Node **#56** (SQL optimisation, N+1) | covered |
+| 3 | Normalisation | No site entry; Node **#55** (1NF, 2NF, 3NF, when to denormalise); the PostgreSQL plans cover table design | **gap** on the site (study list only) |
+| 4 | Scenario: a large file must be downloaded, but the server times out after 15 seconds. How do you achieve it? | Partly: `long-running-and-bulk-operations` (202 and polling), `streams`, `aws-s3-presigned-and-security`, `rest-timeouts-and-retries`; Node **#28** (large files, `readFile`) | **gap**, added as Node **#59** |
+| 5 | How does a JWT work? | `jwt-authentication`, `jwt-authentication-end-to-end`, `session-vs-jwt`; the working example `apps/NodeExamples/jwt-auth` (access JWT, rotating refresh token, CSRF); Node **#11** | covered |
+| 6 | How do you secure a cookie? | `auth-cookies-in-depth` (cookies and their security flags), `jwt-cookie-authentication`; Node **#44** | covered |
+
+**Study checklist:**
+
+- [ ] Optimistic locking: a `version` column, `UPDATE ... WHERE id = ? AND version = ?`, zero rows updated means a conflict (retry or tell the user), and when it beats a pessimistic lock
+- [ ] The N+1 problem: how to spot it, and the fixes (a JOIN, eager loading, batching with `IN`, a DataLoader)
+- [ ] 1NF, 2NF and 3NF in one example each, and when to denormalise on purpose
+- [ ] Large download past a 15-second timeout: stream it (the timeout is about idle time, not total time), or a presigned URL straight from object storage, or a background job with `202` and a download link, plus range requests to resume; raising the timeout is the last resort
+- [ ] The three parts of a JWT, what the signature proves, why the payload is readable, and why you still need the session check and a refresh token
+- [ ] Cookie flags: `HttpOnly`, `Secure`, `SameSite`, `__Host-` prefix, `Path`, a short `Max-Age`, never sensitive data in the value
+

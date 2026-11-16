@@ -12,7 +12,8 @@ const RUN_TESTS = true;
 
 // Best possible for bubble sort: O(n) time (already sorted, stop after a pass with no swap) and O(1) space.
 // Average and worst case: O(n^2) time (n passes with about n comparisons each) and O(1) space (it sorts in place).
-// This solution: to be added after the solution is written.
+// This solution: O(n) time in the best case (an already sorted array: one pass with no swap, then isSorted stays true and the loop stops) and O(n^2) time in the average and worst case (about n passes, each with up to n - iterated comparisons). O(1) space (only isSorted, iterated, temp and i).
+// The range shrinks by one on every pass (nums.length - iterated), because the biggest values are already at the end.
 function bubbleSort(nums) {
   let isSorted = false;
   let iterated = 0;

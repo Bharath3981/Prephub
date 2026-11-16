@@ -15,7 +15,7 @@
       <p>Round i (from 0): look at the items from position i to the end and remember the position of the smallest one (minIndex, starting at i). After looking at all of them, swap the item at i with the item at minIndex. The first i items are now in their final places, so the next round starts at i + 1. The last item needs no round of its own, because it is the only one left.</p>
       <h2>Complexity</h2>
       <p><strong>For selection sort:</strong> <code>O(n&sup2;)</code> time in the best, average and worst case, because round i always compares all the items after i, even when the array is already sorted (about n(n - 1) / 2 comparisons; unlike bubble sort it cannot stop early). <code>O(1)</code> space, because it sorts in place. It makes at most n - 1 swaps, which is the fewest of the simple sorts. A good general sort (merge sort, the built-in sort) is <code>O(n log n)</code> time.</p>
-      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+      <p style="margin-bottom: 16px"><strong>This solution:</strong> <code>O(n&sup2;)</code> time in the best, average and worst case (round i always scans all the items from i to the end: n + (n - 1) + ... + 1 = about n&sup2; / 2 comparisons, even for a sorted array) and <code>O(1)</code> space. It swaps at most once per round, so at most n - 1 swaps.</p>
     </div>
     <script src="./main.js"></script>
     <script type="module" src="/shared/tests-panel.js"></script>
