@@ -15,7 +15,7 @@ export type SignInResult =
 
 export async function signIn(input: { requestId: string | null; email: string | null; password: string | null }): Promise<SignInResult> {
   // 1. which request is this?
-  const request = input.requestId ? authorizationRequestRepo.find(input.requestId) : null;
+  const request = input.requestId ? await authorizationRequestRepo.find(input.requestId) : null;
   const client = request ? await findClient(request.clientId) : null;
   if (!input.requestId || !request || !client) return { kind: "expired" };
 
@@ -30,7 +30,7 @@ export async function signIn(input: { requestId: string | null; email: string | 
   }
 
   // 4. attach the person to the request, under a new id
-  const newId = authorizationRequestRepo.signIn(input.requestId, user.id);
+  const newId = await authorizationRequestRepo.signIn(input.requestId, user.id);
   if (!newId) return { kind: "expired" };
   return { kind: "ok", requestId: newId, clientName: client.name, user: { name: user.name, email: user.email }, scope: request.scope };
 }

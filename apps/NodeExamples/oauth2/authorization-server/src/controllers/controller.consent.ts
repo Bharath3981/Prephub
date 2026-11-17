@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import * as consentService from "../services/service.consent.js";
 import { sendHtml } from "../utils/util.html.js";
 import { readText } from "../utils/util.input.js";
-import { errorPage, messagePage } from "../views/view.error.js";
+import { errorPage } from "../views/view.error.js";
 
 // POST /consent   form: request_id, decision (allow or deny)   (the form of the consent page)
 export async function consent(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -25,11 +25,10 @@ export async function consent(req: Request, res: Response, next: NextFunction): 
         sendHtml(res, 400, errorPage("The answer was not valid. Please go back to the application and start again."));
         return;
       case "denied":
-        res.redirect(302, result.redirectUrl); // back to the app, with error=access_denied
-        return;
       case "allowed":
-        // The next step replaces this with the authorization code and a redirect to the app.
-        sendHtml(res, 200, messagePage("Allowed", `You allowed ${result.clientName}. The authorization code will be issued in the next step.`));
+        // Back to the app: with error=access_denied after Deny, with the authorization code after Allow.
+        // (The browser turns the POST into a GET on the way, so the code is never sent in a body again.)
+        res.redirect(302, result.redirectUrl);
         return;
     }
   } catch (error) {

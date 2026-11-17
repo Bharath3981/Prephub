@@ -64,6 +64,6 @@ export async function validate(query: RawQuery): Promise<AuthorizeResult> {
   }
 
   // ---- Everything is fine: keep the request and show the login page. ----
-  const requestId = authorizationRequestRepo.create({ clientId, redirectUri, scope, state, codeChallenge, nonce });
+  const requestId = await authorizationRequestRepo.create({ clientId, redirectUri, scope, state, codeChallenge, nonce });
   return { kind: "login", requestId, clientName: client.name };
 }

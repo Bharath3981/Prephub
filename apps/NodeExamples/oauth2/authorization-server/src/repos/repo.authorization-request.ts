@@ -1,11 +1,14 @@
-// The authorization requests that passed the checks and are waiting for the user to log in.
+// The authorization requests that passed the checks and are waiting for the user to log in and decide.
+// SQL for the oauth2.authorization_request table (see db/003-authorization-request.sql).
 //
-// After /authorize has validated a request, the browser only carries a random request id. When the login form comes back
-// (S5) we read client, redirect address, scope, state and PKCE challenge from HERE, never from the form: a form can be
-// edited, our own copy cannot.
+// After /authorize has validated a request, the browser only carries a random request id. When the forms come back we
+// read client, redirect address, scope, state and PKCE challenge from HERE, never from the form: a form can be edited,
+// our own copy cannot. Only the hash of the id is stored.
 //
-// Kept in memory, so a restart of the server forgets them (the user just starts the login again).
+// Every function can take a `now`, so a test can look at what happens later. Real callers leave it out.
 import { randomBytes } from "node:crypto";
+import { sha256Hex } from "../utils/util.hash.js";
+import { pool } from "./repo.client.js";
 
 export interface AuthorizationRequest {
   clientId: string;
@@ -21,58 +24,60 @@ export interface PendingRequest extends AuthorizationRequest {
   userId: string | null;
 }
 
-interface StoredRequest extends PendingRequest {
-  expiresAt: number; // milliseconds since 1970
-}
-
 const TTL_MS = 10 * 60 * 1000; // the user has ten minutes to log in
-const MAX_WAITING = 10_000; // anybody can open /authorize, so the list must not grow without limit
 
-const waiting = new Map<string, StoredRequest>();
+const COLUMNS = `client_id AS "clientId", redirect_uri AS "redirectUri", scope, state,
+                 code_challenge AS "codeChallenge", nonce, user_id AS "userId"`;
 
-export function create(request: AuthorizationRequest): string {
-  const now = Date.now();
-  for (const [id, stored] of waiting) {
-    if (stored.expiresAt <= now) waiting.delete(id); // forget the old ones
-  }
-  if (waiting.size >= MAX_WAITING) {
-    const oldest = waiting.keys().next().value; // a Map keeps insertion order: the first key is the oldest
-    if (oldest !== undefined) waiting.delete(oldest);
-  }
+const newId = (): string => randomBytes(32).toString("base64url"); // random and unguessable
 
-  const id = randomBytes(32).toString("base64url"); // random and unguessable
-  waiting.set(id, { ...request, userId: null, expiresAt: now + TTL_MS });
+export async function create(request: AuthorizationRequest, now = new Date()): Promise<string> {
+  // Anybody can open /authorize, so forget the old requests each time (a cheap delete on an indexed column).
+  await pool.query("DELETE FROM oauth2.authorization_request WHERE expires_at <= $1", [now]);
+
+  const id = newId();
+  await pool.query(
+    `INSERT INTO oauth2.authorization_request
+       (id_hash, client_id, redirect_uri, scope, state, code_challenge, nonce, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+    [sha256Hex(id), request.clientId, request.redirectUri, request.scope, request.state, request.codeChallenge, request.nonce, new Date(now.getTime() + TTL_MS)],
+  );
   return id;
 }
 
 // null when the id is unknown or too old.
-export function find(id: string): PendingRequest | null {
-  const stored = waiting.get(id);
-  if (!stored) return null;
-  if (stored.expiresAt <= Date.now()) {
-    waiting.delete(id);
-    return null;
-  }
-  const { expiresAt: _expiresAt, ...request } = stored;
-  return request;
+export async function find(id: string, now = new Date()): Promise<PendingRequest | null> {
+  const result = await pool.query<PendingRequest>(
+    `SELECT ${COLUMNS} FROM oauth2.authorization_request WHERE id_hash = $1 AND expires_at > $2`,
+    [sha256Hex(id), now],
+  );
+  return result.rows[0] ?? null;
 }
 
 // The password was right: attach the user to the request and give it a NEW id. The old id was in a page that was sent
 // before the login; anybody who saw it must not be able to carry on with the logged-in request (session fixation).
-// Returns the new id, or null when the old id is unknown or too old.
-export function signIn(id: string, userId: string): string | null {
-  const stored = waiting.get(id);
-  if (!stored || stored.expiresAt <= Date.now()) {
-    waiting.delete(id);
-    return null;
-  }
-  waiting.delete(id);
-  const newId = randomBytes(32).toString("base64url");
-  waiting.set(newId, { ...stored, userId });
-  return newId;
+// ONE statement: it only changes a request that is still valid and that nobody has logged in for yet.
+// Returns the new id, or null when the old id is unknown, too old, or already signed in.
+export async function signIn(id: string, userId: string, now = new Date()): Promise<string | null> {
+  const replacement = newId();
+  const result = await pool.query(
+    `UPDATE oauth2.authorization_request
+        SET id_hash = $1, user_id = $2
+      WHERE id_hash = $3 AND expires_at > $4 AND user_id IS NULL`,
+    [sha256Hex(replacement), userId, sha256Hex(id), now],
+  );
+  return result.rowCount === 1 ? replacement : null;
 }
 
-// A request is used once: after the login it must not work again.
-export function remove(id: string): void {
-  waiting.delete(id);
+// Takes a request that somebody has logged in for, and deletes it, in ONE statement. When two requests bring the same id
+// at the same moment, the database lets exactly one of them have the row: the other gets null. That is what keeps one
+// consent form from producing two codes.
+export async function take(id: string, now = new Date()): Promise<PendingRequest | null> {
+  const result = await pool.query<PendingRequest>(
+    `DELETE FROM oauth2.authorization_request
+      WHERE id_hash = $1 AND user_id IS NOT NULL AND expires_at > $2
+      RETURNING ${COLUMNS}`,
+    [sha256Hex(id), now],
+  );
+  return result.rows[0] ?? null;
 }

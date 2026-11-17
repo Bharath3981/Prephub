@@ -1,7 +1,9 @@
 // The consent step: the user has logged in, and now says what the app may do.
+import { env } from "../config/env.js";
 import * as authorizationRequestRepo from "../repos/repo.authorization-request.js";
+import { buildCodeRedirect, buildErrorRedirect } from "../utils/util.redirect.js";
+import { issueCode } from "./service.authorization-code.js";
 import { findClient } from "./service.oauth-client.js";
-import { buildErrorRedirect } from "../utils/util.redirect.js";
 
 // The scopes in plain words, for the consent page.
 const SCOPE_DESCRIPTIONS: Record<string, string> = {
@@ -25,24 +27,31 @@ export type DecisionResult =
   | { kind: "denied"; redirectUrl: string }
   // the form did not carry a valid answer
   | { kind: "invalid" }
-  // the user said yes. (The next step turns this into an authorization code; for now we only get this far.)
-  | { kind: "allowed"; clientName: string };
+  // the user said yes: send them back to the app with an authorization code
+  | { kind: "allowed"; redirectUrl: string };
 
 export async function decide(input: { requestId: string | null; decision: string | null }): Promise<DecisionResult> {
-  const request = input.requestId ? authorizationRequestRepo.find(input.requestId) : null;
-  const client = request ? await findClient(request.clientId) : null;
-  if (!input.requestId || !request || !client) return { kind: "expired" };
+  const found = input.requestId ? await authorizationRequestRepo.find(input.requestId) : null;
+  if (!input.requestId || !found) return { kind: "expired" };
 
   // Only a request that went through the password check may be decided. Otherwise anybody could skip the login by
   // sending the consent form directly.
-  if (request.userId === null) return { kind: "not-signed-in" };
+  if (found.userId === null) return { kind: "not-signed-in" };
+
+  if (input.decision !== "allow" && input.decision !== "deny") return { kind: "invalid" };
+
+  // `take` gets the request AND deletes it in one statement: a request is used once, whatever the answer is. When two
+  // clicks bring the same request id at the same moment, only one of them gets the request; the other gets null.
+  const request = await authorizationRequestRepo.take(input.requestId);
+  if (!request || request.userId === null) return { kind: "expired" };
 
   if (input.decision === "deny") {
-    authorizationRequestRepo.remove(input.requestId); // a request is used once
     return { kind: "denied", redirectUrl: buildErrorRedirect(request.redirectUri, "access_denied", "The user denied the request.", request.state) };
   }
-  if (input.decision === "allow") {
-    return { kind: "allowed", clientName: client.name };
-  }
-  return { kind: "invalid" };
+
+  // The app could have been switched off while the user was thinking.
+  if (!(await findClient(request.clientId))) return { kind: "expired" };
+
+  const code = await issueCode({ ...request, userId: request.userId });
+  return { kind: "allowed", redirectUrl: buildCodeRedirect(request.redirectUri, code, request.state, env.issuer) };
 }
