@@ -4,7 +4,15 @@
 // so the apps that trust us can check that a token really came from here. It must not change between runs.
 const PORT = 5005;
 
+// DATABASE_URL is not in a file of this project. `yarn dev` loads it from ../../../api/.env (the PrepHub API's file),
+// so this server uses the same `prephub` database. If it is missing the server stops at once, with a clear message.
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) {
+  throw new Error("DATABASE_URL is not set. Start the server with `yarn dev`: it loads apps/api/.env.");
+}
+
 export const env = {
   port: PORT,
   issuer: `http://localhost:${PORT}`,
+  databaseUrl,
 };
