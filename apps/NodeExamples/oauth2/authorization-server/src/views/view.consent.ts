@@ -14,6 +14,8 @@ export const consentPage = (clientName: string, requestId: string, user: { name:
       .muted { margin: 0 0 1rem; color: #6b7280; font-size: 0.9rem; }
       ul { margin: 0 0 1.25rem; padding-left: 1.25rem; }
       li { margin-bottom: 0.25rem; }
+      .remember { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin: 0 0 1rem; font-size: 0.9rem; color: #374151; }
+      .remember input { padding: 0; }
       .actions { display: flex; gap: 0.5rem; }
       button { flex: 1; font: inherit; padding: 0.55rem 0.9rem; border-radius: 6px; cursor: pointer; border: 1px solid #111827; }
       button.allow { background: #111827; color: #fff; }
@@ -30,6 +32,8 @@ export const consentPage = (clientName: string, requestId: string, user: { name:
       </ul>
       <form method="post" action="/consent">
         <input type="hidden" name="request_id" value="${escapeHtml(requestId)}" />
+        <!-- ticked by default; only an Allow is ever remembered -->
+        <label class="remember"><input type="checkbox" name="remember" checked /> Remember my choice for this application</label>
         <div class="actions">
           <button type="submit" name="decision" value="deny" class="deny">Deny</button>
           <button type="submit" name="decision" value="allow" class="allow">Allow</button>

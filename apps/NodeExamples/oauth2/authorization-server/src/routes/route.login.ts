@@ -12,3 +12,8 @@ const formBody = express.urlencoded({ extended: false, limit: "10kb" });
 loginRouter.post("/login", formBody, loginController.login);
 // any other method on /login: 405
 loginRouter.all("/login", methodNotAllowed(["POST"]));
+
+// POST /signin: show the sign-in page again for a pending request (the "Back to sign in" button of the registration page)
+loginRouter.post("/signin", formBody, loginController.signinPage);
+// any other method on /signin: 405
+loginRouter.all("/signin", methodNotAllowed(["POST"]));

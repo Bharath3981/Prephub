@@ -25,3 +25,24 @@ export function setLoginCookie(res: Response, attemptId: string): void {
 export function clearLoginCookie(res: Response): void {
   res.clearCookie(LOGIN_COOKIE, loginCookieOptions);
 }
+
+
+// ---- the session cookie ----
+// Proves "this browser has logged in". It holds only a random id; the person it belongs to is looked up in the database.
+//
+// httpOnly   JavaScript on the page cannot read it, so a script injected into the page cannot steal the login.
+// sameSite   "strict": the browser never sends it with a request that starts on another site. (The login itself does not
+//            need it: it is only SET on the way back from the authorization server, and used by the app's own calls later.)
+// "__Host-"  when Secure: the browser then insists on Secure, Path=/ and no Domain, so no other site and no sub-domain can
+//            overwrite it. (The prefix needs Secure, so it is only used when the app runs on https.)
+export const SESSION_COOKIE = secure ? "__Host-oauth_session" : "oauth_session";
+
+const sessionCookieOptions: CookieOptions = { httpOnly: true, secure, sameSite: "strict", path: "/" };
+
+export function setSessionCookie(res: Response, sessionId: string): void {
+  res.cookie(SESSION_COOKIE, sessionId, { ...sessionCookieOptions, maxAge: 8 * 60 * 60 * 1000 }); // as long as the session lives
+}
+
+export function clearSessionCookie(res: Response): void {
+  res.clearCookie(SESSION_COOKIE, sessionCookieOptions);
+}

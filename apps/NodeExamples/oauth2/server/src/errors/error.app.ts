@@ -11,6 +11,20 @@ export class AppError extends Error {
   }
 }
 
+// 401: nobody is logged in (no session, or an expired or ended one).
+export class UnauthorizedError extends AppError {
+  constructor(message: string) {
+    super(401, message);
+  }
+}
+
+// 403: the request is understood and refused (here: it comes from another website).
+export class ForbiddenError extends AppError {
+  constructor(message: string) {
+    super(403, message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message: string) {
     super(404, message);
@@ -28,5 +42,20 @@ export class MethodNotAllowedError extends AppError {
 export class BadGatewayError extends AppError {
   constructor(message: string) {
     super(502, message);
+  }
+}
+
+// A login that did not work. It is NOT shown as JSON: the user is in the middle of a page navigation, so the controller
+// sends them to our login page with a short `code` (a fixed word, never text that came from outside). `reason` is for the
+// server log only and may say more.
+export type LoginFailureCode = "access_denied" | "state_mismatch" | "invalid_response" | "login_failed" | "provider_unavailable";
+
+export class LoginFailure extends Error {
+  readonly code: LoginFailureCode;
+
+  constructor(code: LoginFailureCode, reason: string) {
+    super(reason);
+    this.name = "LoginFailure";
+    this.code = code;
   }
 }

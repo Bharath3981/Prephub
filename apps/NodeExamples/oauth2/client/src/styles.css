@@ -25,3 +25,20 @@ h1 { margin: 0 0 1rem; font-size: 1.5rem; }
 .details dd { margin: 0; }
 table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid #e5e7eb; }
 th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5e7eb; }
+
+/* profile icon and its small menu */
+.profile { position: relative; }
+.profile-button { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #d1d5db; border-radius: 50%; background: #fff; color: #374151; cursor: pointer; }
+.profile-button:hover { background: #f3f4f6; }
+.dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; padding: 0.25rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; z-index: 10; }
+.dropdown-user { padding: 0.5rem 0.75rem; font-size: 0.8rem; color: #6b7280; border-bottom: 1px solid #f3f4f6; margin-bottom: 0.25rem; }
+.dropdown a, .dropdown button { padding: 0.5rem 0.75rem; text-align: left; font: inherit; font-size: 0.95rem; color: #111827; text-decoration: none; background: none; border: none; border-radius: 6px; cursor: pointer; }
+.dropdown a:hover, .dropdown button:hover { background: #f3f4f6; }
+
+/* login */
+.login { max-width: 420px; margin: 2rem auto; display: flex; flex-direction: column; gap: 0.75rem; }
+.login h1 { margin-bottom: 0; }
+.login p { margin: 0; }
+.error { color: #b91c1c; }
+a.primary { display: block; text-align: center; font: inherit; padding: 0.6rem 0.9rem; border-radius: 6px; background: #111827; color: #fff; text-decoration: none; }
+a.primary:hover { background: #1f2937; }

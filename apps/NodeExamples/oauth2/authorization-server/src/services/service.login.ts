@@ -2,6 +2,7 @@
 // A service knows nothing about HTTP: it takes plain values and returns what should happen.
 import * as authorizationRequestRepo from "../repos/repo.authorization-request.js";
 import * as userRepo from "../repos/repo.user.js";
+import { autoApprove } from "./service.consent.js";
 import { findClient } from "./service.oauth-client.js";
 import { verifyPassword } from "./service.password.js";
 
@@ -10,6 +11,8 @@ export type SignInResult =
   | { kind: "expired" }
   // the credentials are wrong. One answer for every reason (see below).
   | { kind: "invalid-credentials"; requestId: string; clientName: string }
+  // the password is right AND the person has already allowed everything this app asks for: no screen, back to the app
+  | { kind: "approved"; redirectUrl: string }
   // the password is right: ask the user what the app may do. `requestId` is a NEW id (see repo.signIn).
   | { kind: "ok"; requestId: string; clientName: string; user: { name: string; email: string }; scope: string };
 
@@ -32,5 +35,10 @@ export async function signIn(input: { requestId: string | null; email: string | 
   // 4. attach the person to the request, under a new id
   const newId = await authorizationRequestRepo.signIn(input.requestId, user.id);
   if (!newId) return { kind: "expired" };
+
+  // 5. already allowed before? Then do not ask again.
+  const approved = await autoApprove(newId);
+  if (approved) return { kind: "approved", redirectUrl: approved.redirectUrl };
+
   return { kind: "ok", requestId: newId, clientName: client.name, user: { name: user.name, email: user.email }, scope: request.scope };
 }

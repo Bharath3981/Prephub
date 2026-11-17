@@ -12,6 +12,7 @@ export async function consent(req: Request, res: Response, next: NextFunction): 
     const result = await consentService.decide({
       requestId: readText(body, "request_id", 100),
       decision: readText(body, "decision", 10),
+      remember: readText(body, "remember", 10) === "on", // a ticked checkbox sends "on"; an unticked one sends nothing
     });
 
     switch (result.kind) {

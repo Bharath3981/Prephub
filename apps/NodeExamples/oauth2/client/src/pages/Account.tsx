@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { getAccount } from "../api";
+import { ApiError, getAccount } from "../api";
+import { useAuth } from "../auth/AuthContext";
 import type { Account as AccountData } from "../types";
 
-// Shows the account from GET /api/account. It is open for now; it will need a login later.
+const formatDate = (iso: string): string => new Date(iso).toLocaleString();
+
+// A private page (see ProtectedRoute): the account of the person who is logged in, from GET /api/account.
 export default function Account() {
+  const { sessionEnded } = useAuth();
   const [account, setAccount] = useState<AccountData | null>(null);
   const [error, setError] = useState("");
 
@@ -14,12 +18,18 @@ export default function Account() {
         if (!ignore) setAccount(data);
       })
       .catch((e: unknown) => {
-        if (!ignore) setError(e instanceof Error ? e.message : "Could not load the account.");
+        if (ignore) return;
+        // The server says the session is gone (ended, or past its limit): forget the person here too.
+        if (e instanceof ApiError && e.status === 401) {
+          sessionEnded();
+          return;
+        }
+        setError(e instanceof Error ? e.message : "Could not load the account.");
       });
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [sessionEnded]);
 
   return (
     <>
@@ -32,11 +42,13 @@ export default function Account() {
             <dt>Name</dt>
             <dd>{account.name}</dd>
             <dt>Email</dt>
-            <dd>{account.email}</dd>
+            <dd>{account.email ?? "-"}</dd>
             <dt>Role</dt>
             <dd>{account.role}</dd>
-            <dt>Status</dt>
-            <dd>{account.status}</dd>
+            <dt>First login</dt>
+            <dd>{formatDate(account.createdAt)}</dd>
+            <dt>Last login</dt>
+            <dd>{formatDate(account.lastLoginAt)}</dd>
             <dt>User id</dt>
             <dd>{account.id}</dd>
           </dl>

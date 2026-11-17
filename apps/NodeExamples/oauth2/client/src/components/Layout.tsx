@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from "react-router-dom";
+import ProfileMenu from "./ProfileMenu";
 
 // The frame of every page: a banner with the menu on top, the page in the middle, a small footer at the bottom.
 export default function Layout() {
@@ -15,8 +16,8 @@ export default function Layout() {
             <NavLink to="/home-one">Home One</NavLink>
             <NavLink to="/home-two">Home Two</NavLink>
             <NavLink to="/users">Users</NavLink>
-            <NavLink to="/account">Account</NavLink>
           </nav>
+          <ProfileMenu />
         </div>
       </header>
 

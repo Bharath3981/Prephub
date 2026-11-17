@@ -1,6 +1,7 @@
 // The consent step: the user has logged in, and now says what the app may do.
 import { env } from "../config/env.js";
 import * as authorizationRequestRepo from "../repos/repo.authorization-request.js";
+import * as consentRepo from "../repos/repo.consent.js";
 import { buildCodeRedirect, buildErrorRedirect } from "../utils/util.redirect.js";
 import { issueCode } from "./service.authorization-code.js";
 import { findClient } from "./service.oauth-client.js";
@@ -30,7 +31,7 @@ export type DecisionResult =
   // the user said yes: send them back to the app with an authorization code
   | { kind: "allowed"; redirectUrl: string };
 
-export async function decide(input: { requestId: string | null; decision: string | null }): Promise<DecisionResult> {
+export async function decide(input: { requestId: string | null; decision: string | null; remember: boolean }): Promise<DecisionResult> {
   const found = input.requestId ? await authorizationRequestRepo.find(input.requestId) : null;
   if (!input.requestId || !found) return { kind: "expired" };
 
@@ -52,6 +53,30 @@ export async function decide(input: { requestId: string | null; decision: string
   // The app could have been switched off while the user was thinking.
   if (!(await findClient(request.clientId))) return { kind: "expired" };
 
+  // "Remember my choice": next time the person logs in to this app, the screen is skipped (unless the app asks for more).
+  // Only an Allow is ever remembered. A Deny is not, and it does not undo an earlier Allow.
+  if (input.remember) await consentRepo.remember(request.userId, request.clientId, consentRepo.toScopeList(request.scope));
+
   const code = await issueCode({ ...request, userId: request.userId });
   return { kind: "allowed", redirectUrl: buildCodeRedirect(request.redirectUri, code, request.state, env.issuer) };
+}
+
+// Called right after a good password. If the person has ALREADY allowed this app everything it asks for now, there is nothing
+// to ask: the code is issued at once and the screen is skipped. Returns the address to send the browser to, or null when the
+// consent screen has to be shown.
+//   - prompt=consent (forceConsent) always shows the screen.
+//   - if the app asks for something the person never allowed (a NEW scope), the screen is shown again.
+//   - the password was still checked: remembered consent is not a login, it only spares the "Allow?" question.
+export async function autoApprove(requestId: string): Promise<{ redirectUrl: string } | null> {
+  const found = await authorizationRequestRepo.find(requestId);
+  if (!found || found.userId === null || found.forceConsent) return null;
+  if (!(await consentRepo.covers(found.userId, found.clientId, consentRepo.toScopeList(found.scope)))) return null;
+
+  // the same single statement as in decide(): the request is taken once, so two clicks cannot make two codes
+  const request = await authorizationRequestRepo.take(requestId);
+  if (!request || request.userId === null) return null;
+  if (!(await findClient(request.clientId))) return null;
+
+  const code = await issueCode({ ...request, userId: request.userId });
+  return { redirectUrl: buildCodeRedirect(request.redirectUri, code, request.state, env.issuer) };
 }

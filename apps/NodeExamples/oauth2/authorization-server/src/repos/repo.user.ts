@@ -29,3 +29,16 @@ export async function findById(id: string): Promise<AuthUser | null> {
   );
   return result.rows[0] ?? null;
 }
+
+// Creates a person. `email` must already be lower case (the table refuses anything else). ONE statement: when two sign-ups
+// use the same email at the same moment, the database lets exactly one of them in. Returns null when the email is taken.
+export async function create(person: { email: string; name: string; passwordHash: string }): Promise<AuthUser | null> {
+  const result = await pool.query<AuthUser>(
+    `INSERT INTO oauth2.auth_user (email, name, password_hash)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (email) DO NOTHING
+     RETURNING id, email, name, password_hash AS "passwordHash", disabled`,
+    [person.email, person.name, person.passwordHash],
+  );
+  return result.rows[0] ?? null;
+}

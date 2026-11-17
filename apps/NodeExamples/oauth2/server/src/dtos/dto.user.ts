@@ -2,9 +2,9 @@
 export interface UserListItem {
   id: string;
   name: string;
-  email: string;
+  email: string | null;
   role: string;
-  status: string;
+  lastLoginAt: string; // ISO date
 }
 
 export interface UsersResponse {

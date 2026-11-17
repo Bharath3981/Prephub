@@ -1,6 +1,7 @@
 // Builds the two public pages. A service knows nothing about HTTP: it returns plain data.
 import { env } from "../config/env.js";
 import type { DiscoveryDocument, JwksResponse } from "../dtos/dto.discovery.js";
+import { PROMPT_VALUES } from "./service.authorize.js";
 import { ALGORITHM, getPublicJwk } from "./service.key.js";
 
 // The endpoints are listed here before they exist: the next steps build them at exactly these paths.
@@ -18,6 +19,7 @@ export function getDiscoveryDocument(): DiscoveryDocument {
     scopes_supported: ["openid", "profile", "email"],
     token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
     code_challenge_methods_supported: ["S256"], // PKCE is required, and only the SHA-256 method is accepted
+    prompt_values_supported: PROMPT_VALUES,
     claims_supported: ["sub", "iss", "aud", "exp", "iat", "nonce", "name", "email"],
   };
 }

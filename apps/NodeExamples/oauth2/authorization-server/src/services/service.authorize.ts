@@ -10,6 +10,9 @@ import { readText } from "../utils/util.input.js";
 import { buildErrorRedirect } from "../utils/util.redirect.js";
 import * as oauthClientService from "./service.oauth-client.js";
 
+// The values of `prompt` we know (see the check in validate). Also published in the discovery document.
+export const PROMPT_VALUES = ["login", "consent", "none"];
+
 // PKCE with SHA-256 always gives 43 characters of base64url.
 const CODE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 
@@ -63,7 +66,24 @@ export async function validate(query: RawQuery): Promise<AuthorizeResult> {
     return redirectWithError(redirectUri, "invalid_request", "The nonce is not valid.", state);
   }
 
+  // `prompt` (OpenID Connect): what the app wants us to do about the screens. Space-separated words:
+  //   login    show the sign-in page. We always do (this server keeps no sign-in session), so it changes nothing.
+  //   consent  show the consent screen even if the person has already allowed everything.
+  //   none     show NO screen at all. We cannot sign anybody in without a page, so the honest answer is "login_required".
+  const promptText = query.prompt === undefined ? null : readText(query, "prompt", 50);
+  if (query.prompt !== undefined && !promptText) {
+    return redirectWithError(redirectUri, "invalid_request", "The prompt is not valid.", state);
+  }
+  const prompts = promptText ? promptText.split(" ") : [];
+  if (!prompts.every((value) => PROMPT_VALUES.includes(value)) || (prompts.includes("none") && prompts.length > 1)) {
+    return redirectWithError(redirectUri, "invalid_request", "Supported prompt values: login, consent, none (alone).", state);
+  }
+  if (prompts.includes("none")) {
+    return redirectWithError(redirectUri, "login_required", "The user has to sign in, which needs a page.", state);
+  }
+  const forceConsent = prompts.includes("consent");
+
   // ---- Everything is fine: keep the request and show the login page. ----
-  const requestId = await authorizationRequestRepo.create({ clientId, redirectUri, scope, state, codeChallenge, nonce });
+  const requestId = await authorizationRequestRepo.create({ clientId, redirectUri, scope, state, codeChallenge, nonce, forceConsent });
   return { kind: "login", requestId, clientName: client.name };
 }

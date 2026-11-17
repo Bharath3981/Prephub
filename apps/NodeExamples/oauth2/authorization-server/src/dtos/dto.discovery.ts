@@ -15,6 +15,7 @@ export interface DiscoveryDocument {
   scopes_supported: string[];
   token_endpoint_auth_methods_supported: string[];
   code_challenge_methods_supported: string[];
+  prompt_values_supported: string[];
   claims_supported: string[];
 }
 

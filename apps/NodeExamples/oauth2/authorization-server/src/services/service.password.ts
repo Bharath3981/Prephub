@@ -1,7 +1,14 @@
-// Checking a password. A service knows nothing about HTTP.
+// Hashing and checking passwords. A service knows nothing about HTTP.
 import bcrypt from "bcryptjs";
 
-const BCRYPT_COST = 12; // the same cost the seed uses
+// bcrypt cost: each +1 doubles the work. 12 takes a few hundred milliseconds: slow enough to make guessing stolen hashes
+// expensive, fast enough for one signup or login. (The seed uses the same cost.)
+const BCRYPT_COST = 12;
+
+// Never store a password: store its bcrypt hash (the random salt and the cost are inside the hash string).
+export async function hashPassword(plain: string): Promise<string> {
+  return bcrypt.hash(plain, BCRYPT_COST);
+}
 
 // A real bcrypt hash that matches nothing, made with the SAME cost as real hashes, so that comparing against it takes as
 // long as comparing against a real one.

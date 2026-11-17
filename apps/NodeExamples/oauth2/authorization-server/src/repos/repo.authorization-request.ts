@@ -17,6 +17,7 @@ export interface AuthorizationRequest {
   state: string;
   codeChallenge: string; // PKCE: the SHA-256 of a secret the app still holds (its code_verifier)
   nonce: string | null; // OpenID Connect: goes into the ID token so the app can tell it is a fresh answer
+  forceConsent: boolean; // the app sent prompt=consent: show the consent screen even if the person already allowed everything
 }
 
 // What we find when we look a request up: the request, and who has logged in for it (null until the password is checked).
@@ -27,7 +28,7 @@ export interface PendingRequest extends AuthorizationRequest {
 const TTL_MS = 10 * 60 * 1000; // the user has ten minutes to log in
 
 const COLUMNS = `client_id AS "clientId", redirect_uri AS "redirectUri", scope, state,
-                 code_challenge AS "codeChallenge", nonce, user_id AS "userId"`;
+                 code_challenge AS "codeChallenge", nonce, force_consent AS "forceConsent", user_id AS "userId"`;
 
 const newId = (): string => randomBytes(32).toString("base64url"); // random and unguessable
 
@@ -38,9 +39,9 @@ export async function create(request: AuthorizationRequest, now = new Date()): P
   const id = newId();
   await pool.query(
     `INSERT INTO oauth2.authorization_request
-       (id_hash, client_id, redirect_uri, scope, state, code_challenge, nonce, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-    [sha256Hex(id), request.clientId, request.redirectUri, request.scope, request.state, request.codeChallenge, request.nonce, new Date(now.getTime() + TTL_MS)],
+       (id_hash, client_id, redirect_uri, scope, state, code_challenge, nonce, force_consent, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [sha256Hex(id), request.clientId, request.redirectUri, request.scope, request.state, request.codeChallenge, request.nonce, request.forceConsent, new Date(now.getTime() + TTL_MS)],
   );
   return id;
 }
