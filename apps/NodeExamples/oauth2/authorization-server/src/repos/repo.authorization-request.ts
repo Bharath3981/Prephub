@@ -16,7 +16,12 @@ export interface AuthorizationRequest {
   nonce: string | null; // OpenID Connect: goes into the ID token so the app can tell it is a fresh answer
 }
 
-interface StoredRequest extends AuthorizationRequest {
+// What we find when we look a request up: the request, and who has logged in for it (null until the password is checked).
+export interface PendingRequest extends AuthorizationRequest {
+  userId: string | null;
+}
+
+interface StoredRequest extends PendingRequest {
   expiresAt: number; // milliseconds since 1970
 }
 
@@ -36,12 +41,12 @@ export function create(request: AuthorizationRequest): string {
   }
 
   const id = randomBytes(32).toString("base64url"); // random and unguessable
-  waiting.set(id, { ...request, expiresAt: now + TTL_MS });
+  waiting.set(id, { ...request, userId: null, expiresAt: now + TTL_MS });
   return id;
 }
 
 // null when the id is unknown or too old.
-export function find(id: string): AuthorizationRequest | null {
+export function find(id: string): PendingRequest | null {
   const stored = waiting.get(id);
   if (!stored) return null;
   if (stored.expiresAt <= Date.now()) {
@@ -50,6 +55,21 @@ export function find(id: string): AuthorizationRequest | null {
   }
   const { expiresAt: _expiresAt, ...request } = stored;
   return request;
+}
+
+// The password was right: attach the user to the request and give it a NEW id. The old id was in a page that was sent
+// before the login; anybody who saw it must not be able to carry on with the logged-in request (session fixation).
+// Returns the new id, or null when the old id is unknown or too old.
+export function signIn(id: string, userId: string): string | null {
+  const stored = waiting.get(id);
+  if (!stored || stored.expiresAt <= Date.now()) {
+    waiting.delete(id);
+    return null;
+  }
+  waiting.delete(id);
+  const newId = randomBytes(32).toString("base64url");
+  waiting.set(newId, { ...stored, userId });
+  return newId;
 }
 
 // A request is used once: after the login it must not work again.

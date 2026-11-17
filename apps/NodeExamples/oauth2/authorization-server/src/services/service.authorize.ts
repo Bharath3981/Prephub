@@ -6,26 +6,17 @@
 // "open redirector": anybody could send users to any address through our server.
 import type { AuthorizeResult, RawQuery } from "../dtos/dto.authorize.js";
 import * as authorizationRequestRepo from "../repos/repo.authorization-request.js";
+import { readText } from "../utils/util.input.js";
+import { buildErrorRedirect } from "../utils/util.redirect.js";
 import * as oauthClientService from "./service.oauth-client.js";
-
-// A value must be ONE piece of text, not missing, not a list, not an object, and not absurdly long.
-const readText = (query: RawQuery, name: string, maxLength: number): string | null => {
-  const value = query[name];
-  return typeof value === "string" && value.length > 0 && value.length <= maxLength ? value : null;
-};
 
 // PKCE with SHA-256 always gives 43 characters of base64url.
 const CODE_CHALLENGE = /^[A-Za-z0-9_-]{43}$/;
 
-// Builds the address of the app's callback with `error` (and the app's `state`) in the query string.
-// OAuth names the errors: invalid_request, invalid_scope, unsupported_response_type, ...
-const redirectWithError = (redirectUri: string, error: string, description: string, state: string | null): AuthorizeResult => {
-  const url = new URL(redirectUri);
-  url.searchParams.set("error", error);
-  url.searchParams.set("error_description", description);
-  if (state) url.searchParams.set("state", state);
-  return { kind: "redirect-error", redirectUrl: url.toString() };
-};
+const redirectWithError = (redirectUri: string, error: string, description: string, state: string | null): AuthorizeResult => ({
+  kind: "redirect-error",
+  redirectUrl: buildErrorRedirect(redirectUri, error, description, state),
+});
 
 export async function validate(query: RawQuery): Promise<AuthorizeResult> {
   // ---- 1. Who is asking? Until this and the next check pass, NEVER redirect. ----
