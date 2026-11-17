@@ -23,3 +23,10 @@ export class MethodNotAllowedError extends AppError {
     super(405, "Method not allowed.", { Allow: allowed.join(", ") });
   }
 }
+
+// 502: we asked another server (the authorization server) and it did not answer, or answered nonsense.
+export class BadGatewayError extends AppError {
+  constructor(message: string) {
+    super(502, message);
+  }
+}

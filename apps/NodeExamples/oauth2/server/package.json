@@ -5,12 +5,13 @@
   "type": "module",
   "description": "REST API for the OAuth 2.0 example (Express + TypeScript). The users are the real users of the PrepHub Postgres database.",
   "scripts": {
-    "dev": "tsx watch --env-file=../../../api/.env src/server.ts",
-    "start": "tsx --env-file=../../../api/.env src/server.ts",
+    "dev": "tsx watch --env-file=../../../api/.env --env-file-if-exists=.env src/server.ts",
+    "start": "tsx --env-file=../../../api/.env --env-file-if-exists=.env src/server.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "express": "4.22.2",
+    "jose": "6.2.17",
     "pg": "8.23.1"
   },
   "devDependencies": {
