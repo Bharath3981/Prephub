@@ -1,14 +1,19 @@
-// Creates the oauth2 schema and the oauth_client table, and registers the demo app (our React + API example).
+// Sets up everything the authorization server keeps in the database, in the "oauth2" schema:
+//   - the tables (every db/*.sql file, in order)
+//   - the demo app (our React + API example) in oauth_client
+//   - the demo people in auth_user (see scripts/seed-users.ts)
 //
 //   yarn db:setup
 //
 // The client secret is generated here, written to ../server/.env (git-ignored, mode 600) for the API server, and only its
 // hash goes into the database. It is never printed. Running the script again does nothing to an app that already exists.
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
+import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import bcrypt from "bcryptjs";
 import pg from "pg";
+import { SEED_USERS } from "./seed-users.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const databaseUrl = process.env.DATABASE_URL;
@@ -26,8 +31,12 @@ const apiEnvFile = resolve(here, "../../server/.env");
 
 const pool = new pg.Pool({ connectionString: databaseUrl });
 try {
-  await pool.query(readFileSync(resolve(here, "../db/001-oauth-client.sql"), "utf8"));
-  console.log("Schema oauth2 and table oauth2.oauth_client are ready.");
+  // every db/*.sql file, in name order (001, 002, ...). Each one can safely run again.
+  const dbDir = resolve(here, "../db");
+  for (const file of readdirSync(dbDir).filter((name) => name.endsWith(".sql")).sort()) {
+    await pool.query(readFileSync(resolve(dbDir, file), "utf8"));
+    console.log(`Applied ${file}`);
+  }
 
   const existing = await pool.query("SELECT 1 FROM oauth2.oauth_client WHERE client_id = $1", [DEMO.clientId]);
   if (existing.rowCount === 1) {
@@ -50,6 +59,21 @@ try {
     chmodSync(apiEnvFile, 0o600);
     console.log(`Registered "${DEMO.clientId}". Its secret was written to oauth2/server/.env (not printed).`);
   }
+
+  // The demo people. A person who already exists is left as it is (the password is not changed).
+  // bcrypt cost 12: each +1 doubles the work, so guessing stolen hashes gets expensive.
+  let created = 0;
+  for (const user of SEED_USERS) {
+    const hash = await bcrypt.hash(user.password, 12);
+    const result = await pool.query(
+      `INSERT INTO oauth2.auth_user (email, name, password_hash, disabled)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO NOTHING`,
+      [user.email.toLowerCase(), user.name, hash, user.disabled],
+    );
+    created += result.rowCount ?? 0;
+  }
+  console.log(`Demo people: ${created} added, ${SEED_USERS.length - created} already there.`);
 } finally {
   await pool.end();
 }
