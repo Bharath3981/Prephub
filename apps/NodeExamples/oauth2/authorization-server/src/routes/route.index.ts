@@ -5,6 +5,7 @@ import { consentRouter } from "./route.consent.js";
 import { discoveryRouter } from "./route.discovery.js";
 import { healthRouter } from "./route.health.js";
 import { loginRouter } from "./route.login.js";
+import { tokenRouter } from "./route.token.js";
 
 export const rootRouter = Router();
 
@@ -13,3 +14,4 @@ rootRouter.use(discoveryRouter);
 rootRouter.use(authorizeRouter);
 rootRouter.use(loginRouter);
 rootRouter.use(consentRouter);
+rootRouter.use(tokenRouter);

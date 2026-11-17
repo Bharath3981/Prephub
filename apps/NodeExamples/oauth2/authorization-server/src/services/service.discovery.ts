@@ -12,7 +12,7 @@ export function getDiscoveryDocument(): DiscoveryDocument {
     userinfo_endpoint: `${env.issuer}/userinfo`,
     jwks_uri: `${env.issuer}/jwks.json`,
     response_types_supported: ["code"], // only the authorization code flow
-    grant_types_supported: ["authorization_code", "refresh_token"],
+    grant_types_supported: ["authorization_code"], // "refresh_token" is added when /token can exchange one
     subject_types_supported: ["public"],
     id_token_signing_alg_values_supported: [ALGORITHM],
     scopes_supported: ["openid", "profile", "email"],

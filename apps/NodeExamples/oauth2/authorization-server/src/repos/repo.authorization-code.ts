@@ -21,12 +21,13 @@ export interface CodeGrant {
 }
 
 export type ConsumeResult =
-  | { kind: "ok"; grant: CodeGrant }
+  // `codeHash` identifies this code (and the family of tokens issued from it)
+  | { kind: "ok"; grant: CodeGrant; codeHash: string }
   | { kind: "unknown" } // never issued, or forgotten
   | { kind: "expired" }
   // Somebody presents a code that was already used. The standard says: refuse it AND cancel what was issued with it,
   // because either the app or a thief has a copy. So the grant is returned, to find those tokens.
-  | { kind: "reused"; grant: CodeGrant };
+  | { kind: "reused"; grant: CodeGrant; codeHash: string };
 
 const TTL_MS = 60 * 1000; // a real app trades its code within a second or two
 
@@ -61,7 +62,7 @@ export async function consume(code: string, now = new Date()): Promise<ConsumeRe
     [hash, now],
   );
   const grant = claimed.rows[0];
-  if (grant) return { kind: "ok", grant };
+  if (grant) return { kind: "ok", grant, codeHash: hash };
 
   // It did not work. Why? Look at the row.
   const existing = await pool.query<CodeGrant & { usedAt: Date | null; expiresAt: Date }>(
@@ -77,5 +78,5 @@ export async function consume(code: string, now = new Date()): Promise<ConsumeRe
     return { kind: "expired" };
   }
   const { usedAt: _usedAt, expiresAt: _expiresAt, ...reusedGrant } = row;
-  return { kind: "reused", grant: reusedGrant };
+  return { kind: "reused", grant: reusedGrant, codeHash: hash };
 }

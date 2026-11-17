@@ -15,4 +15,10 @@ export const env = {
   port: PORT,
   issuer: `http://localhost:${PORT}`,
   databaseUrl,
+
+  // Who an ACCESS token is for: the API that will accept it (`aud`). An ID token is for the app that logged the user in.
+  apiAudience: "oauth2-demo-api",
+  accessTokenTtlSeconds: 10 * 60, // short, so a stolen one stops working quickly
+  idTokenTtlSeconds: 10 * 60,
+  refreshTokenTtlDays: 30,
 };
