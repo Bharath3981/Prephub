@@ -4,10 +4,10 @@
 //   ID token        a signed JWT (RS256) for the APP: it says who logged in. The app reads it; it never goes to an API.
 //   refresh token   a random string. The app keeps it to ask for a new access token later. Only its hash is stored here.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { SignJWT } from "jose";
+import { jwtVerify, SignJWT } from "jose";
 import { env } from "../config/env.js";
 import * as refreshTokenRepo from "../repos/repo.refresh-token.js";
-import { ALGORITHM, keyId, signingKey } from "./service.key.js";
+import { ALGORITHM, keyId, signingKey, verificationKey } from "./service.key.js";
 
 export interface TokenSubject {
   userId: string;
@@ -21,12 +21,37 @@ export function signAccessToken(subject: TokenSubject, clientId: string, scope: 
   return new SignJWT({ scope, client_id: clientId })
     .setProtectedHeader({ alg: ALGORITHM, typ: "at+jwt", kid: keyId })
     .setIssuer(env.issuer) // iss: who made it
-    .setAudience(env.apiAudience) // aud: the API it is for
+    // aud: the resources this token may be sent to: the API, and our own /userinfo. Each resource accepts only a token that
+    // names it, so a token made for one resource cannot be replayed at another.
+    .setAudience([env.apiAudience, env.userinfoAudience])
     .setSubject(subject.userId) // sub: the user
     .setJti(randomUUID()) // jti: a unique id for this token
     .setIssuedAt()
     .setExpirationTime(`${env.accessTokenTtlSeconds}s`)
     .sign(signingKey);
+}
+
+// What a valid access token tells us.
+export interface AccessTokenClaims {
+  userId: string;
+  clientId: string;
+  scope: string;
+}
+
+// Checks an access token that THIS server made, for the resource named by `audience`. Throws when anything is wrong
+// (a bad signature, expired, another issuer or audience, not an access token); the caller says only "invalid token".
+export async function verifyAccessToken(token: string, audience: string): Promise<AccessTokenClaims> {
+  const { payload } = await jwtVerify(token, verificationKey, {
+    algorithms: [ALGORITHM], // ONLY RS256: never trust the algorithm the token names itself
+    issuer: env.issuer, // must be made by us
+    audience, // must be meant for THIS resource
+    typ: "at+jwt", // must be an access token (an ID token has typ JWT)
+    requiredClaims: ["sub", "scope", "client_id", "jti", "exp"],
+  });
+  if (typeof payload.sub !== "string" || typeof payload.scope !== "string" || typeof payload.client_id !== "string") {
+    throw new Error("claims have the wrong type");
+  }
+  return { userId: payload.sub, clientId: payload.client_id, scope: payload.scope };
 }
 
 // The ID token (OpenID Connect): who logged in, for the APP. Its audience is the app itself (client_id).

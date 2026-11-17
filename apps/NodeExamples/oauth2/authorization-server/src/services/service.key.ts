@@ -21,8 +21,11 @@ const publicJwk = await exportJWK(publicKey);
 // holds several keys knows which one to check with, and a key can be replaced without breaking anybody.
 export const keyId = await calculateJwkThumbprint(publicJwk);
 
-// Used by the code that signs tokens (a later step).
+// Used by the code that signs tokens.
 export const signingKey = privateKey;
+
+// Used by the code that checks tokens THIS server made (for example at /userinfo). Everybody else gets it from /jwks.json.
+export const verificationKey = publicKey;
 
 // What we publish: the PUBLIC key only, described as a JWK (a JSON form of a key).
 export const getPublicJwk = (): JWK => ({ ...publicJwk, kid: keyId, alg: ALGORITHM, use: "sig" });
