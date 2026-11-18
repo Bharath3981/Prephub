@@ -18,6 +18,7 @@ export class ConfigError extends Error {
 export interface Env {
   port: number;
   databaseUrl: string;
+  tokenEncryptionKey: Buffer; // 32 bytes: encrypts the refresh tokens kept in the session table (AES-256-GCM)
   oauth: {
     issuer: string; // the authorization server's address, exactly as it names itself
     clientId: string; // this app's public name at the authorization server
@@ -61,6 +62,15 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const databaseUrl = read(source, "DATABASE_URL");
   if (!databaseUrl) problems.push("DATABASE_URL: is not set. Start the server with `yarn dev`: it loads apps/api/.env.");
 
+  // A random 32-byte key as base64 (made with `openssl rand -base64 32`). Whoever has it can read the stored refresh tokens.
+  const encryptionKeyText = read(source, "TOKEN_ENCRYPTION_KEY");
+  const tokenEncryptionKey = encryptionKeyText ? Buffer.from(encryptionKeyText, "base64") : null;
+  if (!encryptionKeyText) {
+    problems.push("TOKEN_ENCRYPTION_KEY: is not set. Make one with `openssl rand -base64 32` and put it in ./.env (see .env.example).");
+  } else if (tokenEncryptionKey?.length !== 32) {
+    problems.push("TOKEN_ENCRYPTION_KEY: must be 32 random bytes as base64 (`openssl rand -base64 32`).");
+  }
+
   const issuer = read(source, "OAUTH_ISSUER") ?? "http://localhost:5005";
   if (!isOrigin(issuer)) {
     problems.push("OAUTH_ISSUER: must be an origin such as http://localhost:5005 (scheme, host and optional port; no path, no trailing slash).");
@@ -82,7 +92,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
   const scope = read(source, "OAUTH_SCOPE") ?? "openid profile email";
   if (!scope.split(" ").includes("openid")) problems.push("OAUTH_SCOPE: must include openid (we log in with OpenID Connect).");
 
-  if (problems.length > 0 || !databaseUrl || !clientId || !clientSecret) {
+  if (problems.length > 0 || !databaseUrl || !clientId || !clientSecret || !tokenEncryptionKey) {
     throw new ConfigError(`Invalid configuration:\n${problems.map((line) => `  - ${line}`).join("\n")}`);
   }
 
@@ -90,6 +100,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     // 5004 is chosen so it does not clash with the other examples (the JWT example uses 5003).
     port: 5004,
     databaseUrl,
+    tokenEncryptionKey,
     oauth: { issuer, clientId, clientSecret, redirectUri, scope },
   };
 }

@@ -16,6 +16,8 @@ const MAX_ANSWER_BYTES = 100_000;
 export interface Tokens {
   accessToken: string;
   idToken: string;
+  refreshToken: string | null; // null: the authorization server did not issue one (the session then never refreshes)
+  expiresIn: number | null; // seconds the access token lives; null when not told
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -61,11 +63,20 @@ export async function exchangeCode(code: string, codeVerifier: string): Promise<
     const error = isRecord(body) && typeof body.error === "string" ? body.error.slice(0, 40) : "no error code";
     throw new LoginFailure("login_failed", `the token endpoint answered ${status} (${error})`);
   }
-  const { access_token, id_token, token_type } = body;
+  const { access_token, id_token, token_type, refresh_token, expires_in } = body;
+  // refresh_token and expires_in are optional, but when they are there they must be of the right type
+  const refreshOk = refresh_token === undefined || (typeof refresh_token === "string" && refresh_token.length > 0 && refresh_token.length <= 500);
+  const expiresOk = expires_in === undefined || (typeof expires_in === "number" && Number.isFinite(expires_in) && expires_in > 0);
+  if (!refreshOk || !expiresOk) throw new LoginFailure("invalid_response", "the token answer is incomplete");
   if (typeof access_token !== "string" || typeof id_token !== "string" || typeof token_type !== "string" || token_type.toLowerCase() !== "bearer") {
     throw new LoginFailure("invalid_response", "the token answer is incomplete");
   }
-  return { accessToken: access_token, idToken: id_token };
+  return {
+    accessToken: access_token,
+    idToken: id_token,
+    refreshToken: typeof refresh_token === "string" ? refresh_token : null,
+    expiresIn: typeof expires_in === "number" ? expires_in : null,
+  };
 }
 
 export interface IdTokenClaims {

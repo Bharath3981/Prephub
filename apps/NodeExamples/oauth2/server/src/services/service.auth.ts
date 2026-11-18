@@ -85,8 +85,14 @@ export async function finishLogin(attemptId: string | null, query: CallbackQuery
   const name = userInfo.name ?? idClaims.name ?? userInfo.email ?? idClaims.email ?? idClaims.sub;
   const user = await appUserRepo.upsertFromLogin({ issuer: env.oauth.issuer, sub: idClaims.sub, name, email: userInfo.email ?? idClaims.email });
 
-  // 7. our OWN session. The tokens are not kept: they did their job.
-  const sessionId = await sessionRepo.create(user.id);
+  // 7. our OWN session. The access token did its job and is dropped. The refresh token is kept (encrypted), with the time the
+  //    access token ends: after that, a request asks the authorization server if this login is still good.
+  const sessionId = await sessionRepo.create(
+    user.id,
+    tokens.refreshToken && tokens.expiresIn
+      ? { refreshToken: tokens.refreshToken, accessExpiresAt: new Date(Date.now() + tokens.expiresIn * 1000) }
+      : undefined,
+  );
   return { sessionId, returnTo: attempt.returnTo };
 }
 
