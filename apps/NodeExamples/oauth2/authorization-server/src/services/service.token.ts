@@ -79,9 +79,11 @@ export function signIdToken(subject: TokenSubject, clientId: string, scope: stri
 
 // The refresh token: 32 random bytes (256 bits), as text. It says nothing; it can only be looked up. We keep its hash.
 // `familyId` is the authorization code it came from: a replay of that code cancels every token of the family.
-export async function issueRefreshToken(userId: string, clientId: string, scope: string, familyId: string): Promise<string> {
+// `expiresAt` is given when a token is rotated: the new one keeps the limit of the first, so using tokens never makes a login
+// last longer than it was allowed to. Without it, the token gets the full lifetime (a new login).
+export async function issueRefreshToken(userId: string, clientId: string, scope: string, familyId: string, expiresAt?: Date): Promise<string> {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + env.refreshTokenTtlDays * 24 * 60 * 60 * 1000);
+  expiresAt ??= new Date(Date.now() + env.refreshTokenTtlDays * 24 * 60 * 60 * 1000);
   await refreshTokenRepo.create({ token, familyId, clientId, userId, scope, expiresAt });
   return token;
 }

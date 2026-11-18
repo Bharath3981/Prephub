@@ -11,7 +11,7 @@ export interface TokenResponse {
 }
 
 // The errors /token may answer with (RFC 6749, section 5.2).
-export type TokenErrorCode = "invalid_request" | "invalid_client" | "invalid_grant" | "unsupported_grant_type";
+export type TokenErrorCode = "invalid_request" | "invalid_client" | "invalid_grant" | "invalid_scope" | "unsupported_grant_type";
 
 export interface TokenError {
   error: TokenErrorCode;
@@ -34,5 +34,7 @@ export interface TokenRequest {
   code: string | null;
   redirectUri: string | null;
   codeVerifier: string | null;
+  refreshToken?: string | null; // grant_type=refresh_token
+  scope?: string | null; // grant_type=refresh_token: optional, may only be smaller than the original
   clientAuth: ClientAuth | null;
 }

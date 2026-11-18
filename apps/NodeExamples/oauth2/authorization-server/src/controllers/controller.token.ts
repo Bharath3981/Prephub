@@ -22,7 +22,7 @@ const readBasicAuth = (header: string | undefined): ClientAuth | "malformed" | n
   }
 };
 
-// POST /token   form: grant_type, code, redirect_uri, code_verifier, and the app's credentials
+// POST /token   form: grant_type, and either (code, redirect_uri, code_verifier) or (refresh_token, scope), and the app's credentials
 // The app proves who it is with its secret, in ONE of two ways: the Authorization header, or client_id and client_secret in the form.
 export async function token(req: Request, res: Response<TokenResponse | TokenError>, next: NextFunction): Promise<void> {
   try {
@@ -45,13 +45,20 @@ export async function token(req: Request, res: Response<TokenResponse | TokenErr
 
     const clientAuth: ClientAuth | null = basic ?? (formClientId && formClientSecret ? { clientId: formClientId, clientSecret: formClientSecret } : null);
 
-    const result = await tokenExchangeService.exchangeCode({
-      grantType: readText(body, "grant_type", 50),
+    const grantType = readText(body, "grant_type", 50);
+    const tokenRequest = {
+      grantType,
       code: readText(body, "code", 200),
       redirectUri: readText(body, "redirect_uri", 2000),
       codeVerifier: readText(body, "code_verifier", 200),
+      refreshToken: readText(body, "refresh_token", 200),
+      scope: readText(body, "scope", 500),
       clientAuth,
-    });
+    };
+
+    // The grant decides what happens. Any other value (or none) goes to exchangeCode, which answers with the right error.
+    const result =
+      grantType === "refresh_token" ? await tokenExchangeService.refreshTokens(tokenRequest) : await tokenExchangeService.exchangeCode(tokenRequest);
 
     // A token answer must never be stored by a browser or a proxy (Cache-Control: no-store is also set for every answer).
     res.set("Pragma", "no-cache");
