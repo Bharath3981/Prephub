@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { UnauthorizedError } from "../errors/error.app.js";
 import * as sessionRepo from "../repos/repo.session.js";
+import { checkLogin } from "../services/service.session.js";
 import { clearSessionCookie, SESSION_COOKIE } from "../utils/util.cookie.js";
 import { readText } from "../utils/util.input.js";
 
@@ -16,6 +17,12 @@ export async function requireSession(req: Request, res: Response, next: NextFunc
     const session = await sessionRepo.findActive(id);
     if (!session) {
       // The cookie names a session that is gone (ended, or past its limit). Remove it, so the browser stops sending it.
+      clearSessionCookie(res);
+      throw new UnauthorizedError("Your session has ended. Please log in again.");
+    }
+
+    // Our session is valid, but is the LOGIN behind it? When the access token has ended, this asks the authorization server.
+    if ((await checkLogin(session)) === "ended") {
       clearSessionCookie(res);
       throw new UnauthorizedError("Your session has ended. Please log in again.");
     }

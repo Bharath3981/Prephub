@@ -1,7 +1,8 @@
 -- The logins of this app that are finished: one row per browser that is logged in.
 --
--- The browser holds a random id in a cookie, and only a HASH of it is stored here (like a password). The tokens that the
--- authorization server issued are NOT kept: the app used them once, at login, to learn who the person is.
+-- The browser holds a random id in a cookie, and only a HASH of it is stored here (like a password). The access and ID tokens
+-- are NOT kept: the app used them once, at login, to learn who the person is. The refresh token is kept, encrypted, with the
+-- end time of the access token: those two columns are added by 004-session-tokens.sql.
 --
 -- Safe to run more than once.
 

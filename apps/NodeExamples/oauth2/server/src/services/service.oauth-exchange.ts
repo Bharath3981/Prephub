@@ -40,17 +40,18 @@ async function postOrGetJson(url: string, init: RequestInit): Promise<{ status: 
   }
 }
 
+// client_secret_basic: "Authorization: Basic base64(client_id:client_secret)", both parts form-encoded first
+const basicAuthorization = (): string =>
+  `Basic ${Buffer.from(`${encodeURIComponent(env.oauth.clientId)}:${encodeURIComponent(env.oauth.clientSecret)}`).toString("base64")}`;
+
 // 1. The code is traded for tokens. This call goes DIRECTLY from our server to the authorization server (never through the
 //    browser), and it carries what the browser never sees: our client secret and the PKCE code_verifier.
 export async function exchangeCode(code: string, codeVerifier: string): Promise<Tokens> {
   const { token_endpoint } = await getProviderMetadata();
 
-  // client_secret_basic: "Authorization: Basic base64(client_id:client_secret)", both parts form-encoded first
-  const credentials = Buffer.from(`${encodeURIComponent(env.oauth.clientId)}:${encodeURIComponent(env.oauth.clientSecret)}`).toString("base64");
-
   const { status, body } = await postOrGetJson(token_endpoint, {
     method: "POST",
-    headers: { Authorization: `Basic ${credentials}`, "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    headers: { Authorization: basicAuthorization(), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams({
       grant_type: "authorization_code",
       code,
@@ -77,6 +78,47 @@ export async function exchangeCode(code: string, codeVerifier: string): Promise<
     refreshToken: typeof refresh_token === "string" ? refresh_token : null,
     expiresIn: typeof expires_in === "number" ? expires_in : null,
   };
+}
+
+// What the authorization server answered when we asked for a new access token.
+export type RefreshResult =
+  // the login is still good. `refreshToken` is the NEW one (the old one is now used up): the caller must keep it.
+  | { kind: "ok"; refreshToken: string; accessExpiresAt: Date }
+  // the authorization server says this login is OVER (the person was switched off, the tokens were revoked, or the token
+  // was used twice). The only answer that may end a session.
+  | { kind: "rejected" }
+  // we do not know: it is down, too slow, or answered something strange. NOT a reason to log anybody out.
+  | { kind: "unavailable" };
+
+// 4. Later, with the refresh token: "is this login still good? give me a new access token". The same back channel and the
+//    same client authentication as exchangeCode, but no user is involved. It never throws: the caller decides what each
+//    of the three answers means for the session.
+export async function refreshTokens(refreshToken: string): Promise<RefreshResult> {
+  try {
+    const { token_endpoint } = await getProviderMetadata();
+    const { status, body } = await postOrGetJson(token_endpoint, {
+      method: "POST",
+      headers: { Authorization: basicAuthorization(), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
+    });
+
+    if (status === 200 && isRecord(body)) {
+      const { access_token, refresh_token, expires_in } = body;
+      // The standard lets a server skip rotation, then the old token stays valid: keep it.
+      const newToken = refresh_token === undefined ? refreshToken : refresh_token;
+      if (typeof access_token === "string" && typeof newToken === "string" && newToken.length > 0 && newToken.length <= 500 && typeof expires_in === "number" && Number.isFinite(expires_in) && expires_in > 0) {
+        return { kind: "ok", refreshToken: newToken, accessExpiresAt: new Date(Date.now() + expires_in * 1000) };
+      }
+      return { kind: "unavailable" };
+    }
+
+    // invalid_grant is the ONE answer that means "this login is over". Anything else (our own wrong secret, a server error,
+    // a bad answer) is a problem somewhere that is not the person's.
+    if (status === 400 && isRecord(body) && body.error === "invalid_grant") return { kind: "rejected" };
+    return { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" }; // no answer, or the discovery document could not be read
+  }
 }
 
 export interface IdTokenClaims {

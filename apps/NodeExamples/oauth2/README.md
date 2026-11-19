@@ -37,6 +37,9 @@ purpose, to show that a disabled person cannot sign in. You can also create an a
 `yarn db:setup` in the authorization server also registers the app (`oauth2-demo-web`) and writes its client secret to
 `server/.env` (git-ignored, never printed). `server/.env.example` describes the settings.
 
+The API also needs `TOKEN_ENCRYPTION_KEY` in `server/.env`: it encrypts the refresh tokens that sessions keep in the database.
+Make one with `openssl rand -base64 32`. The API refuses to start without it.
+
 ## The three parts
 
 ```mermaid
@@ -134,9 +137,9 @@ sequenceDiagram
     Note right of A: verify the ID token: signature, issuer, audience, expiry, our nonce, at_hash
     A->>S: GET /userinfo with Bearer access_token
     S-->>A: 200 sub, name, email
-    Note right of A: sub must equal the ID token sub, then the tokens are thrown away
+    Note right of A: sub must equal the ID token sub, then the access token is thrown away (the refresh token is kept)
     A->>D: UPSERT app_user by issuer and sub, new people start as VIEWER
-    A->>D: INSERT session: hash of a new random id, valid 8 hours
+    A->>D: INSERT session: hash of a new random id, valid 8 hours, refresh token ENCRYPTED, access token end time
     A-->>B: 302 to /account (the saved returnTo)
     Note right of A: Set-Cookie oauth_session, HttpOnly, SameSite=Strict, and oauth_login is cleared
     end
@@ -144,8 +147,28 @@ sequenceDiagram
     rect rgb(238, 250, 238)
     Note over B,D: 7. Back in the app
     B->>A: GET /api/auth/me (with the session cookie)
-    A->>D: read session and person, UPDATE last_used_at
+    A->>D: read session and person (only if not ended, under 8 hours old, and used within 30 minutes), UPDATE last_used_at
     A-->>B: 200 the person, so the Account page opens
+    end
+
+    rect rgb(255, 244, 224)
+    Note over B,D: 8. Later: the access token has ended (10 minutes after login), the next request checks the login
+    B->>A: GET /api/auth/me (with the session cookie)
+    A->>D: SELECT session FOR UPDATE (other requests for this session wait here)
+    A->>S: POST /token with Basic client_id and secret, grant_type=refresh_token
+    alt login still good
+    S->>D: UPDATE refresh_token SET used_at (single use), INSERT the new one (same family)
+    S-->>A: 200 new access_token and refresh_token
+    A->>D: UPDATE session: new encrypted refresh token, new end time. COMMIT
+    A-->>B: 200 the person
+    else the person was switched off or the tokens were revoked
+    S-->>A: 400 invalid_grant (and the whole token family is cancelled)
+    A->>D: UPDATE session SET revoked_at. COMMIT
+    A-->>B: 401, cookie cleared
+    else the authorization server cannot be reached
+    A->>D: UPDATE session: try again in 30 seconds. COMMIT
+    A-->>B: 200 the person (no one is logged out because of an outage)
+    end
     end
 ```
 
@@ -159,9 +182,10 @@ sequenceDiagram
 | 3 | `POST /login` | Authorization server | Look up the person, bcrypt compare, refuse a disabled person; check remembered consent | `authorization_request` UPDATE (user, new id) | `200` consent page, or `401`, or `302` with a code if consent was remembered |
 | 4 | `POST /consent` | Authorization server | Allow or Deny; the request is taken once | `authorization_request` DELETE; `consent` UPSERT if remembered | `302` back to the app |
 | 5 | (same call) | Authorization server | Make the one-time code | `authorization_code` INSERT | `302` to `/api/auth/callback?code=&state=&iss=`; on Deny `?error=access_denied` |
-| 6 | `GET /api/auth/callback?...` | API | Check state and issuer, trade the code at `/token`, validate the ID token, ask `/userinfo`, create the person and the session | `login_attempt` DELETE; `authorization_code` UPDATE; `refresh_token` INSERT; `app_user` UPSERT; `session` INSERT | `302` to `/account`; cookie `oauth_session` |
-| 7 | `GET /api/auth/me` and the page calls | API | Check the session cookie | `session` UPDATE `last_used_at` | `200` |
-| 8 | `POST /api/auth/logout` | API | End the session | `session` UPDATE `revoked_at` | `200`; cookie cleared |
+| 6 | `GET /api/auth/callback?...` | API | Check state and issuer, trade the code at `/token`, validate the ID token, ask `/userinfo`, create the person and the session | `login_attempt` DELETE; `authorization_code` UPDATE; `refresh_token` INSERT; `app_user` UPSERT; `session` INSERT (with the encrypted refresh token) | `302` to `/account`; cookie `oauth_session` |
+| 7 | `GET /api/auth/me` and the page calls | API | Check the session cookie: the session must not be ended, not older than 8 hours, and used within the last 30 minutes (**idle timeout**) | `session` UPDATE `last_used_at` (at most once a minute) | `200`, or `401` with the cookie cleared |
+| 8 | (same calls, once the access token has ended) | API, then authorization server | Lock the session row, send the refresh token to `/token`, store the new one. `invalid_grant` ends the session; an outage keeps it and retries in 30 seconds | `refresh_token` UPDATE `used_at` and INSERT (authorization server); `session` UPDATE tokens, or `revoked_at` | `200`, or `401` with the cookie cleared |
+| 9 | `POST /api/auth/logout` | API | End the session | `session` UPDATE `revoked_at` | `200`; cookie cleared |
 
 On any failure in step 6 the browser is sent to `/login?error=<code>` with no session. The codes are `access_denied`,
 `state_mismatch`, `invalid_response`, `login_failed` and `provider_unavailable`. The reason goes to the API log, never to the
@@ -172,11 +196,11 @@ page.
 | Item | Made by | Lives where | Lifetime | Purpose |
 |---|---|---|---|---|
 | Authorization code | Authorization server | In the redirect address, hash in `authorization_code` | 60 seconds, single use | A ticket to trade for tokens |
-| Access token (JWT, RS256) | Authorization server | Only inside our API, discarded after login | 10 minutes | Call `/userinfo`; names two audiences: the API and `/userinfo` |
+| Access token (JWT, RS256) | Authorization server | Only inside our API, discarded at once; only its end time is kept in `session` | 10 minutes | Call `/userinfo`; names two audiences: the API and `/userinfo` |
 | ID token (JWT, RS256) | Authorization server | Only inside our API, discarded after login | 10 minutes | Says who logged in; carries `nonce`, `at_hash`, name, email |
-| Refresh token | Authorization server | Hash in `refresh_token` | 30 days | Issued; the refresh grant is not built yet |
+| Refresh token | Authorization server | Hash in `refresh_token` there; **encrypted** (AES-256-GCM) in `session.refresh_token_enc` in our API | 30 days, single use, rotated at every exchange | Gets a new access token without the user, and tells us if the login was ended |
 | `oauth_login` cookie | API | Browser | 10 minutes | Finds the login in progress; `HttpOnly`, `SameSite=Lax` (the user comes back from another site, and a Strict cookie would not be sent) |
-| `oauth_session` cookie | API | Browser | 8 hours | The finished login; `HttpOnly`, `SameSite=Strict` |
+| `oauth_session` cookie | API | Browser | 8 hours at most, and 30 minutes without use | The finished login; `HttpOnly`, `SameSite=Strict`. The idle limit is checked on the server, so the browser may still send a cookie the server has already ended |
 
 ## What each check protects against
 
@@ -196,6 +220,10 @@ page.
 | Safe `returnTo` (a path on our site only) | API | Open redirect |
 | `SameSite` cookies, `checkOrigin` | API | CSRF on logout |
 | `X-Frame-Options`, CSP `frame-ancestors` | Authorization server | Clickjacking of the sign-in page |
+| Refresh token used once, rotated, a second use cancels the family | Authorization server | A stolen refresh token being used for ever, unnoticed |
+| Refresh check when the access token ends, under a row lock | API | A switched-off person staying logged in; two requests using one refresh token and causing a false theft alarm |
+| Refresh token encrypted (AES-256-GCM) in `session` | API | A leaked table being a list of working tokens |
+| Idle timeout (30 minutes) and absolute limit (8 hours) | API | A forgotten, unused session staying open |
 
 ## The database
 
@@ -257,6 +285,8 @@ erDiagram
         text user_id
         timestamptz expires_at
         timestamptz revoked_at
+        text refresh_token_enc
+        timestamptz access_expires_at
     }
 ```
 
@@ -266,18 +296,21 @@ erDiagram
 | | `auth_user` | The people who can sign in: email, bcrypt hash, disabled flag |
 | | `authorization_request` | A login in progress, until the person decides (10 minutes) |
 | | `authorization_code` | One-time codes (60 seconds); a used code stays until it expires so a replay is noticed |
-| | `refresh_token` | Refresh tokens, hash only |
+| | `refresh_token` | Refresh tokens, hash only. A used one stays (`used_at`), so a second use is noticed as theft |
 | | `consent` | What each person has already allowed each app ("remember my choice") |
 | `oauth2_app` (the API) | `login_attempt` | `state`, `nonce` and PKCE verifier of a login in progress (10 minutes) |
 | | `app_user` | The people this app knows, found by `(issuer, sub)` and never by email; the role lives here |
-| | `session` | Finished logins, only a hash of the cookie's id (8 hours) |
+| | `session` | Finished logins, only a hash of the cookie's id (8 hours, or 30 minutes without use). Also the refresh token (encrypted) and the end time of the access token |
 
-Request ids, codes, refresh tokens and session ids are never stored as they are: only their SHA-256 hash.
+Request ids, codes, refresh tokens and session ids are never stored as they are: only their SHA-256 hash. The one exception is
+the refresh token in our API's `session`: it must be sent back to the authorization server, so a hash would be useless. It is
+stored encrypted instead.
 
 ## The endpoints
 
 **Authorization server (5005):** `GET /.well-known/openid-configuration`, `GET /jwks.json`, `GET /authorize`,
-`POST /login`, `POST /signin`, `POST /register/start`, `POST /register`, `POST /consent`, `POST /token`,
+`POST /login`, `POST /signin`, `POST /register/start`, `POST /register`, `POST /consent`, `POST /token`
+(`grant_type` is `authorization_code` or `refresh_token`),
 `GET` or `POST /userinfo`, `GET /health`.
 
 **API (5004, reached as `/api/...`):** `GET /auth/login`, `GET /auth/callback`, `GET /auth/me`, `POST /auth/logout`,
@@ -285,7 +318,10 @@ Request ids, codes, refresh tokens and session ids are never stored as they are:
 
 ## Not built yet
 
-- The `refresh_token` grant at `/token` (refresh tokens are issued and stored, but cannot be exchanged yet).
+- Token revocation (`/revoke`) and introspection (`/introspect`), and end-session logout at the authorization server.
+- Sessions that began before the refresh check was added keep no tokens, so they are never checked against the authorization
+  server (they still end after 8 hours, or 30 minutes without use).
+- The access token has no API of its own to call here, so the refresh is used only to find out whether the login is still good.
 - A screen to take back a permission (for now, delete the row in `oauth2.consent`).
 - Role checks: everybody who logs in is a `VIEWER`, and the Users page is open to any logged-in person.
 - No rate limit on sign-in or registration, and no email is sent (so an email address is not verified).
@@ -294,7 +330,8 @@ Request ids, codes, refresh tokens and session ids are never stored as they are:
 
 | Concern | Authorization server | API server |
 |---|---|---|
-| The flow | `services/service.authorize.ts`, `service.login.ts`, `service.consent.ts`, `service.token-exchange.ts`, `service.userinfo.ts` | `services/service.auth.ts`, `service.oauth-exchange.ts`, `service.oauth-provider.ts` |
+| The flow | `services/service.authorize.ts`, `service.login.ts`, `service.consent.ts`, `service.token-exchange.ts` (both grants), `service.userinfo.ts` | `services/service.auth.ts`, `service.oauth-exchange.ts`, `service.oauth-provider.ts` |
+| Keeping the login good | `repos/repo.refresh-token.ts` (`consume`, `revokeFamily`) | `services/service.session.ts` (`checkLogin`), `repos/repo.session.ts` (`withLock`), `utils/util.crypto.ts` |
 | Tokens and keys | `services/service.token.ts`, `service.key.ts`, `service.pkce.ts` | `services/service.pkce.ts` |
 | SQL | `repos/repo.*.ts` and `db/*.sql` | `repos/repo.*.ts` and `db/*.sql` |
 | Pages | `views/view.login.ts`, `view.register.ts`, `view.consent.ts` | (React in `client/src`) |
