@@ -13,7 +13,7 @@ metadata:
   description: Express + TypeScript API (Delivery and Management)
 spec:
   type: service
-  lifecycle: experimental
+  lifecycle: production
   owner: guests
   system: prephub
 ---
