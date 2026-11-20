@@ -1,0 +1,30 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: prephub
+  description: Interview-prep knowledge hub
+spec:
+  owner: guests
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: prephub-api
+  description: Express + TypeScript API (Delivery and Management)
+spec:
+  type: service
+  lifecycle: experimental
+  owner: guests
+  system: prephub
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: prephub-web
+  description: Next.js web app (public ISR pages and admin)
+spec:
+  type: website
+  lifecycle: experimental
+  owner: guests
+  system: prephub
+  dependsOn: [component:prephub-api]
