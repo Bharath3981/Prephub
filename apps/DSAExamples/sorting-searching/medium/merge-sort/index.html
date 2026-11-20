@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Merge sort</title>
+    <link rel="stylesheet" href="/shared/styles.css" />
+  </head>
+  <body>
+    <div class="wrap">
+      <a class="back" href="/">All problems</a>
+      <h1>Merge sort</h1>
+      <p class="lead">Sort an array of integers from small to large using merge sort, and return the result as a new array. Merge sort works like this: split the array into two halves, sort each half by calling merge sort on it (recursion), and then merge the two sorted halves into one sorted array by repeatedly taking the smaller of the two front items. Do not change the array you are given (the tests mark a changed input as a failure), and do not use the built-in <code>sort</code>. Example: [38, 27, 43, 3, 9, 82, 10] returns [3, 9, 10, 27, 38, 43, 82]. Example: [3, 3, 1] returns [1, 3, 3]. Example: [] returns []. Constraints: the array has 0 to 10000 items, each a whole number from -100000 to 100000. Values can repeat.</p>
+      <h2>Hint</h2>
+      <p>Two small parts. <strong>Merge:</strong> given two sorted arrays left and right, keep an index i into left and an index j into right; while both have items left, take the smaller of left[i] and right[j] (take the one from left when they are equal, so equal items keep their order) and move that index; when one array runs out, add everything that is left of the other. Write it as its own function. <strong>Sort:</strong> the base case is an array with 0 or 1 items, which is already sorted. Otherwise split at the middle (<code>Math.floor(length / 2)</code>), sort the left half and the right half recursively, and merge them. Avoid <code>shift()</code> inside the merge: it moves every remaining item on each call.</p>
+      <h2>Complexity</h2>
+      <p><strong>For merge sort:</strong> <code>O(n log n)</code> time in the best, average and worst case. The array is halved about log2 n times (the recursion is log2 n levels deep), and at every level the merges touch all n items once. <code>O(n)</code> extra space for the merged arrays (plus <code>O(log n)</code> for the call stack). It is stable (equal items keep their order). The simple sorts (bubble, selection, insertion) are <code>O(n&sup2;)</code> time in the worst case, which is much slower on big arrays: for 10000 items that is about 100 million steps against about 130 thousand. Merge sort is the usual choice when a guaranteed <code>O(n log n)</code> time matters.</p>
+      <p class="muted" style="margin-bottom: 16px"><strong>This solution:</strong> to be added after the solution is written.</p>
+    </div>
+    <script src="./main.js"></script>
+    <script type="module" src="/shared/tests-panel.js"></script>
+  </body>
+</html>

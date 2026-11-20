@@ -4,6 +4,7 @@ import { ComplexFormImmer } from "./examples/ComplexFormImmer";
 import { ContextApi } from "./examples/context-api";
 import { Counter } from "./examples/Counter";
 import { PlaceOrder } from "./examples/PlaceOrder";
+import { QuestionsTablePage } from "./examples/questions-table";
 import { Products } from "./examples/Products";
 import { RaceConditions } from "./examples/RaceConditions";
 import { Debounce } from "./examples/Debounce";
@@ -73,6 +74,7 @@ export const REACT_EXAMPLES: ReactExample[] = [
   { id: "slow-table-deferred", title: "Slow table 3: useDeferredValue", summary: "The input updates at once and the table follows with a deferred copy of the text, so typing stays smooth while the table catches up.", level: "Medium", Component: SlowTableDeferred },
   { id: "slow-table-virtual", title: "Slow table 4: render only the visible rows", summary: "Only the rows in view (about 10 of thousands) are in the DOM, with spacer rows for the scroll height.", level: "Medium", Component: SlowTableVirtual },
   { id: "products", title: "Products table: search, filter and an inline add row", summary: "A product table (ID, name, price, category) with a search, a category filter and an inline row to add a product. The API is plain Node with no Express (apps/NodeExamples/products-api, yarn products-api:dev); the data starts from a JSON file.", level: "Medium", Component: Products },
+  { id: "questions-table", title: "Data table page: search, filters and pagination", summary: "One page with a search box, two filters, a table and Previous/Next pagination, built from small components (SearchBox, Filters, QuestionsTable, Pagination) that only get props. The page owns the state, resets to page 1 when the search or a filter changes, debounces the search and ignores old answers. Uses the PrepHub questions API (yarn api:dev).", level: "Medium", Component: QuestionsTablePage },
   { id: "use-fetch", title: "Custom hook: useFetch", summary: "The same three states (data, loading, error) and the same effect copied into every component, moved into one useFetch(url) hook: error handling for a 404, cancelling the old request when the url changes, and taking only the first item.", level: "Easy", Component: UseFetch },
   { id: "infinite-scroll-steps", title: "Infinite scroll, step by step (exercise)", summary: "Exercise: a table that loads 20 posts from an API and loads the next 20 when you scroll to the bottom (IntersectionObserver). You write it one step at a time; the file is only the dummy to start from.", level: "Medium", Component: InfiniteScrollSteps },
   { id: "infinite-scroll", title: "Infinite scroll with IntersectionObserver", summary: "A reusable useInfiniteScroll({ url, page, limit, parse, ref }) hook in its own folder: it loads the first page when the component opens, then loads the next page and calls parse again every time the sentinel element scrolls into view (IntersectionObserver).", level: "Medium", Component: InfiniteScroll },

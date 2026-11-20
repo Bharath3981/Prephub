@@ -1,0 +1,1 @@
+export { QuestionsTablePage } from "./QuestionsTable";

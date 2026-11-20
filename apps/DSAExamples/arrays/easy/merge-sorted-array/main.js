@@ -31,7 +31,6 @@ function solve1(nums1, m, nums2, n) {
   const nums1Copy = nums1.slice(0, m);
   let p1 = 0;
   let p2 = 0;
-  let maxLength = m > n ? m : n;
   for (let i = 0; i < m + n; i++) {
     if ((nums1Copy[p1] !== undefined && nums1Copy[p1] < nums2[p2]) || !(nums2[p2] !== undefined)) {
       nums1[i] = nums1Copy[p1];

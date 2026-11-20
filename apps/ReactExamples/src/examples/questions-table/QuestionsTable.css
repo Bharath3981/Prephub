@@ -1,0 +1,32 @@
+.qt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.qt-toolbar input,
+.qt-toolbar select {
+  padding: 4px 8px;
+}
+.qt-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.qt-table th,
+.qt-table td {
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+}
+.qt-loading {
+  opacity: 0.5;
+}
+.qt-pagination {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+.qt-error {
+  color: red;
+}
