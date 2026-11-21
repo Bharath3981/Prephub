@@ -5,6 +5,7 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string | null;
+  picture: string | null; // an https address to use as the source of an image (Google sends one), or null: show the icon
   role: string; // ADMIN, EDITOR or VIEWER
 }
 

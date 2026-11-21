@@ -4,11 +4,17 @@ import { useAuth } from "../auth/AuthContext";
 
 // The profile icon at the end of the banner. Click it to open a small menu.
 // Logged in: the name, Account and Logout. Not logged in: Log in.
+// The button shows the person's picture when the login provider sent one (Google does), and the plain icon otherwise.
 export default function ProfileMenu() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // The address of a picture that could not be loaded (blocked, deleted, offline): then we show the icon instead of a broken
+  // image. Remembering the ADDRESS, not "failed": a different picture at the next login gets its own chance.
+  const [failedPicture, setFailedPicture] = useState<string | null>(null);
+  const picture = user?.picture && user.picture !== failedPicture ? user.picture : null;
 
   // Close the menu when the user clicks anywhere else, or presses Escape.
   useEffect(() => {
@@ -38,10 +44,17 @@ export default function ProfileMenu() {
   return (
     <div className="profile" ref={containerRef}>
       <button type="button" className="profile-button" aria-label="Profile menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
-        </svg>
+        {picture ? (
+          // The address comes from the login provider: it is used ONLY as the source of this image (never as HTML).
+          // no-referrer: the image server is not told which page of ours is being viewed. The button already has a label,
+          // so the picture itself needs no text (alt="").
+          <img className="profile-picture" src={picture} alt="" referrerPolicy="no-referrer" onError={() => setFailedPicture(picture)} />
+        ) : (
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 20c0-4 4-6 8-6s8 2 8 6" />
+          </svg>
+        )}
       </button>
 
       {open && (

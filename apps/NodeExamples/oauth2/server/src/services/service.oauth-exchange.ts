@@ -127,6 +127,22 @@ export interface IdTokenClaims {
   sub: string;
   name: string | null;
   email: string | null;
+  picture: string | null; // the address of the person's picture, when the provider sends a usable one (Google does)
+}
+
+// The `picture` claim is an address that comes from ANOTHER server, so it is not trusted. We keep it only when it is an https
+// address with no user name or password in it and of a sensible length (the same rule as the database column), and the page
+// uses it only as the source of an image: it is never shown as HTML, downloaded or followed by this server.
+const MAX_PICTURE_LENGTH = 500;
+export function usablePicture(value: unknown): string | null {
+  if (typeof value !== "string" || value.length === 0 || value.length > MAX_PICTURE_LENGTH) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username !== "" || url.password !== "") return null;
+    return url.href.length <= MAX_PICTURE_LENGTH ? url.href : null; // the normal form of the address (lower-case scheme and host)
+  } catch {
+    return null;
+  }
 }
 
 // 2. The ID token says who logged in. Before we believe it:
@@ -173,12 +189,12 @@ export async function validateIdToken(provider: ProviderConfig, idToken: string,
   }
 
   const text = (value: unknown, max: number): string | null => (typeof value === "string" && value.length > 0 && value.length <= max ? value : null);
-  return { sub: payload.sub, name: text(payload.name, 200), email: text(payload.email, 320) };
+  return { sub: payload.sub, name: text(payload.name, 200), email: text(payload.email, 320), picture: usablePicture(payload.picture) };
 }
 
 // 3. The access token is used once: we ask the authorization server who it belongs to. The answer's `sub` must be the SAME
 //    as the ID token's (OpenID Connect Core 5.3.2), otherwise the two tokens describe different people.
-export async function fetchUserInfo(provider: ProviderConfig, accessToken: string, expectedSub: string): Promise<{ name: string | null; email: string | null }> {
+export async function fetchUserInfo(provider: ProviderConfig, accessToken: string, expectedSub: string): Promise<{ name: string | null; email: string | null; picture: string | null }> {
   const { userinfo_endpoint } = await getProviderMetadata(provider);
   const { status, body } = await postOrGetJson(userinfo_endpoint, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } });
 
@@ -187,5 +203,5 @@ export async function fetchUserInfo(provider: ProviderConfig, accessToken: strin
     throw new LoginFailure("invalid_response", "userinfo and the ID token name different people");
   }
   const text = (value: unknown, max: number): string | null => (typeof value === "string" && value.length > 0 && value.length <= max ? value : null);
-  return { name: text(body.name, 200), email: text(body.email, 320) };
+  return { name: text(body.name, 200), email: text(body.email, 320), picture: usablePicture(body.picture) };
 }

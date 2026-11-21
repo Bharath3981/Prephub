@@ -36,6 +36,7 @@ export interface ActiveSession {
     id: string;
     name: string;
     email: string | null;
+    picture: string | null; // an https address of the person's picture, or null
     role: "ADMIN" | "EDITOR" | "VIEWER";
     createdAt: Date;
     lastLoginAt: Date;
@@ -46,7 +47,7 @@ export interface ActiveSession {
 // logout, it is past its 8-hour limit, or it has been idle for more than 30 minutes. ONE query, so the person always comes with a session that is valid right now.
 export async function findActive(id: string, now = new Date()): Promise<ActiveSession | null> {
   const result = await pool.query<{ idHash: string; accessExpiresAt: Date | null } & ActiveSession["user"]>(
-    `SELECT s.id_hash AS "idHash", s.access_expires_at AS "accessExpiresAt", u.id, u.name, u.email, u.role, u.created_at AS "createdAt", u.last_login_at AS "lastLoginAt"
+    `SELECT s.id_hash AS "idHash", s.access_expires_at AS "accessExpiresAt", u.id, u.name, u.email, u.picture, u.role, u.created_at AS "createdAt", u.last_login_at AS "lastLoginAt"
        FROM oauth2_app.session s
        JOIN oauth2_app.app_user u ON u.id = s.user_id
       WHERE s.id_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2 AND s.last_used_at > $3`,

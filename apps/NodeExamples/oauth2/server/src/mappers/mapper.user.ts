@@ -17,6 +17,7 @@ export const toSessionUser = (user: ActiveSession["user"]): SessionUser => ({
   id: user.id,
   name: user.name,
   email: user.email,
+  picture: user.picture,
   role: user.role,
 });
 
@@ -24,6 +25,7 @@ export const toAccountResponse = (user: ActiveSession["user"]): AccountResponse 
   id: user.id,
   name: user.name,
   email: user.email,
+  picture: user.picture,
   role: user.role,
   createdAt: user.createdAt.toISOString(),
   lastLoginAt: user.lastLoginAt.toISOString(),

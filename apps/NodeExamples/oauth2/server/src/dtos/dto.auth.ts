@@ -3,6 +3,7 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string | null;
+  picture: string | null; // an https address to use as the source of an image, or null (the page then shows an icon)
   role: string;
 }
 

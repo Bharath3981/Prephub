@@ -30,6 +30,9 @@ th, td { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 1px solid #e5
 .profile { position: relative; }
 .profile-button { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #d1d5db; border-radius: 50%; background: #fff; color: #374151; cursor: pointer; }
 .profile-button:hover { background: #f3f4f6; }
+/* the person's picture fills the round button (the button clips it to a circle) */
+.profile-button { padding: 0; overflow: hidden; }
+.profile-picture { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dropdown { position: absolute; right: 0; top: calc(100% + 6px); min-width: 170px; padding: 0.25rem; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); display: flex; flex-direction: column; z-index: 10; }
 .dropdown-user { padding: 0.5rem 0.75rem; font-size: 0.8rem; color: #6b7280; border-bottom: 1px solid #f3f4f6; margin-bottom: 0.25rem; }
 .dropdown a, .dropdown button { padding: 0.5rem 0.75rem; text-align: left; font: inherit; font-size: 0.95rem; color: #111827; text-decoration: none; background: none; border: none; border-radius: 6px; cursor: pointer; }

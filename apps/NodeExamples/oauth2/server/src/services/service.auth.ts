@@ -92,7 +92,8 @@ export async function finishLogin(provider: ProviderConfig, attemptId: string | 
 
   // 6. the person: found by (issuer, sub), or created now. Never by email.
   const name = userInfo.name ?? idClaims.name ?? userInfo.email ?? idClaims.email ?? idClaims.sub;
-  const user = await appUserRepo.upsertFromLogin({ issuer: provider.issuer, sub: idClaims.sub, name, email: userInfo.email ?? idClaims.email });
+  const picture = userInfo.picture ?? idClaims.picture; // only a usable https address (see usablePicture); null when there is none
+  const user = await appUserRepo.upsertFromLogin({ issuer: provider.issuer, sub: idClaims.sub, name, email: userInfo.email ?? idClaims.email, picture });
 
   // 7. our OWN session. The access token did its job and is dropped. The refresh token is kept (encrypted), with the time the
   //    access token ends: after that, a request asks the authorization server if this login is still good.
