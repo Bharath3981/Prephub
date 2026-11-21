@@ -3,7 +3,7 @@
 // There is NO token anywhere in this file. The login happened on the server: the browser holds only a session cookie that
 // is httpOnly (JavaScript cannot read it) and that the browser attaches by itself, because the page and the API share one
 // address (Vite forwards /api to the Express server).
-import type { Account, MeResponse, MessageResponse, UsersResponse } from "./types";
+import type { Account, MeResponse, MessageResponse, ProvidersResponse, UsersResponse } from "./types";
 
 // An error that remembers the HTTP status, so a page can react to 401 (not logged in) differently from other errors.
 export class ApiError extends Error {
@@ -29,6 +29,9 @@ const request = async <T>(url: string, options?: RequestInit): Promise<T> => {
   }
   return data as T;
 };
+
+// Which ways to log in does the server offer? (public: asked by the login page, before anybody is logged in)
+export const getProviders = () => request<ProvidersResponse>("/api/auth/providers");
 
 // Who is logged in? 401 when nobody is.
 export const getMe = () => request<MeResponse>("/api/auth/me");

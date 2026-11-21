@@ -154,7 +154,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     throw new ConfigError(`Invalid configuration:\n${problems.map((line) => `  - ${line}`).join("\n")}`);
   }
 
-  const oauth: ProviderConfig = { id: "local", label: "Authorization server", issuer, clientId, clientSecret, redirectUri, scope, issParameter: true };
+  const oauth: ProviderConfig = { id: "local", label: "our authorization server", issuer, clientId, clientSecret, redirectUri, scope, issParameter: true };
 
   return {
     // 5004 is chosen so it does not clash with the other examples (the JWT example uses 5003).

@@ -16,6 +16,17 @@ export interface MessageResponse {
   message: string;
 }
 
+// GET /api/auth/providers: the ways to log in that the server has set up (one button each).
+export interface LoginProvider {
+  id: string; // "local" or "google"
+  label: string; // what to call it on the button
+  loginUrl: string; // where the button leads: a full page navigation, ?returnTo=... can be added
+}
+
+export interface ProvidersResponse {
+  providers: LoginProvider[];
+}
+
 // GET /api/account
 export interface Account extends SessionUser {
   createdAt: string; // ISO date: the first login
