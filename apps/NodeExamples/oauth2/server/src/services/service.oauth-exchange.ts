@@ -3,9 +3,11 @@
 //   2. validateIdToken  check the ID token: is it genuine, for us, and for THIS login?
 //   3. fetchUserInfo    ask who the access token belongs to, and compare
 // A service knows nothing about our own HTTP requests. Anything that goes wrong is a LoginFailure.
+// Every function takes the PROVIDER it talks to (our own authorization server, or Google): its address, our client id and
+// secret there, and the redirect address registered with it.
 import { createHash } from "node:crypto";
 import { jwtVerify } from "jose";
-import { env } from "../config/env.js";
+import type { ProviderConfig } from "../config/env.js";
 import { LoginFailure } from "../errors/error.app.js";
 import { safeEqual } from "../utils/util.compare.js";
 import { getJwks, getProviderMetadata } from "./service.oauth-provider.js";
@@ -41,21 +43,21 @@ async function postOrGetJson(url: string, init: RequestInit): Promise<{ status: 
 }
 
 // client_secret_basic: "Authorization: Basic base64(client_id:client_secret)", both parts form-encoded first
-const basicAuthorization = (): string =>
-  `Basic ${Buffer.from(`${encodeURIComponent(env.oauth.clientId)}:${encodeURIComponent(env.oauth.clientSecret)}`).toString("base64")}`;
+const basicAuthorization = (provider: ProviderConfig): string =>
+  `Basic ${Buffer.from(`${encodeURIComponent(provider.clientId)}:${encodeURIComponent(provider.clientSecret)}`).toString("base64")}`;
 
 // 1. The code is traded for tokens. This call goes DIRECTLY from our server to the authorization server (never through the
 //    browser), and it carries what the browser never sees: our client secret and the PKCE code_verifier.
-export async function exchangeCode(code: string, codeVerifier: string): Promise<Tokens> {
-  const { token_endpoint } = await getProviderMetadata();
+export async function exchangeCode(provider: ProviderConfig, code: string, codeVerifier: string): Promise<Tokens> {
+  const { token_endpoint } = await getProviderMetadata(provider);
 
   const { status, body } = await postOrGetJson(token_endpoint, {
     method: "POST",
-    headers: { Authorization: basicAuthorization(), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    headers: { Authorization: basicAuthorization(provider), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams({
       grant_type: "authorization_code",
       code,
-      redirect_uri: env.oauth.redirectUri, // the same address as in the first request
+      redirect_uri: provider.redirectUri, // the same address as in the first request
       code_verifier: codeVerifier,
     }),
   });
@@ -93,12 +95,12 @@ export type RefreshResult =
 // 4. Later, with the refresh token: "is this login still good? give me a new access token". The same back channel and the
 //    same client authentication as exchangeCode, but no user is involved. It never throws: the caller decides what each
 //    of the three answers means for the session.
-export async function refreshTokens(refreshToken: string): Promise<RefreshResult> {
+export async function refreshTokens(provider: ProviderConfig, refreshToken: string): Promise<RefreshResult> {
   try {
-    const { token_endpoint } = await getProviderMetadata();
+    const { token_endpoint } = await getProviderMetadata(provider);
     const { status, body } = await postOrGetJson(token_endpoint, {
       method: "POST",
-      headers: { Authorization: basicAuthorization(), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+      headers: { Authorization: basicAuthorization(provider), "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
       body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refreshToken }),
     });
 
@@ -133,13 +135,13 @@ export interface IdTokenClaims {
 //    - it must not be expired, and must have sub, iat, exp and nonce
 //    - the `nonce` must be the one WE made for this login: otherwise it is a token from some other login (a replay)
 //    - `at_hash`, when present, must match the access token that came with it
-export async function validateIdToken(idToken: string, accessToken: string, expectedNonce: string): Promise<IdTokenClaims> {
+export async function validateIdToken(provider: ProviderConfig, idToken: string, accessToken: string, expectedNonce: string): Promise<IdTokenClaims> {
   let payload;
   try {
-    ({ payload } = await jwtVerify(idToken, await getJwks(), {
+    ({ payload } = await jwtVerify(idToken, await getJwks(provider), {
       algorithms: ["RS256"],
-      issuer: env.oauth.issuer,
-      audience: env.oauth.clientId,
+      issuer: provider.issuer,
+      audience: provider.clientId,
       requiredClaims: ["sub", "iat", "exp", "nonce"],
       clockTolerance: 5, // seconds: two servers' clocks are never exactly equal
     }));
@@ -176,8 +178,8 @@ export async function validateIdToken(idToken: string, accessToken: string, expe
 
 // 3. The access token is used once: we ask the authorization server who it belongs to. The answer's `sub` must be the SAME
 //    as the ID token's (OpenID Connect Core 5.3.2), otherwise the two tokens describe different people.
-export async function fetchUserInfo(accessToken: string, expectedSub: string): Promise<{ name: string | null; email: string | null }> {
-  const { userinfo_endpoint } = await getProviderMetadata();
+export async function fetchUserInfo(provider: ProviderConfig, accessToken: string, expectedSub: string): Promise<{ name: string | null; email: string | null }> {
+  const { userinfo_endpoint } = await getProviderMetadata(provider);
   const { status, body } = await postOrGetJson(userinfo_endpoint, { headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" } });
 
   if (status !== 200 || !isRecord(body)) throw new LoginFailure("login_failed", `the userinfo endpoint answered ${status}`);

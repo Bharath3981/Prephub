@@ -1,11 +1,12 @@
-// What we know about the authorization server we log in with: where its endpoints are, and its public keys.
+// What we know about each authorization server we log in with (our own, Google): where its endpoints are, and its public keys.
+// Everything is kept PER ISSUER: two providers never share a cache entry.
 // A service knows nothing about HTTP requests of OUR clients: this one only talks to the authorization server.
 //
 // Nothing is typed in by hand except the issuer. The authorization server publishes a "discovery document"
 // (OpenID Connect Discovery) at <issuer>/.well-known/openid-configuration, and we read the endpoints from there.
 import { createRemoteJWKSet } from "jose";
 import type { JWTVerifyGetKey } from "jose";
-import { env } from "../config/env.js";
+import type { ProviderConfig } from "../config/env.js";
 import { BadGatewayError } from "../errors/error.app.js";
 
 // The parts of the discovery document this app needs.
@@ -88,33 +89,41 @@ export async function loadProviderMetadata(issuer: string): Promise<ProviderMeta
 
 // ---- what the rest of the app uses ----
 
-let cached: { metadata: ProviderMetadata; expiresAt: number } | null = null;
-let loading: Promise<ProviderMetadata> | null = null;
+const cached = new Map<string, { metadata: ProviderMetadata; expiresAt: number }>(); // by issuer
+const loading = new Map<string, Promise<ProviderMetadata>>(); // by issuer
 
-// The metadata of the configured authorization server. Read once, kept for five minutes. A failure is NOT kept: the next
+// The metadata of this provider's authorization server. Read once, kept for five minutes. A failure is NOT kept: the next
 // request tries again. Requests that arrive while it is loading share one read.
-export function getProviderMetadata(): Promise<ProviderMetadata> {
-  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.metadata);
+export function getProviderMetadata(provider: ProviderConfig): Promise<ProviderMetadata> {
+  const { issuer } = provider;
+  const hit = cached.get(issuer);
+  if (hit && hit.expiresAt > Date.now()) return Promise.resolve(hit.metadata);
 
-  loading ??= loadProviderMetadata(env.oauth.issuer)
-    .then((metadata) => {
-      cached = { metadata, expiresAt: Date.now() + METADATA_TTL_MS };
-      return metadata;
-    })
-    .finally(() => {
-      loading = null;
-    });
-  return loading;
+  let pending = loading.get(issuer);
+  if (!pending) {
+    pending = loadProviderMetadata(issuer)
+      .then((metadata) => {
+        cached.set(issuer, { metadata, expiresAt: Date.now() + METADATA_TTL_MS });
+        return metadata;
+      })
+      .finally(() => {
+        loading.delete(issuer);
+      });
+    loading.set(issuer, pending);
+  }
+  return pending;
 }
 
-// The public keys of the authorization server, for checking the ID token's signature. jose fetches the key list from
-// jwks_uri when it needs it, keeps it, and fetches it again when a token names a key id it does not know (a key change).
-let jwks: { uri: string; keys: JWTVerifyGetKey } | null = null;
+// The public keys of this provider, for checking the ID token's signature. jose fetches the key list from jwks_uri when it
+// needs it, keeps it, and fetches it again when a token names a key id it does not know (a key change).
+const jwks = new Map<string, { uri: string; keys: JWTVerifyGetKey }>(); // by issuer
 
-export async function getJwks(): Promise<JWTVerifyGetKey> {
-  const { jwks_uri } = await getProviderMetadata();
-  if (!jwks || jwks.uri !== jwks_uri) {
-    jwks = { uri: jwks_uri, keys: createRemoteJWKSet(new URL(jwks_uri), { timeoutDuration: REQUEST_TIMEOUT_MS, cooldownDuration: 30_000 }) };
+export async function getJwks(provider: ProviderConfig): Promise<JWTVerifyGetKey> {
+  const { jwks_uri } = await getProviderMetadata(provider);
+  let entry = jwks.get(provider.issuer);
+  if (!entry || entry.uri !== jwks_uri) {
+    entry = { uri: jwks_uri, keys: createRemoteJWKSet(new URL(jwks_uri), { timeoutDuration: REQUEST_TIMEOUT_MS, cooldownDuration: 30_000 }) };
+    jwks.set(provider.issuer, entry);
   }
-  return jwks.keys;
+  return entry.keys;
 }

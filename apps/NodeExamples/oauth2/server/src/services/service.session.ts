@@ -3,6 +3,7 @@
 // Our own session lasts up to 8 hours, but the authorization server may end the login sooner: the person is switched off, or
 // the tokens are revoked. We only find that out by asking. The access token we got at login lives ten minutes; when it has
 // ended, the next request asks for a new one with the refresh token. That is the moment the answer can be "no".
+import { env } from "../config/env.js";
 import * as sessionRepo from "../repos/repo.session.js";
 import { refreshTokens } from "./service.oauth-exchange.js";
 
@@ -25,7 +26,9 @@ export async function checkLogin(session: sessionRepo.ActiveSession, now = new D
     // We waited for the lock: another request may have refreshed already. Then there is nothing left to do.
     if (!locked.refreshToken || !locked.accessExpiresAt || locked.accessExpiresAt > now) return "good";
 
-    const answer = await refreshTokens(locked.refreshToken);
+    // Only our own authorization server hands out a refresh token that we keep. (A Google login asks for none, so its
+    // session has no token and never gets here.)
+    const answer = await refreshTokens(env.oauth, locked.refreshToken);
     if (answer.kind === "ok") {
       await actions.save({ refreshToken: answer.refreshToken, accessExpiresAt: answer.accessExpiresAt }); // the old token is used up
       return "good";

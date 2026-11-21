@@ -18,7 +18,7 @@ export interface StartedLogin {
 // The user pressed "Log in". We make this login's random values, keep them, and build the address of /authorize.
 export async function startLogin(returnTo: unknown): Promise<StartedLogin> {
   // Ask the authorization server where its endpoints are BEFORE we keep anything: if it is down there is nothing to clean up.
-  const metadata = await getProviderMetadata();
+  const metadata = await getProviderMetadata(env.oauth); // (G4 makes the provider a parameter of the login)
 
   const attemptId = randomToken(); // identifies this login in the cookie
   const state = randomToken(); // comes back unchanged in the callback address: it proves the answer belongs to OUR request
@@ -77,9 +77,9 @@ export async function finishLogin(attemptId: string | null, query: CallbackQuery
   if (!query.code) throw new LoginFailure("invalid_response", "no code in the callback");
 
   // 5. trade the code for tokens (with the secret and the PKCE verifier), then check what we got
-  const tokens = await exchangeCode(query.code, attempt.codeVerifier);
-  const idClaims = await validateIdToken(tokens.idToken, tokens.accessToken, attempt.nonce);
-  const userInfo = await fetchUserInfo(tokens.accessToken, idClaims.sub);
+  const tokens = await exchangeCode(env.oauth, query.code, attempt.codeVerifier);
+  const idClaims = await validateIdToken(env.oauth, tokens.idToken, tokens.accessToken, attempt.nonce);
+  const userInfo = await fetchUserInfo(env.oauth, tokens.accessToken, idClaims.sub);
 
   // 6. the person: found by (issuer, sub), or created now. Never by email.
   const name = userInfo.name ?? idClaims.name ?? userInfo.email ?? idClaims.email ?? idClaims.sub;
