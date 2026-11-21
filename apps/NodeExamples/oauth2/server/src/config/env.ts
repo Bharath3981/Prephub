@@ -41,6 +41,7 @@ export interface Env {
 }
 
 const GOOGLE_ISSUER = "https://accounts.google.com";
+const GOOGLE_CALLBACK_PATH = "/api/auth/google/callback"; // the one address this server answers for Google (see route.auth.ts)
 const GOOGLE_MIN_SECRET_LENGTH = 16;
 
 // "http://localhost:5005" is fine; "http://localhost:5005/" is not: the issuer is compared as TEXT with what the
@@ -126,6 +127,8 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     const googleRedirectUri = googleRedirectInput ?? googleDefaultRedirectUri(redirectUri);
     if (!isHttpUrl(googleRedirectUri)) {
       problems.push("GOOGLE_REDIRECT_URI: must be an http(s) address without a #fragment.");
+    } else if (new URL(googleRedirectUri).pathname !== GOOGLE_CALLBACK_PATH) {
+      problems.push(`GOOGLE_REDIRECT_URI: the path must be ${GOOGLE_CALLBACK_PATH}: this server answers Google only there (only the site may differ).`);
     } else if (googleRedirectUri === redirectUri) {
       problems.push("GOOGLE_REDIRECT_URI: must differ from OAUTH_REDIRECT_URI (each provider has its own callback address).");
     } else if (isHttpUrl(redirectUri) && new URL(googleRedirectUri).origin !== new URL(redirectUri).origin) {
@@ -167,9 +170,9 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
 // The Google callback next to ours: same site, own path. (Only used when GOOGLE_REDIRECT_URI is not given.)
 function googleDefaultRedirectUri(localRedirectUri: string): string {
   try {
-    return `${new URL(localRedirectUri).origin}/api/auth/google/callback`;
+    return `${new URL(localRedirectUri).origin}${GOOGLE_CALLBACK_PATH}`;
   } catch {
-    return "http://localhost:5178/api/auth/google/callback";
+    return `http://localhost:5178${GOOGLE_CALLBACK_PATH}`;
   }
 }
 

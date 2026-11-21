@@ -10,3 +10,14 @@ export interface SessionUser {
 export interface MeResponse {
   user: SessionUser;
 }
+
+// GET /api/auth/providers: the ways to log in that this server has set up. The login page shows one button for each.
+export interface LoginProvider {
+  id: string; // "local" or "google"
+  label: string; // the text for the button
+  loginUrl: string; // where the button leads (a full page navigation; ?returnTo=... can be added)
+}
+
+export interface ProvidersResponse {
+  providers: LoginProvider[];
+}
