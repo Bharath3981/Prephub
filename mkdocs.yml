@@ -6,8 +6,48 @@ plugins:
 
 nav:
   - Home: index.md
-  - Design: DESIGN.md
-  - API: API.md
-  - Authentication flow: AUTH-FLOW.md
-  - RBAC flow: RBAC-FLOW.md
-  - Progress: PROGRESS.md
+  - Project:
+      - Design: DESIGN.md
+      - API: API.md
+      - Authentication flow: AUTH-FLOW.md
+      - RBAC flow: RBAC-FLOW.md
+      - Progress: PROGRESS.md
+  - OAuth 2.0 and OIDC:
+      - With OIDC (sequence): oauth-flow/oauth-with-oidc/oauth-with-oidc-sequence.md
+      - Without OIDC (sequence): oauth-flow/oauth-without-oidc/oauth-without-oidc-sequence.md
+      - "Phase 1: Start login": oauth-flow/phase-1/phase-1-start-login.md
+      - "Phase 2: Authorize request": oauth-flow/phase-2/phase-2-authorize-request.md
+      - "Phase 3: Sign in and consent": oauth-flow/phase-3/phase-3-sign-in-and-consent.md
+  - Interview preparation:
+      - Interview plan: INTERVIEW-PLAN.md
+      - Resume interview plan: RESUME-INTERVIEW-PLAN.md
+      - Job gaps: JOB-GAPS.md
+      - LinkedIn interview reports: LINKEDIN-INTERVIEW-REPORTS.md
+      - Collected interview questions: interview-questions.md
+      - PDF questions plan: PDF-QUESTIONS-PLAN.md
+      - JavaScript questions: JS-INTERVIEW-QUESTIONS.md
+      - React questions: REACT-INTERVIEW-QUESTIONS.md
+      - Node.js questions: NODE-INTERVIEW-QUESTIONS.md
+      - Next.js question checklist: NEXTJS-INTERVIEW-LIST.md
+  - Next.js:
+      - Guide: NEXTJS-GUIDE.md
+      - Curriculum: NEXTJS-CURRICULUM.md
+      - Memory leak case study: NEXTJS-MEMORY-LEAK-CASE.md
+  - PostgreSQL:
+      - Learning plan: POSTGRESQL-LEARNING-PLAN.md
+      - ShopHub roadmap: POSTGRESQL-ECOMMERCE-ROADMAP.md
+      - Master plan: postgres-shophub/POSTGRESQL-MASTER-PLAN.md
+      - ShopHub phases:
+          - "Phase 0: Setup and psql": postgres-shophub/phase-0/README.md
+          - "Phase 1: Tables and constraints": postgres-shophub/phase-1/README.md
+          - "Phase 2: CRUD": postgres-shophub/phase-2/README.md
+          - "Phase 3: Querying": postgres-shophub/phase-3/README.md
+          - "Phase 4: Aggregation": postgres-shophub/phase-4/README.md
+          - "Phase 5: Joins and subqueries": postgres-shophub/phase-5/README.md
+          - "Phase 6: CTEs and window functions": postgres-shophub/phase-6/README.md
+          - "Phase 7: Database design": postgres-shophub/phase-7/README.md
+          - "Phase 8: Indexes and performance": postgres-shophub/phase-8/README.md
+          - "Phase 9: Transactions": postgres-shophub/phase-9/README.md
+          - "Phase 10: Search, JSONB, views": postgres-shophub/phase-10/README.md
+          - "Phase 11: Security and operations": postgres-shophub/phase-11/README.md
+          - "Phase 12: Integration and capstone": postgres-shophub/phase-12/README.md
