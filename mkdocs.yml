@@ -1,0 +1,13 @@
+site_name: PrepHub
+docs_dir: docs
+
+plugins:
+  - techdocs-core
+
+nav:
+  - Home: index.md
+  - Design: DESIGN.md
+  - API: API.md
+  - Authentication flow: AUTH-FLOW.md
+  - RBAC flow: RBAC-FLOW.md
+  - Progress: PROGRESS.md
