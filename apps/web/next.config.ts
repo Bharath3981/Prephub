@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
   // Lets a second dev server (tests) use its own build folder instead of clobbering .next.
   distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
+  // The Dockerfile sets this: build a self-contained server in .next/standalone (only the files it needs).
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // Next.js 16 checks every page in dev for "instant navigation". The admin pages sit behind a client-side
   // login guard that does not render them until the user is known, so the check cannot see them ("segment was
   // dropped from rendering"). "manual-warning" validates only pages that export `instant`, so no per-page opt-out.

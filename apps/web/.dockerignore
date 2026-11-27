@@ -1,0 +1,11 @@
+# Not sent to Docker: rebuilt inside the image, local only, or secret.
+node_modules
+.next*
+apps
+labs
+.env
+.env.*
+*.log
+*.tsbuildinfo
+.DS_Store
+coverage

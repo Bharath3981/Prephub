@@ -1,0 +1,239 @@
+# AWS interview questions
+
+Questions collected while deploying PrepHub to AWS, grouped by deployment step. Each has a short answer to say in an
+interview, then the detail behind it.
+
+## Step 0: Account safety and CLI access
+
+### Q1. How do you secure a new AWS account on day one?
+
+**Interview answer:** I lock away the root user with MFA, no access keys and no daily use, and work through roles that
+give temporary credentials. I also set budgets and usage alerts before creating any resources.
+
+**Detailed explanation**
+
+- **Root user:** the sign-up identity. It can do everything, including closing the account, and IAM policies cannot
+  restrict it inside its own account.
+- **Daily access:** SSO (IAM Identity Center) or an IAM role. Give only the permissions the job needs
+  (least privilege). Full admin is acceptable for a personal learning account, not for a team.
+- **MFA:** on every identity that can sign in.
+- **Cost alerts:** AWS Budgets plus Free Tier alerts.
+- **Wider checklist:** CloudTrail for the audit trail, block public access on S3, pick the regions you use.
+- **PrepHub example:** a Free plan account, a $15 monthly budget that excludes credits, and CLI access through a role.
+- **Common mistake:** creating root access keys for the CLI.
+
+### Q2. What is the difference between an IAM user and an IAM role? Why prefer roles?
+
+**Interview answer:** A user is a permanent identity with long-lived credentials, while a role has none of its own and is
+assumed to get credentials that expire. Roles are preferred because a leaked credential stops working after a short time
+and there is no secret to store or rotate.
+
+**Detailed explanation**
+
+| | IAM user | IAM role |
+|---|---|---|
+| Credentials | Password, access keys (long-lived) | Temporary, issued by STS |
+| Used by | One person or one legacy script | People, AWS services, other accounts, CI |
+| Rotation | Your job | Automatic expiry |
+
+- A role has a **trust policy** (who may assume it) and **permission policies** (what it may do).
+- **PrepHub examples:** you sign in through `AccountFullAccessRole`. Later, ECS tasks get a task role, and GitHub
+  Actions assumes a role through OIDC, so no AWS keys are stored in GitHub.
+- **Common mistake:** putting access keys in a `.env` file on a server that could use a role.
+- **Follow-up:** *Task role or execution role in ECS?* The execution role lets ECS pull the image and write logs; the
+  task role is what your application code uses.
+
+### Q3. Does an AWS budget stop spending when the limit is reached?
+
+**Interview answer:** No, a budget only notifies you when actual or forecasted cost crosses a threshold, and the cost
+data is delayed by hours. Budget actions can restrict permissions or stop some resources, but they are not a hard cap.
+
+**Detailed explanation**
+
+- **Alert types:** *actual* (already spent) and *forecasted* (expected by the end of the period). Forecasts need some
+  weeks of history.
+- **Delivery:** email or an SNS topic, which can feed Slack or a Lambda.
+- **Budget actions:** apply an IAM policy or a service control policy, or stop selected EC2 or RDS instances.
+- **With credits:** exclude credits from the budget, otherwise net cost stays at $0 and no alert fires.
+- **Real control of cost:** delete or stop what you do not use, and avoid always-on items such as NAT gateways and load
+  balancers in a learning setup.
+
+### Q4. What does `--profile prephub` do, and why use `aws login` instead of access keys?
+
+**Interview answer:** The flag tells the CLI to use the settings and credentials stored under that profile name.
+`aws login` gets temporary credentials from my browser sign-in, so no permanent secret sits on the laptop to be leaked.
+
+**Detailed explanation**
+
+- A **profile** is a named block of settings in `~/.aws/config`, such as the region and how to get credentials.
+- `aws login` (AWS CLI 2.32 or later) opens the browser, uses the console session and caches short-lived credentials,
+  which the CLI refreshes until the sign-in session ends. After that, log in again.
+- Access keys do not expire by themselves and can leak through git commits, logs or a stolen laptop.
+- Check who you are before changing anything:
+
+```bash
+aws sts get-caller-identity --profile prephub
+```
+
+### Q5. Your laptop also has production profiles. Would you set `AWS_PROFILE` in the shell startup file or pass `--profile` each time?
+
+**Interview answer:** I pass `--profile`, or export `AWS_PROFILE` only in the terminal tab for that project. A global
+default makes it easy to run a command against the wrong account without noticing.
+
+**Detailed explanation**
+
+- **Trade-off:** typing the flag is more work, but each command shows which account it targets. `export` is convenient
+  but invisible after a while.
+- `--profile` on a command overrides `AWS_PROFILE`.
+- **Extra safety:** show the active profile in the shell prompt, run `get-caller-identity` before destructive commands,
+  keep production roles read-only by default, and pin the account in infrastructure code (the CDK `env` setting).
+
+## Step 1: Docker
+
+Run PrepHub in containers (from the repo root). The web image needs a running API while it builds.
+
+```bash
+docker compose up -d --build api
+```
+
+```bash
+docker compose up -d --build web
+```
+
+Stop with `docker compose stop`; remove everything, including the container database, with `docker compose down -v`.
+
+### Q1. Why use a multi-stage Dockerfile?
+
+**Interview answer:** One stage has the compilers and development dependencies to build the app, and the final stage
+copies only what is needed to run it. The result is a smaller image with less to attack.
+
+**Detailed explanation**
+
+- Each `FROM` starts a new stage; `COPY --from` moves files between stages. Only the target stage is shipped.
+- PrepHub's API: `deps` → `build` (Prisma client, `tsc`) → `prod-deps` → `runner`. The extra `tools` stage runs
+  migrations.
+- The web app uses Next.js `output: "standalone"`, which traces the files the server needs.
+- **Honest limit:** the API image is still large because the Prisma packages come along with the production install.
+
+### Q2. Why copy `package.json` and `yarn.lock` before the source code?
+
+**Interview answer:** Docker caches each layer and reuses it while its inputs are unchanged. Copying the package files
+first means dependencies are reinstalled only when they change, not on every code edit.
+
+**Detailed explanation**
+
+- Once one layer changes, every layer after it is rebuilt, so put the slow, rarely changing steps first.
+- `--frozen-lockfile` fails the build instead of silently installing different versions.
+- `.dockerignore` keeps `node_modules`, build output and `.env` files out of the build context.
+
+### Q3. Why run `node dist/server.js` instead of `yarn start`, and why not run as root?
+
+**Interview answer:** Running Node directly lets it receive `SIGTERM`, so it can finish requests and close database
+connections before exiting. A non-root user limits the damage if the app is compromised.
+
+**Detailed explanation**
+
+- `docker stop` and ECS send `SIGTERM`, wait, then force-kill.
+- The JSON form `CMD ["node", "dist/server.js"]` avoids a shell between Docker and the app.
+- Node as process 1 gets no default signal handling, so the app must handle the signal (PrepHub's `server.ts` does).
+  The other option is an init process (`docker run --init`).
+- The official Node images include a `node` user: `USER node`.
+
+### Q4. How do containers reach each other, and what does `localhost` mean inside one?
+
+**Interview answer:** Containers on the same Compose network reach each other by service name, such as `db` or `api`.
+Inside a container, `localhost` is that container itself.
+
+**Detailed explanation**
+
+- The API connects to `db:5432`; the web server calls `http://api:5001`.
+- `ports: "3000:3000"` publishes a container port to the host. The database publishes none.
+- Docker Desktop provides `host.docker.internal` to reach the host, used while building the web image.
+- `depends_on` with `condition: service_healthy` waits for a healthcheck, not just for the container to start.
+
+### Q5. Trade-off: should configuration be fixed at build time or read at run time?
+
+**Interview answer:** Read it at run time where possible, so one image can be promoted through every environment.
+Build-time values are baked into the image, so changing them means rebuilding.
+
+**Detailed explanation**
+
+- API settings are all run-time environment variables, validated at startup.
+- Next.js bakes some values in: `API_URL` in the rewrites and anything used while pre-rendering. `NEXT_PUBLIC_*`
+  variables are also build-time.
+- PrepHub's web build also calls the API to pre-render pages, so a CI pipeline needs a reachable API at build time.
+- Never pass secrets as build arguments: they can be read from the image history.
+
+## Step 2: Network, RDS, secrets and the migrate task
+
+What was built: two security groups (`prephub-app`, `prephub-db` allowing 5432 only from `prephub-app`) in the default
+VPC, RDS PostgreSQL `db.t4g.micro` with public access off, SecureString parameters under `/prephub/*` in SSM Parameter
+Store, the `ecsTaskExecutionRole` (managed policy plus `ssm:GetParameters` on `/prephub/*`), the `prephub` Fargate
+cluster, and the `prephub-migrate` task definition (ARM64) run once to apply migrations and import the content.
+First run failed with Prisma `P1000` (password in `DATABASE_URL` did not match); fixed by resetting the RDS password to a
+URL-safe value.
+
+### Q1. How do you make sure only your application can reach the database?
+
+**Interview answer:** Keep the database off the internet (public access off, ideally in private subnets) and give it a
+security group that allows port 5432 only from the application's security group. Credentials live in a secrets store and
+are injected at start, never baked into the image.
+
+**Detailed explanation**
+
+- A security group rule can reference another security group instead of an IP range. Fargate task IPs change on every
+  start, but every task carries `prephub-app`, so the rule keeps working.
+- Security groups are stateful (replies are allowed automatically) and allow-only; network ACLs are per subnet,
+  stateless, and can deny.
+- Avoid the VPC's `default` group: it allows all traffic between its members, so anything added later could reach the
+  database on every port.
+
+### Q2. What is the difference between the ECS task execution role and the task role?
+
+**Interview answer:** The execution role is used by ECS itself to start the task: pull the image from ECR, read secrets
+for environment variables, and write logs. The task role is used by the application code at run time to call AWS APIs
+such as S3 or SQS.
+
+**Detailed explanation**
+
+- Both are assumed through STS, so the container never holds long-lived access keys.
+- Secrets injected as environment variables are read before the code runs, so `ssm:GetParameters` belongs on the
+  execution role. Putting it on the task role makes the task fail with `ResourceInitializationError`.
+- The managed `AmazonECSTaskExecutionRolePolicy` covers ECR and `logs:CreateLogStream`/`PutLogEvents`, but not SSM and
+  not `logs:CreateLogGroup`.
+
+### Q3. Why did the migration run as a one-off ECS task instead of from a laptop?
+
+**Interview answer:** The database is private, so only something inside the VPC with the app security group can reach
+it, and a one-off task from the same image pipeline makes migrations repeatable and auditable. It also keeps the database
+closed to the internet instead of opening it for a laptop.
+
+**Detailed explanation**
+
+- The task runs once and stops; exit code 0 means success, and the logs stay in CloudWatch.
+- `prisma migrate deploy` only applies committed migrations (never generates new ones), so it is safe in production.
+- Running migrations before starting new app tasks is the usual deploy order; a CI pipeline does the same with
+  `aws ecs run-task` and waits for exit code 0.
+
+### Q4. A task reaches RDS but fails with "authentication failed" although the password is right. What do you check?
+
+**Interview answer:** First check that the password inside the connection URL is URL-safe or percent-encoded, because
+characters like `@ : / ? # %` change how the URL is parsed. Then compare the secret's decrypted value with the RDS
+master password, and reset the password if unsure.
+
+**Detailed explanation**
+
+- An auth error (Prisma `P1000`) proves the network path works; a network problem shows as `P1001` or a timeout.
+- Look for leading or trailing spaces and line breaks in the stored value.
+- Secrets are read when a task starts, so after fixing the parameter, run a new task (no new task definition revision).
+
+### Q5. Trade-off: SSM Parameter Store or Secrets Manager?
+
+**Interview answer:** Parameter Store SecureString for config and simple secrets because standard parameters are free;
+Secrets Manager when you need automatic rotation, RDS-managed credentials or cross-account sharing, at $0.40 per secret
+per month. ECS injects either one the same way through `valueFrom`.
+
+**Detailed explanation**
+
+- Rotation only reaches running containers when they restart (or if the app reads the secret itself).
+- The code does not change between the two: the container just receives an environment variable.

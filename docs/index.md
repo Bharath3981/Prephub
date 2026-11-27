@@ -33,6 +33,7 @@ This page links to every document in the `docs/` folder.
 - [JavaScript interview questions](JS-INTERVIEW-QUESTIONS.md)
 - [React interview questions](REACT-INTERVIEW-QUESTIONS.md)
 - [Node.js interview questions](NODE-INTERVIEW-QUESTIONS.md)
+- [AWS interview questions](AWS-INTERVIEW-QUESTIONS.md)
 - [Next.js interview question checklist](NEXTJS-INTERVIEW-LIST.md)
 
 ## Next.js

@@ -1,0 +1,131 @@
+WORK CONTEXT: Bharath Baisetty (media / OTT projects)
+=====================================================
+Built from: the resume context in the "Interview" session, and the user's own words in the "NextJS" session
+(2026-11-25). Anything marked [CONFIRM] or [FILL IN] was NOT found in those sessions and must be completed by the
+owner. Do not invent details for those parts: ask.
+
+HOW TO USE THIS FILE
+--------------------
+- Purpose: so an assistant can answer interview questions about my work (and write polished answers) from facts only.
+- Answers: first person, short and natural (about 30 to 60 seconds), in plain words. Use STAR for behavioral questions.
+- Be honest about levels: Node.js about 2+ years, AWS about 1+ year, full stack 3+ years, UI 9 years.
+- Say "I built" for my own work and "we" only for team work. Never claim work listed under [FILL IN].
+- If a question touches a [FILL IN] item, ask me for the facts first.
+
+PROFILE (from the resume context)
+---------------------------------
+- Senior Full Stack Engineer, 12+ years (9 UI, 3+ full stack), Hyderabad, India. Works in IST.
+- Frontend: Next.js (5 years), React (7), TypeScript, Zustand, Material UI, TailwindCSS, Bootstrap, Oracle JET (7).
+- Backend: Node.js and Express (2+), REST APIs, PostgreSQL, Prisma, SQL, event-driven design, job queues.
+- Cloud: AWS (S3, ECS, ECR, SQS, CodeBuild, CodePipeline), Docker, CI/CD, Prometheus.
+- Media/streaming: JWPlayer integration and webhooks, multi-CDN strategy, asset pipelines, cron-scheduled jobs.
+- AI-assisted development (1+ year): LLM and agent workflows for UI, API, Prisma models and tests; resume claim:
+  "cut module development time by up to 70%".
+
+EMPLOYMENT RELEVANT TO THESE PROJECTS
+-------------------------------------
+Trilogy Next Gen, Hyderabad. Senior Full Stack Engineer, Feb 2025 to present.
+- Works on OTT (video streaming) platforms. The products named by me: Media Backstage (mediabackstage.com),
+  Sport Fishing Championship, and "Canal Height TCT" [CONFIRM the exact name and spelling of this product].
+- Role: lead and developer. I split my time between hands-on development and leading the team: I help developers with
+  their technical issues, review their work, and remove blockers so delivery is not stopped.
+- Architected OTT media workflows: JWPlayer asset publishing and webhook sync.
+- Built ingestion and delivery APIs (Node.js, Prisma, PostgreSQL) driven by CDN type and hosting type logic;
+  cron jobs and AWS SQS queues for content delivery.
+- Built UIs with Next.js, React, Zustand and MUI. Set up CI/CD for all UI and API projects.
+
+PROJECT 1: MEDIA BACKSTAGE (MBS)  [mediabackstage.com]
+------------------------------------------------------
+WHAT IT IS (from my own words, 2026-11-25):
+- Media Backstage is an ADMIN platform to manage OTT platforms. It is MULTI-TENANT: one system serves many clients, each
+  with its own OTT platform.
+- Through Media Backstage we publish videos. A published media asset becomes available both in the client's OTT platform
+  and in the Media Backstage admin application.
+
+TWO WAYS TO PUBLISH A VIDEO
+1. The media form (manual): an admin fills in the metadata and uploads a subtitle file, a thumbnail and the video file.
+2. The S3 importer (automatic): described next.
+
+THE S3 IMPORTER (how it works, in order)
+- The client is given an S3 bucket folder.
+- To publish, the client uploads FOUR files into a new sub-folder whose name is UNIQUE:
+    * a JPG (the thumbnail)
+    * a VTT file (the subtitles)
+    * an MP4 file (the video)
+    * an XML file (the metadata)
+- The unique folder name identifies the media; the media asset is created in the Media Backstage database based on it.
+  [CONFIRM: I said "set"; I think the word is "asset".]
+- A CRON JOB scans the bucket every 5 minutes, looking for a COMPLETE set of the four files in a folder.
+- When it finds a complete set, it starts processing straight away: it records the import in the database
+  [CONFIRM the exact name of the import/S3-import table] and sends a message to an SQS queue.
+- A WORKER always listens to that SQS queue. For each message it checks the details, then calls the Media Backstage
+  service APIs (it does not write to the database directly) to create and upload everything.
+- Result: the media is available in the OTT platform and in the Media Backstage admin application.
+Design points worth saying in an interview: a cron job detects work and a queue plus worker does it, so processing is
+asynchronous and can be retried; one write path (the Media Backstage APIs), so the importer follows the same rules and
+validation as the manual form; a unique folder name per media.
+
+Confirmed from my own words:
+- I worked on both frontend and backend. Frontend: I was the lead and led the team. Backend: I worked as a developer.
+- Stack: React, Node.js, Express, PostgreSQL, tests with Jest [CONFIRM: "Jest" was inferred from "Just"].
+- I built about half of the code (my words: "like 50%"). In particular these frontend pages:
+    * Admin pages (and the admin menus)
+    * Media pages
+    * Playlist pages
+    * Client configuration page
+    * Feeds and objects pages
+- On mediabackstage.com I also worked on backend tasks.
+Confirmed from the resume:
+- Media Backstage Platform (MBS): JWPlayer asset ingestion with cron jobs and SQS queues.
+- Delivery APIs: external and internal hosting/delivery endpoints.
+Hints from my machine (not confirmed): a local Postgres role named mbs_read_access_role exists.
+
+Modules to describe (facts needed, all [FILL IN]):
+1. S3 importer (flow described above). Still [FILL IN]: which parts I built (cron job, worker, APIs, admin page?),
+   what happens with an incomplete set of files, errors, retries and duplicates (same folder name twice), how the folder
+   maps to the tenant/client, where the MP4 goes after import (CDN, JWPlayer, another bucket?), and how big the files and
+   the volume are.
+2. Media playlist: the data model (playlist, items, order), how a playlist is created and published, the API endpoints,
+   the page behaviour (drag and drop? search? pagination?), and which part I built.
+3. Admin menus: how the menu is built (static list or from permissions/roles), who sees what, and what I built.
+4. Client configuration page: what a "client" is, which settings it controls (CDN, hosting type, feeds?).
+5. Feeds and objects pages: what feeds and objects are, and how they connect to media and playlists.
+6. Measures [FILL IN: what are they? analytics, metrics, or something in the product?].
+7. Positivity [FILL IN: what is this? a feature, a client, a report?].
+
+PROJECT 2: SPORT FISHING CHAMPIONSHIP
+-------------------------------------
+- An OTT platform I worked on as lead and developer.
+- [FILL IN] What the product does, my own tasks, stack, and one result.
+
+PROJECT 3: CANAL HEIGHT TCT  [CONFIRM name]
+-------------------------------------------
+- An OTT platform I worked on as lead and developer.
+- Hint (not confirmed): a local Postgres database named "tctstrapi" exists, which suggests a Strapi backend for TCT.
+- [FILL IN] What the product does, what Strapi was used for (content types, plugins, custom code), my own tasks.
+
+STRAPI (written by me as "strappy")
+-----------------------------------
+- Strapi is a headless CMS (Node.js). [FILL IN] Where I used it, which version, which content types or custom
+  controllers/plugins I wrote, and how the frontend consumed it (REST or GraphQL).
+
+ITEMS I NAMED THAT ARE STILL UNCLEAR
+------------------------------------
+- "religion action": [FILL IN] I did not find this in any session. Please explain what it is (a project, a feature,
+  or maybe another word that was misheard).
+
+ANSWER TEMPLATES (fill after the [FILL IN] parts are complete)
+---------------------------------------------------------------
+- "Tell me about your project": the product in one line, my role (frontend lead and backend developer), the stack,
+  three things I built myself, one hard problem and how I solved it, one result.
+- "What did you build on the backend?": [FILL IN one endpoint or job: its trigger, what it validates, which tables it
+  uses, what happens on failure].
+- "How do you lead a team?": I unblock people, review code, split tasks into small deliverables, and keep delivery moving.
+
+OTHER FACTS KNOWN FROM THE RESUME (for context only)
+----------------------------------------------------
+- Earlier roles: IBM India (Senior Full Stack Engineer, 2023 to 2025), Oracle India (Senior UI Developer, Oracle JET,
+  2016 to 2023, insurance policy administration and accessibility testing), Inviter Software Solutions (UI Developer,
+  AngularJS video invitation templates, 2014 to 2016).
+- Education: MCA (Andhra University, 2012 to 2015), BSc Computer Science.
+- Certification: Oracle Redwood Application 2024 Certified Developer Associate.

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { useSelectedLayoutSegment } from "next/navigation";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,20 @@ const FULL_WIDTH_SEGMENTS = new Set(["playground"]);
  * after you navigate away, so a rule that looked for an element inside the playground would keep matching.
  */
 export function MainShell({ children }: { children: ReactNode }) {
+  // On routes with unknown params the segment is not known while pre-rendering, so Next.js needs a Suspense
+  // boundary around the hook. The fallback is the normal centred column.
+  return (
+    <Suspense fallback={<Main wide={false}>{children}</Main>}>
+      <SegmentMain>{children}</SegmentMain>
+    </Suspense>
+  );
+}
+
+function SegmentMain({ children }: { children: ReactNode }) {
   const segment = useSelectedLayoutSegment();
-  const wide = segment !== null && FULL_WIDTH_SEGMENTS.has(segment);
+  return <Main wide={segment !== null && FULL_WIDTH_SEGMENTS.has(segment)}>{children}</Main>;
+}
+
+function Main({ wide, children }: { wide: boolean; children: ReactNode }) {
   return <main className={cn("mx-auto px-4", wide ? "max-w-none py-5" : "max-w-6xl py-10")}>{children}</main>;
 }

@@ -1,0 +1,8 @@
+# Not sent to Docker: rebuilt inside the image, or secret.
+node_modules
+dist
+.env
+.env.*
+*.log
+.DS_Store
+coverage

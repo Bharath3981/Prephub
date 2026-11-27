@@ -28,6 +28,7 @@ nav:
       - JavaScript questions: JS-INTERVIEW-QUESTIONS.md
       - React questions: REACT-INTERVIEW-QUESTIONS.md
       - Node.js questions: NODE-INTERVIEW-QUESTIONS.md
+      - AWS questions: AWS-INTERVIEW-QUESTIONS.md
       - Next.js question checklist: NEXTJS-INTERVIEW-LIST.md
   - Next.js:
       - Guide: NEXTJS-GUIDE.md

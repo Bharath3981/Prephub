@@ -32,13 +32,19 @@ const EnvSchema = z
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
     // "log" prints emails to the server log instead of sending them (development only).
     EMAIL_PROVIDER: z.enum(["log"]).default("log"),
+    // Explicit opt-in to run production with the log provider until a real one (SES) exists.
+    // Reset and invite links then appear in the server log (CloudWatch), so keep that log private.
+    ALLOW_LOG_EMAIL: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
   })
   .superRefine((env, ctx) => {
-    if (env.NODE_ENV === "production" && env.EMAIL_PROVIDER === "log") {
+    if (env.NODE_ENV === "production" && env.EMAIL_PROVIDER === "log" && !env.ALLOW_LOG_EMAIL) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["EMAIL_PROVIDER"],
-        message: "the log email provider must not be used in production",
+        message: "the log email provider must not be used in production (set ALLOW_LOG_EMAIL=true to accept it)",
       });
     }
   });

@@ -1,0 +1,74 @@
+# Runs PrepHub in containers on your laptop. The web image needs a running API while it builds:
+#   docker compose up -d --build api
+#   docker compose up -d --build web
+# Every password and secret below is for local use only. Never reuse them on a server.
+
+name: prephub
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: prephub
+      POSTGRES_PASSWORD: prephub-local-only
+      POSTGRES_DB: prephub
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prephub -d prephub"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Runs once and exits: creates the tables, then loads the saved content.
+  migrate:
+    build:
+      context: ./apps/api
+      target: tools
+    command: sh -c "node_modules/.bin/prisma migrate deploy && node_modules/.bin/tsx prisma/content-import.ts"
+    environment:
+      DATABASE_URL: postgresql://prephub:prephub-local-only@db:5432/prephub
+      SEED_ADMIN_EMAIL: admin@prephub.local
+      SEED_ADMIN_PASSWORD: local-only-admin-password
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      # Not "production": the API refuses to start in production with the "log" email provider,
+      # which is the only provider so far. "test" gives JSON logs and cookies that work over http.
+      NODE_ENV: test
+      DATABASE_URL: postgresql://prephub:prephub-local-only@db:5432/prephub
+      ACCESS_TOKEN_SECRET: local-only-access-token-secret-not-for-servers
+      CORS_ORIGINS: http://localhost:3000
+      WEB_URL: http://localhost:3000
+    ports:
+      - "5001:5001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        # During the build there is no compose network, so reach the API through the host.
+        API_URL: http://host.docker.internal:5001
+        SITE_URL: http://localhost:3000
+    environment:
+      # Server-side requests at run time go directly to the api container.
+      API_URL: http://api:5001
+      SITE_URL: http://localhost:3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:

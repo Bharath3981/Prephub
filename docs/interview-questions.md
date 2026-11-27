@@ -1007,3 +1007,9 @@ its own loading, error and navigation state; a slot is not a URL segment; on a h
 `@analytics/default.tsx`, while a soft click to `/settings` keeps `@analytics/page.tsx`. Live demo: `/examples/nextjs/parallel-routes`. Intercepting route `(.)`, `(..)`, `(..)(..)`, `(...)`: shows another route inside the current layout while
 the URL changes (counted in route segments, slots excluded); a refresh or shared link renders the full page. Together, parallel plus
 intercepting routes give URL-addressable modals: `@modal/(.)photo/[id]` for the modal, `photo/[id]` for the full page.
+
+---
+
+## AWS
+
+The AWS deployment questions and answers are in [AWS-INTERVIEW-QUESTIONS.md](AWS-INTERVIEW-QUESTIONS.md).

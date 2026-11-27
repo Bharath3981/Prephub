@@ -4,7 +4,7 @@ import type { HealthResponse, ReadinessResponse } from "../dtos/dto.health.js";
 import * as healthService from "../services/service.health.js";
 import { asyncHandler } from "../utils/util.async-handler.js";
 
-export const getHealth = (error:any, _req: Request, res: Response<ApiSuccess<HealthResponse>>) => {
+export const getHealth = (_req: Request, res: Response<ApiSuccess<HealthResponse>>) => {
   res.json({
     success: true,
     data: {
