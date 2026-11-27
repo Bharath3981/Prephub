@@ -12,8 +12,11 @@ RUN yarn install --frozen-lockfile
 FROM deps AS build
 # Build-time settings. API_URL is also baked into the /api rewrites, so changing it needs a rebuild.
 ARG API_URL
+# Optional: where the /api rewrites point when the server runs somewhere the build cannot reach (AWS: inside the VPC).
+# Empty means "same as API_URL" (next.config.ts falls back when it is unset or empty).
+ARG API_REWRITE_URL=
 ARG SITE_URL=http://localhost:3000
-ENV API_URL=$API_URL SITE_URL=$SITE_URL NEXT_OUTPUT=standalone
+ENV API_URL=$API_URL API_REWRITE_URL=$API_REWRITE_URL SITE_URL=$SITE_URL NEXT_OUTPUT=standalone
 COPY . .
 # public/ may not exist in a fresh clone (git ignores empty folders).
 RUN mkdir -p public && yarn build

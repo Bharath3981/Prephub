@@ -237,3 +237,71 @@ per month. ECS injects either one the same way through `valueFrom`.
 
 - Rotation only reaches running containers when they restart (or if the app reads the secret itself).
 - The code does not change between the two: the container just receives an environment variable.
+
+## Step 3: ECS service for the API
+
+What was built: task definition `prephub-api` (Fargate, ARM64, 0.25 vCPU / 0.5 GB, port 5001, secrets from SSM, container
+health check on `/health`), and a replica service with desired count 1, rolling updates, the deployment circuit breaker,
+Cloud Map service discovery (`prephub.local`, SRV records), public IP and no load balancer. The first deployment failed
+three times (old image without the `ALLOW_LOG_EMAIL` fix, because the wrong local image was tagged); the circuit breaker
+stopped the loop. Fixed by pushing `api:0.1.2`, creating revision 2 and updating the service.
+
+### Q1. What is the difference between an ECS task and an ECS service?
+
+**Interview answer:** A task is one running copy of a task definition; it runs until its process exits. A service keeps a
+desired number of tasks running, replaces failed or unhealthy ones, and rolls out new revisions.
+
+**Detailed explanation**
+
+- One-off jobs (migrations, imports) are tasks: they should stop with exit code 0.
+- Long-running servers are services: ECS compares desired count with running count and starts tasks to close the gap
+  (self-healing).
+- A service can also register tasks in a load balancer or Cloud Map, and scale on metrics.
+
+### Q2. What does the deployment circuit breaker do, and why did "Rollback failed" appear?
+
+**Interview answer:** It watches a deployment and, if new tasks keep failing to start or to become healthy, marks the
+deployment failed instead of retrying forever, and can roll back to the last working deployment. On a brand-new service
+there is no earlier working deployment, so the rollback itself fails.
+
+**Detailed explanation**
+
+- The threshold is based on the desired count (minimum 3 failed tasks), which is why it stopped after 3 failures.
+- With rollback on, a bad release of an existing service goes back to the previous task definition revision automatically.
+
+### Q3. How does a rolling update with minimum 100% and maximum 200% work?
+
+**Interview answer:** ECS starts the new task first (up to 200% of desired), waits until it is running and healthy, then
+stops the old one, so capacity never drops below 100%. It needs room for the extra task, and briefly runs two versions at
+once.
+
+**Detailed explanation**
+
+- Lower minimums (for example 50%) deploy faster with fewer resources but reduce capacity during the rollout.
+- Because old and new versions run side by side for a moment, database migrations must be backward compatible.
+- Blue/green (CodeDeploy) is the alternative when you need instant traffic switching or test traffic before the switch.
+
+### Q4. Why can a service end up running old code even though you "pushed the new image"?
+
+**Interview answer:** Because a tag is just a label: if the wrong local image was tagged, or a mutable tag like `latest`
+was reused, the task pulls whatever the tag points to. Use immutable, unique tags (version or git SHA) and check the image
+digest the task actually runs.
+
+**Detailed explanation**
+
+- ECR immutable tags stop a tag from being moved to a different image.
+- The task page shows the image digest (`@sha256:...`); compare it with the digest from `docker push`.
+- A log line that differs between versions (as with the changed error message here) is a quick way to tell which code
+  is running.
+
+### Q5. Trade-off: Fargate or the EC2 launch type?
+
+**Interview answer:** Fargate when you do not want to manage servers: you pay per task for CPU and memory, and AWS
+patches and scales the hosts. EC2 when workloads are large and steady (cheaper with reserved capacity), or need GPUs,
+special instance types or host-level access.
+
+**Detailed explanation**
+
+- Security groups live in the EC2 console for historical reasons, but they apply to any network interface, including
+  Fargate tasks; using them does not mean using EC2 instances.
+- Fargate on ARM64 (Graviton) costs less than x86 for the same size.
