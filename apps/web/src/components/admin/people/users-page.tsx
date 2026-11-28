@@ -24,7 +24,8 @@ import { formatDateTime } from "@/lib/utils";
 import { FormSelect, Select } from "@/components/ui/select";
 import { IconButton } from "@/components/ui/icon-button";
 import { useTableSort } from "@/lib/admin/sort";
-import { BanIcon, CheckCircleIcon, LogOutIcon, ShieldIcon } from "@/components/ui/icons";
+import { BanIcon, CheckCircleIcon, KeyIcon, LogOutIcon, ShieldIcon } from "@/components/ui/icons";
+import { CopyLink } from "@/components/ui/copy-link";
 
 const BASE = "/api/v1/management/users";
 const inviteSchema = z.object({ email: z.string().trim().min(1, "Enter an email").email("Enter a valid email"), name: z.string().trim().min(1, "Enter a name").max(80), roleId: z.string().min(1, "Choose a role") });
@@ -50,6 +51,7 @@ function Content() {
   const debounced = useDebouncedValue(search.trim(), 300);
   const [inviting, setInviting] = useState(false);
   const [changing, setChanging] = useState<UserM | null>(null);
+  const [resetting, setResetting] = useState<UserM | null>(null);
   const [confirm, setConfirm] = useState<{ user: UserM; action: "disable" | "revoke-sessions" } | null>(null);
 
   const qs = new URLSearchParams({ page: String(page), limit: "20" });
@@ -101,6 +103,7 @@ function Content() {
                       {u.status === "ACTIVE"
                         ? <IconButton label={`Disable ${u.name}`} icon={<BanIcon />} tone="danger" disabled={self} title={self ? "You cannot disable yourself" : undefined} onClick={() => setConfirm({ user: u, action: "disable" })} />
                         : <IconButton label={`Enable ${u.name}`} icon={<CheckCircleIcon />} tone="accent" onClick={() => act.mutate({ id: u.id, action: "enable" })} />}
+                      <IconButton label={`Send ${u.name} a password reset link`} icon={<KeyIcon />} disabled={self || u.status !== "ACTIVE"} title={self ? "Use Change password for your own account" : u.status !== "ACTIVE" ? "Enable the account first" : undefined} onClick={() => setResetting(u)} />
                       <IconButton label={`Log ${u.name} out everywhere`} icon={<LogOutIcon />} disabled={u.activeSessions === 0} onClick={() => setConfirm({ user: u, action: "revoke-sessions" })} />
                     </div>
                   </Td>}
@@ -119,6 +122,7 @@ function Content() {
       )}
 
       <InviteModal open={inviting} roles={roles.data ?? []} onClose={() => setInviting(false)} />
+      <ResetPasswordModal user={resetting} onClose={() => setResetting(null)} />
       <ChangeRoleModal user={changing} roles={roles.data ?? []} onClose={() => setChanging(null)} />
       <ConfirmDialog
         open={confirm !== null}
@@ -150,32 +154,17 @@ function RoleSelect({ id, roles, control, currentId }: { id: string; roles: Role
 
 function InviteModal({ open, roles, onClose }: { open: boolean; roles: RoleM[]; onClose: () => void }) {
   const [formError, setFormError] = useState<string | null>(null);
-  // After a successful invite the same modal shows the link to copy (the API returns it while no real email provider exists).
+  // After a successful invite the same modal shows the link to copy (the API always returns it; the same link is emailed).
   const [created, setCreated] = useState<{ name: string; email: string; link: string } | null>(null);
-  const [copied, setCopied] = useState(false);
   const { register, handleSubmit, reset, setError, control, formState: { errors } } = useForm<InviteValues>({ resolver: zodResolver(inviteSchema), defaultValues: { email: "", name: "", roleId: "" } });
-  useEffect(() => { if (open) { setFormError(null); setCreated(null); setCopied(false); reset({ email: "", name: "", roleId: "" }); } }, [open, reset]);
+  useEffect(() => { if (open) { setFormError(null); setCreated(null); reset({ email: "", name: "", roleId: "" }); } }, [open, reset]);
   const invite = useAdminMutation({
-    mutationFn: (v: InviteValues) => apiFetch<{ user: UserM; inviteLink: string | null }>(BASE, { method: "POST", json: v }),
+    mutationFn: (v: InviteValues) => apiFetch<{ user: UserM; inviteLink: string }>(BASE, { method: "POST", json: v }),
     invalidate: [["users"], ["roles"]],
-    successMessage: (res) => (res.data.inviteLink ? "User created" : "Invitation sent"),
-    onSuccess: (res) => {
-      if (res.data.inviteLink) setCreated({ name: res.data.user.name, email: res.data.user.email, link: res.data.inviteLink });
-      else onClose();
-    },
+    successMessage: "User created",
+    onSuccess: (res) => setCreated({ name: res.data.user.name, email: res.data.user.email, link: res.data.inviteLink }),
     onError: (err) => setFormError(applyApiError(err, setError, ["email", "name", "roleId"]) ?? errorMessage(err)),
   });
-
-  const copy = async () => {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.link);
-      setCopied(true);
-    } catch {
-      document.getElementById("invite-link")?.focus(); // clipboard blocked: the field is selected so Ctrl+C works
-      (document.getElementById("invite-link") as HTMLInputElement | null)?.select();
-    }
-  };
 
   if (created) {
     return (
@@ -183,13 +172,10 @@ function InviteModal({ open, roles, onClose }: { open: boolean; roles: RoleM[]; 
         <div className="space-y-4">
           <p className="text-sm">
             <strong>{created.name}</strong> ({created.email}) can choose a password with this one-use link. It is valid for 72 hours.
-            Send it to them yourself: no email is sent in this environment.
+            The same link is emailed to them; copy it if you need to pass it on yourself.
           </p>
-          <div className="flex gap-2">
-            <Input id="invite-link" readOnly value={created.link} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" aria-label="Invite link" />
-            <Button type="button" variant="secondary" onClick={copy}>{copied ? "Copied" : "Copy"}</Button>
-          </div>
-          <Alert tone="warning">Anyone with this link can set the password for this account. It is shown only now; closing this window does not delete the user.</Alert>
+          <CopyLink link={created.link} label="Invite link" />
+          <p className="text-xs text-muted">Closing this window does not delete the user.</p>
           <div className="flex justify-end"><Button type="button" onClick={onClose}>Done</Button></div>
         </div>
       </Modal>
@@ -227,6 +213,52 @@ function ChangeRoleModal({ user, roles, onClose }: { user: UserM | null; roles: 
         <Field label="Role" htmlFor="cr-role"><RoleSelect id="cr-role" roles={roles} control={control} currentId={user?.role.id} /></Field>
         <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" disabled={save.isPending}>Save</Button></div>
       </form>
+    </Modal>
+  );
+}
+
+/**
+ * Confirm, then "send password reset". The API emails the link and also returns it, and this modal shows it to copy.
+ */
+function ResetPasswordModal({ user, onClose }: { user: UserM | null; onClose: () => void }) {
+  const [issued, setIssued] = useState<{ link: string; minutes: number } | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  useEffect(() => { if (user) { setIssued(null); setFormError(null); } }, [user]);
+  const send = useAdminMutation({
+    mutationFn: (id: string) => apiFetch<{ resetLink: string; expiresInMinutes: number }>(`${BASE}/${id}/send-password-reset`, { method: "POST" }),
+    successMessage: "Reset link created",
+    onSuccess: (res) => setIssued({ link: res.data.resetLink, minutes: res.data.expiresInMinutes }),
+    onError: (err) => setFormError(errorMessage(err)),
+  });
+
+  if (issued) {
+    return (
+      <Modal open={user !== null} onClose={onClose} title="Password reset link">
+        <div className="space-y-4">
+          <p className="text-sm">
+            <strong>{user?.name}</strong> ({user?.email}) can choose a new password with this one-use link. It is valid for {issued.minutes} minutes.
+            The same link is emailed to them; copy it if you need to pass it on yourself.
+          </p>
+          <CopyLink link={issued.link} label="Password reset link" />
+          <div className="flex justify-end"><Button type="button" onClick={onClose}>Done</Button></div>
+        </div>
+      </Modal>
+    );
+  }
+
+  return (
+    <Modal open={user !== null} onClose={onClose} title={`Send ${user?.name} a password reset?`}>
+      <div className="space-y-4">
+        {formError && <Alert tone="danger">{formError}</Alert>}
+        <p className="text-sm">
+          A one-use link to choose a new password is created for {user?.email}. Any older reset or invite link stops working.
+          Their current password keeps working until the link is used; using it signs them out everywhere.
+        </p>
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" disabled={send.isPending} onClick={() => { setFormError(null); if (user) send.mutate(user.id); }}>{send.isPending ? "Creating…" : "Create reset link"}</Button>
+        </div>
+      </div>
     </Modal>
   );
 }

@@ -305,3 +305,84 @@ special instance types or host-level access.
 - Security groups live in the EC2 console for historical reasons, but they apply to any network interface, including
   Fargate tasks; using them does not mean using EC2 instances.
 - Fargate on ARM64 (Graviton) costs less than x86 for the same size.
+
+## Step 3b: ECS service for the web app (Next.js) and service discovery
+
+### Q1. Why does the web image need two API addresses (`API_URL` and `API_REWRITE_URL`)?
+
+**Interview answer:** The build runs on a laptop and pre-renders pages with real data, so it must reach the API at a
+public address; the running server sits inside the VPC and must reach the API at a private name. Next.js rewrites are
+fixed at build time, so the in-VPC address has to be given to the build separately.
+
+**Detailed explanation**
+
+- `API_URL` at build time = `http://API_TASK_PUBLIC_IP:5001` (reachable from the Mac through the "My IP" rule).
+- `API_REWRITE_URL` = `http://api.prephub.local:5001`, baked into `.next/routes-manifest.json` for `/api/*`.
+- At run time the task also gets `API_URL=http://api.prephub.local:5001`, used by server components when ISR
+  revalidates a page.
+- A private name like `api.prephub.local` only resolves inside the VPC, so it cannot be used by the laptop build.
+- In CI/CD the build would run where the API is reachable (or pre-rendering would be skipped), which removes the split.
+
+### Q2. Why did we have to replace the Cloud Map `api` service, and why did the web app need an A record?
+
+**Interview answer:** The service was created with only an SRV record, and Cloud Map does not allow record types to
+change after creation (only the TTL). Node's `fetch` resolves host names through A (or AAAA) records and ignores SRV,
+so `api.prephub.local` was unresolvable until a new service with both A and SRV existed.
+
+**Detailed explanation**
+
+- SRV records hold host plus port (`1 1 5001 <instance>.api.prephub.local`); A records hold only the IP.
+- Browsers and most HTTP clients never look up SRV; they expect the port in the URL.
+- Replacement steps: detach the registry from the ECS service, wait for instances to deregister, delete the Cloud Map
+  service, create it again with A + SRV, attach it with `containerName` + `containerPort`, force a new deployment.
+- The console hides some options ("Add record" disabled); the CLI or infrastructure-as-code exposes them. Create the
+  web service's entry with A + SRV from the start.
+- Private DNS namespaces are backed by a private Route 53 hosted zone, so the records are visible there.
+
+### Q3. Why is a rule "port 5001 from security group `prephub-app`" better than "5001 from 172.31.0.0/16"?
+
+**Interview answer:** A security group source means "any network interface that carries this group", so it follows the
+tasks whatever IPs they get on each deployment. A CIDR range opens the port to everything in the VPC, including
+resources that should never talk to the API.
+
+**Detailed explanation**
+
+- Fargate tasks get new private IPs every time they are replaced; group references need no updates.
+- Least privilege: only members of the group are allowed, not the whole network.
+- A group can reference itself (web and API share `prephub-app` here); in a stricter setup, web and API get separate
+  groups and the API group allows 5001 only from the web group.
+- Security groups are stateful: return traffic is allowed automatically.
+
+### Q4. The web tasks started fine but were killed by ECS. What happened, and why only the Next.js container?
+
+**Interview answer:** The container health check called `http://localhost:3000`, but the Next.js standalone server
+binds to the address in the `HOSTNAME` variable, and on Fargate `HOSTNAME` is the task's own host name, so the server
+listened only on the task IP. The check could not connect, failed three times, and ECS replaced the task; setting
+`HOSTNAME=0.0.0.0` in the task definition fixed it.
+
+**Detailed explanation**
+
+- The logs showed `Local: http://ip-172-31-...:3000` instead of `0.0.0.0` or `localhost`.
+- The Dockerfile's `ENV HOSTNAME=0.0.0.0` was overridden at run time; a task definition environment variable wins.
+- Express (`app.listen(port)`) listens on all interfaces by default and does not read `HOSTNAME`, so the API was fine.
+- Exit code 143 = SIGTERM from ECS; the stopped reason "Task failed container health checks" pointed at the health
+  check, not at the app.
+- The health check uses `node -e "fetch(...)"` because the slim image has no `curl`, and `/robots.txt` because it is
+  cheap and does not depend on the API (a down API should not kill healthy web tasks).
+
+### Q5. Trade-off: Cloud Map service discovery, an internal load balancer, or ECS Service Connect for web to API?
+
+**Interview answer:** Cloud Map DNS is free and simple, but clients get raw task IPs, DNS caching can point at a dead
+task for a TTL, and there is no load-balancer health checking or retries. An internal ALB gives one stable address,
+health checks and even spreading (about $16 a month or more); Service Connect adds a managed Envoy proxy with retries
+and metrics, at the cost of an extra sidecar per task.
+
+**Detailed explanation**
+
+- Cloud Map: short TTL (15 s) limits stale answers; MULTIVALUE returns up to 8 healthy IPs; registration follows ECS
+  task health.
+- Internal ALB: also the usual target for API Gateway private integrations and path-based routing between services.
+- Service Connect: built on Cloud Map; clients call a short name; the proxy handles retries, timeouts and connection
+  draining, and sends traffic metrics to CloudWatch; it uses some of the task's CPU and memory.
+- For one task per service in a learning account, Cloud Map is enough; with several replicas and real traffic, an ALB
+  or Service Connect is the safer choice.

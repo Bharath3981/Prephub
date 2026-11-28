@@ -6,6 +6,7 @@ import type {
   GetUserRequestSchema,
   ListUsersRequestSchema,
   RevokeUserSessionsResponse,
+  SendPasswordResetResponse,
   UpdateUserRequestSchema,
   UserActionRequestSchema,
   UserListResponse,
@@ -42,6 +43,7 @@ export const get = asyncHandler(
 export const create = asyncHandler(
   async (req: ValidatedRequest<typeof CreateUserRequestSchema, ApiSuccess<CreateUserResponse>>, res: Reply<CreateUserResponse>) => {
     const { user, inviteLink } = await userService.create(req.body, authOf(req), requestContext(req));
+    res.setHeader("Cache-Control", "no-store"); // the body holds a one-use secret link
     res.status(201).json({ success: true, data: { user: toUserManagement(user), inviteLink } });
   },
 );
@@ -75,6 +77,17 @@ export const revokeSessions = asyncHandler(
     const auth = authOf(req);
     const result = await userService.revokeSessions(req.params.id, auth, requestContext(req));
     if (req.params.id === auth.userId) clearAuthCookies(res); // the caller just logged themselves out
+    res.json({ success: true, data: result });
+  },
+);
+
+export const sendPasswordReset = asyncHandler(
+  async (
+    req: ValidatedRequest<typeof UserActionRequestSchema, ApiSuccess<SendPasswordResetResponse>>,
+    res: Reply<SendPasswordResetResponse>,
+  ) => {
+    const result = await userService.sendPasswordReset(req.params.id, authOf(req), requestContext(req));
+    res.setHeader("Cache-Control", "no-store"); // the body can hold a one-use secret link
     res.json({ success: true, data: result });
   },
 );

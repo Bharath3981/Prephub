@@ -15,7 +15,8 @@ export const handlePasswordResetRequested = async ({
   email,
   context,
   invite = false,
-  inviteLink,
+  link: issuedLink,
+  byAdmin = false, // invite or admin-started reset; the admin action was audited already
 }: JobPayloads["password-reset.requested"]): Promise<void> => {
   const user = await userRepo.findByEmailWithRole(email);
 
@@ -29,7 +30,7 @@ export const handlePasswordResetRequested = async ({
     return; // send nothing; the caller already got the same generic answer
   }
 
-  let link = inviteLink;
+  let link = issuedLink;
   if (!link) {
     const token = generateRefreshToken(); // 32 random bytes; the name is historical, it is generic
     const ttlMinutes = invite ? INVITE_TTL_MINUTES : env.PASSWORD_RESET_TTL_MINUTES;
@@ -53,15 +54,17 @@ export const handlePasswordResetRequested = async ({
           text:
             `Hi ${user.name},\n\n` +
             `Use this link to choose a new password (valid for ${env.PASSWORD_RESET_TTL_MINUTES} minutes, one use):\n${link}\n\n` +
-            `If you did not ask for this, ignore this email; your password has not changed.`,
+            (byAdmin
+              ? `An administrator started this reset. Your current password keeps working until you choose a new one.`
+              : `If you did not ask for this, ignore this email; your password has not changed.`),
         },
   );
 
   await auditService.record({
-    action: invite ? "user.invite_sent" : "auth.password_reset_requested",
-    actor: invite ? undefined : { id: user.id, email: user.email, role: user.role.name },
-    entityType: invite ? "User" : undefined,
-    entityId: invite ? user.id : undefined,
+    action: invite ? "user.invite_sent" : byAdmin ? "user.password_reset_sent" : "auth.password_reset_requested",
+    actor: byAdmin ? undefined : { id: user.id, email: user.email, role: user.role.name },
+    entityType: byAdmin ? "User" : undefined,
+    entityId: byAdmin ? user.id : undefined,
     context,
   });
 };

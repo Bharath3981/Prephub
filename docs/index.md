@@ -34,6 +34,7 @@ This page links to every document in the `docs/` folder.
 - [React interview questions](REACT-INTERVIEW-QUESTIONS.md)
 - [Node.js interview questions](NODE-INTERVIEW-QUESTIONS.md)
 - [AWS interview questions](AWS-INTERVIEW-QUESTIONS.md)
+- [AWS Docker commands](AWS-DOCKER-COMMANDS.md): build, tag and push the API, migrate and web images to ECR
 - [Next.js interview question checklist](NEXTJS-INTERVIEW-LIST.md)
 
 ## Next.js

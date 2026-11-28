@@ -26,6 +26,7 @@ import {
   GetUserRequestSchema,
   ListUsersRequestSchema,
   RevokeUserSessionsResponseSchema,
+  SendPasswordResetResponseSchema,
   UpdateUserRequestSchema,
   UserListResponseSchema,
   CreateUserResponseSchema,
@@ -57,7 +58,7 @@ registry.registerPath({
     "Needs `user.manage`. The account gets a random password nobody knows, and an invitation email with a link " +
     "(valid 72 hours) lets the person choose their own. You can only assign a role whose permissions you hold yourself.",
   request: { body: json(CreateUserRequestSchema.shape.body) },
-  responses: { 201: okResponse("Created (inviteLink is returned only while no real email provider is configured)", CreateUserResponseSchema), 409: errorResponse("Email already in use"), ...authWith(userRules), ...validationErrors, ...commonErrors },
+  responses: { 201: okResponse("Created; `inviteLink` is the same one-use link that is emailed", CreateUserResponseSchema), 409: errorResponse("Email already in use"), ...authWith(userRules), ...validationErrors, ...commonErrors },
 });
 registry.registerPath({
   method: "get", path: `${M}/users/{id}`, tags: ["Admin"], summary: "Get one user", security,
@@ -87,6 +88,17 @@ registry.registerPath({
   description: "Needs `user.manage`. Ends every session of the user (also allowed on yourself).",
   request: { params: GetUserRequestSchema.shape.params },
   responses: { 200: okResponse("How many sessions were ended", RevokeUserSessionsResponseSchema), 404: userNotFound, ...authWith(userRules), ...validationErrors, ...commonErrors },
+});
+
+registry.registerPath({
+  method: "post", path: `${M}/users/{id}/send-password-reset`, tags: ["Admin"], summary: "Send a user a password reset link", security,
+  description:
+    "Needs `user.manage`. Issues a one-use reset link (any older unused link stops working) and emails it. The current " +
+    "password keeps working until the link is used; using it ends all of the user's sessions. Not allowed on yourself " +
+    "(use change-password) or on someone with more permissions. `resetLink` (the same link that is " +
+    "emailed) is returned to the admin to copy; the public forgot-password endpoint never returns a link.",
+  request: { params: GetUserRequestSchema.shape.params },
+  responses: { 200: okResponse("Link issued", SendPasswordResetResponseSchema), 404: userNotFound, 409: errorResponse("The account is disabled (`USER_DISABLED`)"), ...authWith(userRules), ...validationErrors, ...commonErrors },
 });
 
 // ------------------------------------------------------------------------------------ roles

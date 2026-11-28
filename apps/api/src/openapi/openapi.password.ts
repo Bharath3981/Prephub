@@ -1,6 +1,7 @@
 import {
   ChangePasswordRequestSchema,
   ForgotPasswordRequestSchema,
+  ForgotPasswordResponseSchema,
   MessageResponseSchema,
   ResetPasswordRequestSchema,
 } from "../dtos/dto.password.js";
@@ -21,9 +22,10 @@ registry.registerPath({
   description:
     "Always returns the same 200, whether or not the email has an account, so it cannot be " +
     "used to discover accounts. The email is sent by a background job. The link is valid " +
-    "for 30 minutes and works once.",
+    "for 30 minutes and works once. Exception for local development: with `SHOW_RESET_LINK=true` " +
+    "the response also carries `resetLink` for an active account (production refuses to start with it).",
   request: { body: { content: { "application/json": { schema: ForgotPasswordRequestSchema.shape.body } } } },
-  responses: { 200: okResponse("Request accepted", MessageResponseSchema), ...validationErrors, ...commonErrors },
+  responses: { 200: okResponse("Request accepted", ForgotPasswordResponseSchema), ...validationErrors, ...commonErrors },
 });
 
 registry.registerPath({

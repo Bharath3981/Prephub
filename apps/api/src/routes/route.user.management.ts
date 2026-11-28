@@ -24,3 +24,4 @@ userManagementRouter.patch(`${base}/:id`, authorize("user.manage"), validate(Upd
 userManagementRouter.post(`${base}/:id/disable`, authorize("user.manage"), validate(UserActionRequestSchema), controller.disable);
 userManagementRouter.post(`${base}/:id/enable`, authorize("user.manage"), validate(UserActionRequestSchema), controller.enable);
 userManagementRouter.post(`${base}/:id/revoke-sessions`, authorize("user.manage"), validate(UserActionRequestSchema), controller.revokeSessions);
+userManagementRouter.post(`${base}/:id/send-password-reset`, authorize("user.manage"), validate(UserActionRequestSchema), controller.sendPasswordReset);

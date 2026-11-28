@@ -4,6 +4,7 @@ import type { ApiSuccess } from "../dtos/dto.common.js";
 import type {
   ChangePasswordRequestSchema,
   ForgotPasswordRequestSchema,
+  ForgotPasswordResponse,
   MessageResponse,
   ResetPasswordRequestSchema,
 } from "../dtos/dto.password.js";
@@ -15,11 +16,15 @@ import { requestContext } from "../utils/util.request-context.js";
 type Reply = Response<ApiSuccess<MessageResponse>>;
 
 export const forgotPassword = asyncHandler(
-  async (req: ValidatedRequest<typeof ForgotPasswordRequestSchema, ApiSuccess<MessageResponse>>, res: Reply) => {
-    await passwordService.requestReset(req.body.email, requestContext(req));
+  async (
+    req: ValidatedRequest<typeof ForgotPasswordRequestSchema, ApiSuccess<ForgotPasswordResponse>>,
+    res: Response<ApiSuccess<ForgotPasswordResponse>>,
+  ) => {
+    const resetLink = await passwordService.requestReset(req.body.email, requestContext(req));
+    res.setHeader("Cache-Control", "no-store"); // the body can hold a one-use secret link
     res.json({
       success: true,
-      data: { message: "If that email has an account, a reset link is on its way." },
+      data: { message: "If that email has an account, a reset link is on its way.", resetLink },
     });
   },
 );

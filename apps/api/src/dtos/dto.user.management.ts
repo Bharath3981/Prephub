@@ -24,8 +24,7 @@ export const CreateUserResponseSchema = z.object({
   inviteLink: z
     .string()
     .url()
-    .nullable()
-    .describe("One-use link for choosing a password, valid 72 hours. Only returned while EMAIL_PROVIDER=log (no real email is sent); otherwise null"),
+    .describe("One-use link for choosing a password, valid 72 hours. The same link is emailed. Secret: share it privately"),
 });
 export type CreateUserResponse = z.infer<typeof CreateUserResponseSchema>;
 export const UserListResponseSchema = z.object({ users: z.array(UserManagementSchema) });
@@ -68,6 +67,15 @@ export const UpdateUserRequestSchema = z.object({
   query: emptyObject,
 });
 export type UpdateUserRequest = z.infer<typeof UpdateUserRequestSchema>;
+
+export const SendPasswordResetResponseSchema = z.object({
+  resetLink: z
+    .string()
+    .url()
+    .describe("One-use link for choosing a new password. The same link is emailed. Secret: share it privately"),
+  expiresInMinutes: z.number().int().describe("How long the link stays valid"),
+});
+export type SendPasswordResetResponse = z.infer<typeof SendPasswordResetResponseSchema>;
 
 export const RevokeUserSessionsResponseSchema = z.object({ revoked: z.number().int() });
 export type RevokeUserSessionsResponse = z.infer<typeof RevokeUserSessionsResponseSchema>;

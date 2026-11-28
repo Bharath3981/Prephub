@@ -6,13 +6,15 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { CopyLink } from "@/components/ui/copy-link";
 import { Field, Input } from "@/components/ui/input";
 import { apiFetch } from "@/lib/api/client";
 import { applyApiError } from "@/lib/forms";
 import { forgotSchema, type ForgotValues } from "@/lib/schemas";
 
 export function ForgotForm() {
-  const [sent, setSent] = useState(false);
+  // null until sent. `resetLink` is only returned by a local-development API (SHOW_RESET_LINK).
+  const [sent, setSent] = useState<{ resetLink?: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -24,12 +26,28 @@ export function ForgotForm() {
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      await apiFetch("/api/v1/auth/forgot-password", { method: "POST", json: values });
-      setSent(true); // the API gives the same answer whether or not the email has an account
+      const res = await apiFetch<{ message: string; resetLink?: string }>("/api/v1/auth/forgot-password", { method: "POST", json: values });
+      setSent(res.data);
     } catch (err) {
       setFormError(applyApiError(err, setError, ["email"]));
     }
   });
+
+  if (sent?.resetLink) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-xl font-semibold">Your reset link</h1>
+        <p className="text-sm text-muted">Copy it, or open it to choose a new password.</p>
+        <CopyLink link={sent.resetLink} label="Password reset link" />
+        <a href={sent.resetLink} className="block text-center text-sm text-accent hover:underline">
+          Open the reset page
+        </a>
+        <Link href="/login" className="block text-center text-sm text-accent hover:underline">
+          Back to log in
+        </Link>
+      </div>
+    );
+  }
 
   if (sent) {
     return (

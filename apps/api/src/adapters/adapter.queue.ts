@@ -8,8 +8,13 @@ export interface JobPayloads {
     email: string;
     context: RequestContext;
     invite?: boolean;
-    /** Set when the caller already issued the invite token (it was shown to the admin), so the email must carry the SAME link. */
-    inviteLink?: string;
+    /**
+     * Set when the caller already issued the token because the link is shown on screen (to an admin, or by
+     * forgot-password with SHOW_RESET_LINK), so the email must carry the SAME link.
+     */
+    link?: string;
+    /** An admin started this (invite or "send password reset"), not the account owner. */
+    byAdmin?: boolean;
   };
 }
 export type JobName = keyof JobPayloads;

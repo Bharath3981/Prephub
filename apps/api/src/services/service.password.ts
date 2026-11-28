@@ -1,10 +1,12 @@
 import bcrypt from "bcryptjs";
 import { queue } from "../adapters/adapter.queue.js";
+import { env } from "../config/env.js";
 import { AppError, UnauthorizedError, ValidationError } from "../errors/error.app.js";
 import * as passwordResetRepo from "../repos/repo.password-reset.js";
 import * as userRepo from "../repos/repo.user.js";
 import type { AuthContext } from "../types/type.auth.js";
-import { hashToken } from "../utils/util.tokens.js";
+import { buildInviteLink } from "../utils/util.invite.js";
+import { generateRefreshToken, hashToken } from "../utils/util.tokens.js";
 import * as auditService from "./service.audit.js";
 import type { RequestContext } from "./service.audit.js";
 
@@ -14,9 +16,26 @@ const BCRYPT_COST = 12;
 const invalidResetToken = () =>
   new AppError(400, "INVALID_RESET_TOKEN", "This reset link is invalid or has expired");
 
-/** Only queues work. Always succeeds, so the response never reveals whether the email exists. */
-export const requestReset = async (email: string, context: RequestContext): Promise<void> => {
-  await queue.enqueue("password-reset.requested", { email, context });
+/** Issues a fresh one-use token (any older unused one stops working) and returns the link that carries it. */
+export const issueLink = async (userId: string, ttlMinutes: number): Promise<string> => {
+  const token = generateRefreshToken(); // 32 random bytes; the name is historical, it is generic
+  await passwordResetRepo.replaceToken(userId, hashToken(token), new Date(Date.now() + ttlMinutes * 60_000));
+  return buildInviteLink(token);
+};
+
+/**
+ * Normally only queues work and returns nothing, so the response never reveals whether the email exists.
+ * With SHOW_RESET_LINK (local development only) the link is issued here and returned, and the queued
+ * email carries the same one. An unknown or disabled account still gets no link.
+ */
+export const requestReset = async (email: string, context: RequestContext): Promise<string | undefined> => {
+  let link: string | undefined;
+  if (env.SHOW_RESET_LINK) {
+    const user = await userRepo.findByEmailWithRole(email);
+    if (user?.status === "ACTIVE") link = await issueLink(user.id, env.PASSWORD_RESET_TTL_MINUTES);
+  }
+  await queue.enqueue("password-reset.requested", { email, context, link });
+  return link;
 };
 
 export const resetPassword = async (

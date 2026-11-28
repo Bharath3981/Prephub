@@ -44,3 +44,12 @@ export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
 
 export const MessageResponseSchema = z.object({ message: z.string() });
 export type MessageResponse = z.infer<typeof MessageResponseSchema>;
+
+export const ForgotPasswordResponseSchema = MessageResponseSchema.extend({
+  resetLink: z
+    .string()
+    .url()
+    .optional()
+    .describe("Local development only (`SHOW_RESET_LINK=true`), and only for an active account"),
+});
+export type ForgotPasswordResponse = z.infer<typeof ForgotPasswordResponseSchema>;

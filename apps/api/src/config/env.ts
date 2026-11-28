@@ -38,8 +38,21 @@ const EnvSchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    // Local development only: forgot-password also RETURNS the reset link, so the web page can show it.
+    // Anyone who knows an email can then take over that account, so production refuses to start with it.
+    SHOW_RESET_LINK: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
   })
   .superRefine((env, ctx) => {
+    if (env.NODE_ENV === "production" && env.SHOW_RESET_LINK) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["SHOW_RESET_LINK"],
+        message: "must not be enabled in production: it lets anyone reset anyone's password",
+      });
+    }
     if (env.NODE_ENV === "production" && env.EMAIL_PROVIDER === "log" && !env.ALLOW_LOG_EMAIL) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

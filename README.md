@@ -192,9 +192,11 @@ yarn db:import
 ## Good to know
 
 - **Forgot-password emails** are not really sent in development: the email provider writes the link to the
-  **API terminal**. Copy the `/reset-password?token=…` link from there (and use your web address if it differs from `WEB_URL`).
+  **API terminal**. To also show the link on the **web page** with a copy icon, set `SHOW_RESET_LINK=true` in
+  `apps/api/.env` and restart the API. Local development only: anyone who knows an email could reset that password,
+  so the API refuses to start with it when `NODE_ENV=production`.
 - **Invite links** are shown on screen: after **Admin > Users > Invite user > Create user**, a window shows the one-use link
-  (valid 72 hours) with a Copy button, so you can send it yourself. The API returns it only while `EMAIL_PROVIDER=log`.
+  (valid 72 hours) with a copy icon, so you can send it yourself.
 - **Different ports?** If the web app runs on another port (for example 3001), update `CORS_ORIGINS` and `WEB_URL` in
   `apps/api/.env` and `SITE_URL` in `apps/web/.env.local`, then restart both apps.
 - **New route folder not found** in `next dev`? Restart `yarn web:dev`; the route table can be stale after adding folders.
