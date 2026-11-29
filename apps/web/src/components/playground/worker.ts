@@ -8,6 +8,7 @@
  *
  * Network access is switched off on purpose (best effort): the playground is for the language, not for calling sites.
  */
+export {}; // makes this file a module, so its names (such as `fail`) cannot clash with globals like Jest's
 const g = globalThis as unknown as Record<string, any>;
 const native = g.console as Console;
 const post = (m: unknown) => (g as unknown as Worker).postMessage(m);

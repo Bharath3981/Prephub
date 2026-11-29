@@ -1038,6 +1038,26 @@ must check a permission and not only a session, and anything shown to "signed-in
 
 ---
 
+## Testing step 1: Jest and React Testing Library
+
+**Q1. What does React Testing Library encourage you to test, and why find elements by role instead of by class name?**
+A. What the user can see and do, not component internals. Roles and accessible names survive refactoring and styling
+changes, and a test that cannot find an element by role often points to an accessibility problem.
+
+**Q2. What is the difference between `getBy`, `queryBy` and `findBy`?**
+A. `getBy` returns the element or throws at once. `queryBy` returns `null` when it is missing, so it is the one for
+asserting absence. `findBy` returns a promise and retries until the element appears or it times out.
+
+**Q3. How can a test that checks "this page is hidden" pass for the wrong reason, and how do you prevent it?**
+A. While data is still loading the page is hidden for everyone. First wait for something that only appears after loading
+(the "no access" message), then assert that the page is absent.
+
+**Q4. Why fake `fetch` instead of mocking `apiFetch` or `useAuth`? What does it cost?**
+A. Faking only the network boundary keeps the real request code, error mapping, caching and permission logic under test.
+The cost is more setup per test, and the fake replies can drift from the real API, so the API needs its own tests.
+
+---
+
 ## AWS
 
 The AWS deployment questions and answers are in [AWS-INTERVIEW-QUESTIONS.md](AWS-INTERVIEW-QUESTIONS.md).

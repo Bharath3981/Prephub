@@ -8,6 +8,7 @@
     "web:dev": "yarn --cwd apps/web dev",
     "web:build": "yarn --cwd apps/web build",
     "web:start": "yarn --cwd apps/web start",
+    "web:test": "yarn --cwd apps/web test",
     "js:dev": "yarn --cwd apps/JSExamples dev",
     "products-api:dev": "yarn --cwd apps/NodeExamples products-api",
     "products-api-express:dev": "yarn --cwd apps/NodeExamples products-api:express",
