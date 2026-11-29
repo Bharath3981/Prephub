@@ -21,7 +21,8 @@ export const httpLogger = pinoHttp<IncomingMessage, ServerResponse, never>({
     req: (req: { id: unknown; method?: string; url?: string }) => ({
       id: req.id,
       method: req.method,
-      url: req.url,
+      // The Google callback carries a one-time code in its address: keep it out of the log.
+      url: req.url?.replace(/([?&](?:code|state)=)[^&]*/g, "$1[redacted]"),
     }),
     res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
   },

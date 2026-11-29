@@ -63,6 +63,20 @@ export class TooManyRequestsError extends AppError {
   }
 }
 
+/**
+ * A Google login that did not succeed. `publicCode` goes to the login page; `reason` (and the email) only to the
+ * audit log, so the page does not explain which check failed.
+ */
+export class GoogleLoginError extends AppError {
+  constructor(
+    public readonly publicCode: "failed" | "cancelled" | "not_allowed",
+    public readonly reason: string,
+    public readonly email?: string,
+  ) {
+    super(401, "GOOGLE_LOGIN_FAILED", "Google login failed");
+  }
+}
+
 /** Separate code so the web app knows to call /auth/refresh instead of sending the user to login. */
 export class TokenExpiredError extends AppError {
   constructor() {

@@ -27,6 +27,10 @@ const EnvSchema = z
           .map((origin) => origin.trim())
           .filter(Boolean),
       ),
+    // "Log in with Google" (optional): set both or neither. From Google Cloud > Credentials > OAuth client.
+    // An empty line in .env counts as "not set".
+    GOOGLE_CLIENT_ID: z.string().trim().optional().transform((value) => value || undefined),
+    GOOGLE_CLIENT_SECRET: z.string().trim().optional().transform((value) => value || undefined),
     // Public URL of the web app; reset links in emails point here.
     WEB_URL: z.string().url().default("http://localhost:3000"),
     PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
@@ -46,6 +50,13 @@ const EnvSchema = z
       .transform((value) => value === "true"),
   })
   .superRefine((env, ctx) => {
+    if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: [env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
+        message: "set both Google settings or neither",
+      });
+    }
     if (env.NODE_ENV === "production" && env.SHOW_RESET_LINK) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

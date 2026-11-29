@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { GoogleButton } from "@/components/auth/google-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
@@ -16,10 +17,10 @@ import { SESSION_KEY } from "@/lib/auth/auth-context";
 import { applyApiError } from "@/lib/forms";
 import { loginSchema, type LoginValues } from "@/lib/schemas";
 
-export function LoginForm({ next, notice }: { next: string; notice?: string }) {
+export function LoginForm({ next, notice, error }: { next: string; notice?: string; error?: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(error ?? null);
   const {
     register,
     handleSubmit,
@@ -44,7 +45,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
     <form onSubmit={onSubmit} noValidate className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Log in</h1>
-        <p className="mt-1 text-sm text-muted">For editors and administrators.</p>
+        <p className="mt-1 text-sm text-muted">Sign in to your PrepHub account.</p>
       </div>
       {notice && <Alert tone="success">{notice}</Alert>}
       {formError && <Alert tone="danger">{formError}</Alert>}
@@ -57,6 +58,7 @@ export function LoginForm({ next, notice }: { next: string; notice?: string }) {
       <Button type="submit" disabled={isSubmitting} className="w-full">
         {isSubmitting ? "Signing in…" : "Log in"}
       </Button>
+      <GoogleButton next={next} />
       <p className="text-center text-sm">
         <Link href="/forgot-password" className="text-accent hover:underline">
           Forgot your password?

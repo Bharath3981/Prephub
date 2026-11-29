@@ -439,3 +439,54 @@ Tested (temporary roles and users, removed afterwards): `admin.access` only gets
 `category.manage` lists and creates categories (201) but gets 403 on sections and entries; `entry.view` lists entries (200),
 cannot create (403); `settings.view` reads settings (200), cannot patch (403); `entry.edit` alone can list entries (view implied)
 but not tags (403).
+
+---
+
+## 12. Log in with Google (OAuth 2.0 and OpenID Connect)
+
+OAuth 2.0 **authorization code flow with PKCE**; OpenID Connect adds the **ID token** that says who logged in. Google only
+proves identity. The session afterwards is the normal PrepHub one (same cookies, same RBAC, revocable).
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as PrepHub API (via /api on the web app)
+    participant G as Google
+    B->>A: GET /api/v1/auth/google?next=/admin
+    A-->>B: 302 to Google + signed cookie google_login (state, nonce, verifier, next)
+    B->>G: client_id, redirect_uri, scope, state, nonce, code_challenge
+    G-->>B: sign in, then 302 to /api/v1/auth/google/callback?code&state
+    B->>A: callback (cookie attached because SameSite=Lax)
+    A->>A: cookie valid? state equal?
+    A->>G: code + code_verifier + client_secret
+    G-->>A: ID token
+    A->>A: signature, iss, aud, exp, nonce, then find the user
+    A-->>B: 302 to next + access_token and refresh_token cookies
+```
+
+| Value | Stops |
+|---|---|
+| `state` | A forged callback logging this browser into someone else's login (CSRF) |
+| PKCE verifier | A stolen code being traded by someone else |
+| `nonce` | An old ID token being replayed |
+| `aud` check | A token issued to another app being accepted |
+| `next` checked against `WEB_URL` | Open redirect |
+
+**Which account** (`services/service.google-auth.ts`):
+
+1. A user whose `googleSubject` equals the token's `sub`.
+2. Otherwise the email must be verified **and** owned by Google (`@gmail.com` or a Workspace `hd`).
+3. A user with that email, active and with no other Google account linked: save `sub` (`auth.google_linked`).
+4. No user with that email: **sign up**. Create one with the `MEMBER` role (`auth.google_signup`).
+5. Anything else is refused.
+
+Anyone on the internet can get `MEMBER`, so it only holds `admin.access`, `category.view`, `section.view`, `entry.view`
+and `tag.view`: the admin console with content (drafts included) and tags, read only. No users, roles, settings or audit
+log, and no changes. The role service refuses to give it more. To trust a person, an Admin changes their role. A `MEMBER`
+also counts as signed in, so they can read categories whose visibility is `AUTHENTICATED`. Because `admin.access` no
+longer implies staff, the cache-purging Server Action (`app/actions.ts`) now requires a permission that changes something.
+
+Password lockout does not block Google login (it protects against password guessing only); disabling a user blocks both.
+
+Code: `route/controller/service.google-auth.ts`, `adapters/adapter.google.ts`; session creation is shared with password
+login (`startSession` in `service.auth.ts`).

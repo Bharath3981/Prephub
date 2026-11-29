@@ -386,3 +386,162 @@ and metrics, at the cost of an extra sidecar per task.
   draining, and sends traffic metrics to CloudWatch; it uses some of the task's CPU and memory.
 - For one task per service in a learning account, Cloud Map is enough; with several replicas and real traffic, an ALB
   or Service Connect is the safer choice.
+
+## Step 4: API Gateway
+
+### Q1. What API types does API Gateway offer (HTTP API, WebSocket API, REST API, REST API Private), and when do you use each?
+
+**Interview answer:** HTTP API is the cheap, fast, simple proxy for Lambda or HTTP backends with JWT auth; REST API is
+the older, feature-rich type with API keys, usage plans, request validation, caching and WAF; REST API Private is a REST
+API reachable only from inside a VPC; WebSocket API keeps two-way connections open for real-time apps. I default to
+HTTP API and choose REST API only when I need one of its extra features.
+
+**Detailed explanation**
+
+**HTTP API** (API Gateway v2)
+
+- A lightweight reverse proxy: routes such as `GET /items` or the catch-all `$default`, each sent to an integration.
+- Integrations: Lambda, any public HTTP URL, and private resources through a VPC Link (ALB, NLB or a Cloud Map
+  service, which is how PrepHub reaches its ECS tasks without a load balancer).
+- Built-in JWT authorizer (Cognito, Auth0 or any OIDC provider), Lambda authorizers, CORS settings, IAM auth.
+- Stage-level throttling, access logs, custom domains, automatic deployments.
+- About $1 per million requests (the first 300 million a month), lower latency than REST.
+- Missing: AWS WAF, API keys and usage plans, request validation, response caching, request and response mapping
+  templates, edge-optimized endpoints, X-Ray tracing, private (VPC-only) endpoints.
+- Use for: most new APIs, proxies in front of containers or Lambda, PrepHub.
+
+**REST API** (API Gateway v1)
+
+- The original type with the most features: API keys and usage plans (quotas per customer), request validation against
+  JSON schemas, response caching per stage, mapping templates (VTL) to reshape requests and responses, mock
+  integrations, direct AWS service integrations (for example write to SQS or DynamoDB with no Lambda), canary
+  deployments per stage, X-Ray tracing.
+- **AWS WAF** can be attached to a stage; HTTP API cannot do this.
+- Endpoint types: **Regional** (clients in the same region, or behind your own CloudFront), **Edge-optimized**
+  (AWS puts a CloudFront distribution in front), **Private** (see below).
+- Private integrations use VPC Link to an NLB (or ALB with the newer VPC link V2), not Cloud Map.
+- About $3.50 per million requests, plus cache hours if caching is on.
+- Use for: public APIs sold to customers (keys, quotas), APIs that need WAF, validation or caching at the gateway.
+
+**REST API Private**
+
+- A REST API whose endpoint is reachable **only from inside VPCs**, through an interface VPC endpoint
+  (`execute-api`), never from the internet.
+- A resource policy decides which VPCs or VPC endpoints may call it.
+- Use for: internal APIs between teams or microservices, back-office systems, APIs that must never be public.
+- Different from a VPC Link: VPC Link lets a *public* API reach *private* backends; a Private API makes the *API itself*
+  private.
+
+**WebSocket API**
+
+- Keeps a long-lived two-way connection; both client and server can send messages at any time.
+- Routes are chosen by a field in the message (route selection expression, for example `$request.body.action`), plus
+  the special routes `$connect`, `$disconnect` and `$default`.
+- The backend (usually Lambda) stores connection IDs (for example in DynamoDB) and pushes messages back through the
+  `@connections` management API.
+- Priced per million messages and per connection minute; connections last at most 2 hours and close after 10 minutes
+  idle.
+- Use for: chat, live notifications, dashboards, multiplayer games.
+
+**Quick comparison**
+
+| | HTTP API | REST API | REST API Private | WebSocket API |
+|---|---|---|---|---|
+| Reachable from | internet | internet | VPC only | internet |
+| Cost per million | about $1 | about $3.50 | about $3.50 | per message + connection minutes |
+| AWS WAF | no | yes | yes | no |
+| API keys, usage plans | no | yes | yes | no |
+| Caching, validation, mapping templates | no | yes | yes | route selection only |
+| JWT authorizer built in | yes | no (Cognito or Lambda authorizer) | no | no (Lambda authorizer on `$connect`) |
+| Private backends | VPC Link to ALB, NLB, Cloud Map | VPC Link to NLB/ALB | VPC Link to NLB/ALB | HTTP or Lambda |
+| Typical use | most APIs, container proxy | public product APIs, WAF | internal APIs | real-time apps |
+
+**Common limits for all types:** an integration timeout of about 29 seconds (HTTP API up to 30; REST can be raised by
+request), a 10 MB payload limit, and per-account throttling (10,000 requests per second by default, soft limit).
+
+**PrepHub choice:** HTTP API with a VPC Link to the Cloud Map `web` service, because it is cheap, needs no load
+balancer and gives a stable HTTPS URL. Its main gap is WAF, so the WAF step needs a REST API, an ALB or CloudFront in
+front.
+
+### Q2. How does API Gateway throttling work? What are the rate limit and the burst limit?
+
+**Interview answer:** It is a token bucket: every request takes a token, the bucket refills at the rate limit (tokens per
+second) and holds at most the burst limit, and a request that finds it empty gets `429 Too Many Requests`. The rate is
+the steady average allowed; the burst is the largest spike accepted at once.
+
+**Detailed explanation**
+
+- The bucket starts full; unused tokens build up, but never above the burst limit.
+- Example (rate 20, burst 50, a client sending 100 per second): the first second 50 pass, after that about 20 per second
+  pass and the rest get `429`.
+- PrepHub test: 30 s at 100 per second, about 2,950 requests: about 675 passed (expected 50 + 29 x 20 = 630) and about
+  2,280 got `429`. AWS documents throttling as best effort, so counts are close, not exact.
+- A small burst is strict (spikes are rejected quickly); a large burst tolerates spikes but lets them hit the backend
+  all at once. Rule of thumb: burst at least the rate, often 1 to 2 times it.
+- The `429` comes from API Gateway itself, so the backend never sees throttled requests (that is the protection). API
+  Gateway's `429` does not include `Retry-After`.
+
+### Q3. You need "2,000 requests per minute". How do you configure that in API Gateway, and what does it really give you?
+
+**Interview answer:** API Gateway counts per second, so I set a rate of about 33.33 requests per second (2,000 / 60) and
+a small burst such as 34 to 50. It approximates the limit with a token bucket rather than counting a fixed minute, and it
+is one shared limit for all clients, not per user.
+
+**Detailed explanation**
+
+- Worst case per minute = burst + rate x 60 (with burst 50: about 2,050).
+- Shared bucket: one heavy client can use the whole budget and every other user gets `429`.
+- An exact per-client window ("2,000 per minute per IP") needs AWS WAF rate-based rules (windows of 1, 2, 5 or 10
+  minutes) or an app-level limiter.
+- REST API usage plans add quotas per API key, but per day, week or month, not per minute.
+
+### Q4. Stage-level vs route-level throttling: what is the difference, and which did PrepHub need?
+
+**Interview answer:** Stage-level (default route) throttling applies to every route in the stage that has no limit of
+its own; route-level throttling gives one route its own bucket and overrides the default. To limit only the API, give
+the API route its own limit and keep the default open, otherwise pages and static files are throttled too.
+
+**Detailed explanation**
+
+- PrepHub sends everything through the `$default` route to the web task, so a stage-wide limit also throttles HTML,
+  JavaScript and CSS; a page load can take 10 to 20 requests, so users hit `429` quickly.
+- Route `GET /api/v1/delivery/{proxy+}` matches all nine delivery endpoints; it is more specific than `$default`, so API
+  Gateway picks it for those paths. It reuses the same integration (Cloud Map `web`), only the limit differs.
+- All URLs under one route share that route's bucket: the limit is per route, not per URL and not per client.
+- An account-level limit (10,000 per second by default, soft limit, burst 5,000) sits above every stage and route.
+
+### Q5. Where should rate limiting live in a real system?
+
+**Interview answer:** In layers: gateway throttling as a global ceiling that protects the backend, WAF rate-based rules
+per IP at the edge to stop single abusive clients, and app-level limits per user or email for sensitive endpoints such
+as login and password reset. Each layer stops something the others cannot.
+
+**Detailed explanation**
+
+- Gateway throttling: cheap and outside your code, but shared by everyone, so it protects capacity, not users.
+- WAF: per IP or per header, counted over minutes; stops scrapers and one noisy client, not a botnet with many IPs.
+- App level (Redis counters, sliding window or token bucket): the only layer that knows the account, so the only real
+  defence against password guessing ("5 failed logins per email in 15 minutes"); returns `429` with `Retry-After`.
+- Behind proxies the app sees the proxy's IP. Per-IP limits must read the client IP from `X-Forwarded-For` and set
+  Express `trust proxy` to the right number of hops, otherwise every user shares one bucket (or clients can fake the
+  header).
+- Limits in several running copies of the app must use a shared store (Redis); in-memory counters only work for one
+  instance.
+
+### Q6. How do you load test a rate limit, and how do you read the result?
+
+**Interview answer:** I use an open-model test (k6 constant arrival rate) that sends a fixed number of new requests per
+second whatever the response time, run it above and below the limit, and compare `200` and `429` counts with the token
+bucket math. A `429` is the expected result there, so it must not be counted as a failure; latency, `5xx` and timeouts
+show whether the backend coped.
+
+**Detailed explanation**
+
+- Open model (constant arrival rate) behaves like real users, who keep arriving when the server slows down. A closed
+  model (a fixed number of users in a loop) sends less when the server is slow and hides overload.
+- `dropped_iterations`: requests k6 could not start on time because all virtual users were busy; a few at the start
+  come from new TLS connections, many during the run mean the server (or the client machine) is too slow.
+- Latency includes the network: from India to Sydney the minimum was about 360 ms, so server time is the difference.
+- Throttled `429` responses are as slow as `200` responses when the gateway is far away, because the round trip remains.
+- Test from close to the system (same region) when you want server numbers; test from where users are when you want
+  user experience. Only load test systems you own.

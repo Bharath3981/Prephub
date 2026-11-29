@@ -43,10 +43,18 @@ function Guard({ children }: { children: ReactNode }) {
     return (
       <div className="mx-auto max-w-md py-24 text-center">
         <h1 className="text-xl font-semibold">No access</h1>
-        <p className="mt-2 text-muted">Your account ({user.role}) cannot use the admin console.</p>
-        <Button variant="secondary" onClick={logout} className="mt-6">
-          Log out
-        </Button>
+        <p className="mt-2 text-muted">
+          You are signed in as {user.email}. Your account ({user.role}) cannot use the admin console. An administrator can
+          change your role.
+        </p>
+        <div className="mt-6 flex justify-center gap-2">
+          <Link href="/" className={buttonClass("primary")}>
+            Go to the site
+          </Link>
+          <Button variant="secondary" onClick={logout}>
+            Log out
+          </Button>
+        </div>
       </div>
     );
   }

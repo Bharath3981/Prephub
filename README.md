@@ -204,6 +204,32 @@ yarn db:import
   otherwise public pages refresh every 60 seconds.
 - **Admin user created from the console** gets an invite link (shown on screen, see above) and chooses their own password.
 
+## Log in with Google (optional)
+
+Anyone with a Gmail or Google Workspace address can log in with Google. A new person gets an account with the `MEMBER`
+role: they can open the admin console and **view** content (drafts included) and tags, but cannot change anything or see
+users or the audit log. An Admin can change their role, or disable the user to block them.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) open **APIs & Services > Credentials** and create (or reuse)
+   an **OAuth client ID** of type **Web application**.
+2. Add this **Authorized redirect URI**: `http://localhost:3000/api/v1/auth/google/callback` (your `WEB_URL` plus the path).
+3. While the consent screen is in **Testing**, add your Google address as a test user.
+4. Put the two values in `apps/api/.env` and restart the API:
+
+   ```
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   ```
+
+5. Press **Continue with Google** on the login page. To edit content, give your Google address a staff role
+   (**Admin > Users**). Open the site as `localhost`, not `127.0.0.1`, so the cookies match the redirect URI.
+
+The first Google login links an existing user to their Google account. Refused logins show a
+short message; the exact reason is in **Admin > Audit log** (`auth.google_login_failed`).
+How it works: [docs/AUTH-FLOW.md](docs/AUTH-FLOW.md#12-log-in-with-google-oauth-20-and-openid-connect).
+
+---
+
 ## Troubleshooting
 
 | Problem | Fix |

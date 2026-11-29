@@ -139,6 +139,9 @@ model User {
   name             String
   /// bcrypt hash. Never the password itself, never returned by the API.
   passwordHash     String
+  /// Google's permanent id for this person (the ID token `sub`). Set the first time they log in with Google.
+  /// Never matched by email after that: an email address can change owner, `sub` cannot.
+  googleSubject    String?    @unique
   status           UserStatus @default(ACTIVE)
   roleId           String
   /// Brute-force protection: count failures, lock the account for a while.

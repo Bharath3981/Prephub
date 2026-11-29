@@ -75,6 +75,15 @@ export const login = async (
     return fail(lock ? "wrong_password_account_locked" : "wrong_password");
   }
 
+  return startSession(user, context, "password");
+};
+
+/** The last step of every way of logging in: create the session, audit it, issue our two tokens. */
+export const startSession = async (
+  user: UserWithRole,
+  context: RequestContext,
+  method: "password" | "google",
+): Promise<LoginResult> => {
   const refreshToken = generateRefreshToken();
   const session = await sessionRepo.createLoginSession({
     userId: user.id,
@@ -89,6 +98,7 @@ export const login = async (
     actor: { id: user.id, email: user.email, role: user.role.name },
     entityType: "Session",
     entityId: session.id,
+    after: { method },
     context,
   });
 

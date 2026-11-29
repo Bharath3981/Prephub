@@ -1,3 +1,4 @@
+import { SIGNUP_ROLE } from "../config/permissions.js";
 import type { CreateRoleRequest, UpdateRoleRequest } from "../dtos/dto.role.management.js";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors/error.app.js";
 import * as roleRepo from "../repos/repo.role.js";
@@ -78,6 +79,9 @@ export const update = async (
     const added = patch.permissionKeys.filter((key) => !now.has(key));
     const removed = keysOf(current).filter((key) => !patch.permissionKeys?.includes(key));
 
+    if (current.name === SIGNUP_ROLE && added.length > 0) {
+      throw new ConflictError(`${SIGNUP_ROLE} is given to anyone who signs up, so it cannot get more permissions`);
+    }
     assertCanGrant(auth, added); // adding is handing out; removing is always fine
     if (current.isSystem && removed.length > 0) {
       throw new ConflictError(`Built-in roles cannot lose permissions (would remove: ${removed.join(", ")})`);

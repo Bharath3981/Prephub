@@ -59,9 +59,16 @@ export const expandPermissions = (held: readonly string[]): string[] => {
   return [...result].sort();
 };
 
+/**
+ * The role of an account created by "Log in with Google". Anyone on the internet can get it, so it may only LOOK AT
+ * content (drafts included): no people data, no audit log, no changes. The role service refuses to give it more in the
+ * console; widen it here only with that in mind. To trust a person, an Admin moves them to another role.
+ */
+export const SIGNUP_ROLE = "MEMBER";
+
 /** Built-in roles and the permissions they start with. Admin can do everything. */
 export const SYSTEM_ROLES: Record<
-  "ADMIN" | "EDITOR" | "VIEWER",
+  "ADMIN" | "EDITOR" | "VIEWER" | typeof SIGNUP_ROLE,
   { description: string; permissions: readonly PermissionKey[] }
 > = {
   ADMIN: {
@@ -86,5 +93,9 @@ export const SYSTEM_ROLES: Record<
   VIEWER: {
     description: "Opens the admin console and sees the user list; cannot change anything",
     permissions: ["admin.access", "user.view"],
+  },
+  [SIGNUP_ROLE]: {
+    description: "Signed up with Google; can look at content in the admin console, cannot change anything",
+    permissions: ["admin.access", "category.view", "section.view", "entry.view", "tag.view"],
   },
 };

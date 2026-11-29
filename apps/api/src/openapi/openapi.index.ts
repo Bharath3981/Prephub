@@ -6,6 +6,7 @@ import { registry, tags } from "./openapi.registry.js";
 import "./openapi.health.js";
 import "./openapi.auth.js";
 import "./openapi.password.js";
+import "./openapi.google-auth.js";
 import "./openapi.category.management.js";
 import "./openapi.section.management.js";
 import "./openapi.entry.management.js";

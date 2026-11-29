@@ -1010,6 +1010,34 @@ intercepting routes give URL-addressable modals: `@modal/(.)photo/[id]` for the 
 
 ---
 
+## Log in with Google (OAuth 2.0 and OpenID Connect)
+
+**Q1. What is the difference between OAuth 2.0 and OpenID Connect?**
+A. OAuth 2.0 is delegated authorization: it gives an app an access token to call an API for the user. OpenID Connect is an
+identity layer on top: the `openid` scope returns a signed ID token that tells the app who logged in.
+
+**Q2. Why use the authorization code flow instead of getting tokens straight in the browser?**
+A. Only a short-lived, one-time code passes through the browser. The tokens are fetched server to server with the client
+secret and PKCE verifier, so they do not appear in the address bar, history or page scripts.
+
+**Q3. What do `state`, `nonce` and PKCE each protect against?**
+A. `state` ties the callback to the browser that started the login (CSRF). `nonce` ties the ID token to this login (replay).
+PKCE ties the code to whoever started the flow, so an intercepted code is useless.
+
+**Q4. Why link accounts by `sub` and not by email?**
+A. `sub` never changes and is never reused; an email can be renamed or handed to another person. Email is used only once, to
+link, and only when Google is authoritative for the address.
+
+**Q5. Why issue your own session after Google login instead of using Google's tokens?**
+A. The app controls lifetime, permissions and revocation, and every other endpoint stays the same whatever the login method.
+Google's tokens are meant for Google's APIs (access token) or for the one-time identity proof (ID token).
+
+**Q6. What changes when anyone can sign up with Google?**
+A. Being logged in no longer means being trusted. New accounts need a least-privilege default role, protected endpoints
+must check a permission and not only a session, and anything shown to "signed-in users" is effectively open to anyone.
+
+---
+
 ## AWS
 
 The AWS deployment questions and answers are in [AWS-INTERVIEW-QUESTIONS.md](AWS-INTERVIEW-QUESTIONS.md).

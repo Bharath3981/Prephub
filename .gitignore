@@ -11,3 +11,6 @@ dist
 coverage
 .next-e2e
 labs
+
+# k6 HTML reports (generated per run)
+loadtests/reports

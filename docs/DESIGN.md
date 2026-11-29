@@ -108,7 +108,8 @@ Check **permissions**, never role names (`can('entry.edit')`, not `role === 'adm
 Each user has exactly one role in v1 (`User.roleId`; a many-to-many `UserRole` can replace it
 later if needed). Starting roles: **Guest** (no account, public read-only), **Editor** (create/edit content,
 imports), **Admin** (everything an Editor can, plus users, roles, settings, audit, jobs).
-There are no learner accounts yet; staff accounts are created by an Admin.
+Staff accounts are created by an Admin. Anyone can also sign up with Google; that creates a **Member** (read-only view of content
+and tags in the admin console). There are no learner features yet.
 
 Safeguards: only Admins hold `role.manage`/`user.manage`; an Editor can never grant
 themselves a role; the last Admin cannot be deleted or disabled; built-in roles cannot be

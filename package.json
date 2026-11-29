@@ -13,6 +13,7 @@
     "products-api-express:dev": "yarn --cwd apps/NodeExamples products-api:express",
     "dsa:dev": "yarn --cwd apps/DSAExamples dev",
     "playground:dev": "yarn --cwd apps/playground dev",
-    "playground:build": "yarn --cwd apps/playground build"
+    "playground:build": "yarn --cwd apps/playground build",
+    "k6:delivery": "mkdir -p loadtests/reports && K6_WEB_DASHBOARD=${K6_WEB_DASHBOARD:-true} K6_WEB_DASHBOARD_OPEN=${K6_WEB_DASHBOARD_OPEN:-true} K6_WEB_DASHBOARD_EXPORT=loadtests/reports/delivery-$(date +%Y%m%d-%H%M%S).html k6 run -e BASE_URL=${BASE_URL:-https://nr0wva5o92.execute-api.ap-southeast-2.amazonaws.com} -e RATE=${RATE:-10} -e DURATION=${DURATION:-30s} -e ENDPOINTS=${ENDPOINTS:-} -e PARALLEL=${PARALLEL:-false} loadtests/k6/delivery.ts"
   }
 }

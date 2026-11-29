@@ -37,8 +37,9 @@ cleverness; apply a design pattern only where it solves a real problem. See the
 - Two APIs, built later: Delivery (public, read-only, published content) and Management
   (authenticated CRUD, audited). They use different DTOs.
 - RBAC checks permissions, never role names. Permissions are defined in code; roles and
-  role→permission mapping are in the database. Roles: Guest (no account), Editor, Admin.
-- No learner accounts yet; staff accounts are created by an Admin.
+  role→permission mapping are in the database. Roles: Guest (no account), Member, Viewer, Editor, Admin.
+- Staff accounts are created by an Admin. "Log in with Google" signs up unknown users as `MEMBER`, a built-in role
+  anyone can get: view permissions on content only, never people data, audit log or changes. No learner features yet.
 - Audit log is append-only and written asynchronously through a queue.
 
 ## Local environment
