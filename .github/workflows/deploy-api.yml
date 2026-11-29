@@ -1,0 +1,152 @@
+# Deploy the API to ECS when apps/api changes on main.
+#
+# Flow: build the API (and migrate) images for ARM64 -> push to ECR tagged with the commit SHA -> if the Prisma folder
+# changed, run the migrate task once and stop on failure -> register a new task definition revision with the new image
+# -> update the service and wait until it is stable (the ECS circuit breaker rolls back a bad deployment).
+#
+# AWS access uses OIDC: GitHub hands the job a short-lived token, AWS trusts it for one IAM role. No AWS keys in GitHub.
+name: Deploy API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/deploy-api.yml"
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: "Run the migrate task even if apps/api/prisma did not change"
+        type: boolean
+        default: false
+
+# One API deployment at a time; a newer push waits instead of racing the running one.
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # needed to request the OIDC token
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECS_CLUSTER: prephub
+  ECS_SERVICE: prephub-api-service-dynwe0cg
+  TASK_FAMILY: prephub-api
+  CONTAINER_NAME: API
+  MIGRATE_FAMILY: prephub-migrate
+  # The migrate task runs in the public subnets with the app security group (it needs RDS, ECR and SSM).
+  SUBNETS: subnet-0bfa0c8c13ef330a2,subnet-0b19b9f30870a0b52,subnet-006989f521867e617
+  SECURITY_GROUP: sg-0e09d878c885c070b
+
+jobs:
+  deploy:
+    # Native ARM64 runner (images run on Graviton). Set the repository variable RUNNER=ubuntu-latest to build on x86
+    # with QEMU emulation instead (slower, but works on any plan).
+    runs-on: ${{ vars.RUNNER || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history, so we can see which files this push changed
+
+      - name: Did the database schema change?
+        id: changes
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ "${{ inputs.run_migrations }}" = "true" ]; then
+            echo "migrate=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            echo "migrate=false" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only "$BEFORE" "${{ github.sha }}" -- apps/api/prisma | grep -q .; then
+            echo "migrate=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "migrate=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Image names
+        id: img
+        run: |
+          echo "api=${{ steps.ecr.outputs.registry }}/prephub/api:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          echo "migrate=${{ steps.ecr.outputs.registry }}/prephub/migrate:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.img.outputs.api }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Build and push migrate image
+        if: steps.changes.outputs.migrate == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          target: tools
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.img.outputs.migrate }}
+          cache-from: type=gha,scope=api
+
+      - name: Run migrations (one-off task)
+        if: steps.changes.outputs.migrate == 'true'
+        run: |
+          # New revision of the migrate task with the new image; everything else (secrets, command) stays as it is.
+          aws ecs describe-task-definition --task-definition "$MIGRATE_FAMILY" --query taskDefinition > migrate.json
+          jq --arg img "${{ steps.img.outputs.migrate }}" '
+            .containerDefinitions[0].image = $img
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+          ' migrate.json > migrate-new.json
+          MIGRATE_TD=$(aws ecs register-task-definition --cli-input-json file://migrate-new.json \
+            --query taskDefinition.taskDefinitionArn --output text)
+
+          TASK=$(aws ecs run-task --cluster "$ECS_CLUSTER" --launch-type FARGATE --task-definition "$MIGRATE_TD" \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SECURITY_GROUP],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Migrate task: $TASK"
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$TASK"
+
+          EXIT=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$TASK" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "Migrate exit code: $EXIT"
+          if [ "$EXIT" != "0" ]; then
+            echo "::error::Migrations failed (exit $EXIT). The API was NOT deployed. Check the migrate task logs in CloudWatch."
+            exit 1
+          fi
+
+      - name: Download current task definition
+        run: aws ecs describe-task-definition --task-definition "$TASK_FAMILY" --query taskDefinition > task-definition.json
+
+      - name: Put the new image into the task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.img.outputs.api }}
+
+      - name: Deploy to ECS and wait until stable
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
+          wait-for-minutes: 15

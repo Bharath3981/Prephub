@@ -35,6 +35,7 @@ This page links to every document in the `docs/` folder.
 - [Node.js interview questions](NODE-INTERVIEW-QUESTIONS.md)
 - [AWS interview questions](AWS-INTERVIEW-QUESTIONS.md)
 - [AWS Docker commands](AWS-DOCKER-COMMANDS.md): build, tag and push the API, migrate and web images to ECR
+- [AWS CI/CD](AWS-CICD.md): GitHub Actions deploys the API and web to ECS on every push to main (OIDC, no AWS keys)
 - [Next.js interview question checklist](NEXTJS-INTERVIEW-LIST.md)
 
 ## Next.js
