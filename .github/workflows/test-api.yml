@@ -1,0 +1,46 @@
+# Type check and tests of the API against a throwaway Postgres. Runs on pull requests, and the API deployment calls it
+# first.
+name: Test API
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/**"
+      - ".github/workflows/test-api.yml"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env: # throwaway values for a database that exists only during this job
+          POSTGRES_USER: prephub
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prephub" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://prephub:ci-only@localhost:5432/prephub_test
+      DATABASE_URL: postgresql://prephub:ci-only@localhost:5432/prephub_test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: yarn
+          cache-dependency-path: apps/api/yarn.lock
+      - run: yarn install --frozen-lockfile
+      - run: yarn db:generate
+      - run: yarn typecheck
+      - run: yarn test:coverage

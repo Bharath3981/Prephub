@@ -1058,6 +1058,72 @@ The cost is more setup per test, and the fake replies can drift from the real AP
 
 ---
 
+## Testing steps 2 to 5: testing the screens
+
+**Q1. When do you use fake timers, and what goes wrong without cleaning them up?**
+A. For code that waits (debounce, toasts, polling): the test moves the clock instead of sleeping. Switch back to real
+timers afterwards, or later tests that rely on real waiting hang or fail.
+
+**Q2. What does `userEvent` give you that `fireEvent` does not?**
+A. It behaves like a person: focus, key and pointer events in order, and it refuses to click disabled elements.
+`fireEvent` dispatches one raw event.
+
+**Q3. How do you test that something does NOT happen, for example that no request is sent for an invalid form?**
+A. First wait for a positive sign that the action was handled (the error message), then assert the request count is zero.
+
+**Q4. Why is a high coverage number not proof of good tests?**
+A. Coverage shows that lines ran, not that results were checked. Breaking a rule on purpose (mutation testing) shows
+whether a test notices.
+
+---
+
+## Testing steps 6 and 7: testing the API
+
+**Q1. Unit test with a fake database, or integration test with a real one? Why a real one here?**
+A. Unit tests are faster and isolate logic. The risks here are in constraints, transactions, locks and queries, which a
+fake would not reproduce, so the tests use Postgres.
+
+**Q2. How do you keep tests that share a database independent?**
+A. Reset the data before each test or group, create what each test needs, run them one at a time (or give each worker
+its own database), and refuse to run against anything but a test database.
+
+**Q3. How do you test that every endpoint is protected, including ones added later?**
+A. A table of endpoints and required permissions, run for signed-out, wrong-permission and right-permission callers,
+plus a test that compares the table with the app's real route list.
+
+**Q4. How do you test a race condition, and what is the limit of such a test?**
+A. Send the requests at the same time and assert the invariant (at least one manager remains), repeated a few times. A
+pass cannot prove there is no race; it catches a missing guard with good probability.
+
+---
+
+## Testing step 8: coverage and CI
+
+**Q1. Why make deployment depend on the tests?**
+A. So a failing check stops the release automatically instead of relying on someone remembering to run the tests.
+
+**Q2. What is the point of `it.failing`, and its risk?**
+A. It records a known bug with the correct expectation while the suite stays green, and reports when the bug is fixed.
+The risk is that the bug is forgotten, so keep a visible list.
+
+---
+
+## Fixing the bugs the tests found
+
+**Q1. A PATCH replaced a whole JSON column and deleted data the form did not know about. How do you prevent that?**
+A. Update only what the client owns: merge on the server and keep unknown keys, or give them their own column or
+endpoint. Do not rely on every client sending everything back.
+
+**Q2. The "last administrator" rule was enforced on user changes but not on role changes. What is the lesson?**
+A. An invariant must be checked on every path that can break it, ideally in one shared function, inside the same
+transaction and lock as the change.
+
+**Q3. Why take the lock before reading whether the role has the permission?**
+A. A value read before the lock can be stale: another transaction may change it in between (check-then-act). Read
+after the lock so the decision uses the latest committed data.
+
+---
+
 ## AWS
 
 The AWS deployment questions and answers are in [AWS-INTERVIEW-QUESTIONS.md](AWS-INTERVIEW-QUESTIONS.md).

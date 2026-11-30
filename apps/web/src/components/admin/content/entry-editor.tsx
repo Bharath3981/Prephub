@@ -146,6 +146,9 @@ function Editor({ entryId, sectionId: sectionIdParam }: { entryId: string; secti
 
   if (isNew && !sectionIdParam) return <Alert tone="danger">Open this page from a section (“New entry”).</Alert>;
   if (entry.error) return <ErrorBlock error={entry.error} retry={entry.refetch} />;
+  // Without the section a new entry has no kind, so there is no form to show. A saved entry knows its own kind, and
+  // replacing its form because of a later section error would lose what was typed.
+  if (section.error && !kind) return <ErrorBlock error={section.error} retry={section.refetch} />;
   if ((!isNew && entry.isLoading) || section.isLoading || !kind) return <LoadingBlock />;
 
   const current = entry.data;

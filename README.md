@@ -159,6 +159,8 @@ From the repository root:
 |---|---|
 | `yarn api:dev` | Start the API with auto-reload |
 | `yarn web:dev` | Start the website with hot reload |
+| `yarn web:test` | Web tests (Jest + React Testing Library) |
+| `yarn api:test` | API tests; they use their own database, `<your database>_test`, which they create and empty ([docs/TEST-PLAN.md](docs/TEST-PLAN.md)) |
 
 In `apps/api`:
 

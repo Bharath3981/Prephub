@@ -32,7 +32,11 @@ env:
   API_REWRITE_URL: http://api.prephub.local:5001
 
 jobs:
+  test: # nothing is deployed unless the type check and tests pass
+    uses: ./.github/workflows/test-web.yml
+
   deploy:
+    needs: test
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 30
     steps:

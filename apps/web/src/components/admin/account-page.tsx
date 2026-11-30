@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { ErrorBlock } from "@/components/admin/bits";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function AccountPage() {
 function SessionsCard() {
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["sessions"],
     queryFn: async () => (await apiFetch<{ sessions: SessionInfo[] }>("/api/v1/auth/sessions")).data.sessions,
   });
@@ -62,9 +63,11 @@ function SessionsCard() {
       <p className="mt-1 text-sm text-muted">If you do not recognise a device, end its session and change your password.</p>
       {isLoading ? (
         <div className="py-6 text-center"><Spinner /></div>
+      ) : !data ? (
+        <div className="mt-4"><ErrorBlock error={error} retry={refetch} /></div>
       ) : (
         <ul className="mt-4 divide-y divide-border">
-          {data?.map((s) => (
+          {data.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
               <div className="min-w-0">
                 <p className="truncate font-medium">

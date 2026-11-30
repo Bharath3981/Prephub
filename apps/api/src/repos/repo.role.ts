@@ -1,5 +1,6 @@
 import { prisma } from "./repo.client.js";
 import { rethrowUniqueViolation } from "./repo.errors.js";
+import { guardLastManager, lockUserManagers } from "./repo.user-admin.js";
 
 const include = {
   permissions: { select: { key: true }, orderBy: { key: "asc" } },
@@ -26,12 +27,25 @@ export const create = (name: string, description: string | null, keys: string[])
     })
     .catch((err) => rethrowUniqueViolation(err, "A role with this name already exists"));
 
-/** `keys` replaces the whole permission set when given. */
+/**
+ * `keys` replaces the whole permission set when given. Taking "user.manage" away from a role can leave nobody able to
+ * manage users, so it runs under the same lock and check as changes to users.
+ */
 export const update = (id: string, changes: { description?: string | null }, keys?: string[]) =>
-  prisma.role.update({
-    where: { id },
-    data: { ...changes, ...(keys && { permissions: { set: keys.map((key) => ({ key })) } }) },
-    include,
+  prisma.$transaction(async (tx) => {
+    if (keys) await lockUserManagers(tx);
+    // Read after the lock, so a change made at the same moment is already visible.
+    const losesUserManage =
+      !!keys && !keys.includes("user.manage") &&
+      (await tx.role.count({ where: { id, permissions: { some: { key: "user.manage" } } } })) > 0;
+
+    const role = await tx.role.update({
+      where: { id },
+      data: { ...changes, ...(keys && { permissions: { set: keys.map((key) => ({ key })) } }) },
+      include,
+    });
+    if (losesUserManage) await guardLastManager(tx);
+    return role;
   });
 
 export const remove = (id: string) => prisma.role.delete({ where: { id } });

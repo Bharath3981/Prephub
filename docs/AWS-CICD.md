@@ -4,8 +4,8 @@ A push to `main` deploys the part that changed:
 
 | Change in | Workflow | What it does |
 |---|---|---|
-| `apps/api/**` | `.github/workflows/deploy-api.yml` | build API image → push to ECR → run migrations if `apps/api/prisma` changed → new task definition revision → update service → wait until stable |
-| `apps/web/**` | `.github/workflows/deploy-web.yml` | build web image (pre-renders with data from the live API) → push to ECR → new revision → update service → wait until stable |
+| `apps/api/**` | `.github/workflows/deploy-api.yml` | type check and tests (`test-api.yml`) → build API image → push to ECR → run migrations if `apps/api/prisma` changed → new task definition revision → update service → wait until stable |
+| `apps/web/**` | `.github/workflows/deploy-web.yml` | type check and tests (`test-web.yml`) → build web image (pre-renders with data from the live API) → push to ECR → new revision → update service → wait until stable |
 
 Both can also be started by hand: GitHub → **Actions** → pick the workflow → **Run workflow**. The API one has a
 "run migrations" checkbox.

@@ -1,13 +1,23 @@
-# PrepHub admin test plan (Jest + React Testing Library)
+# PrepHub admin tests (Jest + React Testing Library)
 
-Status: **step 1 done** (web setup, helpers, first tests; run `yarn web:test`). Progress is in [PROGRESS.md](PROGRESS.md).
+Status: **all 8 steps are done.** 394 web tests and 315 API tests pass. The 5 bugs they found are fixed (section 5).
+
+```bash
+yarn web:test
+```
+
+```bash
+yarn api:test
+```
+
+Coverage (and the CI check): `yarn --cwd apps/web test:coverage` and `yarn --cwd apps/api test:coverage`.
 
 ## 1. Goal and scope
 
-Test every admin function: the admin screens, sign-in screens and the Management API behind them.
-Public reading pages, `/examples` and the other apps are out of scope.
+Every admin function: the admin screens, sign-in screens and the API behind them. Public reading pages,
+`/examples` and the other apps are out of scope.
 
-"Everything" means every admin **action** is covered by three kinds of test, not 100% of lines:
+Each admin **action** is tested three ways:
 
 1. It works (right request sent, list refreshed, message shown).
 2. It fails well (client validation, API 422 / 409 / 500 shown to the user).
@@ -20,101 +30,79 @@ Public reading pages, `/examples` and the other apps are out of scope.
 | Web (`apps/web`) | Jest, React Testing Library, user-event, jest-dom | What an admin sees and does | The network (`fetch`), the router, the Server Action |
 | API (`apps/api`) | Jest, Supertest, a real Postgres test database | The rules: permissions, validation, safety rules, audit | Google and email only |
 
-The web layer only **hides** buttons. The API **enforces** the rules, so React Testing Library alone
-cannot show that only an admin can create, edit or delete. That needs the API layer.
+The web layer only **hides** buttons. The API **enforces** the rules.
 
-Not covered by either: `async` Server Components (Jest does not support them, per the Next.js Jest guide)
-and real browser behaviour across both apps. A few Playwright tests could cover that later.
+Not covered: `async` Server Components such as the login page wrapper (Jest does not support them, per the Next.js
+Jest guide), and real browser behaviour across both apps. A few Playwright tests could cover that later.
 
-## 3. Setup
+## 3. How it is set up
 
 ### Web
 
-Dev packages (pin exact versions): `jest`, `jest-environment-jsdom`, `jest-fixed-jsdom`, `@types/jest`,
-`ts-node`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`,
-`@testing-library/jest-dom`.
-
 | File | Purpose |
 |---|---|
-| `jest.config.ts` | `next/jest`, the `@/` path alias, `jest-fixed-jsdom` (jsdom with `fetch` and `Response`) |
-| `jest.setup.ts` | jest-dom matchers; stubs jsdom lacks: `<dialog>` `showModal`/`close` (our `Modal`), `ResizeObserver`, `scrollIntoView`, pointer capture (Radix Select) |
-| `src/test/render.tsx` | `renderWithApp(ui, { permissions })`: fresh `QueryClient` (no retries), toasts, signed-in user |
-| `src/test/fake-api.ts` | `fakeApi({ "GET /api/...": reply })`: records calls; an unexpected request fails the test |
-| `src/test/factories.ts` | `makeCategory()`, `makeUser()`, `makeRole()` and so on |
+| `jest.config.ts` | `next/jest`, the `@/` alias, `jest-fixed-jsdom` (jsdom with Node's `fetch`), coverage scope and limits |
+| `jest.setup.ts` | jest-dom; fake router and Server Action; stand-ins for `<dialog>`, `ResizeObserver` and pointer capture |
+| `src/test/render.tsx` | `renderWithApp` (signed-in user with chosen permissions), `renderWithProviders` |
+| `src/test/fake-api.ts` | `fakeApi`: records calls; a request without a fake reply fails the test |
+| `src/test/factories.ts`, `dom.ts`, `navigation.ts` | Test data, dialog and table helpers, the fake router |
 
-Test files sit next to the code: `categories-page.test.tsx`. Scripts: `test`, `test:watch`, `test:coverage`.
-
-A small hand-written fake `fetch` is enough here. Mock Service Worker is the common alternative; adopt it
-if the helper grows.
+Test files sit next to the code (`categories-page.test.tsx`).
 
 ### API
 
-Dev packages: `jest`, `@swc/core`, `@swc/jest`, `@types/jest`, `supertest`, `@types/supertest`.
-
-- `jest.config.cjs`: node environment, SWC transform, a mapper that lets `./x.js` imports find `x.ts`,
-  one worker (the tests share a database).
-- Separate database `prephub_test`; migrations and the essential seed run once before the tests.
-- Safety guard: refuse to run unless the database name ends in `_test`, so dev data cannot be wiped.
-- Tests call `createApp()` through Supertest; helpers sign in as a user with a chosen set of permissions.
-
-## 4. Test cases: web
-
-### Foundations
-- Schemas: category (published needs a non-draft visibility), section, entry (slug, limits, reading time).
-- `moveId`, `slugify`, `safeNext`, `useTableSort` (asc, desc, off; empty values last), `applyApiError`.
-- `apiFetch`: JSON body, error mapping, network error, one silent refresh then retry, **one shared refresh**
-  for parallel 401s, no refresh on login/logout/reset.
-- `useAdminMutation`: refreshes lists, purges the public site, toast on success and failure.
-- `AuthProvider`, `RequirePermission`, admin shell (menu filtered by permission, "No access" screen, log out).
-- `Modal`, `ConfirmDialog`, `Select`, `TagsInput`, toast.
-
-### Screens
-
-| Screen | Cases (plus loading, empty and error states) |
+| File | Purpose |
 |---|---|
-| Login, forgot, reset | Validation; wrong password message; redirect to safe `next`; Google button only when enabled; Google error messages; reset link shown with copy button; password mismatch; bad token |
-| Dashboard | Welcome text, role, only permitted shortcuts |
-| Categories | Create and edit in the modal; slug from name; delete after confirm; move up/down (disabled at ends and while sorted); sorting; buttons per permission |
-| Sections | As categories, plus kind locked once entries exist |
-| Entries list | Paging, status filter, publish/unpublish, reorder only on the full unfiltered list, delete |
-| Entry editor | Fields per kind; create draft; save disabled until changed; publish disabled with unsaved changes; delete; Markdown preview (waits before calling); tags |
-| Tags | Search, usage filter, create, rename, merge (target required), delete with entry count warning, remove unused |
-| Users | Search, filter, paging; invite shows link; change role; disable/enable; log out everywhere; send reset link; actions on yourself disabled; `user.view` is read only |
-| Roles | Create (name format), edit permissions, locked and not-grantable checkboxes, delete, read only without `role.manage` |
-| Settings | Load, edit, save, validation, read only without `settings.manage` |
-| Audit log | Filters, load more, expand details |
-| Jobs | Counts, failed jobs, refresh every 5 s (fake timers) |
-| My account | Sessions list, end a session, change password and its errors |
-| `revalidatePublicSite`, `proxy.ts` | Node environment: view-only users refused; signed-out visitors redirected |
+| `jest.config.mjs` | Node environment, SWC transform, maps `./x.js` imports to `x.ts`, one worker, coverage limits |
+| `test/global-setup.ts` | Creates and migrates the test database; refuses any database whose name does not end in `_test` |
+| `test/env.ts` | Every setting for tests, so nothing comes from your `.env` except the database address |
+| `test/helpers.ts` | `resetDatabase`, `createUser`, `signedIn`, `asAdmin`, `auditOf`, `jobsFinished` |
 
-## 5. Test cases: API
+The database is `TEST_DATABASE_URL`, or your `DATABASE_URL` with `_test` added (locally `prephub_test`). The
+database user needs permission to create it. Development data is never touched.
 
-1. **Permission matrix** over all management endpoints (48 today): signed out gives 401, missing permission
-   403, correct permission passes. A guard test fails when a documented endpoint is missing from the table.
-2. **Content:** create, read, update, delete, reorder, publish; 422 validation; 409 duplicate slug; cascade
-   delete; drafts never visible in the Delivery API.
-3. **Tags:** create, rename, merge, delete, prune.
-4. **Users and roles safety rules:** cannot grant permissions you do not hold; cannot act on yourself or a
-   more powerful user; built-in roles only gain permissions; `MEMBER` cannot gain any; assigned roles cannot be
-   deleted; the last user manager cannot be removed, including two requests at once.
-5. **Settings, audit, jobs:** validation; filters and cursor; every change writes an audit row without secrets;
-   a rolled-back change writes none.
-6. **Auth:** login, lockout, refresh rotation and reuse detection, logout, sessions, password reset and change,
-   Google login (fake Google).
+## 4. What is covered
 
-## 6. Build order
-
-| Step | Work | Done when |
+| Area | Web | API |
 |---|---|---|
-| 1 | Web setup, helpers, first tests (`safeNext`, `RequirePermission`) | `yarn test` passes |
-| 2 | Foundations | Section 4 foundations pass |
-| 3 | Content screens | Categories, sections, entries, editor |
-| 4 | Tags, users, roles | |
-| 5 | Settings, audit, jobs, account, sign-in screens | |
-| 6 | API setup and permission matrix | All endpoints in the matrix |
-| 7 | API behaviour, safety rules, auth | Section 5 passes |
-| 8 | Coverage threshold and CI | Both deploy workflows run tests first and stop on failure |
+| Shared logic | Validation, sorting, `apiFetch` refresh, `safeNext`, hooks, login state | |
+| Permissions | Menu, pages and buttons per permission | All 48 management endpoints: 401, 403, allowed; a guard fails if a route is missing from the table |
+| Categories, sections, entries | Create, edit, delete, reorder, publish, preview, errors | Same, plus cascade, validation, audit, what readers can see |
+| Tags | Search, create, rename, merge, delete, clean up | Same rules and audit |
+| Users and roles | Invite, role change, disable, reset link, role editor | Self and higher-user rules, escalation, last manager (including simultaneous requests), built-in and sign-up roles |
+| Settings, audit, jobs, account | All screens | Validation, append-only log, cursor paging, no secrets in the log |
+| Sign-in | Login, forgot, reset, session gate, proxy, Server Action | Login, lockout, refresh and reuse, sessions, passwords, Google login (fake Google) |
 
-Coverage target for admin code: 85% lines and branches, set in step 8 from the real numbers.
-If a test finds a bug, report it and agree the fix; do not bend the test to match.
-Each step ends with interview questions (`docs/interview-questions.md`) and a `docs/PROGRESS.md` update.
+Coverage when written: web 100% lines and 95% branches of admin and sign-in code; API 98% lines and 90% branches
+(without the public reading API and the teaching example). `test:coverage` fails below web 95/90 and API 95/85
+(lines/branches).
+
+## 5. Bugs the tests found (fixed)
+
+| # | Bug | Fix | Test |
+|---|---|---|---|
+| 1 | Saving a study-roadmap entry in the admin editor deleted its checklist (the API replaced the whole `meta`) | An update replaces only the fields the entry's kind owns and keeps the rest (`service.entry.ts`) | `apps/api/test/content.test.ts` |
+| 2 | Editing a role could remove the last user manager | Role updates that drop `user.manage` take the same lock and check as user changes (`repo.role.ts`) | `apps/api/test/users.test.ts` |
+| 3 | New entry whose section fails to load: endless spinner | Error with "Try again" | `entry-editor.test.tsx` |
+| 4 | My account: sessions fail to load, empty card | Error with "Try again" | `account-page.test.tsx` |
+| 5 | Audit log: details fail to load, empty row | Error with "Try again" | `audit-page.test.tsx` |
+
+A deployed site has these fixes only after the API and the web app are deployed again. A checklist that was already
+deleted does not come back by itself; load that content again.
+
+When a test finds a new bug that is not fixed at once, write it for the correct behaviour, mark it `it.failing` and
+list it here.
+
+Noticed while reading the code, with no test: the tag merge list and the tag picker show only the first 100 tags;
+a refused settings save shows a general message without the field's reason; "Reset to default" discards other
+unsaved settings changes.
+
+## 6. CI
+
+`.github/workflows/test-web.yml` and `test-api.yml` run the type check and `test:coverage` on pull requests, and both
+deploy workflows call them first, so a failure stops the deployment.
+
+## 7. When you change admin code
+
+Add or update the test in the same change. A new management route also needs a line in the table in
+`apps/api/test/permissions.test.ts`.

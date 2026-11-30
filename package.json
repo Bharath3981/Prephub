@@ -5,6 +5,7 @@
   "description": "Data-driven interview-prep knowledge hub (apps are independent; no shared packages)",
   "scripts": {
     "api:dev": "yarn --cwd apps/api dev",
+    "api:test": "yarn --cwd apps/api test",
     "web:dev": "yarn --cwd apps/web dev",
     "web:build": "yarn --cwd apps/web build",
     "web:start": "yarn --cwd apps/web start",

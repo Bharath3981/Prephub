@@ -58,7 +58,13 @@ export const create = (data: { email: string; name: string; roleId: string; pass
  */
 const MANAGER_LOCK_KEY = 7001;
 
-const guardLastManager = async (tx: Db) => {
+/** Take this first inside the transaction; it is held until the transaction ends. */
+export const lockUserManagers = async (tx: Db) => {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_LOCK_KEY})`;
+};
+
+/** Call after the change, in the same transaction: throwing rolls the change back. */
+export const guardLastManager = async (tx: Db) => {
   const remaining = await tx.user.count({
     where: { status: "ACTIVE", role: { permissions: { some: { key: "user.manage" } } } },
   });
@@ -71,7 +77,7 @@ const guardLastManager = async (tx: Db) => {
  */
 export const updateProfile = (id: string, changes: { name?: string; roleId?: string }, db?: Db) => {
   const run = async (tx: Db) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_LOCK_KEY})`;
+    await lockUserManagers(tx);
     await tx.user.update({ where: { id }, data: changes });
     if (changes.roleId) await guardLastManager(tx); // a role change can remove user.manage
     return tx.user.findUniqueOrThrow({ where: { id }, include: include() });
@@ -82,7 +88,7 @@ export const updateProfile = (id: string, changes: { name?: string; roleId?: str
 /** Disables the account and ends all of its sessions in one transaction. */
 export const disable = (id: string, db?: Db) => {
   const run = async (tx: Db) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${MANAGER_LOCK_KEY})`;
+    await lockUserManagers(tx);
     await tx.user.update({ where: { id }, data: { status: "DISABLED" } });
     await tx.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
     await guardLastManager(tx);

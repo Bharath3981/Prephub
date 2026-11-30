@@ -4,6 +4,9 @@ import "@testing-library/jest-dom"; // matchers such as toBeInTheDocument() and 
 // There is no Next.js router in a test, so every test gets a fake one (see src/test/navigation.ts).
 jest.mock("next/navigation", () => jest.requireActual<typeof import("@/test/navigation")>("@/test/navigation"));
 
+// Server Actions run on the server. Screens only need to know whether this one was called.
+jest.mock("@/app/actions", () => ({ revalidatePublicSite: jest.fn(async () => {}) }));
+
 // jsdom does not implement some browser features our components use. These are the smallest stand-ins.
 if (typeof window !== "undefined") {
   // <dialog>, used by Modal.

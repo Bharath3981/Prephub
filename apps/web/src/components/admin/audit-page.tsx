@@ -120,6 +120,7 @@ function Row({ item, expanded, onToggle }: { item: AuditItem; expanded: boolean;
         <tr>
           <td colSpan={6} className="border-b border-border bg-surface-2 px-4 py-3 text-xs">
             {detail.isLoading && "Loading…"}
+            {detail.error && !detail.data && <ErrorBlock error={detail.error} retry={detail.refetch} />}
             {detail.data && (
               <div className="grid gap-3 md:grid-cols-2">
                 <div><p className="mb-1 font-semibold">Before</p><pre className="overflow-x-auto rounded bg-surface p-2">{detail.data.before ? JSON.stringify(detail.data.before, null, 2) : "–"}</pre></div>

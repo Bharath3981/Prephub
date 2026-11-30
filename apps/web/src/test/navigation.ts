@@ -9,3 +9,11 @@ export const router = {
 };
 
 export const useRouter = () => router;
+
+/** The address the app thinks it is on. A test may change it before rendering. */
+export const location = { pathname: "/admin" };
+export const usePathname = () => location.pathname;
+
+afterEach(() => {
+  location.pathname = "/admin";
+});

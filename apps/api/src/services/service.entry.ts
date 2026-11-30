@@ -60,6 +60,18 @@ const parseMeta = (kind: string, meta: Record<string, unknown>): Prisma.InputJso
   return result.data as Prisma.InputJsonObject;
 };
 
+/**
+ * The `meta` to save on an update. A client replaces only the fields this kind's schema owns (`null` clears them).
+ * Anything else stored there, such as a study checklist written by the seed, cannot be edited through the API, so an
+ * update must keep it: replacing the whole value would silently delete it.
+ */
+const updatedMeta = (kind: string, stored: unknown, incoming: Record<string, unknown> | null): Prisma.InputJsonObject | null => {
+  const owned = ENTRY_META_SCHEMAS[kind as keyof typeof ENTRY_META_SCHEMAS].shape;
+  const kept = Object.entries((stored ?? {}) as Prisma.JsonObject).filter(([key]) => !Object.hasOwn(owned, key));
+  if (incoming === null && kept.length === 0) return null;
+  return { ...Object.fromEntries(kept), ...(incoming && parseMeta(kind, incoming)) } as Prisma.InputJsonObject;
+};
+
 const assertDifficulty = (kind: string, difficulty: string | null | undefined) => {
   if (difficulty && !KINDS_WITH_DIFFICULTY.has(kind)) {
     throw issue("body.difficulty", `difficulty is only for QUESTION entries, this one is ${kind}`);
@@ -139,7 +151,8 @@ const updateEntry = async (
   const current = await get(id, db);
 
   assertDifficulty(current.kind, patch.difficulty);
-  const meta = patch.meta ? parseMeta(current.kind, patch.meta) : patch.meta; // null clears it
+  // Not sent = leave it alone.
+  const meta = patch.meta === undefined ? undefined : updatedMeta(current.kind, current.meta, patch.meta);
   if (patch.relatedIds) await assertRelated(patch.relatedIds, id, db);
 
   return entryRepo.update(

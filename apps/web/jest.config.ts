@@ -14,7 +14,22 @@ const config: Config = {
   clearMocks: true, // forget recorded calls between tests
   restoreMocks: true, // put spied-on functions (such as fetch) back after each test
   coverageProvider: "v8",
-  collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/test/**"],
+  // Coverage is measured on the admin console and sign-in code, which is what these tests are for. Public reading
+  // pages, examples and the playground are out of scope (docs/TEST-PLAN.md).
+  collectCoverageFrom: [
+    "src/components/{admin,auth,ui}/**/*.{ts,tsx}",
+    "src/lib/{admin,auth}/**/*.{ts,tsx}",
+    "src/lib/{forms,safe-redirect,schemas,slug,utils}.ts",
+    "src/lib/api/{client,errors}.ts",
+    "src/hooks/**/*.ts",
+    "src/app/actions.ts",
+    "src/proxy.ts",
+    "!src/components/ui/code-view.tsx", // only used by public pages
+    "!src/**/types.ts",
+    "!src/**/*.test.{ts,tsx}",
+  ],
+  // `yarn test:coverage` (and CI) fails below these.
+  coverageThreshold: { global: { lines: 95, statements: 95, branches: 90, functions: 85 } },
 };
 
 export default createJestConfig(config);

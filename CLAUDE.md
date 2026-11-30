@@ -27,6 +27,8 @@ cleverness; apply a design pattern only where it solves a real problem. See the
 - Web app (`apps/web`): Next.js 15 App Router. Public pages = Server Components with ISR; admin = client
   components with TanStack Query; `/api/*` is proxied to the API (same origin). See the `prephub-web` skill.
   Run: `yarn api:dev` then `yarn web:dev`; demo content: `yarn --cwd apps/api db:seed:demo`.
+- Tests: `yarn web:test` and `yarn api:test` (see `docs/TEST-PLAN.md`). Change admin code together with its test; a new
+  management route also goes in `apps/api/test/permissions.test.ts`. API tests wipe `<database>_test` only.
 - PostgreSQL via Prisma; Redis for cache/rate limits; JWT in httpOnly cookies.
 - No Docker until the Docker phase; run Postgres/Redis locally.
 

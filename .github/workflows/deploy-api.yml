@@ -41,7 +41,11 @@ env:
   SECURITY_GROUP: sg-0e09d878c885c070b
 
 jobs:
+  test: # nothing is deployed unless the type check and tests pass
+    uses: ./.github/workflows/test-api.yml
+
   deploy:
+    needs: test
     # Native ARM64 runner (images run on Graviton). Set the repository variable RUNNER=ubuntu-latest to build on x86
     # with QEMU emulation instead (slower, but works on any plan).
     runs-on: ${{ vars.RUNNER || 'ubuntu-24.04-arm' }}
