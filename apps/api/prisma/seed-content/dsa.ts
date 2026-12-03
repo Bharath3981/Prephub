@@ -1,10 +1,19 @@
+import { dsaProblems } from "./dsa-problems.js";
 import { md, q, type CategoryDef } from "./types.js";
+
+const SECOND_LARGEST_FOLLOW_UPS = [
+  "How would you find the Kth largest number? (A min-heap of size K gives O(n log K).)",
+  "What changes if the numbers arrive as a stream and you cannot keep them all?",
+  "What if equal values should count twice, so `[5, 5, 3]` returns `5`?",
+  "How would you also return the index of the second largest?",
+  "When is sorting the better choice even though it is slower?",
+];
 
 /**
  * DSA (data structures and algorithms).
  *
- * To add a problem, append an entry to the "problems" section below (copy the shape of an existing entry: a slug, a title,
- * a one-line summary, a difficulty, tags and a markdown body), then run the demo seed. Each problem can also have a runnable
+ * To add a problem, append an entry to dsa-problems.ts (a topic heading, a slug, a title, a one-line summary, a difficulty,
+ * tags and a markdown body), then run the demo seed. Each problem can also have a runnable
  * starter in the playground: add it to apps/web/src/components/playground/presets-dsa.ts.
  */
 export const dsa: CategoryDef[] = [
@@ -67,13 +76,15 @@ Trace the code on your small example and on the edge cases, and fix what you fin
         kind: "QUESTION",
         description: "Coding problems with the idea, the solution and its complexity.",
         entries: [
-          q(
-            "second-largest-number-in-an-array",
-            "Find the second largest number in an array",
-            "One pass with two variables (largest and second) finds it in O(n) time and O(1) space; equal values count once, and the answer is null when there is no second value.",
-            "EASY",
-            ["Arrays", "Single pass", "Sorting", "Interview coding"],
-            `
+          // The first Arrays problem has a long write-up; the others live in dsa-problems.ts.
+          {
+            ...q(
+              "second-largest-number-in-an-array",
+              "Find the second largest number in an array",
+              "One pass with two variables (largest and second) finds it in O(n) time and O(1) space; equal values count once, and the answer is null when there is no second value.",
+              "EASY",
+              ["Arrays", "Single pass", "Sorting", "Interview coding"],
+              `
 Sorting and taking the second item looks right but is wrong when the largest value repeats, and it costs more than needed. Track the two biggest distinct values in one loop.
 
 **The problem**
@@ -156,14 +167,11 @@ Time is O(n): each item is looked at once. Extra space is O(1): two variables.
 
 [Run it in the playground](/playground?preset=dsa-second-largest)
 `,
-            [
-              "How would you find the Kth largest number? (A min-heap of size K gives O(n log K).)",
-              "What changes if the numbers arrive as a stream and you cannot keep them all?",
-              "What if equal values should count twice, so `[5, 5, 3]` returns `5`?",
-              "How would you also return the index of the second largest?",
-              "When is sorting the better choice even though it is slower?",
-            ],
-          ),
+              SECOND_LARGEST_FOLLOW_UPS,
+            ),
+            meta: { group: "Arrays", followUps: SECOND_LARGEST_FOLLOW_UPS },
+          },
+          ...dsaProblems,
         ],
       },
     ],
