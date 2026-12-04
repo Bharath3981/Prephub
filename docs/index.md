@@ -24,6 +24,7 @@ This page links to every document in the `docs/` folder.
 - [Full stack interview preparation plan](INTERVIEW-PLAN.md)
 - [Interview plan built from the current resume](RESUME-INTERVIEW-PLAN.md)
 - [Job description gap list](JOB-GAPS.md)
+- [Interview prep: CITY HOME (Lead Ecommerce Engineer)](CITYHOME-INTERVIEW-PREP.md)
 - [LinkedIn interview reports](LINKEDIN-INTERVIEW-REPORTS.md)
 - [Interview questions collected while building PrepHub](interview-questions.md)
 - [Plan: add the PDF's 83 questions to PrepHub](PDF-QUESTIONS-PLAN.md)

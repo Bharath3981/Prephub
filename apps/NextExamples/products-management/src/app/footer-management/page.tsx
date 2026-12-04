@@ -17,10 +17,10 @@ export default function FooterManagementPage() {
       <main style={{ paddingTop: 12 }}>
         <p>Main content (fast to build). It still waits for the footer below.</p>
       </main>
-      {/* <Suspense fallback={"<div>Loading</div>"}>
+      <Suspense fallback={"<div>Loading</div>"}>
         <SiteFooter />
-      </Suspense> */}
-      <SiteFooter />
+      </Suspense>
+      {/* <SiteFooter /> */}
     </div>
   );
 }
