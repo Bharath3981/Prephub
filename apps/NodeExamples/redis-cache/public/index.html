@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Redis example</title>
+</head>
+<body>
+  <h1>Redis example</h1>
+  <button id="db">Get from database</button>
+  <button id="redis">Get from Redis</button>
+  <button id="clear">Clear Redis</button>
+
+  <p id="message">Click a button.</p>
+  <pre id="output"></pre>
+
+  <script>
+    const message = document.getElementById("message");
+    const output = document.getElementById("output");
+
+    async function load(source) {
+      const response = await fetch("/api/products?source=" + source);
+      const data = await response.json();
+      message.textContent = `${data.count} records from ${data.from} in ${data.timeMs} ms`;
+      output.textContent = JSON.stringify(data.products.slice(0, 3), null, 2); // show only the first 3
+    }
+
+    document.getElementById("db").onclick = () => load("db");
+    document.getElementById("redis").onclick = () => load("redis");
+    document.getElementById("clear").onclick = async () => {
+      await fetch("/api/cache", { method: "DELETE" });
+      message.textContent = "Redis cache cleared";
+      output.textContent = "";
+    };
+  </script>
+</body>
+</html>

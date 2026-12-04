@@ -12,6 +12,16 @@
         "3100"
       ],
       "port": 3100
+    },
+    {
+      "name": "redis-cache",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": [
+        "--cwd",
+        "apps/NodeExamples/redis-cache",
+        "start"
+      ],
+      "port": 5006
     }
   ]
 }
