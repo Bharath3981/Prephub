@@ -1,3 +1,4 @@
+import { PageHeader, Spinner } from "@/components/ui";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
 
@@ -24,13 +25,16 @@ export default function Login() {
   }
 
   return (
-    <>
-      <h1>Log in</h1>
-      <p>Practice login: type asha or ravi. There is no password.</p>
-      <form onSubmit={onSubmit}>
-        <input name="user" placeholder="User name" required /> <button disabled={pending}>Log in</button>
+    <div className="card mx-auto max-w-sm">
+      <PageHeader title="Log in">Practice login: type asha or ravi. There is no password.</PageHeader>
+      <form onSubmit={onSubmit} className="space-y-3">
+        <input className="input" name="user" placeholder="User name" aria-label="User name" required />
+        <button className="btn w-full" disabled={pending}>
+          {pending ? "Logging in..." : "Log in"}
+        </button>
       </form>
-      {error && <p className="error">{error}</p>}
-    </>
+      {pending && <div className="mt-3"><Spinner label="Checking..." /></div>}
+      {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    </div>
   );
 }

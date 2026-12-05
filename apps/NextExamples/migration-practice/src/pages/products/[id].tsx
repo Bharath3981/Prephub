@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { PageHeader } from "@/components/ui";
 import type { GetStaticPaths, GetStaticProps } from "next";
 import Head from "next/head";
 import { useCart } from "@/context/cart";
@@ -21,12 +23,17 @@ export default function ProductPage({ product }: { product: Product }) {
   return (
     <>
       <Head>
-        <title>{`${product.name} | Products`}</title>
+        <title>{`${product.name} | Shop`}</title>
       </Head>
-      <h1>{product.name}</h1>
-      <p>{product.description}</p>
-      <p>Price: ${product.price}</p>
-      <button onClick={add}>Add to cart</button>
+      <Link href="/products" className="link text-sm">← All products</Link>
+      <div className="card mt-3 grid gap-6 md:grid-cols-2">
+        <p className="rounded-lg bg-slate-100 py-16 text-center text-8xl">{product.icon}</p>
+        <div>
+          <PageHeader title={product.name} badge="ISR">{product.description}</PageHeader>
+          <p className="mb-4 text-3xl font-bold text-indigo-600">${product.price}</p>
+          <button className="btn" onClick={add}>Add to cart</button>
+        </div>
+      </div>
     </>
   );
 }

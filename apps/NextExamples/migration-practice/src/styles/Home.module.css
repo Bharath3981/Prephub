@@ -1,1 +1,6 @@
-.title { color: #4338ca; }
+/* A CSS module next to Tailwind: both must keep working after the migration. */
+.title {
+  background: linear-gradient(90deg, #4338ca, #db2777);
+  background-clip: text;
+  color: transparent;
+}

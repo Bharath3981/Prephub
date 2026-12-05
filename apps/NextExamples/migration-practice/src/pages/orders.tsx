@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { GetServerSideProps } from "next";
 import Link from "next/link";
 import { getOrders, type Order } from "@/lib/data";
@@ -24,22 +25,31 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({ req, res, 
 };
 
 export default function Orders({ user, orders, status, userAgent }: Props) {
+  const tab = (value: string, label: string) => (
+    <Link href={value ? `/orders?status=${value}` : "/orders"} className={status === value ? "btn" : "btn-secondary"}>
+      {label}
+    </Link>
+  );
+
   return (
     <>
-      <h1>Orders of {user} (SSR)</h1>
-      <p>
-        <Link href="/orders">All</Link> | <Link href="/orders?status=paid">Paid</Link> |{" "}
-        <Link href="/orders?status=shipped">Shipped</Link>
-      </p>
-      <p>Filter: {status || "none"}</p>
-      <ul>
+      <PageHeader title={`Orders of ${user}`} badge="SSR">Rendered on the server for every request.</PageHeader>
+      <div className="mb-4 flex gap-2">
+        {tab("", "All")}
+        {tab("paid", "Paid")}
+        {tab("shipped", "Shipped")}
+      </div>
+      <ul className="card divide-y divide-slate-100">
         {orders.map((o) => (
-          <li key={o.id}>
-            {o.id}: ${o.total} ({o.status})
+          <li key={o.id} className="flex justify-between py-3">
+            <span className="font-medium">{o.id}</span>
+            <span>${o.total}</span>
+            <span className={`rounded-full px-2 text-xs leading-6 ${o.status === "paid" ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}`}>{o.status}</span>
           </li>
         ))}
+        {orders.length === 0 && <li className="py-3 text-slate-500">No orders.</li>}
       </ul>
-      <small>Your browser: {userAgent}</small>
+      <p className="mt-3 text-xs text-slate-400">Your browser: {userAgent}</p>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { GetStaticProps, InferGetStaticPropsType } from "next";
 import Link from "next/link";
 import { getPosts, type Post } from "@/lib/data";
@@ -10,15 +11,16 @@ export const getStaticProps: GetStaticProps<{ posts: Post[]; builtAt: string }> 
 export default function Blog({ posts, builtAt }: InferGetStaticPropsType<typeof getStaticProps>) {
   return (
     <>
-      <h1>Blog (SSG)</h1>
-      <p>Built at {builtAt}</p>
-      <ul>
+      <PageHeader title="Blog" badge="SSG">Built at {builtAt}</PageHeader>
+      <div className="grid gap-4 sm:grid-cols-3">
         {posts.map((post) => (
-          <li key={post.slug}>
-            <Link href={`/blog/${post.slug}`}>{post.title}</Link>
-          </li>
+          <Link key={post.slug} href={`/blog/${post.slug}`} className="card-link">
+            <p className="font-semibold">{post.title}</p>
+            <p className="mt-2 text-sm text-slate-600">{post.body}</p>
+            <p className="link mt-3 text-sm">Read more →</p>
+          </Link>
         ))}
-      </ul>
+      </div>
     </>
   );
 }

@@ -15,6 +15,18 @@ Log in with `asha` or `ravi` (no password). The login is deliberately fake: prac
 
 Before you start, commit this folder, so you can compare and go back.
 
+## The app
+
+"DeskKit", a small desk-gear shop styled with Tailwind 4 (`postcss.config.mjs`, `src/styles/globals.css`).
+Data calls have an 800 ms delay (`DELAY_MS` in `src/lib/data.ts`) so loading states are visible.
+
+| Loading state today | Where | App Router version |
+|---|---|---|
+| Top bar and "Loading page..." badge | `RouteProgress` (router.events) | `loading.tsx`, `<Suspense>` |
+| Post skeleton | `/blog/third-post` (fallback: true) | `loading.tsx` |
+| Result skeletons | `/search` | client state or `<Suspense>` |
+| Component skeleton | `/browser` (next/dynamic) | the same, in a Client Component |
+
 ## What to migrate
 
 | # | URL | Pages Router feature | Look for in the App Router |

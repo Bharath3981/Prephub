@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { SESSION_COOKIE } from "@/lib/session";
@@ -17,10 +18,9 @@ export default function Account({ user }: { user: string }) {
   }
 
   return (
-    <>
-      <h1>Account (protected)</h1>
-      <p>Logged in as {user}</p>
-      <button onClick={logout}>Log out</button>
-    </>
+    <div className="card max-w-md">
+      <PageHeader title="Account" badge="Protected">Logged in as {user}</PageHeader>
+      <button className="btn-secondary" onClick={logout}>Log out</button>
+    </div>
   );
 }

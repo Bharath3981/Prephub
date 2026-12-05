@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { GetStaticProps } from "next";
 import Link from "next/link";
 import { getProducts, type Product } from "@/lib/data";
@@ -16,15 +17,19 @@ export const getStaticProps: GetStaticProps<Props> = async () => ({
 export default function Products({ products, builtAt }: Props) {
   return (
     <>
-      <h1>Products (ISR, 30 seconds)</h1>
-      <p>Generated at {builtAt}</p>
-      <ul>
+      <PageHeader title="Shop" badge="ISR 30s">Generated at {builtAt}</PageHeader>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {products.map((p) => (
-          <li key={p.id}>
-            <Link href={`/products/${p.id}`}>{p.name}</Link> ${p.price}
-          </li>
+          <Link key={p.id} href={`/products/${p.id}`} className="card-link">
+            <p className="rounded-lg bg-slate-100 py-6 text-center text-5xl">{p.icon}</p>
+            <div className="mt-3 flex justify-between font-semibold">
+              <span>{p.name}</span>
+              <span className="text-indigo-600">${p.price}</span>
+            </div>
+            <p className="text-sm text-slate-600">{p.description}</p>
+          </Link>
         ))}
-      </ul>
+      </div>
     </>
   );
 }

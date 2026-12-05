@@ -6,7 +6,7 @@ export default function Document() {
       <Head>
         <meta name="theme-color" content="#4338ca" />
       </Head>
-      <body className="practice-body">
+      <body className="practice-body bg-slate-50 text-slate-900 antialiased">
         <Main />
         <NextScript />
       </body>

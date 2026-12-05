@@ -1,9 +1,14 @@
-body { margin: 0; line-height: 1.5; }
-main { padding: 16px 24px; }
-.header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 24px; background: #f4f4f5; border-bottom: 1px solid #ccc; }
-.header nav { display: flex; flex-wrap: wrap; gap: 12px; }
-.header .active { font-weight: 700; }
-.progress { padding: 4px 24px; background: #fde68a; }
-.dashboard { display: flex; gap: 24px; }
-.dashboard aside { display: flex; flex-direction: column; gap: 8px; }
-.error { color: #b91c1c; }
+@import "tailwindcss";
+
+/* Tailwind 4: "@utility" declares our own class, so another class can reuse it with @apply. */
+@utility card {
+  @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+}
+
+@layer components {
+  .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-secondary { @apply inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100; }
+  .card-link { @apply card block transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md; }
+  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200; }
+  .link { @apply font-medium text-indigo-600 hover:underline; }
+}

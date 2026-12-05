@@ -6,6 +6,7 @@ export interface Product {
   name: string;
   price: number;
   description: string;
+  icon: string;
 }
 
 export interface Post {
@@ -29,16 +30,16 @@ interface Db {
 
 const seed = (): Db => ({
   products: [
-    { id: "1", name: "Keyboard", price: 49, description: "Mechanical keyboard." },
-    { id: "2", name: "Mouse", price: 25, description: "Wireless mouse." },
-    { id: "3", name: "Monitor", price: 199, description: "27 inch monitor." },
-    { id: "4", name: "Headset", price: 79, description: "Noise cancelling headset." },
-    { id: "5", name: "Webcam", price: 59, description: "1080p webcam." },
+    { id: "1", name: "Keyboard", price: 49, description: "Mechanical keyboard.", icon: "⌨️" },
+    { id: "2", name: "Mouse", price: 25, description: "Wireless mouse.", icon: "🖱️" },
+    { id: "3", name: "Monitor", price: 199, description: "27 inch monitor.", icon: "🖥️" },
+    { id: "4", name: "Headset", price: 79, description: "Noise cancelling headset.", icon: "🎧" },
+    { id: "5", name: "Webcam", price: 59, description: "1080p webcam.", icon: "📷" },
   ],
   posts: [
-    { slug: "hello-world", title: "Hello world", body: "The first post." },
-    { slug: "why-migrate", title: "Why migrate", body: "Server Components, layouts and streaming." },
-    { slug: "third-post", title: "Third post", body: "This one is not pre-built." },
+    { slug: "hello-world", title: "Welcome to DeskKit", body: "Why we started a shop for people who spend their day at a desk." },
+    { slug: "why-migrate", title: "Choosing a keyboard", body: "Switch types, layouts and noise: what matters and what does not." },
+    { slug: "third-post", title: "A healthier desk setup", body: "Screen height, chair and light. This post is not pre-built." },
   ],
   orders: [
     { id: "A-100", user: "asha", total: 74, status: "paid" },
@@ -51,11 +52,15 @@ const seed = (): Db => ({
 const store = globalThis as unknown as { __db?: Db };
 const db = (store.__db ??= seed());
 
+// A pretend slow database, so every loading state is easy to see. Make it 0 to switch the delay off.
+const DELAY_MS = 800;
+const wait = () => new Promise((resolve) => setTimeout(resolve, DELAY_MS));
+
 export const getProducts = async (query = "") =>
-  db.products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
-export const getProduct = async (id: string) => db.products.find((p) => p.id === id) ?? null;
-export const addProduct = async (input: Omit<Product, "id">) => {
-  const product = { id: String(db.products.length + 1), ...input };
+  (await wait(), db.products).filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+export const getProduct = async (id: string) => (await wait(), db.products).find((p) => p.id === id) ?? null;
+export const addProduct = async (input: Omit<Product, "id" | "icon">) => {
+  const product = { id: String(db.products.length + 1), icon: "📦", ...input };
   db.products.push(product);
   return product;
 };
@@ -66,6 +71,6 @@ export const updatePrice = async (id: string, price: number) => {
   return product;
 };
 export const getPosts = async () => db.posts;
-export const getPost = async (slug: string) => db.posts.find((p) => p.slug === slug) ?? null;
+export const getPost = async (slug: string) => (await wait(), db.posts).find((p) => p.slug === slug) ?? null;
 export const getOrders = async (user: string, status?: string) =>
-  db.orders.filter((o) => o.user === user && (!status || o.status === status));
+  (await wait(), db.orders).filter((o) => o.user === user && (!status || o.status === status));

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui";
 import type { GetServerSideProps } from "next";
 import { useRouter } from "next/router";
 import { useState, type FormEvent } from "react";
@@ -17,6 +18,7 @@ export default function Admin({ products }: { products: Product[] }) {
 
   async function savePrice(event: FormEvent<HTMLFormElement>, id: string) {
     event.preventDefault();
+    setMessage("Saving...");
     const price = Number(new FormData(event.currentTarget).get("price"));
     const res = await fetch(`/api/products/${id}`, {
       method: "PUT",
@@ -31,6 +33,7 @@ export default function Admin({ products }: { products: Product[] }) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    setMessage("Adding...");
     const res = await fetch("/api/products", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -43,18 +46,25 @@ export default function Admin({ products }: { products: Product[] }) {
 
   return (
     <>
-      <h1>Admin (mutations)</h1>
-      {products.map((p) => (
-        <form key={p.id} onSubmit={(e) => savePrice(e, p.id)}>
-          {p.name}: <input name="price" type="number" min="1" defaultValue={p.price} /> <button>Save price</button>
+      <PageHeader title="Admin" badge="Mutations">Change prices and add products.</PageHeader>
+      {message && <p role="status" className="mb-4 rounded-lg bg-indigo-50 px-4 py-2 text-sm text-indigo-800">{message}</p>}
+      <div className="grid gap-6 md:grid-cols-2">
+        <div className="card space-y-3">
+          {products.map((p) => (
+            <form key={p.id} onSubmit={(e) => savePrice(e, p.id)} className="flex items-center gap-2">
+              <span className="w-32 text-sm font-medium">{p.icon} {p.name}</span>
+              <input className="input" name="price" type="number" min="1" defaultValue={p.price} aria-label={`Price of ${p.name}`} />
+              <button className="btn-secondary">Save</button>
+            </form>
+          ))}
+        </div>
+        <form onSubmit={add} className="card h-fit space-y-3">
+          <h2 className="font-semibold">New product</h2>
+          <input className="input" name="name" placeholder="Name" aria-label="Name" required />
+          <input className="input" name="price" type="number" min="1" placeholder="Price" aria-label="Price" required />
+          <button className="btn">Add product</button>
         </form>
-      ))}
-      <h2>New product</h2>
-      <form onSubmit={add}>
-        <input name="name" placeholder="Name" required /> <input name="price" type="number" min="1" placeholder="Price" required />{" "}
-        <button>Add</button>
-      </form>
-      <p>{message}</p>
+      </div>
     </>
   );
 }
