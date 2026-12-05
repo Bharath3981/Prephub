@@ -1,0 +1,26 @@
+{
+  "name": "@prephub/aws-cdk-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebuild the PrepHub AWS setup with AWS CDK in TypeScript, one step at a time.",
+  "scripts": {
+    "aws:check": "tsx run.ts check",
+    "cdk:bootstrap": "tsx run.ts bootstrap",
+    "cdk:diff": "tsx run.ts diff",
+    "cdk:deploy": "tsx run.ts deploy",
+    "cdk:destroy": "tsx run.ts destroy",
+    "typecheck": "tsc",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.278.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.3",
+    "aws-cdk": "2.1149.0",
+    "tsx": "4.19.4",
+    "typescript": "5.8.3"
+  }
+}

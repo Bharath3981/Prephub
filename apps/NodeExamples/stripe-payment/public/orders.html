@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>My orders</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <nav><a href="/">Create order</a><a href="/orders.html">My orders</a></nav>
+  <h1>My orders</h1>
+  <p id="message" role="status"></p>
+  <table>
+    <thead><tr><th>Order</th><th>Items</th><th>Address</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+    <tbody id="orders"></tbody>
+  </table>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // what Stripe added to the address after payment: good for a message, NOT proof of payment
+    const result = new URLSearchParams(location.search).get("redirect_status");
+    if (result) $("message").textContent = `Browser was told: ${result}. The Status column changes when the webhook arrives. Refresh to see it.`;
+
+    async function load() {
+      const orders = await (await fetch("/api/orders")).json();
+      $("orders").replaceChildren();
+      for (const order of orders) {
+        const row = $("orders").insertRow();
+        for (const value of [order.id, order.items, order.address, "$" + (order.amount_cents / 100).toFixed(2), order.status]) {
+          row.insertCell().textContent = value;
+        }
+        const cell = row.insertCell();
+        if (order.status === "PAID") {
+          const button = Object.assign(document.createElement("button"), { textContent: "Refund" });
+          button.onclick = () => refund(order.id, button);
+          cell.append(button);
+        }
+      }
+    }
+
+    async function refund(id, button) {
+      if (!confirm(`Refund order ${id}?`)) return;
+      button.disabled = true;
+      const response = await fetch(`/api/orders/${id}/refund`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const data = await response.json();
+      $("message").textContent = data.message ?? data.error;
+      await load();
+    }
+
+    load();
+  </script>
+</body>
+</html>

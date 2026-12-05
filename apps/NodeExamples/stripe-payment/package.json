@@ -1,0 +1,17 @@
+{
+  "name": "@prephub/stripe-payment-example",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "A small shop with Stripe: orders in Postgres, payment, refund and webhooks (test mode only).",
+  "scripts": {
+    "db:setup": "node --env-file=../../api/.env setup.js",
+    "start": "node --env-file=../../api/.env --env-file=.env server.js",
+    "dev": "node --watch --env-file=../../api/.env --env-file=.env server.js"
+  },
+  "dependencies": {
+    "express": "4.22.2",
+    "pg": "8.23.1",
+    "stripe": "17.7.0"
+  }
+}

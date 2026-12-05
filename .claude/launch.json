@@ -22,6 +22,16 @@
         "start"
       ],
       "port": 5006
+    },
+    {
+      "name": "stripe-payment",
+      "runtimeExecutable": "yarn",
+      "runtimeArgs": [
+        "--cwd",
+        "apps/NodeExamples/stripe-payment",
+        "start"
+      ],
+      "port": 5007
     }
   ]
 }

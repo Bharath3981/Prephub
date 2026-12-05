@@ -1,0 +1,78 @@
+LEARNING CONTEXT (as of 2026-12-05)
+===================================
+Paste or attach this file to another Claude project so it knows what I have been learning.
+
+HOW TO HELP ME
+- I am a senior engineer (mostly UI; Node.js and AWS are newer) preparing for full stack interviews.
+- I learn by building, one step at a time. Explain the idea briefly, then build a small runnable piece.
+- Keep examples VERY simple: few files, plain readable code. Add depth only when I ask.
+- Use simple words, diagrams and tables.
+- Interview answers: first a two sentence answer, then the detail. Then ask me a question or two.
+- Use yarn, not npm. I commit myself. Never ask me to paste keys or passwords into chat.
+
+HOW TO READ THIS FILE
+Much of the code was written with an AI assistant while I learned. "Built" means the example exists and was
+worked through; it does not mean I can do it alone. Test me before assuming mastery. Do not turn this into
+resume claims.
+
+1. PAYMENTS (Stripe, test mode)
+Built: a small shop (Node, Express, Postgres, plain JavaScript): address, items, order, pay, refund, webhooks.
+Covered:
+- PaymentIntent, client secret, publishable key vs secret key, Payment Element (Stripe iframes).
+- The server decides the amount; card data goes only to Stripe.
+- Order status: PENDING (set by us) -> PAID / FAILED -> REFUND_PENDING -> REFUNDED.
+- Webhooks update the status; the browser redirect is only for showing a message.
+- Webhook signature (whsec_), raw body, duplicate events, idempotency keys.
+- Stripe CLI "stripe listen" because Stripe cannot call localhost; Dashboard endpoint when deployed.
+Still to practise: get a webhook delivered end to end (my last try returned 400 because the secret was not in
+.env yet), reconciliation of stuck orders, partial refunds, authorise then capture, Stripe Checkout.
+
+2. REDIS
+Built: one API reading 1,000 products from Postgres or Redis (source=db|redis), with a heavy query so the
+difference shows (about 80-95 ms against about 5 ms on my laptop).
+Covered: cache-aside, TTL, a miss then a hit.
+Explained, not in the simple code: invalidation with versioned keys, cache stampede (SET NX PX), fallback when
+Redis is down. Still to practise: those three, rate limiting, other data types, eviction policies.
+
+3. LOGIN AND SECURITY
+Built: JWT/session login example; an OAuth 2.0 example with its own authorization server, client and API;
+"Log in with Google".
+Covered: authentication vs authorization, OAuth 2.0 code flow, PKCE, CSRF, OpenID Connect (ID token, nonce,
+discovery, JWKS, userinfo), refresh tokens, idle timeout, httpOnly cookies, RBAC by permission.
+Still to practise: token revocation; GitHub login (asked about, not built).
+
+4. AWS AND INFRASTRUCTURE
+Built / set up: Docker images, ECR, ECS, API Gateway in front, GitHub Actions deploy using OIDC (no stored keys).
+AWS CDK in TypeScript (rebuilding that setup as code): step 1 ECS cluster done; step 2 ECR repositories written,
+not marked deployed. Next: security groups and IAM role and logs; RDS and SSM parameters; task definitions and
+services; Cloud Map and API Gateway.
+Terraform: NOT learned yet. I asked about it, but the work here uses CDK and Terraform was not installed.
+Words: construct, stack, synth, bootstrap.
+
+5. NODE.JS
+Examples: event loop, thread pool, Express middleware (including a mini Express), rate limiting, memory leak.
+A master list of interview questions exists; only a few are done.
+
+6. REACT AND NEXT.JS
+React: interview question list, a few answered in depth. JavaScript coding exercises (debounce, throttle,
+currying, flatten, groupBy, Promise.all, race conditions and more).
+Next.js (I use it at work): App Router, Server Components, ISR and caching, a Pages to App Router migration
+practice app, a memory leak case.
+
+7. DATABASES
+PostgreSQL: SQL basics, constraints, keys, relationships, joins, grouping, subqueries, indexes; a phased
+e-commerce SQL course (in progress). Prisma, migrations, full text search, advisory locks, cursor pagination.
+To learn: database design in depth, transactions and isolation, query plans.
+
+8. APPLICATION PROJECTS
+- Interview prep hub: Express + Prisma API, Next.js site and admin, RBAC, audit log, Swagger, Jest tests.
+- A furniture e-commerce learning demo: cart, Stripe test payments, queue and worker, Redis cache and rate
+  limits, admin features, browser tests. AWS code written but not deployed; search skipped.
+
+9. ALSO COVERED
+DSA practice problems with time and space complexity; Backstage overview; MBS-style publish pipelines
+(S3, cron, SQS, worker) from my own work.
+
+10. ON MY LIST
+API Gateway in more depth, caching, load balancing, database design, e-commerce domain knowledge,
+infrastructure as code, Elasticsearch, DynamoDB design, observability.

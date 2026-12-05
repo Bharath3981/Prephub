@@ -1127,3 +1127,12 @@ after the lock so the decision uses the latest committed data.
 ## AWS
 
 The AWS deployment questions and answers are in [AWS-INTERVIEW-QUESTIONS.md](AWS-INTERVIEW-QUESTIONS.md).
+
+## AWS CDK Step 1: ECS cluster (skipped)
+
+1. **`synth`, `diff`, `deploy`?** Synth turns the code into a CloudFormation template; diff compares it with what is
+   deployed; deploy applies it.
+2. **Why does CDK need bootstrapping and Terraform not?** CDK needs a bucket, a repository and IAM roles that
+   CloudFormation deploys through; Terraform calls the AWS APIs directly and keeps its own state.
+3. **Why pass the default VPC to the cluster?** Otherwise CDK creates a new VPC, which can include paid NAT gateways.
+4. **CDK or Terraform?** CDK for AWS-only teams that want TypeScript and rollback; Terraform for several providers.

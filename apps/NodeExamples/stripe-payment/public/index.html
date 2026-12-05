@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Create order</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://js.stripe.com/v3/"></script>
+</head>
+<body>
+  <nav><a href="/">Create order</a><a href="/orders.html">My orders</a></nav>
+  <h1>Create order</h1>
+
+  <div id="order-step">
+    <h2>1. Address</h2>
+    <select id="address"></select>
+    <details>
+      <summary>Add a new address</summary>
+      <form id="address-form">
+        <input name="full_name" placeholder="Full name" required>
+        <input name="line1" placeholder="Street" required>
+        <input name="city" placeholder="City" required>
+        <input name="state" placeholder="State" required>
+        <input name="postal_code" placeholder="Postal code" required>
+        <input name="country" placeholder="Country (IN, US)" maxlength="2" required>
+        <button>Save address</button>
+      </form>
+    </details>
+
+    <h2>2. Items</h2>
+    <table><tbody id="items"></tbody></table>
+    <p><strong>Total: <span id="total">$0.00</span></strong></p>
+    <button id="place">Place order</button>
+  </div>
+
+  <form id="payment-step" hidden>
+    <h2 id="pay-title">3. Pay</h2>
+    <div id="card"></div>
+    <button>Pay now</button>
+  </form>
+
+  <p id="message" role="status"></p>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const money = (cents) => "$" + (cents / 100).toFixed(2);
+    let items = [];
+
+    async function api(url, body) {
+      const response = await fetch(url, body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      return data;
+    }
+
+    async function loadAddresses() {
+      const list = await api("/api/addresses");
+      $("address").replaceChildren(...list.map((a) => new Option(`${a.full_name}, ${a.line1}, ${a.city}`, a.id)));
+      if (!list.length) document.querySelector("details").open = true;
+    }
+
+    const chosen = () => [...document.querySelectorAll("#items input")]
+      .map((input) => ({ itemId: Number(input.dataset.id), quantity: Number(input.value) }))
+      .filter((i) => i.quantity > 0);
+
+    async function loadItems() {
+      items = await api("/api/items");
+      for (const item of items) {
+        const row = $("items").insertRow();
+        row.insertCell().textContent = item.name;
+        row.insertCell().textContent = money(item.price_cents);
+        const input = Object.assign(document.createElement("input"), { type: "number", min: 0, max: 10, value: 0 });
+        input.dataset.id = item.id;
+        row.insertCell().append(input);
+      }
+      // only to SHOW the total: the server calculates the real amount again
+      $("items").oninput = () => {
+        $("total").textContent = money(chosen().reduce((sum, c) => sum + items.find((i) => i.id === c.itemId).price_cents * c.quantity, 0));
+      };
+    }
+
+    $("address-form").onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await api("/api/addresses", Object.fromEntries(new FormData(event.target)));
+        event.target.reset();
+        await loadAddresses();
+        $("message").textContent = "Address saved.";
+      } catch (error) {
+        $("message").textContent = error.message;
+      }
+    };
+
+    $("place").onclick = async () => {
+      // tell the user what is missing, before calling the server
+      if (!$("address").value) return ($("message").textContent = "Add an address first, and click Save address.");
+      if (!chosen().length) return ($("message").textContent = "Set a quantity for at least one item.");
+      $("place").disabled = true;
+      try {
+        const order = await api("/api/orders", { addressId: Number($("address").value), items: chosen() });
+        const stripe = Stripe(order.publishableKey);
+        const elements = stripe.elements({ clientSecret: order.clientSecret });
+        $("order-step").hidden = true;
+        $("payment-step").hidden = false;
+        $("pay-title").textContent = `3. Pay ${money(order.amount)} for order ${order.orderId}`;
+        $("message").textContent = "";
+        elements.create("payment").mount("#card");
+
+        $("payment-step").onsubmit = async (event) => {
+          event.preventDefault();
+          $("message").textContent = "Paying...";
+          const { error } = await stripe.confirmPayment({ elements, confirmParams: { return_url: location.origin + "/orders.html" } });
+          $("message").textContent = error.message; // we get here only if it failed
+        };
+      } catch (error) {
+        $("message").textContent = error.message;
+        $("place").disabled = false;
+      }
+    };
+
+    Promise.all([loadAddresses(), loadItems()]).catch((error) => ($("message").textContent = error.message));
+  </script>
+</body>
+</html>
