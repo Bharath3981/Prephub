@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import "@/styles/globals.css"; // was in _app.tsx
 import { Providers } from "./providers";
+import { Header } from "@/components/Header";
 
 // Font: was in _app.tsx
 const inter = Inter({ subsets: ["latin"] });
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className={`${inter.className} flex min-h-screen flex-col`}>
           <Providers>
             {/* {children} replaces <Component {...pageProps} /> */}
+            <Header />
             <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</main>
             <Footer />
           </Providers>

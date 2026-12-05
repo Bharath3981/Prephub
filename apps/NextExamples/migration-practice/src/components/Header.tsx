@@ -1,5 +1,6 @@
+"use client";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/context/cart";
 
@@ -21,12 +22,12 @@ const MORE = [
 ] as const;
 
 export function Header() {
-  const router = useRouter(); // used for the active link
+  const pathname = usePathname() ?? "";
   const { count } = useCart();
   const [open, setOpen] = useState(false);
 
   const item = (href: string, label: string) => {
-    const active = router.pathname === href || router.pathname.startsWith(`${href}/`);
+    const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <Link
         key={href}
