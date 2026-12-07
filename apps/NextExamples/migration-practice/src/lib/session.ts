@@ -1,6 +1,7 @@
 // PRACTICE LOGIN ONLY. The cookie holds the plain user name, so anyone can forge it.
 // It exists so you can practise moving cookie reading, redirects and the proxy. Never copy this into a real app.
 export const SESSION_COOKIE = "demo_user";
+export const USERS = ["asha", "ravi"];
 
 export const sessionCookie = (user: string) =>
   `${SESSION_COOKIE}=${encodeURIComponent(user)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`;
